@@ -1396,11 +1396,18 @@ export function createApp(options: AppOptions = {}) {
       openAIConnection: () => imageConnection.resolve(),
       customProviders: () => providerModelSettings.customProviderCatalog(),
       migrateLegacyModels: (id, models) =>
-        providerModelSettings.migrateLegacyImageModels(id, models, async () => {
-          await (
-            await getModelRuntime()
-          ).refresh({ allowNetwork: false, providers: [id] });
-        }),
+        Effect.runPromise(
+          providerModelSettings.migrateLegacyImageModels(
+            id,
+            models,
+            () =>
+              Effect.promise(async () => {
+                await (
+                  await getModelRuntime()
+                ).refresh({ allowNetwork: false, providers: [id] });
+              }),
+          ),
+        ),
       defaultModel: () => providerModelSettings.defaultImageModel(),
       // Made with the plugin services below, before any request comes.
       pluginImages: {
@@ -3120,7 +3127,7 @@ export function createApp(options: AppOptions = {}) {
         }),
       ),
       tools.load(),
-      pluginConfiguration.load(),
+      Effect.runPromise(pluginConfiguration.load()),
       Effect.runPromise(pluginMarketSettings.load()).then(
         () => {
           pluginMarket.setSources(pluginMarketSettings.sources());
@@ -3137,11 +3144,15 @@ export function createApp(options: AppOptions = {}) {
       ...native3DProviders
         .filter(([id]) => !retiredNative3D.includes(id))
         .map(([, , store]) => store.load()),
-      seedanceSettings.load(),
-      minimaxSettings.load(),
-      ...(mediaMigrations.doubao ? [] : [doubaoVoiceSettings.load()]),
-      ...(mediaMigrations.elevenlabs ? [] : [elevenLabsSettings.load()]),
-      providerModelSettings.load(),
+      Effect.runPromise(seedanceSettings.load()),
+      Effect.runPromise(minimaxSettings.load()),
+      ...(mediaMigrations.doubao
+        ? []
+        : [doubaoVoiceSettings.load()]),
+      ...(mediaMigrations.elevenlabs
+        ? []
+        : [Effect.runPromise(elevenLabsSettings.load())]),
+      Effect.runPromise(providerModelSettings.load()),
       externalMcp.load(),
       agentRuntimes
         .load()
@@ -9140,12 +9151,14 @@ export function createApp(options: AppOptions = {}) {
               error: `Audio model is not available for ${kind.replace("-", " ")}`,
             });
         }
-        await providerModelSettings.setDefaultMediaModel(kind, selected);
+        await Effect.runPromise(
+          providerModelSettings.setDefaultMediaModel(kind, selected),
+        );
         return reply.code(204).send();
       },
     );
     app.delete(`/audio-models/${kind}/default`, async (_request, reply) => {
-      await providerModelSettings.setDefaultMediaModel(kind);
+      await Effect.runPromise(providerModelSettings.setDefaultMediaModel(kind));
       return reply.code(204).send();
     });
   }
@@ -9168,7 +9181,9 @@ export function createApp(options: AppOptions = {}) {
     },
     async (request, reply) => {
       try {
-        const result = await elevenLabsSettings.update(request.body);
+        const result = await Effect.runPromise(
+          elevenLabsSettings.update(request.body),
+        );
         catalogRefresh.invalidate("elevenlabs");
         return result;
       } catch (cause) {
@@ -9183,7 +9198,7 @@ export function createApp(options: AppOptions = {}) {
   app.delete(
     "/settings/models/providers/elevenlabs/credential",
     async (_request, reply) => {
-      await elevenLabsSettings.clear();
+      await Effect.runPromise(elevenLabsSettings.clear());
       catalogRefresh.invalidate("elevenlabs");
       return reply.code(204).send();
     },
@@ -9248,12 +9263,16 @@ export function createApp(options: AppOptions = {}) {
           return reply
             .code(400)
             .send({ error: "Media model is not available" });
-        await providerModelSettings.setDefaultMediaModel(usage, request.body);
+        await Effect.runPromise(
+          providerModelSettings.setDefaultMediaModel(usage, request.body),
+        );
         return reply.code(204).send();
       },
     );
     app.delete(`/${path}/default`, async (_request, reply) => {
-      await providerModelSettings.setDefaultMediaModel(usage);
+      await Effect.runPromise(
+        providerModelSettings.setDefaultMediaModel(usage),
+      );
       return reply.code(204).send();
     });
   }

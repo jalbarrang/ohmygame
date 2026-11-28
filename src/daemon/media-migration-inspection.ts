@@ -1,5 +1,6 @@
 // Read-only settings preflight shared by media-provider migration inspectors.
 import { stat } from "node:fs/promises";
+import { Effect } from "effect";
 import path from "node:path";
 import { AUDIO_KINDS, type AudioKind } from "../shared/audio.js";
 import { PluginValues } from "./plugin-values.js";
@@ -18,7 +19,7 @@ export interface MediaMigrationMapping<Source extends string> {
 export async function inspectMediaMigration<Source extends string>(
   dataDirectory: string,
   pluginId: string,
-  legacy: { load(): Promise<void>; key(source: Source): string | undefined },
+  legacy: { load(): Effect.Effect<void>; key(source: Source): string | undefined },
   mappings: readonly MediaMigrationMapping<Source>[],
 ) {
   const directory = await stat(dataDirectory).catch(() => undefined);
@@ -34,9 +35,9 @@ export async function inspectMediaMigration<Source extends string>(
   );
   const [legacyReadable, pluginLoaded, preferencesReadable] = await Promise.all(
     [
-      readable(() => legacy.load()),
-      readable(() => plugin.load()),
-      readable(() => preferences.load()),
+      readable(() => Effect.runPromise(legacy.load())),
+      readable(() => Effect.runPromise(plugin.load())),
+      readable(() => Effect.runPromise(preferences.load())),
     ],
   );
   const pluginReadable = pluginLoaded && !plugin.readOnly;

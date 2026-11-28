@@ -213,11 +213,13 @@ export function registerProviderSettingsRoutes(
         return reply
           .code(400)
           .send({ error: "Connect the provider before enabling it" });
-      await providerModelSettings.setEnabled(
-        hyper3d && !options.retiredNative3D?.includes("hyper3d")
-          ? ["hyper3d", "cloud-hyper3d"]
-          : provider.id,
-        request.body.enabled,
+      await Effect.runPromise(
+        providerModelSettings.setEnabled(
+          hyper3d && !options.retiredNative3D?.includes("hyper3d")
+            ? ["hyper3d", "cloud-hyper3d"]
+            : provider.id,
+          request.body.enabled,
+        ),
       );
       catalogRefresh.invalidate(provider.id);
       return { ...provider, enabled: request.body.enabled };
@@ -236,20 +238,32 @@ export function registerProviderSettingsRoutes(
     )
       throw new Error("API key is required");
     try {
-      await providerModelSettings.saveCustomProvider(id, settings, async () => {
-        await runtime.refresh({ allowNetwork: false, providers: [id] });
-        // Compatible local services accept an internal placeholder; users do not need a key.
-        const apiKey =
-          settings.authentication === "none"
-            ? "ohmygame-local"
-            : settings.apiKey;
-        if (apiKey)
-          await runtime.login(id, "api_key", {
-            signal: new AbortController().signal,
-            notify: () => {},
-            prompt: async () => apiKey,
-          });
-      });
+      await Effect.runPromise(
+        providerModelSettings.saveCustomProvider(
+          id,
+          settings,
+          // One fiber: the credential work runs inside the settings owner.
+          () =>
+            Effect.gen(function* () {
+              yield* Effect.promise(() =>
+                runtime.refresh({ allowNetwork: false, providers: [id] }),
+              );
+              // Compatible local services accept an internal placeholder; users do not need a key.
+              const apiKey =
+                settings.authentication === "none"
+                  ? "ohmygame-local"
+                  : settings.apiKey;
+              if (apiKey)
+                yield* Effect.promise(() =>
+                  runtime.login(id, "api_key", {
+                    signal: new AbortController().signal,
+                    notify: () => {},
+                    prompt: async () => apiKey,
+                  }),
+                );
+            }),
+        ),
+      );
     } catch (cause) {
       await runtime.refresh({ allowNetwork: false });
       throw cause;
@@ -373,23 +387,34 @@ export function registerProviderSettingsRoutes(
     const previousEndpoint =
       providerId === "openai" ? openAIEndpoint.override() : undefined;
     try {
-      await providerModelSettings.removeProviderSettings(
-        providerId,
-        async () => {
-          await runtime.refresh({ allowNetwork: false });
-          if (previousEndpoint)
-            await Effect.runPromise(
-              openAIEndpoint.update(openAIEndpoint.defaultBaseUrl),
-            );
-          if (native) await native[2].clear();
-          else if (seedance) await seedanceSettings.clear(providerId);
-          else if (minimax) await minimaxSettings.clear(providerId);
-          else if (doubaoSpeech) await doubaoVoiceSettings.clear();
-          else await runtime.logout(providerId);
-          await syncOpenAIEndpoint(runtime);
-          if (providerId === "openai")
-            await Effect.runPromise(openAIImages.clear(false));
-        },
+      await Effect.runPromise(
+        providerModelSettings.removeProviderSettings(
+          providerId,
+          // One fiber: clearing the retired provider's credentials runs inside
+          // the settings owner, not behind the lane it holds.
+          () =>
+            Effect.gen(function* () {
+              yield* Effect.promise(() =>
+                runtime.refresh({ allowNetwork: false }),
+              );
+              if (previousEndpoint)
+                yield* openAIEndpoint.update(
+                  openAIEndpoint.defaultBaseUrl,
+                );
+              if (native)
+                yield* Effect.promise(() => native[2].clear());
+              else if (seedance)
+                yield* seedanceSettings.clear(providerId);
+              else if (minimax)
+                yield* minimaxSettings.clear(providerId);
+              else if (doubaoSpeech)
+                yield* Effect.promise(() => doubaoVoiceSettings.clear());
+              else yield* Effect.promise(() => runtime.logout(providerId));
+              yield* Effect.promise(() => syncOpenAIEndpoint(runtime));
+              if (providerId === "openai")
+                yield* openAIImages.clear(false);
+            }),
+        ),
       );
     } catch (cause) {
       if (previousEndpoint)
@@ -454,9 +479,11 @@ export function registerProviderSettingsRoutes(
       if (options.seedanceSettingsMigrated)
         return reply.code(409).send({ error: SEEDANCE_RETIRED_PROVIDER });
       try {
-        return await seedanceSettings.update(
-          request.params.providerId,
-          request.body.apiKey,
+        return await Effect.runPromise(
+          seedanceSettings.update(
+            request.params.providerId,
+            request.body.apiKey,
+          ),
         );
       } catch (cause) {
         return reply
@@ -474,7 +501,7 @@ export function registerProviderSettingsRoutes(
         return reply.code(404).send({ error: "Seedance provider not found" });
       if (options.seedanceSettingsMigrated)
         return reply.code(409).send({ error: SEEDANCE_RETIRED_PROVIDER });
-      await seedanceSettings.clear(request.params.providerId);
+      await Effect.runPromise(seedanceSettings.clear(request.params.providerId));
       return reply.code(204).send();
     },
   );
@@ -488,9 +515,11 @@ export function registerProviderSettingsRoutes(
       if (options.minimaxSettingsMigrated)
         return reply.code(409).send({ error: MINIMAX_RETIRED_PROVIDER });
       try {
-        return await minimaxSettings.update(
-          request.params.providerId,
-          request.body.apiKey,
+        return await Effect.runPromise(
+          minimaxSettings.update(
+            request.params.providerId,
+            request.body.apiKey,
+          ),
         );
       } catch (cause) {
         return reply
@@ -508,7 +537,7 @@ export function registerProviderSettingsRoutes(
         return reply.code(404).send({ error: "MiniMax provider not found" });
       if (options.minimaxSettingsMigrated)
         return reply.code(409).send({ error: MINIMAX_RETIRED_PROVIDER });
-      await minimaxSettings.clear(request.params.providerId);
+      await Effect.runPromise(minimaxSettings.clear(request.params.providerId));
       return reply.code(204).send();
     },
   );
@@ -671,9 +700,11 @@ export function registerProviderSettingsRoutes(
       if (!(await supportsResponsesTransport(request.params.providerId)))
         return reply.code(404).send({ error: "Responses provider not found" });
       try {
-        await providerModelSettings.setResponsesTransport(
-          request.params.providerId,
-          request.body.mode,
+        await Effect.runPromise(
+          providerModelSettings.setResponsesTransport(
+            request.params.providerId,
+            request.body.mode,
+          ),
         );
         return {
           mode: providerModelSettings.responsesTransport(
@@ -898,10 +929,12 @@ export function registerProviderSettingsRoutes(
         return reply
           .code(400)
           .send({ error: "Assign a use to the model before enabling it" });
-      await providerModelSettings.setVisibility(
-        providerId,
-        request.body.ids,
-        request.body.visible,
+      await Effect.runPromise(
+        providerModelSettings.setVisibility(
+          providerId,
+          request.body.ids,
+          request.body.visible,
+        ),
       );
       return providerModels(runtime, providerId);
     },
@@ -926,7 +959,9 @@ export function registerProviderSettingsRoutes(
             return reply
               .code(409)
               .send({ error: "A model with this ID already exists" });
-          await providerModelSettings.saveModel3D(providerId, model, true);
+          await Effect.runPromise(
+            providerModelSettings.saveModel3D(providerId, model, true),
+          );
         } else {
           const model = normalizeCustomProviderModel(
             request.body,
@@ -938,11 +973,11 @@ export function registerProviderSettingsRoutes(
             return reply
               .code(409)
               .send({ error: "A model with this ID already exists" });
-          await providerModelSettings.addCustomModel(providerId, model);
-          await providerModelSettings.setVisibility(
-            providerId,
-            [model.id],
-            true,
+          await Effect.runPromise(
+            providerModelSettings.addCustomModel(providerId, model),
+          );
+          await Effect.runPromise(
+            providerModelSettings.setVisibility(providerId, [model.id], true),
           );
           await runtime.refresh({
             allowNetwork: false,
@@ -984,7 +1019,9 @@ export function registerProviderSettingsRoutes(
             .send({
               error: "Model IDs cannot be renamed. Add a new version instead.",
             });
-        await providerModelSettings.saveModel3D(providerId, model);
+        await Effect.runPromise(
+        providerModelSettings.saveModel3D(providerId, model),
+      );
         return providerModels(await getModelRuntime(), providerId);
       } catch (cause) {
         return reply
@@ -1005,7 +1042,9 @@ export function registerProviderSettingsRoutes(
         !model3DPreset(providerId, modelId)
       )
         return reply.code(404).send({ error: "Official model not found" });
-      await providerModelSettings.removeModel3D(providerId, modelId, true);
+      await Effect.runPromise(
+        providerModelSettings.removeModel3D(providerId, modelId, true),
+      );
       return providerModels(await getModelRuntime(), providerId);
     },
   );
@@ -1021,9 +1060,13 @@ export function registerProviderSettingsRoutes(
         return reply.code(409).send({ error: PLUGIN_PROVIDER_ERROR });
       try {
         if (isNative3DProvider(providerId))
-          await providerModelSettings.removeModel3D(providerId, modelId);
+          await Effect.runPromise(
+            providerModelSettings.removeModel3D(providerId, modelId),
+          );
         else {
-          await providerModelSettings.removeCustomModel(providerId, modelId);
+          await Effect.runPromise(
+            providerModelSettings.removeCustomModel(providerId, modelId),
+          );
           await runtime.refresh({
             allowNetwork: false,
             providers: [providerId],

@@ -1,6 +1,8 @@
 import { parsePluginJson } from "../shared/plugin-json.js";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { Cause, Effect, Exit } from "effect";
 import { SettingsWrites } from "./settings-writes.js";
 import type { PluginConfigurationValues } from "../shared/extension-host-protocol.js";
 import {
@@ -82,22 +84,25 @@ export class PluginValues {
     };
   }
 
-  load(): Promise<void> {
-    return this.writes.run(this, () => this.#load());
+  load(): Effect.Effect<void> {
+    return this.writes.run(this, this.#load());
   }
 
-  async #load(): Promise<void> {
-    this.#unreadable = true;
-    let text: string;
-    try {
-      text = await readFile(this.file, "utf8");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      this.#values = {};
-      this.#metadata = {};
-      this.#unreadable = false;
-      return;
-    }
+  #load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      this.#unreadable = true;
+      const read = yield* Effect.exit(
+        Effect.promise(() => readFile(this.file, "utf8")),
+      );
+      if (Exit.isFailure(read)) {
+        const error = Cause.squash(read.cause) as NodeJS.ErrnoException;
+        if (error?.code !== "ENOENT") return yield* Effect.failCause(read.cause);
+        this.#values = {};
+        this.#metadata = {};
+        this.#unreadable = false;
+        return;
+      }
+      const text = read.value;
     const value: unknown = JSON.parse(text);
     if (!record(value) || value.version !== 1 || !record(value.plugins)) return;
     const plugins: Stored = Object.create(null);
@@ -128,6 +133,7 @@ export class PluginValues {
     const { plugins: _plugins, ...metadata } = value;
     this.#metadata = metadata;
     this.#unreadable = unreadable;
+    });
   }
 
   /** What a call to the plugin's native code carries, defaults filled in. */
@@ -197,7 +203,8 @@ export class PluginValues {
     entry: PluginIndexEntry,
     changes: Record<string, string | boolean | null>,
     expected?: PluginConfigurationValues,
-  ): Promise<void> {
+  ): Effect.Effect<void> {
+    return Effect.suspend(() => {
     const fields = entry.manifest.configuration ?? {};
     for (const [name, value] of Object.entries(changes)) {
       const field = fields[name];
@@ -253,6 +260,7 @@ export class PluginValues {
           };
       return { ...values, [entry.id]: next };
     });
+    });
   }
 
   /** A plugin's saved secrets, so what is shown of its log leaves them out. */
@@ -270,7 +278,7 @@ export class PluginValues {
   }
 
   /** Removes a plugin's values, as when its last version is uninstalled. */
-  forget(id: string): Promise<void> {
+  forget(id: string): Effect.Effect<void> {
     return this.#write((values) => {
       const { [id]: _removed, ...rest } = values;
       return rest;
@@ -280,8 +288,10 @@ export class PluginValues {
   #write(
     change: (values: Stored) => Stored,
     skipUnreadable = false,
-  ): Promise<void> {
-    return this.writes.run(this, async () => {
+  ): Effect.Effect<void> {
+    return this.writes.run(
+      this,
+      Effect.gen({ self: this }, function* () {
       // Uninstall preserves unknown data; decide after any queued load.
       if (this.#unreadable && skipUnreadable) return;
       if (this.#unreadable)
@@ -289,17 +299,31 @@ export class PluginValues {
           "Plugin settings are unreadable (saved by a newer OhMyGame or damaged); fix or update the file before changing settings",
         );
       const values = change(this.#values);
-      await mkdir(path.dirname(this.file), { recursive: true });
-      const temporary = `${this.file}.${process.pid}.tmp`;
-      await writeFile(
-        temporary,
-        `${JSON.stringify({ ...this.#metadata, version: 1, plugins: values }, null, 2)}\n`,
-        { encoding: "utf8", mode: 0o600 },
+      yield* Effect.promise(() =>
+        mkdir(path.dirname(this.file), { recursive: true }),
       );
-      await rename(temporary, this.file);
+      const temporary = `${this.file}.${process.pid}.${randomUUID()}.tmp`;
+      // The temporary file is removed whether the write or the rename fails,
+      // without masking the original failure.
+      yield* Effect.scoped(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.acquireRelease(
+            Effect.promise(() =>
+              writeFile(
+                temporary,
+                `${JSON.stringify({ ...this.#metadata, version: 1, plugins: values }, null, 2)}\n`,
+                { encoding: "utf8", mode: 0o600, flag: "wx" },
+              ),
+            ),
+            () => Effect.promise(() => rm(temporary, { force: true })),
+          );
+          yield* Effect.promise(() => rename(temporary, this.file));
+        }),
+      );
       // Published only once it is on disk.
       this.#values = values;
-    });
+      }),
+    );
   }
 }
 

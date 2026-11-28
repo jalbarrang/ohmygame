@@ -170,16 +170,14 @@ export class ConnectionService {
         enabled: input.definition.disabled !== true,
       };
       const owner = ownerOf(record);
-      yield* Effect.promise(() =>
-        this.configuration.setOverride({
-          plugin: owner,
-          serverId: SERVER,
-          definition,
-          fields,
-          values,
-          definitions: { [SERVER]: definition },
-        }),
-      );
+      yield* this.configuration.setOverride({
+        plugin: owner,
+        serverId: SERVER,
+        definition,
+        fields,
+        values,
+        definitions: { [SERVER]: definition },
+      });
       yield* this.#mutate((next) => {
         next.connections[id] = record;
       });
@@ -224,7 +222,7 @@ export class ConnectionService {
       yield* this.#mutate((next) => {
         delete next.connections[id];
       });
-      yield* Effect.promise(() => this.configuration.remove(ownerOf(record).id));
+      yield* this.configuration.remove(ownerOf(record).id);
     });
   }
 
@@ -262,16 +260,14 @@ export class ConnectionService {
           fields,
           values,
         )[SERVER]!;
-        yield* Effect.promise(() =>
-          this.configuration.setOverride({
-            plugin: owner,
-            serverId: SERVER,
-            definition: protectedDefinition,
-            fields,
-            values,
-            definitions: { [SERVER]: protectedDefinition },
-          }),
-        );
+        yield* this.configuration.setOverride({
+          plugin: owner,
+          serverId: SERVER,
+          definition: protectedDefinition,
+          fields,
+          values,
+          definitions: { [SERVER]: protectedDefinition },
+        });
         if (typeof disabled === "boolean")
           yield* this.update(id, { enabled: !disabled });
         return this.read(id);
@@ -296,9 +292,7 @@ export class ConnectionService {
     values: PluginConfigurationValues,
   ): Effect.Effect<PluginConfigurationView> {
     return Effect.suspend(() =>
-      Effect.promise(() =>
-        this.configuration.update(ownerOf(this.#record(id)), values),
-      ),
+      this.configuration.update(ownerOf(this.#record(id)), values),
     );
   }
 

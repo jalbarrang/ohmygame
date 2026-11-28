@@ -6,6 +6,7 @@ import {
 } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Cause, Effect, Exit, Semaphore } from "effect";
 import type {
   PluginConfigurationValues,
   PluginConfigurationView,
@@ -46,29 +47,38 @@ export class PluginConfigurationStore {
     credentials: {},
   };
   #key!: Buffer;
-  #writes: Promise<unknown> = Promise.resolve();
+  /** Configuration writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
   constructor(private readonly directory: string) {}
-  async load(): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    const keyPath = path.join(this.directory, "plugin-credentials.key");
-    try {
-      await writeFile(keyPath, randomBytes(32), { mode: 0o600, flag: "wx" });
-    } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code !== "EEXIST") throw cause;
-    }
-    this.#key = await readFile(keyPath);
-    if (this.#key.length !== 32)
-      throw new Error("Invalid plugin credential key");
-    try {
-      const state = JSON.parse(
-        await readFile(this.filePath, "utf8"),
-      ) as StoredConfiguration;
-      if (state.version !== 1 || !state.plugins || !state.credentials)
-        throw new Error("Invalid plugin configuration store");
-      this.#state = state;
-    } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code !== "ENOENT") throw cause;
-    }
+  load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      yield* Effect.promise(() => mkdir(this.directory, { recursive: true }));
+      const keyPath = path.join(this.directory, "plugin-credentials.key");
+      yield* Effect.promise(async () => {
+        try {
+          await writeFile(keyPath, randomBytes(32), { mode: 0o600, flag: "wx" });
+        } catch (cause) {
+          if ((cause as NodeJS.ErrnoException).code !== "EEXIST") throw cause;
+        }
+      });
+      this.#key = yield* Effect.promise(() => readFile(keyPath));
+      if (this.#key.length !== 32)
+        throw new Error("Invalid plugin credential key");
+      const read = yield* Effect.exit(
+        Effect.gen({ self: this }, function* () {
+          const state = JSON.parse(
+            yield* Effect.promise(() => readFile(this.filePath, "utf8")),
+          ) as StoredConfiguration;
+          if (state.version !== 1 || !state.plugins || !state.credentials)
+            throw new Error("Invalid plugin configuration store");
+          this.#state = state;
+        }),
+      );
+      if (Exit.isFailure(read)) {
+        const cause = Cause.squash(read.cause) as NodeJS.ErrnoException;
+        if (cause?.code !== "ENOENT") yield* Effect.failCause(read.cause);
+      }
+    });
   }
   get filePath(): string {
     return path.join(this.directory, "plugin-configuration.json");
@@ -79,7 +89,7 @@ export class PluginConfigurationStore {
       ? JSON.parse(this.#decrypt(this.#state.credentials[ref]!))
       : undefined;
   }
-  async setOverride({
+  setOverride({
     plugin,
     serverId,
     definition,
@@ -93,9 +103,10 @@ export class PluginConfigurationStore {
     fields: Record<string, PluginConfigurationField>;
     values: PluginConfigurationValues;
     definitions: Record<string, McpServerDefinition>;
-  }): Promise<void> {
+  }): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
     const pluginId = plugin.id;
-    await this.#mutate((next) => {
+    yield* this.#mutate((next) => {
       const extras = ((next.extraFields ??= {})[pluginId] ??= {});
       for (const [key, field] of Object.entries(fields))
         if (!Object.hasOwn(plugin.configuration ?? {}, key))
@@ -139,6 +150,7 @@ export class PluginConfigurationStore {
         ),
       );
     });
+    });
   }
   fields(plugin: ConfigurationOwner): Record<string, PluginConfigurationField> {
     return { ...plugin.configuration, ...this.#state.extraFields?.[plugin.id] };
@@ -178,10 +190,11 @@ export class PluginConfigurationStore {
     }
     return values;
   }
-  async update(
+  update(
     plugin: ConfigurationOwner,
     values: PluginConfigurationValues,
-  ): Promise<PluginConfigurationView> {
+  ): Effect.Effect<PluginConfigurationView> {
+    return Effect.gen({ self: this }, function* () {
     const fields = this.fields(plugin);
     for (const [key, value] of Object.entries(values)) {
       const field = Object.hasOwn(fields, key) ? fields[key] : undefined;
@@ -205,13 +218,14 @@ export class PluginConfigurationStore {
           `Choose a valid option for ${field.label}`,
         );
     }
-    await this.#mutate((next) => {
+    yield* this.#mutate((next) => {
       this.#applyValues(next, plugin.id, this.fields(plugin), values);
     });
     return this.view(plugin);
+    });
   }
-  async remove(pluginId: string): Promise<void> {
-    await this.#mutate((next) => this.#remove(next, pluginId));
+  remove(pluginId: string): Effect.Effect<void> {
+    return this.#mutate((next) => this.#remove(next, pluginId));
   }
   #remove(next: StoredConfiguration, pluginId: string): void {
     for (const ref of Object.values(next.plugins[pluginId]?.secretRefs ?? {}))
@@ -296,23 +310,32 @@ export class PluginConfigurationStore {
       decipher.final(),
     ]).toString("utf8");
   }
-  #mutate(operation: (next: StoredConfiguration) => void): Promise<void> {
-    const result = this.#writes.then(async () => {
-      const next = structuredClone(this.#state);
-      operation(next);
-      const temp = `${this.filePath}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temp, JSON.stringify(next, null, 2), {
-          mode: 0o600,
-          flag: "wx",
-        });
-        await rename(temp, this.filePath);
+  #mutate(
+    operation: (next: StoredConfiguration) => void,
+  ): Effect.Effect<void> {
+    return this.#writes.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        const next = structuredClone(this.#state);
+        operation(next);
+        const temp = `${this.filePath}.${randomUUID()}.tmp`;
+        // The temporary file is removed whether the write or the rename fails,
+        // without masking the original failure.
+        yield* Effect.scoped(
+          Effect.gen({ self: this }, function* () {
+            yield* Effect.acquireRelease(
+              Effect.promise(() =>
+                writeFile(temp, JSON.stringify(next, null, 2), {
+                  mode: 0o600,
+                  flag: "wx",
+                }),
+              ),
+              () => Effect.promise(() => rm(temp, { force: true })),
+            );
+            yield* Effect.promise(() => rename(temp, this.filePath));
+          }),
+        );
         this.#state = next;
-      } finally {
-        await rm(temp, { force: true });
-      }
-    });
-    this.#writes = result.catch(() => {});
-    return result;
+      }),
+    );
   }
 }

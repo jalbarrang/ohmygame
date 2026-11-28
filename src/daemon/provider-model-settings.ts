@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Effect, Exit } from "effect";
 import { SettingsWrites } from "./settings-writes.js";
 import {
   applyEdits,
@@ -106,13 +107,14 @@ export class ProviderModelSettingsStore {
     this.#modelsPath = path.join(piAgentDirectory, "models.json");
   }
 
-  load(): Promise<void> {
-    return this.writes.run(this, () => this.#load());
+  load(): Effect.Effect<void> {
+    return this.writes.run(this, this.#load());
   }
 
-  async #load(): Promise<void> {
+  #load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
     this.#unreadable = true;
-    const text = await readOptional(this.#preferencesPath);
+    const text = yield* Effect.promise(() => readOptional(this.#preferencesPath));
     const stored = (
       text === undefined ? { version: 1, hidden: {} } : JSON.parse(text)
     ) as {
@@ -219,6 +221,7 @@ export class ProviderModelSettingsStore {
     this.#defaults = defaults;
     this.#stored = stored;
     this.#unreadable = false;
+    });
   }
 
   isEnabled(provider: string): boolean {
@@ -251,19 +254,21 @@ export class ProviderModelSettingsStore {
   setResponsesTransport(
     provider: string,
     mode: ResponsesTransportMode,
-  ): Promise<void> {
-    if (!RESPONSES_TRANSPORT_MODES.includes(mode))
-      return Promise.reject(new Error("Invalid Responses transport mode"));
-    return this.#enqueue(async () => {
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
+      if (!RESPONSES_TRANSPORT_MODES.includes(mode))
+        throw new Error("Invalid Responses transport mode");
       if (this.responsesTransport(provider) === mode) return;
       const responsesTransports = {
         ...this.#responsesTransports,
         [provider]: mode,
       };
       if (mode === "auto") delete responsesTransports[provider];
-      await this.#writePreferences({ responsesTransports });
+      yield* this.#writePreferences({ responsesTransports });
       this.#responsesTransports = responsesTransports;
-    });
+      }),
+    );
   }
 
   models3D(provider: Native3DProviderId): Model3DDefinition[] {
@@ -281,9 +286,11 @@ export class ProviderModelSettingsStore {
     provider: Native3DProviderId,
     value: unknown,
     create = false,
-  ): Promise<void> {
+  ): Effect.Effect<void> {
+    return Effect.suspend(() => {
     const model = normalizeNativeModel3D(provider, value);
-    return this.#enqueue(async () => {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       const exists = this.models3D(provider).some(
         (entry) => entry.id === model.id,
       );
@@ -308,9 +315,11 @@ export class ProviderModelSettingsStore {
             ),
           }
         : this.#hidden;
-      await this.#writePreferences({ nativeModels3D, hidden });
+      yield* this.#writePreferences({ nativeModels3D, hidden });
       this.#nativeModels3D = nativeModels3D;
       this.#hidden = hidden;
+      }),
+    );
     });
   }
 
@@ -318,8 +327,9 @@ export class ProviderModelSettingsStore {
     provider: Native3DProviderId,
     id: string,
     reset = false,
-  ): Promise<void> {
-    return this.#enqueue(async () => {
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       const preset = model3DPreset(provider, id);
       if (
         reset
@@ -345,10 +355,11 @@ export class ProviderModelSettingsStore {
               (modelId) => modelId !== id,
             ),
           };
-      await this.#writePreferences({ nativeModels3D, hidden });
+      yield* this.#writePreferences({ nativeModels3D, hidden });
       this.#nativeModels3D = nativeModels3D;
       this.#hidden = hidden;
-    });
+      }),
+    );
   }
 
   resolveModel(model: RuntimeModel, catalog: CustomModelCatalog): RuntimeModel {
@@ -378,34 +389,40 @@ export class ProviderModelSettingsStore {
   setDefaultMediaModel(
     usage: MediaModelUsage,
     model?: ModelRef,
-  ): Promise<void> {
+  ): Effect.Effect<void> {
+    return Effect.suspend(() => {
     const selected = model
       ? { provider: model.provider, id: model.id }
       : undefined;
-    return this.#enqueue(async () => {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       const defaults = { ...this.#defaults };
       if (selected) defaults[usage] = selected;
       else delete defaults[usage];
-      await this.#writePreferences(defaultFields(defaults));
+      yield* this.#writePreferences(defaultFields(defaults));
       this.#defaults = defaults;
+      }),
+    );
     });
   }
 
-  setDefaultImageModel(model?: ModelRef): Promise<void> {
+  setDefaultImageModel(model?: ModelRef): Effect.Effect<void> {
     return this.setDefaultMediaModel("image", model);
   }
 
   setEnabled(
     provider: string | readonly string[],
     enabled: boolean,
-  ): Promise<void> {
-    return this.#enqueue(async () => {
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       const disabled = new Set(this.#disabled);
       for (const id of typeof provider === "string" ? [provider] : provider)
         enabled ? disabled.delete(id) : disabled.add(id);
-      await this.#writePreferences({ disabled: [...disabled] });
+      yield* this.#writePreferences({ disabled: [...disabled] });
       this.#disabled = [...disabled];
-    });
+      }),
+    );
   }
 
   async customProvider(
@@ -498,13 +515,14 @@ export class ProviderModelSettingsStore {
 
   // compat: since beta.4.1, remove from beta.6 and 2026-11-08. Moves custom providers to modelConfigurationVersion 2; the branches for version 1 go with it.
   /** Import the models the previous version already exposed once, then honour the saved choices. */
-  async migrateLegacyImageModels(
+  migrateLegacyImageModels(
     id: string,
     images: ImageModel[],
-    apply: () => Promise<void>,
-  ): Promise<void> {
-    return this.#enqueue(async () => {
-      const current = await this.customProvider(id);
+    apply: () => Effect.Effect<void>,
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
+      const current = yield* Effect.promise(() => this.customProvider(id));
       if (!current || current.modelConfigurationVersion === 2) return;
       const models = new Map(
         current.models.map((model) => [
@@ -551,7 +569,7 @@ export class ProviderModelSettingsStore {
           },
         });
       }
-      await this.#saveCustomProvider(
+      yield* this.#saveCustomProvider(
         id,
         {
           ...current,
@@ -561,32 +579,34 @@ export class ProviderModelSettingsStore {
         apply,
         true,
       );
-    });
+      }),
+    );
   }
 
   saveCustomProvider(
     id: string,
     settings: SaveCustomProviderRequest,
-    apply: () => Promise<void>,
+    apply: () => Effect.Effect<void>,
     onlyLegacy = false,
-  ): Promise<void> {
+  ): Effect.Effect<void> {
     return this.#enqueue(() =>
       this.#saveCustomProvider(id, settings, apply, onlyLegacy),
     );
   }
 
-  async #saveCustomProvider(
+  #saveCustomProvider(
     id: string,
     settings: SaveCustomProviderRequest,
-    apply: () => Promise<void>,
+    apply: () => Effect.Effect<void>,
     onlyLegacy = false,
-  ): Promise<void> {
+  ): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
     if (
       onlyLegacy &&
       this.#customProviders[id]?.modelConfigurationVersion === 2
     )
       return;
-    const { text, config } = await this.#readModels();
+    const { text, config } = yield* Effect.promise(() => this.#readModels());
     const existing = isObject(config.providers)
       ? config.providers[id]
       : undefined;
@@ -794,29 +814,36 @@ export class ProviderModelSettingsStore {
       );
     }
     const oldPreferences = this.#stored;
-    try {
-      await writeAtomic(this.#modelsPath, contents);
-      await this.#writePreferences({ customProviders, hidden });
-      await apply();
-      this.#customProviders = customProviders;
-      this.#hidden = hidden;
-    } catch (cause) {
-      await writeAtomic(this.#modelsPath, text);
-      await writeAtomic(
-        this.#preferencesPath,
-        `${JSON.stringify(oldPreferences, null, 2)}\n`,
+    const written = yield* Effect.exit(
+      Effect.gen({ self: this }, function* () {
+        yield* Effect.promise(() => writeAtomic(this.#modelsPath, contents));
+        yield* this.#writePreferences({ customProviders, hidden });
+        yield* apply();
+        this.#customProviders = customProviders;
+        this.#hidden = hidden;
+      }),
+    );
+    if (Exit.isFailure(written)) {
+      yield* Effect.promise(() => writeAtomic(this.#modelsPath, text));
+      yield* Effect.promise(() =>
+        writeAtomic(
+          this.#preferencesPath,
+          `${JSON.stringify(oldPreferences, null, 2)}\n`,
+        ),
       );
       this.#stored = oldPreferences;
-      throw cause;
+      yield* Effect.failCause(written.cause);
     }
+    });
   }
 
   removeProviderSettings(
     id: string,
-    apply: () => Promise<void>,
-  ): Promise<void> {
-    return this.#enqueue(async () => {
-      const { text, config } = await this.#readModels();
+    apply: () => Effect.Effect<void>,
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
+      const { text, config } = yield* Effect.promise(() => this.#readModels());
       const contents =
         isObject(config.providers) && Object.hasOwn(config.providers, id)
           ? modifyFormattedJsonc(text, ["providers", id], undefined)
@@ -836,42 +863,51 @@ export class ProviderModelSettingsStore {
         ),
       ) as MediaModelDefaults;
       const oldPreferences = this.#stored;
-      try {
-        if (contents !== text) await writeAtomic(this.#modelsPath, contents);
-        await this.#writePreferences(
-          {
-            customProviders,
-            nativeModels3D,
-            hidden,
-            disabled,
-            responsesTransports,
-            ...defaultFields(defaults),
-          },
-          id,
-        );
-        await apply();
-        this.#customProviders = customProviders;
-        this.#nativeModels3D = nativeModels3D;
-        this.#hidden = hidden;
-        this.#disabled = disabled;
-        this.#responsesTransports = responsesTransports;
-        this.#defaults = defaults;
-      } catch (cause) {
-        if (contents !== text) await writeAtomic(this.#modelsPath, text);
-        await writeAtomic(
-          this.#preferencesPath,
-          `${JSON.stringify(oldPreferences, null, 2)}\n`,
+      const written = yield* Effect.exit(
+        Effect.gen({ self: this }, function* () {
+          if (contents !== text)
+            yield* Effect.promise(() => writeAtomic(this.#modelsPath, contents));
+          yield* this.#writePreferences(
+            {
+              customProviders,
+              nativeModels3D,
+              hidden,
+              disabled,
+              responsesTransports,
+              ...defaultFields(defaults),
+            },
+            id,
+          );
+          yield* apply();
+          this.#customProviders = customProviders;
+          this.#nativeModels3D = nativeModels3D;
+          this.#hidden = hidden;
+          this.#disabled = disabled;
+          this.#responsesTransports = responsesTransports;
+          this.#defaults = defaults;
+        }),
+      );
+      if (Exit.isFailure(written)) {
+        if (contents !== text)
+          yield* Effect.promise(() => writeAtomic(this.#modelsPath, text));
+        yield* Effect.promise(() =>
+          writeAtomic(
+            this.#preferencesPath,
+            `${JSON.stringify(oldPreferences, null, 2)}\n`,
+          ),
         );
         this.#stored = oldPreferences;
-        throw cause;
+        yield* Effect.failCause(written.cause);
       }
-    });
+      }),
+    );
   }
 
-  async #writePreferences(
+  #writePreferences(
     overrides: JsonObject,
     removedProvider?: string,
-  ): Promise<void> {
+  ): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
     if (this.#unreadable)
       throw new Error(
         "Model preferences are unreadable; fix or update the file before changing settings",
@@ -914,11 +950,14 @@ export class ProviderModelSettingsStore {
       )
         next[key] = { ...previous, ...model };
     }
-    await writeAtomic(
-      this.#preferencesPath,
-      `${JSON.stringify(next, null, 2)}\n`,
+    yield* Effect.promise(() =>
+      writeAtomic(
+        this.#preferencesPath,
+        `${JSON.stringify(next, null, 2)}\n`,
+      ),
     );
     this.#stored = next;
+    });
   }
 
   isVisible(model: ModelRef): boolean {
@@ -930,16 +969,18 @@ export class ProviderModelSettingsStore {
     provider: string,
     ids: string[],
     visible: boolean,
-  ): Promise<void> {
-    return this.#enqueue(async () => {
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       const hidden = new Set(
         Array.isArray(this.#hidden[provider]) ? this.#hidden[provider] : [],
       );
       for (const id of ids) visible ? hidden.delete(id) : hidden.add(id);
       const next = { ...this.#hidden, [provider]: [...hidden] };
-      await this.#writePreferences({ hidden: next });
+      yield* this.#writePreferences({ hidden: next });
       this.#hidden = next;
-    });
+      }),
+    );
   }
 
   async customModels(provider: string): Promise<JsonObject[]> {
@@ -952,22 +993,28 @@ export class ProviderModelSettingsStore {
       : [];
   }
 
-  async addCustomModel(
+  addCustomModel(
     provider: string,
     model: CustomProviderModel,
-  ): Promise<void> {
-    return this.#enqueue(async () => {
+  ): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       if (this.isCustom(provider)) {
-        const settings = (await this.customProvider(provider))!;
+        const settings = (yield* Effect.promise(() =>
+          this.customProvider(provider),
+        ))!;
         if (settings.models.some((item) => item.id === model.id))
           throw new Error("A model with this ID already exists");
-        return this.#saveCustomProvider(
+        yield* this.#saveCustomProvider(
           provider,
           { ...settings, models: [...settings.models, model] },
-          async () => {},
+          () => Effect.void,
         );
+        return;
       }
-      const { text, config } = await this.#readModels();
+      const { text, config } = yield* Effect.promise(() =>
+        this.#readModels(),
+      );
       const entry = isObject(config.providers)
         ? config.providers[provider]
         : undefined;
@@ -989,17 +1036,21 @@ export class ProviderModelSettingsStore {
         ["providers", provider, "models"],
         [...models, definition],
       );
-      await writeAtomic(this.#modelsPath, contents);
-    });
+      yield* Effect.promise(() => writeAtomic(this.#modelsPath, contents));
+      }),
+    );
   }
 
-  async removeCustomModel(provider: string, id: string): Promise<void> {
-    return this.#enqueue(async () => {
+  removeCustomModel(provider: string, id: string): Effect.Effect<void> {
+    return this.#enqueue(() =>
+      Effect.gen({ self: this }, function* () {
       if (this.isCustom(provider)) {
-        const settings = (await this.customProvider(provider))!;
+        const settings = (yield* Effect.promise(() =>
+          this.customProvider(provider),
+        ))!;
         if (!settings.models.some((model) => model.id === id))
           throw new Error("Custom model not found");
-        return this.#saveCustomProvider(
+        yield* this.#saveCustomProvider(
           provider,
           {
             ...settings,
@@ -1008,10 +1059,13 @@ export class ProviderModelSettingsStore {
               (modelId) => modelId !== id,
             ),
           },
-          async () => {},
+          () => Effect.void,
         );
+        return;
       }
-      const { text, config } = await this.#readModels();
+      const { text, config } = yield* Effect.promise(() =>
+        this.#readModels(),
+      );
       const entry = isObject(config.providers)
         ? config.providers[provider]
         : undefined;
@@ -1026,8 +1080,9 @@ export class ProviderModelSettingsStore {
         ["providers", provider, "models", index],
         undefined,
       );
-      await writeAtomic(this.#modelsPath, contents);
-    });
+      yield* Effect.promise(() => writeAtomic(this.#modelsPath, contents));
+      }),
+    );
   }
 
   async #readModels(): Promise<{ text: string; config: JsonObject }> {
@@ -1043,14 +1098,17 @@ export class ProviderModelSettingsStore {
     return { text, config };
   }
 
-  #enqueue<T>(operation: () => Promise<T>): Promise<T> {
-    return this.writes.run(this, () => {
-      if (this.#unreadable)
-        throw new Error(
-          "Model preferences are unreadable; fix or update the file before changing settings",
-        );
-      return operation();
-    });
+  #enqueue<T>(operation: () => Effect.Effect<T>): Effect.Effect<T> {
+    return this.writes.run(
+      this,
+      Effect.suspend(() => {
+        if (this.#unreadable)
+          throw new Error(
+            "Model preferences are unreadable; fix or update the file before changing settings",
+          );
+        return operation();
+      }),
+    );
   }
 }
 
