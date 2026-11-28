@@ -1,0 +1,14 @@
+{
+  "plugin.name": "fal.ai",
+  "plugin.description": "Images, video and 3D models from fal.ai's hosted models.",
+  "plugin.longDescription": "fal.ai hosts many generative models behind one queue API. This plugin brings FLUX for images, Kling and Veo for video, and Hyper3D Rodin for 3D models into the canvas, the agent's tools and Settings → Providers. Each request waits on fal's queue, so a generation survives closing the app and reopens its result. A fal API key is required and each generation is billed by fal.",
+  "settings.apiKey": "fal API key",
+  "settings.apiKey.description": "Create one at https://fal.ai/dashboard/keys. Its name is usually of the form key-id:secret.",
+  "provider.name": "fal.ai",
+  "model.fluxDev": "FLUX.1 dev, a fast general-purpose image model.",
+  "model.fluxUltra": "FLUX 1.1 Pro Ultra, a sharper image model that also redraws a subject from a picture.",
+  "model.kling": "Kling 2.0 Master, five or ten seconds of video from a prompt.",
+  "model.veo": "Veo 3, four to eight seconds of video with sound.",
+  "model.rodin": "Hyper3D Rodin, a textured 3D model from a prompt.",
+  "reference.subject": "Subject"
+}

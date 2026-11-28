@@ -113,8 +113,10 @@ returned image. This API adds no models or local server installation itself.
 ## What stays the same
 
 - A provider is one entry in `contributes.providers`, one row in Settings →
-  Providers and on the plugin's page, with one key. A vendor that serves chat,
-  images and video is one provider, not three.
+  Providers and on the plugin’s page, with one key. A vendor that serves chat,
+  images and video is one provider, not three. A vendor that only processes 3D
+  models, such as an animation or rigging service, declares `media["3d"]` with
+  `processing` and no `models`, so it never appears as a generator.
 - Its key is a `secret` setting the app reads. The plugin's code never sees it;
   the app adds it to the requests the adapter marks, which can only go to the
   hosts the person approved.
@@ -266,7 +268,10 @@ returned image. This API adds no models or local server installation itself.
   pbr }` (both must be supported), `estimatedCredits`, and ordered
   `referenceImageLabels` (up to eight). API 2.16 keeps labels beyond the active
   reference limit, so reducing and later raising a custom version’s limit does
-  not lose its view names.
+  not lose its view names. `models` may be left out when a provider only rigs,
+  animates or retextures the models it is given: such a provider declares
+  `processing` alone, and its connection appears for those operations without
+  offering generation models.
 - `audio` and `3d` take `maxMinutes` as `video` does (10 and 15 minutes when
   left out).
 - Any model may have a `description` and `data`: the adapter's own JSON, at
@@ -448,7 +453,7 @@ so list the host the vendor's results are on (SiliconFlow's are on
 host's name. The app checks what it got (an image must be PNG, JPEG or WebP, or GIF from API 2.30,
 a video MP4 of at most 500 MB, audio a playable file of the format the
 person picked, or when they picked none, any of MP3, WAV and Ogg Opus, since
-some vendors don't say which file a model makes, and a 3D model a binary glTF (GLB) of at most 100 MB) and writes it to the
+some vendors don't say which file a model makes, and a 3D model a binary glTF (GLB) of at most 320 MB) and writes it to the
 project, as a built-in provider's result is. A request takes the first output,
 except animation, which combines every output into one GLB.
 
@@ -706,7 +711,7 @@ Its `polycount` defines the remesh bounds, default and canvas presets; retexture
 does not validate an unrelated generation polycount.
 
 Both operations receive `source: { file, mediaType, byteLength }`, a
-host-owned snapshot of a GLB up to 100 MB, usable by the file request forms below.
+host-owned snapshot of a GLB up to 320 MB, usable by the file request forms below.
 Retexture requires a prompt or one reference image; remesh accepts neither.
 Generation (`text`/`image`) cannot receive a source GLB. The adapter receives the
 processing ID as `input.model`, the operation, `options`, and the usual texture,
@@ -751,8 +756,8 @@ as for native Meshy. The adapter sees the resulting `forwardAxis` and immutable
 bytes; a changed source or request cannot resume a different paid task.
 
 An animation response returns all batch GLBs in `outputs`. Up to 30 outputs are
-accepted, each up to 100 MB, at most 200 MB in total, and a merged result up to
-100 MB. Each must have a skin and animation clips; output axes must agree.
+accepted, each up to 320 MB, at most 640 MB in total, and a merged result up to
+320 MB. Each must have a skin and animation clips; output axes must agree.
 The host matches unique bone names, hierarchy, transforms and inverse bind poses
 before merging. Duplicate clip names from later batches get suffixes. Missing/invalid outputs,
 incompatible skeletons, and fewer clips than requested fail the operation;

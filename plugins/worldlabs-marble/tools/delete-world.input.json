@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "world_id": {
+      "type": "string",
+      "description": "The world to delete from the Marble account."
+    }
+  },
+  "required": ["world_id"],
+  "additionalProperties": false
+}

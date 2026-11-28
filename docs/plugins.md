@@ -2074,7 +2074,12 @@ The app also draws around and over a page, with what a page can't change:
   default port only, with no cookies, a redirect returned to the page rather
   than followed, a 30-second limit, and the answer's body as text of at most
   5 MB, with only its `content-type`, `content-length`, `etag`,
-  `last-modified`, `location` and `retry-after` headers. The page's own
+  `last-modified`, `location` and `retry-after` headers. Since API 2.39.0
+  `binary: true` asks for the bytes instead: the answer carries `base64` of at
+  most 8 MB and an empty `body`, for a picture, a texture or a model the page
+  draws itself (`new Blob([…], { type: headers["content-type"] })` and a
+  `blob:` address, which the page's CSP allows). Text stays text by default, so
+  an existing page sees no change. The page's own
   `fetch` still reaches only its plugin's files.
 - **Project files.** With `capabilities["project.files"]`, `read` or
   `write`, a page has `host.files` (`src/daemon/plugin-files.ts`):

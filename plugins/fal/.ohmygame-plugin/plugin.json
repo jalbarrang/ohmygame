@@ -1,0 +1,127 @@
+{
+  "$schema": "https://www.ohmygame.ai/schema/plugin-2.json",
+  "id": "jalbarran/fal",
+  "version": "0.1.0",
+  "engines": {
+    "ohmygame-api": "^2.29.0"
+  },
+  "displayName": "%plugin.name%",
+  "description": "%plugin.description%",
+  "longDescription": "%plugin.longDescription%",
+  "icon": "./assets/icon.svg",
+  "categories": ["art", "3d", "video"],
+  "keywords": ["fal", "fal.ai", "flux", "kling", "veo", "image", "video", "3d"],
+  "capabilities": {
+    "network": ["queue.fal.run", "fal.media", "v3.fal.media"],
+    "secrets": true
+  },
+  "configuration": {
+    "apiKey": {
+      "type": "secret",
+      "title": "%settings.apiKey%",
+      "description": "%settings.apiKey.description%",
+      "required": true
+    }
+  },
+  "contributes": {
+    "providers": [
+      {
+        "id": "fal",
+        "title": "%provider.name%",
+        "icon": "./assets/icon.svg",
+        "apiKey": "apiKey",
+        "media": {
+          "adapter": "./media.js",
+          "auth": { "header": "authorization", "scheme": "Key" },
+          "image": {
+            "recoverable": true,
+            "maxMinutes": 15,
+            "models": [
+              {
+                "id": "fal-ai/flux/dev",
+                "title": "FLUX.1 dev",
+                "description": "%model.fluxDev%",
+                "resolutions": ["1K"],
+                "aspectRatios": [
+                  "1:1",
+                  "2:3",
+                  "3:2",
+                  "3:4",
+                  "4:3",
+                  "4:5",
+                  "5:4",
+                  "9:16",
+                  "16:9",
+                  "21:9"
+                ],
+                "data": { "size": "pixels" }
+              },
+              {
+                "id": "fal-ai/flux-pro/v1.1-ultra",
+                "title": "FLUX 1.1 Pro Ultra",
+                "description": "%model.fluxUltra%",
+                "resolutions": ["1K", "2K"],
+                "aspectRatios": [
+                  "1:1",
+                  "2:3",
+                  "3:2",
+                  "3:4",
+                  "4:3",
+                  "9:16",
+                  "16:9",
+                  "21:9"
+                ],
+                "maxReferenceImages": 1,
+                "referenceImageLabels": ["%reference.subject%"],
+                "data": { "size": "aspect" }
+              }
+            ]
+          },
+          "video": {
+            "maxMinutes": 30,
+            "models": [
+              {
+                "id": "fal-ai/kling-video/v2/master/text-to-video",
+                "title": "Kling 2.0 Master",
+                "description": "%model.kling%",
+                "durations": [5, 10],
+                "resolutions": ["720p"],
+                "aspectRatios": ["16:9", "9:16", "1:1"],
+                "data": { "duration": "seconds" }
+              },
+              {
+                "id": "fal-ai/veo3",
+                "title": "Veo 3",
+                "description": "%model.veo%",
+                "durations": [4, 6, 8],
+                "resolutions": ["720p", "1080p"],
+                "aspectRatios": ["16:9", "9:16"],
+                "data": { "duration": "seconds-s", "audio": true }
+              }
+            ]
+          },
+          "3d": {
+            "maxMinutes": 30,
+            "models": [
+              {
+                "id": "fal-ai/hyper3d/rodin",
+                "title": "Hyper3D Rodin",
+                "description": "%model.rodin%",
+                "operations": ["text"],
+                "texture": true,
+                "pbr": true,
+                "defaults": { "texture": true, "pbr": true },
+                "polycount": {
+                  "min": 50000,
+                  "max": 500000,
+                  "default": 100000,
+                  "presets": [50000, 100000, 300000]
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

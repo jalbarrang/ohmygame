@@ -1,0 +1,10 @@
+{
+  "plugin.name": "Uthana",
+  "plugin.description": "Animates a 3D character from a written action, with Uthana.",
+  "plugin.longDescription": "Uthana turns a written action into a motion and retargets it to a character. Pick the animations on a 3D model, or ask the agent for them, and each choice becomes one animation on that model. The model is uploaded to Uthana once and reused after that, and rigging happens there. An Uthana API key is required and each motion is billed by Uthana.",
+  "settings.apiKey": "Uthana API key",
+  "settings.apiKey.description": "Create one at https://uthana.com/app/account. It needs an API-enabled plan.",
+  "provider.name": "Uthana",
+  "processing.title": "Uthana motion",
+  "processing.description": "Rigs the model and adds the animations you pick."
+}

@@ -393,8 +393,12 @@ sessions cannot inherit authority. OpenCode keeps the person's permission
 rules: a session adds only rules that let it read the staged Skills and, in
 its `allow` mode outside planning, a final rule allowing everything. Its requests
 become approval cards; always allowing replies `always`, which saves
-OpenCode's own patterns. Planning uses its `plan` agent and rejects whatever
-it asks.
+OpenCode's own patterns. Its `question` tool asks through a session form, one
+field per question (`q0`, `q1`, ...), and waits for the reply: a form becomes a
+question card and is answered by field key. A form that cannot be shown, or that
+a planning turn would ask, is cancelled with the message OpenCode uses itself, so
+the agent continues instead of waiting forever. Planning uses its `plan` agent
+and rejects whatever it asks.
 
 The first batch uses interactive pipes or HTTP/SSE. A future one-shot plain-text
 adapter may use a private `0600` prompt file and close stdin after consumption.

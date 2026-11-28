@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "world_id": {
+      "type": "string",
+      "description": "The world to describe, as worldlabs_worlds returned it."
+    }
+  },
+  "required": ["world_id"],
+  "additionalProperties": false
+}

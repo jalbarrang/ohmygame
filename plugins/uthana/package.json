@@ -1,0 +1,14 @@
+{
+  "name": "@jalbarran/uthana",
+  "version": "0.1.0",
+  "description": "Text-driven character animations from Uthana.",
+  "keywords": ["ohmygame-plugin"],
+  "files": [".ohmygame-plugin", "assets", "locales", "media.js", "README.md"],
+  "scripts": {
+    "check": "ohmygame-plugin check",
+    "pack": "ohmygame-plugin pack"
+  },
+  "devDependencies": {
+    "@ohmygame/plugin-cli": "^2.30.0"
+  }
+}

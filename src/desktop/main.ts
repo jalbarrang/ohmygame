@@ -1,7 +1,7 @@
 import { ElectronBrowserDriver } from "./browser-driver.js";
 import { randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
-import { createReadStream, mkdirSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { rmdir } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { createRequire } from "node:module";
@@ -1630,7 +1630,11 @@ try {
   });
   await openMainWindow();
   startupComplete = true;
-  if (app.isPackaged) {
+  // A `dir` build has no update feed, and electron-updater reports its absence on every check.
+  if (
+    app.isPackaged &&
+    existsSync(path.join(process.resourcesPath, "app-update.yml"))
+  ) {
     updateChecks = new DesktopUpdateCheckScheduler(updater);
     updateChecks.start();
   }

@@ -535,8 +535,9 @@ and isolated credentials.
 ## Questions during a task
 
 OhMyGame's `questionnaire` is available in normal and planning turns for every
-agent. Codex's `item/tool/requestUserInput` and Claude Code's `AskUserQuestion`
-use the same question cards above the composer. These are separate from tool
+agent. Codex's `item/tool/requestUserInput`, Claude Code's `AskUserQuestion` and
+OpenCode's `question` (a session form) use the same question cards above the
+composer. These are separate from tool
 permissions. Cards preserve single choices, multiple selections and free-text
 answers; submit the answers to continue, or **Skip** without providing an answer.
 OhMyGame's `questionnaire` always offers **Answer manually** alongside its choices;

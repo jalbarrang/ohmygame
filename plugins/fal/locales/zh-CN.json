@@ -1,0 +1,14 @@
+{
+  "plugin.name": "fal.ai",
+  "plugin.description": "使用 fal.ai 的托管模型生成图片、视频和 3D 模型。",
+  "plugin.longDescription": "fal.ai 用一套队列接口托管许多生成模型。这个插件把用于图片的 FLUX、用于视频的 Kling 和 Veo、用于 3D 模型的 Hyper3D Rodin 接入画布、智能体工具和「设置 → 服务商」。每次请求都在 fal 的队列上等待，因此生成过程在关闭应用后仍会继续，重新打开即可拿到结果。需要 fal API 密钥，每次生成由 fal 计费。",
+  "settings.apiKey": "fal API 密钥",
+  "settings.apiKey.description": "在 https://fal.ai/dashboard/keys 创建，通常形如 key-id:secret。",
+  "provider.name": "fal.ai",
+  "model.fluxDev": "FLUX.1 dev，快速通用的图片模型。",
+  "model.fluxUltra": "FLUX 1.1 Pro Ultra，画面更锐利，也能按图片重绘主体。",
+  "model.kling": "Kling 2.0 Master，根据提示词生成 5 秒或 10 秒的视频。",
+  "model.veo": "Veo 3，生成 4 到 8 秒带声音的视频。",
+  "model.rodin": "Hyper3D Rodin，根据提示词生成带贴图的 3D 模型。",
+  "reference.subject": "主体"
+}

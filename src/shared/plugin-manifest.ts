@@ -54,7 +54,7 @@ import { panelStateIssue } from "./plugin-panel-state.js";
 export const PLUGIN_MANIFEST_SCHEMA_URL =
   "https://www.ohmygame.ai/schema/plugin-2.json";
 /** The plugin API this host implements; manifests name the range they need. */
-export const PLUGIN_HOST_API_VERSION = "2.38.0";
+export const PLUGIN_HOST_API_VERSION = "2.39.0";
 
 /** `./path` inside the package, without `..` segments or backslashes. */
 const RelativePath = (pattern = "") =>
@@ -1097,7 +1097,10 @@ const ProviderMedia = Type.Object(
           processing: Type.Optional(Media3DProcessing),
           maxMinutes: Type.Optional(MaxMinutes),
           discoverModels: DiscoverModels,
-          models: Type.Array(Media3DModel, { minItems: 1, maxItems: 100 }),
+          /** Left out when the vendor only rigs, animates or retextures models it is given. */
+          models: Type.Optional(
+            Type.Array(Media3DModel, { minItems: 1, maxItems: 100 }),
+          ),
         },
         { additionalProperties: false },
       ),
@@ -2328,7 +2331,7 @@ export function validatePluginManifest(
       if (!media.image && !media.video && !media.audio && !media["3d"])
         issue(`${path}/media`, "list what it makes: image, video, audio or 3d");
       for (const kind of PLUGIN_MEDIA_KINDS) {
-        media[kind]?.models.forEach((model, modelIndex) => {
+        media[kind]?.models?.forEach((model, modelIndex) => {
           for (const [field, message] of mediaModelIssues(kind, model))
             issue(
               `${path}/media/${kind}/models/${modelIndex}/${field}`,
@@ -2377,6 +2380,11 @@ export function validatePluginManifest(
           issue(`${path}/media/image/backgroundRemoval/${field}`, message);
       }
       const processing = media["3d"]?.processing;
+      if (media["3d"] && !processing && !media["3d"].models)
+        issue(
+          `${path}/media/3d`,
+          "needs generation models, processing operations, or both",
+        );
       if (processing) {
         if (!media["3d"]?.inputFiles)
           issue(
@@ -2391,7 +2399,7 @@ export function validatePluginManifest(
             `${path}/media/3d/processing/animationSourceAxis`,
             "requires animate",
           );
-        if (media["3d"]?.models.some((model) => model.id === processing.id))
+        if (media["3d"]?.models?.some((model) => model.id === processing.id))
           issue(
             `${path}/media/3d/processing/id`,
             "must differ from generation model IDs",

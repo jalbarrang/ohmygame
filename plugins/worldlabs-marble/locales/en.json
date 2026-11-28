@@ -1,0 +1,16 @@
+{
+  "plugin.name": "World Labs Marble",
+  "plugin.description": "Turns a written scene into a 3D world, with tools and a worlds panel.",
+  "plugin.longDescription": "Write what a place looks like and Marble builds a world around it. This plugin adds three things: a 3D provider that exports a world as a GLB mesh for the canvas, agent tools to list, build, export and delete worlds, and a panel that browses the account's worlds and exports one into the project. A world takes about five minutes to build, and its high-quality mesh export can take up to an hour. A Marble API key is required; high-quality mesh export needs the Pro plan.",
+  "settings.apiKey": "Marble API key",
+  "settings.apiKey.description": "Create one at https://platform.worldlabs.ai/api-keys.",
+  "provider.name": "World Labs Marble",
+  "model.marble": "A world from your prompt, exported as a textured mesh.",
+  "model.marblePlus": "A larger world from your prompt, exported as a textured mesh.",
+  "command.open": "World Labs worlds",
+  "command.list": "List Marble worlds",
+  "command.generate": "Build a Marble world",
+  "command.export": "Export a Marble world",
+  "command.delete": "Delete a Marble world",
+  "panel.title": "Marble worlds"
+}

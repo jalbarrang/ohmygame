@@ -3,6 +3,7 @@ import path from "node:path";
 import { networkCovers } from "../shared/plugin-manifest.js";
 import {
   fetchHost,
+  PLUGIN_UI_FETCH_BINARY_MAX_BYTES,
   PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES,
   PLUGIN_UI_FETCH_TIMEOUT_MS,
   type PluginUiFetchResponse,
@@ -71,6 +72,8 @@ export async function pluginPageFetch(
     method?: string;
     headers?: Record<string, string>;
     body?: string;
+    /** Asks for the bytes as base64, for a picture or a model rather than text. */
+    binary?: boolean;
   },
   fetcher: typeof fetch = fetch,
 ): Promise<PluginUiFetchResponse> {
@@ -103,16 +106,18 @@ export async function pluginPageFetch(
       502,
     );
   }
+  const limit = request.binary
+    ? PLUGIN_UI_FETCH_BINARY_MAX_BYTES
+    : PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES;
+  const tooLarge = `The answer is larger than ${Math.round(limit / (1024 * 1024))} MB`;
   const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES)
-    throw new PluginPageFetchError("The answer is larger than 5 MB", 502);
+  if (length > limit) throw new PluginPageFetchError(tooLarge, 502);
   const chunks: Uint8Array[] = [];
   let size = 0;
   if (response.body) {
     for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
       size += chunk.byteLength;
-      if (size > PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES)
-        throw new PluginPageFetchError("The answer is larger than 5 MB", 502);
+      if (size > limit) throw new PluginPageFetchError(tooLarge, 502);
       chunks.push(chunk);
     }
   }
@@ -128,11 +133,13 @@ export async function pluginPageFetch(
     const value = response.headers.get(name);
     if (value !== null) headers[name] = value;
   }
+  const bytes = Buffer.concat(chunks);
   return {
     status: response.status,
     statusText: response.statusText,
     url: request.url,
     headers,
-    body: Buffer.concat(chunks).toString("utf8"),
+    body: request.binary ? "" : bytes.toString("utf8"),
+    ...(request.binary ? { base64: bytes.toString("base64") } : {}),
   };
 }

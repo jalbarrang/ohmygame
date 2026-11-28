@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "What the place looks like: a few sentences about the space, its light and its materials."
+    },
+    "display_name": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "A name for the world, up to 64 characters."
+    },
+    "model": {
+      "type": "string",
+      "enum": ["marble-1.1", "marble-1.1-plus", "marble-1.0"],
+      "description": "Marble 1.1 by default; 1.1-plus sizes bigger outdoor worlds."
+    }
+  },
+  "required": ["prompt"],
+  "additionalProperties": false
+}

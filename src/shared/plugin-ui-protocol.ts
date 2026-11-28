@@ -170,6 +170,11 @@ export const PLUGIN_UI_FETCH_METHODS = [
   "DELETE",
 ] as const;
 export const PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES = 5 * 1024 * 1024;
+/**
+ * What a `binary` request may bring back, before base64 makes it a third
+ * larger on the way to the page (API 2.39.0).
+ */
+export const PLUGIN_UI_FETCH_BINARY_MAX_BYTES = 8 * 1024 * 1024;
 export const PLUGIN_UI_FETCH_TIMEOUT_MS = 30_000;
 
 /** A `net.fetch` answer: the body as text, and only the headers a page can use. */
@@ -179,6 +184,8 @@ export interface PluginUiFetchResponse {
   url: string;
   headers: Record<string, string>;
   body: string;
+  /** A `binary` request's bytes, base64-encoded; `body` is empty then (API 2.39.0). */
+  base64?: string;
 }
 
 /** The host of an `https:` address, or undefined for anything else. */
@@ -491,6 +498,11 @@ export function readPluginUiRequest(
         return fail(
           `net.fetch's method is one of ${PLUGIN_UI_FETCH_METHODS.join(", ")}`,
         );
+      if (
+        p.binary !== undefined &&
+        typeof p.binary !== "boolean"
+      )
+        return fail("net.fetch's binary is true or false");
       if (
         p.headers !== undefined &&
         (!p.headers ||

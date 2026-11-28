@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "world_id": {
+      "type": "string",
+      "description": "The world whose file to export."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["mesh", "splats"],
+      "description": "A GLB mesh the app can show, or the Gaussian splats a game renders with a splat renderer."
+    },
+    "mesh_variant": {
+      "type": "string",
+      "enum": ["textured", "vertex_colored"],
+      "description": "For a mesh: textured (Pro plan) by default, or vertex-coloured."
+    },
+    "resolution": {
+      "type": "string",
+      "enum": ["full_res", "500k", "150k", "100k"],
+      "description": "For splats: how many splats the PLY holds, full_res (about 2M) by default. A lower count loads faster and matters for a game drawn up close."
+    }
+  },
+  "required": ["world_id", "kind"],
+  "additionalProperties": false
+}

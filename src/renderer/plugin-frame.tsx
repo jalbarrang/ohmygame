@@ -507,6 +507,9 @@ export async function handlePluginUiRequest(
           ? {}
           : { headers: params.headers as Record<string, string> }),
         ...(params.body === undefined ? {} : { body: params.body as string }),
+        ...(params.binary === undefined
+          ? {}
+          : { binary: params.binary as boolean }),
       });
   }
 }

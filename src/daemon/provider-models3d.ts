@@ -128,8 +128,11 @@ export class ProviderModels3D implements Model3DGenerator {
       providers.push({
         provider: provider.id,
         providerName: provider.name,
-        state: visible.length ? "ready" : "empty",
-        ...(!visible.length ? { message: "Enable 3D models in Models." } : {}),
+        // A connection that only rigs or animates is ready without generation models.
+        state: visible.length || provider.processing ? "ready" : "empty",
+        ...(!visible.length && !provider.processing
+          ? { message: "Enable 3D models in Models." }
+          : {}),
       });
     }
     providers.push(

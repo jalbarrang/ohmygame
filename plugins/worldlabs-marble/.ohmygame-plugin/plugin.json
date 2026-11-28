@@ -1,0 +1,163 @@
+{
+  "$schema": "https://www.ohmygame.ai/schema/plugin-2.json",
+  "id": "jalbarran/worldlabs-marble",
+  "version": "0.2.1",
+  "engines": {
+    "ohmygame-api": "^2.35.0"
+  },
+  "displayName": "%plugin.name%",
+  "description": "%plugin.description%",
+  "longDescription": "%plugin.longDescription%",
+  "icon": "./assets/icon.svg",
+  "ui": { "major": 1 },
+  "categories": ["3d"],
+  "keywords": ["world labs", "marble", "world", "3d", "environment"],
+  "entrypoints": {
+    "native": "./native/index.mjs"
+  },
+  "capabilities": {
+    "native": true,
+    "network": ["api.worldlabs.ai", "cdn.marble.worldlabs.ai"],
+    "secrets": true
+  },
+  "configuration": {
+    "apiKey": {
+      "type": "secret",
+      "title": "%settings.apiKey%",
+      "description": "%settings.apiKey.description%",
+      "required": true
+    }
+  },
+  "contributes": {
+    "skills": "./skills",
+    "tools": [
+      {
+        "name": "worlds",
+        "description": "List the World Labs Marble worlds on this account, newest first, with their ids, names, view links and exported asset URLs.",
+        "input": "./tools/worlds.input.json"
+      },
+      {
+        "name": "world",
+        "description": "Describe one World Labs Marble world: its prompt, model, view link and which mesh, splat and thumbnail files it has.",
+        "input": "./tools/world.input.json"
+      },
+      {
+        "name": "generate_world",
+        "description": "Build a new World Labs Marble world from a written description and wait for it (about five minutes). Returns the world's id and links.",
+        "input": "./tools/generate-world.input.json",
+        "timeoutSeconds": 1500
+      },
+      {
+        "name": "export_world",
+        "description": "Export an existing Marble world into the project as a GLB mesh (the app can show it) or as Gaussian splats (a game renders it), and return the file's path. A mesh export can take up to an hour.",
+        "input": "./tools/export-world.input.json",
+        "timeoutSeconds": 3000
+      },
+      {
+        "name": "delete_world",
+        "description": "Delete a world from the World Labs Marble account. Ask the person first: it cannot be undone.",
+        "input": "./tools/delete-world.input.json"
+      }
+    ],
+    "commands": [
+      {
+        "id": "open-worlds",
+        "title": "%command.open%",
+        "run": { "openPanel": "worlds" },
+        "slots": [{ "slot": "project.menu" }]
+      },
+      {
+        "id": "list-worlds",
+        "title": "%command.list%",
+        "run": {
+          "native": "worlds",
+          "input": "./tools/worlds.input.json",
+          "changesFiles": false
+        }
+      },
+      {
+        "id": "generate-world",
+        "title": "%command.generate%",
+        "run": {
+          "native": "generateWorld",
+          "input": "./tools/generate-world.input.json",
+          "timeoutSeconds": 1500,
+          "changesFiles": false
+        }
+      },
+      {
+        "id": "export-world",
+        "title": "%command.export%",
+        "run": {
+          "native": "exportWorld",
+          "input": "./tools/export-world.input.json",
+          "timeoutSeconds": 3000,
+          "changesFiles": true
+        }
+      },
+      {
+        "id": "delete-world",
+        "title": "%command.delete%",
+        "run": {
+          "native": "deleteWorld",
+          "input": "./tools/delete-world.input.json",
+          "changesFiles": false
+        }
+      }
+    ],
+    "panels": [
+      {
+        "id": "worlds",
+        "title": "%panel.title%",
+        "icon": "./assets/icon.svg",
+        "area": "right",
+        "entry": "./panel/index.html"
+      }
+    ],
+    "providers": [
+      {
+        "id": "worldlabs-marble",
+        "title": "%provider.name%",
+        "icon": "./assets/icon.svg",
+        "apiKey": "apiKey",
+        "media": {
+          "adapter": "./media.js",
+          "auth": { "header": "WLT-Api-Key" },
+          "3d": {
+            "maxMinutes": 120,
+            "models": [
+              {
+                "id": "marble-1.1",
+                "title": "Marble 1.1",
+                "description": "%model.marble%",
+                "operations": ["text"],
+                "texture": true,
+                "pbr": false,
+                "polycount": {
+                  "min": 600000,
+                  "max": 600000,
+                  "default": 600000
+                },
+                "data": { "model": "marble-1.1" }
+              },
+              {
+                "id": "marble-1.1-plus",
+                "title": "Marble 1.1 Plus",
+                "description": "%model.marblePlus%",
+                "operations": ["text"],
+                "texture": true,
+                "pbr": false,
+                "polycount": {
+                  "min": 600000,
+                  "max": 600000,
+                  "default": 600000
+                },
+                "data": { "model": "marble-1.1-plus" }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

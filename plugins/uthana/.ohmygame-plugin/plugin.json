@@ -1,0 +1,57 @@
+{
+  "$schema": "https://www.ohmygame.ai/schema/plugin-2.json",
+  "id": "jalbarran/uthana",
+  "version": "0.1.0",
+  "engines": {
+    "ohmygame-api": "^2.30.0"
+  },
+  "displayName": "%plugin.name%",
+  "description": "%plugin.description%",
+  "longDescription": "%plugin.longDescription%",
+  "icon": "./assets/icon.svg",
+  "categories": ["3d"],
+  "keywords": ["uthana", "animation", "motion", "rig", "character", "3d"],
+  "capabilities": {
+    "network": ["uthana.com"],
+    "secrets": true
+  },
+  "configuration": {
+    "apiKey": {
+      "type": "secret",
+      "title": "%settings.apiKey%",
+      "description": "%settings.apiKey.description%",
+      "required": true
+    }
+  },
+  "contributes": {
+    "providers": [
+      {
+        "id": "uthana",
+        "title": "%provider.name%",
+        "icon": "./assets/icon.svg",
+        "apiKey": "apiKey",
+        "media": {
+          "adapter": "./media.js",
+          "auth": { "query": "apikey" },
+          "3d": {
+            "inputFiles": true,
+            "maxMinutes": 60,
+            "processing": {
+              "id": "uthana-motion",
+              "title": "%processing.title%",
+              "description": "%processing.description%",
+              "operations": ["animate"],
+              "texture": true,
+              "pbr": false,
+              "polycount": {
+                "min": 1000,
+                "max": 200000,
+                "default": 20000
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

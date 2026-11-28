@@ -97,14 +97,14 @@ export async function proposeModel3DTransaction(
   original: Snapshot,
   provider: Native3DProviderId,
   media: {
-    models: readonly PluginMediaModels["3d"][];
+    models?: readonly PluginMediaModels["3d"][];
     processing?: PluginMediaProcessingModel;
   },
 ) {
   const plan = await proposeModel3DSettings(
     original,
     provider,
-    media.models,
+    media.models ?? [],
     media.processing?.id,
   );
   const blocked = (reason: string) => ({

@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "How many worlds to list, newest first. Twenty by default."
+    }
+  },
+  "additionalProperties": false
+}

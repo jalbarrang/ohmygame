@@ -1,0 +1,24 @@
+{
+  "name": "@jalbarran/worldlabs-marble",
+  "version": "0.2.1",
+  "description": "World Labs Marble worlds as 3D models, with tools and a worlds panel.",
+  "keywords": ["ohmygame-plugin"],
+  "files": [
+    ".ohmygame-plugin",
+    "assets",
+    "locales",
+    "media.js",
+    "native",
+    "panel",
+    "skills",
+    "tools",
+    "README.md"
+  ],
+  "scripts": {
+    "check": "ohmygame-plugin check",
+    "pack": "ohmygame-plugin pack"
+  },
+  "devDependencies": {
+    "@ohmygame/plugin-cli": "^2.35.0"
+  }
+}

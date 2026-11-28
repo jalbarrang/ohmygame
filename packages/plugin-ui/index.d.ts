@@ -42,9 +42,11 @@ export interface PluginUiFetch {
   /** At most 30. */
   headers?: Record<string, string>;
   body?: string;
+  /** Asks for the bytes as base64, for a picture or a model rather than text; at most 8 MB. */
+  binary?: boolean;
 }
 
-/** A `net.fetch` answer, its body as text of at most 5 MB. */
+/** A `net.fetch` answer: text of at most 5 MB, or with `binary` the bytes as base64 of at most 8 MB. */
 export interface PluginUiFetchResponse {
   status: number;
   statusText: string;
@@ -52,6 +54,8 @@ export interface PluginUiFetchResponse {
   /** Only content-type, content-length, etag, last-modified, location and retry-after. */
   headers: Record<string, string>;
   body: string;
+  /** A `binary` request's bytes; `body` is empty then. */
+  base64?: string;
 }
 
 /**

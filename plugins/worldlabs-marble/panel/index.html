@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>World Labs Marble</title>
+    <link rel="stylesheet" href="/_ohmygame/plugin-ui.css" />
+    <script type="module" src="/_ohmygame/ui/1/index.js"></script>
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <omg-page
+      heading="World Labs Marble"
+      description="Worlds on your Marble account. Export one into this project, or build a new one."
+    >
+      <omg-section heading="Worlds">
+        <div class="row">
+          <omg-button id="refresh" variant="secondary">Refresh</omg-button>
+        </div>
+        <omg-empty id="empty" hidden>No worlds on this account yet.</omg-empty>
+        <omg-list id="worlds"></omg-list>
+      </omg-section>
+
+      <omg-section heading="Build a world">
+        <omg-textarea
+          id="prompt"
+          label="What does the place look like?"
+          rows="4"
+          placeholder="A mossy temple at dawn, tall stone columns, low sun through the leaves"
+        ></omg-textarea>
+        <omg-input id="name" label="Name (optional)"></omg-input>
+        <div class="row">
+          <omg-button id="generate" variant="primary">Build it</omg-button>
+          <omg-status id="status" hidden></omg-status>
+        </div>
+      </omg-section>
+
+      <omg-log id="log"></omg-log>
+    </omg-page>
+  </body>
+</html>

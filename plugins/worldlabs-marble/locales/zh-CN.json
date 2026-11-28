@@ -1,0 +1,16 @@
+{
+  "plugin.name": "World Labs Marble",
+  "plugin.description": "把一段场景描述变成 3D 世界，附带工具和世界面板。",
+  "plugin.longDescription": "写下某个地方的样子，Marble 会围绕它生成一个世界。这个插件带来三样东西：把世界导出为 GLB 网格的 3D 服务商、用于列出、生成、导出和删除世界的智能体工具，以及浏览账号内世界并导出到项目的面板。生成一个世界大约需要五分钟，高质量网格导出最长可能需要一小时。需要 Marble API 密钥，高质量网格导出需要 Pro 套餐。",
+  "settings.apiKey": "Marble API 密钥",
+  "settings.apiKey.description": "在 https://platform.worldlabs.ai/api-keys 创建。",
+  "provider.name": "World Labs Marble",
+  "model.marble": "根据提示词生成世界，导出带贴图的网格。",
+  "model.marblePlus": "根据提示词生成更大的世界，导出带贴图的网格。",
+  "command.open": "World Labs 世界",
+  "command.list": "列出 Marble 世界",
+  "command.generate": "生成 Marble 世界",
+  "command.export": "导出 Marble 世界",
+  "command.delete": "删除 Marble 世界",
+  "panel.title": "Marble 世界"
+}

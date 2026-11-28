@@ -1,0 +1,10 @@
+{
+  "plugin.name": "Uthana",
+  "plugin.description": "用 Uthana 按动作描述为 3D 角色生成动画。",
+  "plugin.longDescription": "Uthana 把一段动作描述变成动作，并重定向到角色上。在 3D 模型上选择动画，或让智能体来做，每个选择都会变成该模型的一段动画。模型只会被上传到 Uthana 一次，之后重复使用，绑定也在 Uthana 完成。需要 Uthana API 密钥，每段动作由 Uthana 计费。",
+  "settings.apiKey": "Uthana API 密钥",
+  "settings.apiKey.description": "在 https://uthana.com/app/account 创建，需要开通 API 套餐。",
+  "provider.name": "Uthana",
+  "processing.title": "Uthana 动作",
+  "processing.description": "为模型绑定骨骼，并添加你选择的动画。"
+}

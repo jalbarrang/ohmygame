@@ -163,7 +163,10 @@ const VIDEO_LIMIT_MS = 15 * 60_000;
 const AUDIO_LIMIT_MS = 10 * 60_000;
 /** One audio file or 3D model the app downloads, as for built-in providers. */
 const AUDIO_MAX_BYTES = 100 * 1024 * 1024;
-const MODEL3D_MAX_BYTES = 100 * 1024 * 1024;
+// World-scale meshes from vendors such as World Labs land around 150 MB.
+const MODEL3D_MAX_BYTES = 320 * 1024 * 1024;
+/** The 3D limit as people read it, so the messages below stay true when it changes. */
+const MODEL3D_MAX_MB = `${Math.round(MODEL3D_MAX_BYTES / (1024 * 1024))} MB`;
 /** A 3D request's limit when its provider doesn't set `maxMinutes`. */
 const MODEL3D_LIMIT_MS = 15 * 60_000;
 /** An audio failure with a status, as the other kinds' errors default to one. */
@@ -1421,7 +1424,7 @@ export class PluginMediaProviders {
       throw new Model3DGenerationError("The source must be a GLB model", 400);
     if (input.source && input.source.length > MODEL3D_MAX_BYTES)
       throw new Model3DGenerationError(
-        "The source GLB must be at most 100 MB",
+        `The source GLB must be at most ${MODEL3D_MAX_MB}`,
         413,
       );
     const source =
@@ -1756,7 +1759,7 @@ export class PluginMediaProviders {
       );
     if (!input.model.length || input.model.length > MODEL3D_MAX_BYTES)
       throw new Model3DGenerationError(
-        "The source GLB must be between 1 byte and 100 MB",
+        `The source GLB must be between 1 byte and ${MODEL3D_MAX_MB}`,
         413,
       );
     if (
@@ -1799,7 +1802,7 @@ export class PluginMediaProviders {
         : input.model;
     if (bytes.length > MODEL3D_MAX_BYTES)
       throw new Model3DGenerationError(
-        "The normalized source GLB exceeds 100 MB",
+        `The normalized source GLB exceeds ${MODEL3D_MAX_MB}`,
         413,
       );
     const forwardAxis = processing.animationSourceAxis ?? input.forwardAxis;
@@ -1877,7 +1880,7 @@ export class PluginMediaProviders {
         const merged = await mergeAnimationClips(batches);
         if (merged.length > MODEL3D_MAX_BYTES)
           throw new Model3DGenerationError(
-            "Merged animation exceeds 100 MB",
+            `Merged animation exceeds ${MODEL3D_MAX_MB}`,
             413,
           );
         if (
@@ -2200,7 +2203,7 @@ export class PluginMediaProviders {
       seen.add(model.id);
       models.push(row(model, isDefault, shown));
     };
-    for (const model of section.models)
+    for (const model of section.models ?? [])
       add(
         definitions.find((saved) => saved.model.id === model.id)?.model ??
           model,
@@ -2220,7 +2223,7 @@ export class PluginMediaProviders {
         ? {
             editor: {
               revision: this.#revision(item, choice),
-              templates: item.media["3d"]!.models.map((model) => ({
+              templates: (item.media["3d"]!.models ?? []).map((model) => ({
                 ...structuredClone(model),
                 ...(model.title ? { title: text(model.title) } : {}),
               })),
@@ -2246,7 +2249,7 @@ export class PluginMediaProviders {
   ): Promise<PluginMediaModelList> {
     const item = await this.#provider(providerId, kind);
     const section = item.media[kind]!;
-    const defaults = new Set(section.models.map((model) => model.id));
+    const defaults = new Set(section.models?.map((model) => model.id) ?? []);
     if (
       shown &&
       processingId(item, kind) &&
@@ -2310,7 +2313,7 @@ export class PluginMediaProviders {
   ): Promise<Array<PluginMediaModels[K]>> {
     const section = item.media[kind];
     if (!section) return [];
-    const defaults = section.models as Array<PluginMediaModels[K]>;
+    const defaults = (section.models ?? []) as Array<PluginMediaModels[K]>;
     const choice = await this.choices.get(item.id, kind);
     const { hidden, added } = choice;
     const definitions = this.#definitions(item, kind, choice);
@@ -2435,7 +2438,7 @@ export class PluginMediaProviders {
       const saved = definitions.find((entry) => entry.model.id === values.id);
       const all = [
         ...definitions.map((entry) => entry.model),
-        ...section.models,
+        ...(section.models ?? []),
         ...(section.discoverModels ? choice.added : []),
       ];
       const existing = all.find((model) => model.id === values.id);
@@ -2446,7 +2449,7 @@ export class PluginMediaProviders {
         );
       const base =
         request.templateId !== undefined
-          ? section.models.find((model) => model.id === request.templateId)
+          ? (section.models ?? []).find((model) => model.id === request.templateId)
           : existing;
       if (!base)
         throw new PluginMediaModelChoiceError(
@@ -2505,7 +2508,7 @@ export class PluginMediaProviders {
     reset = false,
   ): Promise<PluginMediaModelList> {
     return this.#editModel3D(providerId, revision, (item, choice) => {
-      const preset = item.media["3d"]!.models.some((model) => model.id === id);
+      const preset = (item.media["3d"]!.models ?? []).some((model) => model.id === id);
       const saved = choice.definitions?.find((entry) => entry.model.id === id);
       if (
         reset ? !preset || saved?.custom : !saved || (preset && !saved.custom)

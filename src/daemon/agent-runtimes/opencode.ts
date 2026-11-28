@@ -13,6 +13,10 @@ import type {
   NativeTurnOutcome,
   NativeTurnSink,
 } from "./native-session.js";
+import type {
+  QuestionnaireInput,
+  QuestionnaireResult,
+} from "../../shared/contracts.js";
 import { AgentProcess, processFailure } from "./process.js";
 import { BRIDGE_SERVER_NAME, ToolBridge } from "./tool-bridge.js";
 import {
@@ -39,6 +43,9 @@ const ALLOW_ALL = { action: "*", resource: "*", effect: "allow" };
 const SESSION_PREFIX = "opencode-v2:";
 const PERMISSION_DENIAL =
   "The person denied this request. Do not retry it through another tool or command. Explain the denial and continue only with permitted work.";
+/** An unanswered form waits forever, so anything OhMyGame cannot show is cancelled with what OpenCode tells the agent on its own. */
+const FORM_CANCEL_MESSAGE =
+  "The question couldn't be shown to the user in this client. Continue without an answer: make reasonable assumptions and state them, or ask the user in your reply if you can't proceed.";
 
 interface OpenCodeServer {
   process: AgentProcess;
@@ -654,6 +661,10 @@ export class OpenCodeDriver implements NativeDriver {
       else void this.#reply(data, "reject");
       return;
     }
+    if (event.type === "form.created") {
+      void this.#form(turn, record(data.form) ?? {});
+      return;
+    }
     if (!turn || data.sessionID !== this.#sessionId) return;
     const sink = turn.sink;
     const type = event.type ?? "";
@@ -930,6 +941,79 @@ export class OpenCodeDriver implements NativeDriver {
     );
   }
 
+  /**
+   * OpenCode's `question` tool files its questions as a form and waits for the
+   * reply. The person answers OhMyGame's question card; a form that cannot be
+   * shown is cancelled, which tells the agent to carry on without it.
+   */
+  async #form(
+    turn: OpenCodeTurn | undefined,
+    form: Record<string, unknown>,
+  ): Promise<void> {
+    const sessionID = typeof form.sessionID === "string" ? form.sessionID : "";
+    const formID = typeof form.id === "string" ? form.id : "";
+    if (!sessionID || !formID) return;
+    if (
+      !turn ||
+      turn.signal.aborted ||
+      this.#turn !== turn ||
+      !(await this.#belongsToSession(sessionID))
+    ) {
+      await this.#cancelForm(sessionID, formID, FORM_CANCEL_MESSAGE);
+      return;
+    }
+    // Planning never stops to ask: what OpenCode would ask about is not reading.
+    if (turn.readOnly) {
+      await this.#cancelForm(sessionID, formID, PLANNING_DENIAL);
+      return;
+    }
+    let questions: QuestionnaireInput;
+    try {
+      questions = openCodeQuestions(form.fields);
+    } catch {
+      await this.#cancelForm(sessionID, formID, FORM_CANCEL_MESSAGE);
+      return;
+    }
+    let result: QuestionnaireResult | undefined;
+    try {
+      result = await turn.sink.requestUserInput(questions, {
+        callId: `opencode:${formID}`,
+        signal: turn.signal,
+        allowAutomatic: true,
+      });
+    } catch {
+      result = undefined;
+    }
+    if (
+      !result ||
+      result.cancelled ||
+      turn.signal.aborted ||
+      this.#turn !== turn
+    ) {
+      await this.#cancelForm(sessionID, formID, FORM_CANCEL_MESSAGE);
+      return;
+    }
+    await this.#api(
+      "POST",
+      `/session/${encodeURIComponent(sessionID)}/form/${encodeURIComponent(formID)}/reply`,
+      { answer: openCodeAnswer(questions, result) },
+    ).catch(() => {});
+  }
+
+  async #cancelForm(
+    sessionID: string,
+    formID: string,
+    message: string,
+  ): Promise<void> {
+    await this.#api(
+      "DELETE",
+      `/session/${encodeURIComponent(sessionID)}/form/${encodeURIComponent(formID)}`,
+      undefined,
+      true,
+      { message },
+    ).catch(() => {});
+  }
+
   async #belongsToSession(id: string): Promise<boolean> {
     const seen = new Set<string>();
     for (let depth = 0; depth < 16; depth++) {
@@ -1011,6 +1095,73 @@ function stableJson(value: unknown): string {
       )
       .join(",")}}`;
   return JSON.stringify(value);
+}
+
+/**
+ * A form's fields are OpenCode's questions: `q0`, `q1`, ... with the header as
+ * their title, the question as their description, and `custom` when the person
+ * may type an answer of their own.
+ */
+export function openCodeQuestions(value: unknown): QuestionnaireInput {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 4)
+    throw new Error("The agent must ask between one and four questions");
+  const questions = value.map((raw) => {
+    const field = record(raw);
+    const id = field?.key;
+    if (!field || typeof id !== "string" || !id.trim())
+      throw new Error("Invalid question identifier");
+    const description =
+      typeof field.description === "string" ? field.description.trim() : "";
+    const title = typeof field.title === "string" ? field.title.trim() : "";
+    const prompt = description || title;
+    if (!prompt) throw new Error("The agent sent an invalid question");
+    const rawOptions = Array.isArray(field.options) ? field.options : [];
+    if (rawOptions.length > 20) throw new Error("Invalid question options");
+    const options = rawOptions.map((rawOption) => {
+      const option = record(rawOption);
+      const label = option?.label ?? option?.value;
+      if (typeof label !== "string" || !label.trim())
+        throw new Error("Invalid question option");
+      return {
+        value: label,
+        label,
+        ...(typeof option?.description === "string" && option.description.trim()
+          ? { description: option.description }
+          : {}),
+      };
+    });
+    if (new Set(options.map((option) => option.value)).size !== options.length)
+      throw new Error("Duplicate question options");
+    return {
+      id,
+      prompt,
+      options,
+      // A field with no options can only be typed into.
+      allowOther: field.custom === true || options.length === 0,
+      ...(field.type === "multiselect" ? { multiSelect: true } : {}),
+    };
+  });
+  if (new Set(questions.map((question) => question.id)).size !== questions.length)
+    throw new Error("Duplicate questions cannot be answered unambiguously");
+  return { questions };
+}
+
+/** The reply body: one entry per field, by field key, with `qN` keys OpenCode reads back. */
+function openCodeAnswer(
+  questions: QuestionnaireInput,
+  result: QuestionnaireResult,
+): Record<string, string | string[]> {
+  const answer: Record<string, string | string[]> = {};
+  for (const question of questions.questions) {
+    const replied = result.answers.find(
+      (entry) => entry.questionId === question.id,
+    );
+    if (!replied) continue;
+    answer[question.id] = question.multiSelect
+      ? (replied.values ?? [replied.value])
+      : replied.value;
+  }
+  return answer;
 }
 
 function openCodeError(value: unknown): string {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="fal.ai">
+  <path d="M10 46V26c0-8 5-13 13-13h5v9h-4c-3 0-5 2-5 5v3h9v9h-9v7h-9Z" fill="currentColor" />
+  <circle cx="44" cy="42" r="6" fill="currentColor" />
+  <path d="M30 14h24" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+</svg>
