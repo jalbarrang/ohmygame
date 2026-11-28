@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Cause, Effect, Exit, Semaphore } from "effect";
 import {
   PLUGIN_DOWNLOAD_SOURCES,
   type PluginDownloadSource,
@@ -25,6 +26,8 @@ export class PluginMarketSettingsError extends Error {
  */
 export class PluginMarketSettingsStore {
   readonly #file: string;
+  /** Market settings writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
   #index: string | undefined;
   #extra: string[] = [];
   #download: PluginDownloadSource = "auto";
@@ -39,22 +42,29 @@ export class PluginMarketSettingsStore {
     this.#file = path.join(dataDirectory, "plugin-market-sources.json");
   }
 
-  async load(): Promise<void> {
+  load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
     // `download` and `proxy` are optional, so an older app reads the file and a newer one reads an older app's.
-    let stored: {
-      version?: unknown;
-      index?: unknown;
-      extra?: unknown;
-      download?: unknown;
-      proxy?: unknown;
-    };
-    try {
-      stored = JSON.parse(await readFile(this.#file, "utf8")) as typeof stored;
-    } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code === "ENOENT") return;
+    const read = yield* Effect.exit(
+      Effect.gen({ self: this }, function* () {
+        return JSON.parse(
+          yield* Effect.promise(() => readFile(this.#file, "utf8")),
+        ) as {
+          version?: unknown;
+          index?: unknown;
+          extra?: unknown;
+          download?: unknown;
+          proxy?: unknown;
+        };
+      }),
+    );
+    if (Exit.isFailure(read)) {
+      const cause = Cause.squash(read.cause) as NodeJS.ErrnoException;
+      if (cause?.code === "ENOENT") return;
       this.#unreadable = true;
-      throw cause;
+      return yield* Effect.failCause(read.cause);
     }
+    const stored = read.value;
     const urls = Array.isArray(stored?.extra) ? stored.extra : undefined;
     if (
       stored?.version !== 1 ||
@@ -76,6 +86,7 @@ export class PluginMarketSettingsStore {
     this.#download =
       (stored.download as PluginDownloadSource | undefined) ?? "auto";
     this.#proxy = (stored.proxy as string | undefined) ?? "";
+    });
   }
 
   sources(): PluginMarketSources {
@@ -101,12 +112,22 @@ export class PluginMarketSettingsStore {
    * default), the others, and where plugins download from. A proxy is a
    * prefix put before GitHub's address, like `https://proxy.example/`.
    */
-  async set(input: {
+  set(input: {
     index: string;
     extra: readonly string[];
     download: PluginDownloadSource;
     proxy: string;
-  }): Promise<PluginMarketSettings> {
+  }): Effect.Effect<PluginMarketSettings> {
+    return this.#writes.withPermits(1)(this.#save(input));
+  }
+
+  #save(input: {
+    index: string;
+    extra: readonly string[];
+    download: PluginDownloadSource;
+    proxy: string;
+  }): Effect.Effect<PluginMarketSettings> {
+    return Effect.gen({ self: this }, function* () {
     if (this.#unreadable)
       throw new PluginMarketSettingsError(
         `${this.#file} can't be read, so it isn't replaced. Move it away to start over.`,
@@ -152,23 +173,31 @@ export class PluginMarketSettingsStore {
       throw new PluginMarketSettingsError(
         "Enter the proxy's address to download through it",
       );
-    await mkdir(path.dirname(this.#file), { recursive: true });
+    yield* Effect.promise(() => mkdir(path.dirname(this.#file), { recursive: true }));
     const temporary = `${this.#file}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(
-        temporary,
-        `${JSON.stringify({ version: 1, ...(index ? { index } : {}), extra, ...(input.download !== "auto" ? { download: input.download } : {}), ...(proxy ? { proxy } : {}) }, null, 2)}\n`,
-        { flag: "wx", mode: 0o600 },
-      );
-      await rename(temporary, this.#file);
-    } finally {
-      await rm(temporary, { force: true });
-    }
+    // The temporary file is removed whether the write or the rename fails,
+    // without masking the original failure.
+    yield* Effect.scoped(
+      Effect.gen({ self: this }, function* () {
+        yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            writeFile(
+              temporary,
+              `${JSON.stringify({ version: 1, ...(index ? { index } : {}), extra, ...(input.download !== "auto" ? { download: input.download } : {}), ...(proxy ? { proxy } : {}) }, null, 2)}\n`,
+              { flag: "wx", mode: 0o600 },
+            ),
+          ),
+          () => Effect.promise(() => rm(temporary, { force: true })),
+        );
+        yield* Effect.promise(() => rename(temporary, this.#file));
+      }),
+    );
     this.#index = index;
     this.#extra = extra;
     this.#download = input.download;
     this.#proxy = proxy;
     return this.settings();
+    });
   }
 }
 

@@ -3121,18 +3121,18 @@ export function createApp(options: AppOptions = {}) {
       ),
       tools.load(),
       pluginConfiguration.load(),
-      pluginMarketSettings.load().then(
+      Effect.runPromise(pluginMarketSettings.load()).then(
         () => {
           pluginMarket.setSources(pluginMarketSettings.sources());
           pluginMarket.setDownload(pluginMarketSettings.downloads());
         },
-        (err) =>
+        (err: unknown) =>
           app.log.warn({ err }, "Could not load the plugin market's sources"),
       ),
       Effect.runPromise(connections.load()),
       preinstalledPlugins.load(),
       Effect.runPromise(webSearchSettings.load()),
-      openAIEndpoint.load(),
+      Effect.runPromise(openAIEndpoint.load()),
       loadOpenAIImages(),
       ...native3DProviders
         .filter(([id]) => !retiredNative3D.includes(id))
@@ -4214,7 +4214,9 @@ export function createApp(options: AppOptions = {}) {
     },
     async (request, reply) => {
       try {
-        const saved = await pluginMarketSettings.set(request.body);
+        const saved = await Effect.runPromise(
+          pluginMarketSettings.set(request.body),
+        );
         pluginMarket.setSources(pluginMarketSettings.sources());
         pluginMarket.setDownload(pluginMarketSettings.downloads());
         return saved;

@@ -378,7 +378,9 @@ export function registerProviderSettingsRoutes(
         async () => {
           await runtime.refresh({ allowNetwork: false });
           if (previousEndpoint)
-            await openAIEndpoint.update(openAIEndpoint.defaultBaseUrl);
+            await Effect.runPromise(
+              openAIEndpoint.update(openAIEndpoint.defaultBaseUrl),
+            );
           if (native) await native[2].clear();
           else if (seedance) await seedanceSettings.clear(providerId);
           else if (minimax) await minimaxSettings.clear(providerId);
@@ -390,7 +392,8 @@ export function registerProviderSettingsRoutes(
         },
       );
     } catch (cause) {
-      if (previousEndpoint) await openAIEndpoint.update(previousEndpoint);
+      if (previousEndpoint)
+        await Effect.runPromise(openAIEndpoint.update(previousEndpoint));
       await runtime.refresh({ allowNetwork: false });
       await syncOpenAIEndpoint(runtime);
       throw cause;
@@ -1043,7 +1046,9 @@ export function registerProviderSettingsRoutes(
     async (request, reply) => {
       try {
         const runtime = await getModelRuntime();
-        const settings = await openAIEndpoint.update(request.body.baseUrl);
+        const settings = await Effect.runPromise(
+          openAIEndpoint.update(request.body.baseUrl),
+        );
         await syncOpenAIEndpoint(runtime);
         return settings;
       } catch (cause) {
