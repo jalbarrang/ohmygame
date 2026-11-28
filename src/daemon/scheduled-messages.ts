@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { Effect, Semaphore } from "effect";
 import path from "node:path";
 import type { ScheduledMessage } from "../shared/contracts.js";
 
@@ -23,7 +24,9 @@ export class ScheduledMessages {
   readonly #file: string;
   readonly #messages = new Map<string, Stored>();
   #timer?: ReturnType<typeof setTimeout>;
-  #writes: Promise<void> = Promise.resolve();
+  /** Message saves run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
+  #saving: Promise<void> | undefined;
 
   constructor(
     dataDirectory: string,
@@ -109,7 +112,7 @@ export class ScheduledMessages {
   async close(): Promise<void> {
     clearTimeout(this.#timer);
     this.#messages.clear();
-    await this.#writes;
+    await this.#saving?.catch(() => undefined);
   }
 
   #arm(): void {
@@ -172,23 +175,35 @@ export class ScheduledMessages {
         at,
       }),
     );
-    this.#writes = this.#writes
-      .then(async () => {
-        await mkdir(path.dirname(this.#file), { recursive: true });
-        const temporary = `${this.#file}.${randomUUID()}.tmp`;
-        try {
-          await writeFile(
-            temporary,
-            `${JSON.stringify({ messages }, null, 2)}\n`,
+    // Saved in the background, one save at a time; the last one settles #saving.
+    this.#saving = Effect.runPromise(
+      this.#writes.withPermits(1)(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.promise(() =>
+            mkdir(path.dirname(this.#file), { recursive: true }),
           );
-          await rename(temporary, this.#file);
-        } catch (cause) {
-          await rm(temporary, { force: true });
-          throw cause;
-        }
-      })
-      .catch((cause) =>
-        console.warn("Could not save scheduled messages", cause),
-      );
+          const temporary = `${this.#file}.${randomUUID()}.tmp`;
+          // The temporary file is removed whether the write or the rename fails,
+          // without masking the original failure.
+          yield* Effect.scoped(
+            Effect.gen({ self: this }, function* () {
+              yield* Effect.acquireRelease(
+                Effect.promise(() =>
+                  writeFile(
+                    temporary,
+                    `${JSON.stringify({ messages }, null, 2)}\n`,
+                    { mode: 0o600, flag: "wx" },
+                  ),
+                ),
+                () => Effect.promise(() => rm(temporary, { force: true })),
+              );
+              yield* Effect.promise(() => rename(temporary, this.#file));
+            }),
+          );
+        }),
+      ),
+    ).catch((cause) =>
+      console.warn("Could not save scheduled messages", cause),
+    );
   }
 }

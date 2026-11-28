@@ -1,4 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import path from "node:path";
 import {
   contentText,
@@ -35,7 +37,8 @@ export class AgentInstructionsStore {
   #text = "";
   #problem: string | undefined;
   #loading: Promise<void> | undefined;
-  #queue: Promise<unknown> = Promise.resolve();
+  /** Instruction writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
 
   /** Without a data directory, the instructions last until the app closes. */
   constructor(dataDirectory?: string) {
@@ -45,45 +48,64 @@ export class AgentInstructionsStore {
   }
 
   /** The instructions, empty when there are none or the file can't be read. */
-  async get(): Promise<string> {
-    await this.#load();
-    return this.#problem ? "" : this.#text;
+  get(): Effect.Effect<string> {
+    return Effect.map(
+      Effect.promise(() => this.#load()),
+      () => (this.#problem ? "" : this.#text),
+    );
   }
 
   /** Why the saved instructions can't be used, when they can't. */
-  async problem(): Promise<string | undefined> {
-    await this.#load();
-    return this.#problem;
+  problem(): Effect.Effect<string | undefined> {
+    return Effect.map(
+      Effect.promise(() => this.#load()),
+      () => this.#problem,
+    );
   }
 
   /** Saves new instructions; blank ones clear them. */
-  set(text: string): Promise<string> {
-    const run = this.#queue.then(async () => {
-      await this.#load();
-      if (this.#problem)
-        throw new AgentInstructionsError(
-          `${this.#problem} Fix or remove the file to change your instructions.`,
-          409,
-        );
-      const next = text.replace(/\r\n?/g, "\n").trim();
-      if (next.length > USER_INSTRUCTIONS_MAX_CHARACTERS)
-        throw new AgentInstructionsError(
-          `Instructions can be at most ${USER_INSTRUCTIONS_MAX_CHARACTERS} characters.`,
-        );
-      if (this.#file) {
-        await mkdir(path.dirname(this.#file), { recursive: true });
-        const temporary = `${this.#file}.${process.pid}.tmp`;
-        await writeFile(
-          temporary,
-          `${JSON.stringify({ version: 1, text: next } satisfies Stored, null, 2)}\n`,
-        );
-        await rename(temporary, this.#file);
-      }
-      this.#text = next;
-      return next;
-    });
-    this.#queue = run.catch(() => {});
-    return run;
+  set(text: string): Effect.Effect<string> {
+    return this.#writes.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        yield* Effect.promise(() => this.#load());
+        if (this.#problem)
+          throw new AgentInstructionsError(
+            `${this.#problem} Fix or remove the file to change your instructions.`,
+            409,
+          );
+        const next = text.replace(/\r\n?/g, "\n").trim();
+        if (next.length > USER_INSTRUCTIONS_MAX_CHARACTERS)
+          throw new AgentInstructionsError(
+            `Instructions can be at most ${USER_INSTRUCTIONS_MAX_CHARACTERS} characters.`,
+          );
+        const file = this.#file;
+        if (file) {
+          yield* Effect.promise(() =>
+            mkdir(path.dirname(file), { recursive: true }),
+          );
+          const temporary = `${file}.${randomUUID()}.tmp`;
+          // The temporary file is removed whether the write or the rename fails,
+          // without masking the original failure.
+          yield* Effect.scoped(
+            Effect.gen({ self: this }, function* () {
+              yield* Effect.acquireRelease(
+                Effect.promise(() =>
+                  writeFile(
+                    temporary,
+                    `${JSON.stringify({ version: 1, text: next } satisfies Stored, null, 2)}\n`,
+                    { mode: 0o600, flag: "wx" },
+                  ),
+                ),
+                () => Effect.promise(() => rm(temporary, { force: true })),
+              );
+              yield* Effect.promise(() => rename(temporary, file));
+            }),
+          );
+        }
+        this.#text = next;
+        return next;
+      }),
+    );
   }
 
   #load(): Promise<void> {

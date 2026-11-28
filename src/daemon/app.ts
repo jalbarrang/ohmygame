@@ -2349,7 +2349,7 @@ export function createApp(options: AppOptions = {}) {
         pluginInstructions: await pluginServices.instructions(
           project.workspacePath,
         ),
-        userInstructions: await agentInstructions.get(),
+        userInstructions: await Effect.runPromise(agentInstructions.get()),
       }).join("\n\n"),
       snapshotBeforeMessage: () => snapshotWorkspace(project),
       turnNotice: () => readWorkspaceNotice(project),
@@ -2533,7 +2533,7 @@ export function createApp(options: AppOptions = {}) {
             pluginInstructions: await pluginServices.instructions(
               project.workspacePath,
             ),
-            userInstructions: await agentInstructions.get(),
+            userInstructions: await Effect.runPromise(agentInstructions.get()),
           },
           conversations.open(project, conversation),
           [
@@ -6969,8 +6969,8 @@ export function createApp(options: AppOptions = {}) {
   // the agent in each kind of project, for Settings › Agents › Instructions.
   const agentInstructionsView = async (): Promise<AgentInstructionsView> => {
     const [custom, problem] = await Promise.all([
-      agentInstructions.get(),
-      agentInstructions.problem(),
+      Effect.runPromise(agentInstructions.get()),
+      Effect.runPromise(agentInstructions.problem()),
     ]);
     return {
       custom,
@@ -7075,7 +7075,7 @@ export function createApp(options: AppOptions = {}) {
     { schema: agentInstructionsSchema },
     async (request, reply) => {
       try {
-        await agentInstructions.set(request.body.custom);
+        await Effect.runPromise(agentInstructions.set(request.body.custom));
         // A session keeps the instructions it started with; idle ones start again with the new ones.
         invalidatePluginSessions();
         return await agentInstructionsView();
@@ -10695,7 +10695,7 @@ export function createApp(options: AppOptions = {}) {
             pluginInstructions: await pluginServices.instructions(
               project.workspacePath,
             ),
-            userInstructions: await agentInstructions.get(),
+            userInstructions: await Effect.runPromise(agentInstructions.get()),
           }).join("\n\n"),
         );
         return { kind: "coding-agent", runtime: provider, text };
