@@ -42,7 +42,7 @@ finishing setup does not resize it. Playtest and capture windows keep their
 explicit content dimensions.
 
 On Windows and Linux, zoom accepts both forms of the key next to Backspace,
-shifted or not: **Ctrl+=** and **Ctrl++** zoom in, **Ctrl+-** and **Ctrl+_** out.
+shifted or not: **Ctrl+=** and **Ctrl++** zoom in, **Ctrl+-** and **Ctrl+\_** out.
 The shortcut acts on the focused page, including an embedded Browser tab or the
 game view in Preview and Play. **Ctrl+0** resets, and macOS keeps its native
 menu shortcuts.
@@ -281,11 +281,11 @@ OpenCode get these each time their process starts; a plugin's ACP agent gets
 them with a new session's first prompt and again, as a replacement, with the
 first prompt of a process that continues the session.
 
-| Route | Purpose |
-| --- | --- |
-| `GET /settings/agent-instructions` | The person's instructions, why they can't be used if they can't, and OhMyGame's for each kind of project |
-| `PUT /settings/agent-instructions` | Save `{ custom }`; 400 over the limit, 409 while the saved file can't be read |
-| `GET /projects/:p/conversations/:c/instructions` | What the conversation's agent is told |
+| Route                                            | Purpose                                                                                                  |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `GET /settings/agent-instructions`               | The person's instructions, why they can't be used if they can't, and OhMyGame's for each kind of project |
+| `PUT /settings/agent-instructions`               | Save `{ custom }`; 400 over the limit, 409 while the saved file can't be read                            |
+| `GET /projects/:p/conversations/:c/instructions` | What the conversation's agent is told                                                                    |
 
 ## Network proxy
 
@@ -1045,10 +1045,10 @@ screen readers, also when a narrow area shows only its icon.
 Every project shares one layout. Its type only names the panels it offers, in
 the order they open (`src/renderer/workspace-layout.ts`):
 
-| Project types | Panels |
-|---|---|
+| Project types                      | Panels                                   |
+| ---------------------------------- | ---------------------------------------- |
 | Web games, General projects, Godot | Chat, Game, Design, Canvas, Code, Assets |
-| Asset canvas | Chat, Canvas |
+| Asset canvas                       | Chat, Canvas                             |
 
 The default puts Chat on the left and the rest in the middle, the first in
 front. A project without a preview, such as Godot without a web build, has no

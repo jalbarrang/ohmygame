@@ -33,7 +33,12 @@ export interface AgentRuntimeSettings {
 
 /** Every runtime is off until enabled, and asks nothing once it is, as OhMyGame's own agent does. */
 function defaults(id: AgentRuntimeId): AgentRuntimeSettings {
-  return { enabled: false, autoContinue: true, identifyAsOhMyGame: true, permissionMode: fullAccessPermissionMode(id) };
+  return {
+    enabled: false,
+    autoContinue: true,
+    identifyAsOhMyGame: true,
+    permissionMode: fullAccessPermissionMode(id),
+  };
 }
 
 /**
@@ -106,22 +111,53 @@ export class AgentRuntimeSettingsStore {
     this.#default = parseDefault(stored.defaultModel);
     const legacy =
       typeof stored.version !== "number" || stored.version < SETTINGS_VERSION;
-    const profiles = stored.accountProfiles && typeof stored.accountProfiles === "object" ? stored.accountProfiles as Record<string, unknown> : {};
+    const profiles =
+      stored.accountProfiles && typeof stored.accountProfiles === "object"
+        ? (stored.accountProfiles as Record<string, unknown>)
+        : {};
     for (const runtime of ACCOUNT_RUNTIME_IDS) {
       const saved = profiles[runtime];
       const ids = new Set<string>();
-      this.#profiles.set(runtime, Array.isArray(saved) ? saved.flatMap((profile) => {
-        if (!profile || typeof profile !== "object" || typeof profile.id !== "string" ||
-          !/^[a-zA-Z0-9_-]{1,80}$/.test(profile.id) || profile.id === "system" || ids.has(profile.id) ||
-          typeof profile.name !== "string" || !profile.name.trim() ||
-          typeof profile.configDirectory !== "string" || !path.isAbsolute(profile.configDirectory)) return [];
-        ids.add(profile.id);
-        const directory = path.resolve(profile.configDirectory);
-        const managedRoot = path.join(path.dirname(this.#filePath), "agent-runtimes", "account-profiles", runtime);
-        // Only a directory the app created, directly inside its reserved root, is removed with its profile.
-        const managed = profile.managed === true && path.dirname(directory) === managedRoot;
-        return [{ id: profile.id, name: profile.name, configDirectory: directory, managed }];
-      }) : []);
+      this.#profiles.set(
+        runtime,
+        Array.isArray(saved)
+          ? saved.flatMap((profile) => {
+              if (
+                !profile ||
+                typeof profile !== "object" ||
+                typeof profile.id !== "string" ||
+                !/^[a-zA-Z0-9_-]{1,80}$/.test(profile.id) ||
+                profile.id === "system" ||
+                ids.has(profile.id) ||
+                typeof profile.name !== "string" ||
+                !profile.name.trim() ||
+                typeof profile.configDirectory !== "string" ||
+                !path.isAbsolute(profile.configDirectory)
+              )
+                return [];
+              ids.add(profile.id);
+              const directory = path.resolve(profile.configDirectory);
+              const managedRoot = path.join(
+                path.dirname(this.#filePath),
+                "agent-runtimes",
+                "account-profiles",
+                runtime,
+              );
+              // Only a directory the app created, directly inside its reserved root, is removed with its profile.
+              const managed =
+                profile.managed === true &&
+                path.dirname(directory) === managedRoot;
+              return [
+                {
+                  id: profile.id,
+                  name: profile.name,
+                  configDirectory: directory,
+                  managed,
+                },
+              ];
+            })
+          : [],
+      );
     }
     if (!runtimes || typeof runtimes !== "object") return;
     for (const [id, entry] of Object.entries(runtimes)) {
@@ -135,12 +171,14 @@ export class AgentRuntimeSettingsStore {
             : defaults(id).enabled,
         autoContinue: stored.autoContinue !== false,
         identifyAsOhMyGame: stored.identifyAsOhMyGame !== false,
-        ...(isAccountRuntimeId(id) && typeof stored.defaultProfileId === "string" && this.profiles(id).some((profile) => profile.id === stored.defaultProfileId) ? { defaultProfileId: stored.defaultProfileId } : {}),
-        permissionMode: storedPermissionMode(
-          id,
-          stored.permissionMode,
-          legacy,
-        ),
+        ...(isAccountRuntimeId(id) &&
+        typeof stored.defaultProfileId === "string" &&
+        this.profiles(id).some(
+          (profile) => profile.id === stored.defaultProfileId,
+        )
+          ? { defaultProfileId: stored.defaultProfileId }
+          : {}),
+        permissionMode: storedPermissionMode(id, stored.permissionMode, legacy),
         ...(typeof stored.binaryPath === "string" &&
         path.isAbsolute(stored.binaryPath)
           ? { binaryPath: stored.binaryPath }
@@ -154,33 +192,74 @@ export class AgentRuntimeSettingsStore {
   }
 
   profiles(runtime: AccountRuntimeId): AgentAccountProfile[] {
-    return [{ id: "system", name: "System default" }, ...(this.#profiles.get(runtime) ?? [])].map((profile) => ({ ...profile }));
+    return [
+      { id: "system", name: "System default" },
+      ...(this.#profiles.get(runtime) ?? []),
+    ].map((profile) => ({ ...profile }));
   }
 
-  async addProfile(runtime: AccountRuntimeId, name: string, configDirectory: string, managed = false): Promise<AgentAccountProfile> {
-    if (!name.trim() || name.trim().length > 80) throw new Error("Choose an account configuration name (1–80 characters)");
-    if (!path.isAbsolute(configDirectory)) throw new Error("The configuration directory must be absolute");
+  async addProfile(
+    runtime: AccountRuntimeId,
+    name: string,
+    configDirectory: string,
+    managed = false,
+  ): Promise<AgentAccountProfile> {
+    if (!name.trim() || name.trim().length > 80)
+      throw new Error("Choose an account configuration name (1–80 characters)");
+    if (!path.isAbsolute(configDirectory))
+      throw new Error("The configuration directory must be absolute");
     const directory = path.resolve(configDirectory);
-    if ((this.#profiles.get(runtime) ?? []).some((profile) => profile.configDirectory === directory)) throw new Error("This configuration directory is already connected");
-    const profile = { id: randomUUID(), name: name.trim(), configDirectory: directory, managed };
-    this.#profiles.set(runtime, [...(this.#profiles.get(runtime) ?? []), profile]);
+    if (
+      (this.#profiles.get(runtime) ?? []).some(
+        (profile) => profile.configDirectory === directory,
+      )
+    )
+      throw new Error("This configuration directory is already connected");
+    const profile = {
+      id: randomUUID(),
+      name: name.trim(),
+      configDirectory: directory,
+      managed,
+    };
+    this.#profiles.set(runtime, [
+      ...(this.#profiles.get(runtime) ?? []),
+      profile,
+    ]);
     await this.#persist();
     return profile;
   }
 
-  async updateProfile(runtime: AccountRuntimeId, profileId: string, change: { name?: string; configDirectory?: string }): Promise<AgentAccountProfile> {
+  async updateProfile(
+    runtime: AccountRuntimeId,
+    profileId: string,
+    change: { name?: string; configDirectory?: string },
+  ): Promise<AgentAccountProfile> {
     const profiles = this.#profiles.get(runtime) ?? [];
     const current = profiles.find((profile) => profile.id === profileId);
     if (!current) throw new Error("Account configuration not found");
-    if (profiles.some((profile) => profile.id !== profileId && profile.configDirectory === change.configDirectory)) throw new Error("This configuration directory is already connected");
+    if (
+      profiles.some(
+        (profile) =>
+          profile.id !== profileId &&
+          profile.configDirectory === change.configDirectory,
+      )
+    )
+      throw new Error("This configuration directory is already connected");
     const updated = { ...current, ...change };
-    this.#profiles.set(runtime, profiles.map((profile) => profile.id === profileId ? updated : profile));
+    this.#profiles.set(
+      runtime,
+      profiles.map((profile) => (profile.id === profileId ? updated : profile)),
+    );
     await this.#persist();
     return { ...updated };
   }
 
   /** Swaps an account with its neighbour; System default stays first, outside this list. */
-  async moveProfile(runtime: AccountRuntimeId, profileId: string, direction: -1 | 1): Promise<void> {
+  async moveProfile(
+    runtime: AccountRuntimeId,
+    profileId: string,
+    direction: -1 | 1,
+  ): Promise<void> {
     const profiles = [...(this.#profiles.get(runtime) ?? [])];
     const index = profiles.findIndex((profile) => profile.id === profileId);
     if (index < 0) throw new Error("Account configuration not found");
@@ -192,16 +271,29 @@ export class AgentRuntimeSettingsStore {
   }
 
   resolveProfileId(runtime: AccountRuntimeId, profileId: string): string {
-    return this.profiles(runtime).some((profile) => profile.id === profileId) ? profileId : "system";
+    return this.profiles(runtime).some((profile) => profile.id === profileId)
+      ? profileId
+      : "system";
   }
 
-  async removeProfile(runtime: AccountRuntimeId, profileId: string): Promise<void> {
-    if (profileId === "system") throw new Error("System default cannot be deleted");
+  async removeProfile(
+    runtime: AccountRuntimeId,
+    profileId: string,
+  ): Promise<void> {
+    if (profileId === "system")
+      throw new Error("System default cannot be deleted");
     const profiles = this.#profiles.get(runtime) ?? [];
-    if (!profiles.some((profile) => profile.id === profileId)) throw new Error("Account configuration not found");
-    this.#profiles.set(runtime, profiles.filter((profile) => profile.id !== profileId));
+    if (!profiles.some((profile) => profile.id === profileId))
+      throw new Error("Account configuration not found");
+    this.#profiles.set(
+      runtime,
+      profiles.filter((profile) => profile.id !== profileId),
+    );
     if (this.get(runtime).defaultProfileId === profileId)
-      this.#settings.set(runtime, { ...this.get(runtime), defaultProfileId: "system" });
+      this.#settings.set(runtime, {
+        ...this.get(runtime),
+        defaultProfileId: "system",
+      });
     await this.#persist();
   }
 
@@ -225,7 +317,9 @@ export class AgentRuntimeSettingsStore {
       !isAgentPermissionMode(id, change.permissionMode)
     )
       return Promise.reject(
-        new Error(`${change.permissionMode} is not a permission mode of this coding agent`),
+        new Error(
+          `${change.permissionMode} is not a permission mode of this coding agent`,
+        ),
       );
     const next: AgentRuntimeSettings = { ...this.get(id), ...change };
     if (!next.binaryPath) delete next.binaryPath;

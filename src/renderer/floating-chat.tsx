@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { ChevronDown, Maximize, MessageCircle } from "./icons.js";
 import { park, place } from "./panel-layout.js";
 import { IconButton } from "./ui/index.js";
@@ -14,7 +21,14 @@ type Offset = { x: number; y: number };
 // closed. Turns sent from it stack above it, so a turn's progress pushes the
 // thread up instead of going unseen. It drags by its top edge, folds to a pill
 // so it doesn't cover the canvas, and opens into the chat panel.
-export function FloatingChat({ turnCount, thread, running, attention, onExpand, input }: {
+export function FloatingChat({
+  turnCount,
+  thread,
+  running,
+  attention,
+  onExpand,
+  input,
+}: {
   /** The conversation's turns so far; only those after the bar opens show. */
   turnCount: number;
   /** The turns from `since` on, as the chat panel shows them. */
@@ -48,7 +62,9 @@ export function FloatingChat({ turnCount, thread, running, attention, onExpand, 
     return () => park(input);
   }, [input]);
 
-  useEffect(() => { if (attention) setFolded(false); }, [attention]);
+  useEffect(() => {
+    if (attention) setFolded(false);
+  }, [attention]);
 
   // The latest turn stays in view as it streams in.
   useEffect(() => {
@@ -57,7 +73,11 @@ export function FloatingChat({ turnCount, thread, running, attention, onExpand, 
     const follow = () => element.scrollTo({ top: element.scrollHeight });
     follow();
     const observer = new MutationObserver(follow);
-    observer.observe(element, { childList: true, subtree: true, characterData: true });
+    observer.observe(element, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
     return () => observer.disconnect();
   }, [shown]);
 
@@ -71,8 +91,14 @@ export function FloatingChat({ turnCount, thread, running, attention, onExpand, 
     const restLeft = box.left - current.x;
     const restTop = box.top - current.y;
     return {
-      x: Math.min(Math.max(wanted.x, area.left + 8 - restLeft), area.right - 8 - box.width - restLeft),
-      y: Math.min(Math.max(wanted.y, area.top + 8 - restTop), area.bottom - 8 - box.height - restTop),
+      x: Math.min(
+        Math.max(wanted.x, area.left + 8 - restLeft),
+        area.right - 8 - box.width - restLeft,
+      ),
+      y: Math.min(
+        Math.max(wanted.y, area.top + 8 - restTop),
+        area.bottom - 8 - box.height - restTop,
+      ),
     };
   }
 
@@ -86,10 +112,18 @@ export function FloatingChat({ turnCount, thread, running, attention, onExpand, 
     if (!element || !area) return;
     const clear = () => area.style.removeProperty("--floating-chat-clearance");
     const measure = () => {
-      if (resting) area.style.setProperty("--floating-chat-clearance", `${Math.round(element.getBoundingClientRect().height)}px`);
+      if (resting)
+        area.style.setProperty(
+          "--floating-chat-clearance",
+          `${Math.round(element.getBoundingClientRect().height)}px`,
+        );
       else {
         const next = clamp(latestOffset.current);
-        if (next.x !== latestOffset.current.x || next.y !== latestOffset.current.y) setOffset(next);
+        if (
+          next.x !== latestOffset.current.x ||
+          next.y !== latestOffset.current.y
+        )
+          setOffset(next);
       }
     };
     if (!resting) clear();
@@ -98,7 +132,10 @@ export function FloatingChat({ turnCount, thread, running, attention, onExpand, 
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     observer.observe(area);
-    return () => { observer.disconnect(); clear(); };
+    return () => {
+      observer.disconnect();
+      clear();
+    };
   }, [resting, folded]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -109,31 +146,72 @@ export function FloatingChat({ turnCount, thread, running, attention, onExpand, 
   const onPointerMove = (event: ReactPointerEvent) => {
     const start = drag.current;
     if (!start) return;
-    setOffset(clamp({ x: start.from.x + event.clientX - start.x, y: start.from.y + event.clientY - start.y }));
+    setOffset(
+      clamp({
+        x: start.from.x + event.clientX - start.x,
+        y: start.from.y + event.clientY - start.y,
+      }),
+    );
   };
-  const onPointerUp = () => { drag.current = undefined; };
-  const fold = () => { setFolded(true); setOffset({ x: 0, y: 0 }); };
+  const onPointerUp = () => {
+    drag.current = undefined;
+  };
+  const fold = () => {
+    setFolded(true);
+    setOffset({ x: 0, y: 0 });
+  };
 
   return (
-    <div ref={root} className={`floating-chat${folded ? " is-folded" : ""}${shown ? " has-thread" : ""}`}
-      style={folded ? undefined : { translate: `${offset.x}px ${offset.y}px` }} role="region" aria-label={t("floatingChat.label")}>
+    <div
+      ref={root}
+      className={`floating-chat${folded ? " is-folded" : ""}${shown ? " has-thread" : ""}`}
+      style={folded ? undefined : { translate: `${offset.x}px ${offset.y}px` }}
+      role="region"
+      aria-label={t("floatingChat.label")}
+    >
       {folded ? (
-        <button type="button" className="floating-chat-pill" onClick={() => setFolded(false)}>
+        <button
+          type="button"
+          className="floating-chat-pill"
+          onClick={() => setFolded(false)}
+        >
           <MessageCircle size="sm" />
-          <span>{running ? t("floatingChat.working") : t("floatingChat.ask")}</span>
-          {running ? <span className="floating-chat-dot" aria-hidden="true" /> : null}
+          <span>
+            {running ? t("floatingChat.working") : t("floatingChat.ask")}
+          </span>
+          {running ? (
+            <span className="floating-chat-dot" aria-hidden="true" />
+          ) : null}
         </button>
       ) : (
-        <div className="floating-chat-grip" title={t("floatingChat.grip")}
-          onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-          onDoubleClick={() => setOffset({ x: 0, y: 0 })}>
+        <div
+          className="floating-chat-grip"
+          title={t("floatingChat.grip")}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={() => setOffset({ x: 0, y: 0 })}
+        >
           <span className="floating-chat-handle" aria-hidden="true" />
-          <IconButton size="sm" label={t("floatingChat.expand")} onClick={onExpand}><Maximize size="sm" /></IconButton>
+          <IconButton
+            size="sm"
+            label={t("floatingChat.expand")}
+            onClick={onExpand}
+          >
+            <Maximize size="sm" />
+          </IconButton>
           {/* Folded, it goes back to the bottom middle as a pill. */}
-          <IconButton size="sm" label={t("floatingChat.fold")} onClick={fold}><ChevronDown size="sm" /></IconButton>
+          <IconButton size="sm" label={t("floatingChat.fold")} onClick={fold}>
+            <ChevronDown size="sm" />
+          </IconButton>
         </div>
       )}
-      {shown ? <div ref={threadRef} className="floating-chat-thread timeline">{thread(since)}</div> : null}
+      {shown ? (
+        <div ref={threadRef} className="floating-chat-thread timeline">
+          {thread(since)}
+        </div>
+      ) : null}
       {/* Folded, the composer stays here, out of sight, so it keeps its state. */}
       <div ref={holder} className="floating-chat-input" hidden={folded} />
     </div>

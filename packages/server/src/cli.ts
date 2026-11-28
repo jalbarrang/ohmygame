@@ -14,7 +14,9 @@ if (command !== "dev" || rest.length) {
   process.exit(command === "--help" || command === "-h" ? 0 : 1);
 }
 try {
-  const server = await startDevServer({ workspace: path.resolve(directory ?? ".") });
+  const server = await startDevServer({
+    workspace: path.resolve(directory ?? "."),
+  });
   const stop = () => void server.stop().then(() => process.exit(0));
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);

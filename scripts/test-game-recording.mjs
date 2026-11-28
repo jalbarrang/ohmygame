@@ -5,11 +5,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
-const directory = await mkdtemp(path.join(tmpdir(), "ohmygame-game-recording-"));
+const directory = await mkdtemp(
+  path.join(tmpdir(), "ohmygame-game-recording-"),
+);
 const environment = { ...process.env };
 delete environment.ELECTRON_RUN_AS_NODE;
 try {
-  const child = spawn(require("electron"), [path.join(import.meta.dirname, "game-recording-check.cjs"), directory], { stdio: "inherit", env: environment });
+  const child = spawn(
+    require("electron"),
+    [path.join(import.meta.dirname, "game-recording-check.cjs"), directory],
+    { stdio: "inherit", env: environment },
+  );
   const code = await new Promise((resolve, reject) => {
     child.once("error", reject);
     child.once("exit", (code, signal) => resolve(code ?? (signal ? 1 : 0)));

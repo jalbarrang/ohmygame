@@ -5,7 +5,13 @@ export type BrowserAction =
   | Extract<PlaytestAction, { type: "click" | "type" | "press" | "wait" }>
   | { type: "scroll"; x: number; y: number; deltaX?: number; deltaY: number };
 export type BrowserUseOperation =
-  "tabs" | "open" | "navigate" | "read" | "act" | "capture" | "close";
+  | "tabs"
+  | "open"
+  | "navigate"
+  | "read"
+  | "act"
+  | "capture"
+  | "close";
 export interface BrowserUseRequest {
   projectId: string;
   operation: BrowserUseOperation;

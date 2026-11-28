@@ -1,6 +1,13 @@
 import { MATCH_WINS } from "./match-board.js";
-import type { MultiplayerGameState, RealtimeInput } from "@ohmygame/game-sdk/protocol";
-import { createRoomAdapter, finishMatch, type GameAdapter } from "@ohmygame/server/adapters";
+import type {
+  MultiplayerGameState,
+  RealtimeInput,
+} from "@ohmygame/game-sdk/protocol";
+import {
+  createRoomAdapter,
+  finishMatch,
+  type GameAdapter,
+} from "@ohmygame/server/adapters";
 import { moveToward, validateDirection } from "./direction.js";
 
 const ARENA_SPAWN_RADIUS = 35;
@@ -23,13 +30,23 @@ export function stepArena(
     moveToward(player, entry.input, ARENA_UNITS_PER_SECOND, dt);
   }
   // Seat order must not decide a tie: every player in the goal after this tick's moves wins.
-  const arrived = next.players.filter((player) => player.connected && Math.hypot(player.x - 50, player.y - 50) < 4);
-  if (arrived.length) finishMatch(next, arrived.map((player) => player.playerId));
+  const arrived = next.players.filter(
+    (player) =>
+      player.connected && Math.hypot(player.x - 50, player.y - 50) < 4,
+  );
+  if (arrived.length)
+    finishMatch(
+      next,
+      arrived.map((player) => player.playerId),
+    );
   return next;
 }
 
 /** Every seat starts the same distance from the centre goal, including a drop-in latecomer. */
-export function spawnArenaPlayers(state: MultiplayerGameState, only?: string): MultiplayerGameState {
+export function spawnArenaPlayers(
+  state: MultiplayerGameState,
+  only?: string,
+): MultiplayerGameState {
   const next = structuredClone(state);
   next.players.forEach((player, index) => {
     if (only !== undefined && player.playerId !== only) return;

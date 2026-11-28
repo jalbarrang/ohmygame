@@ -301,24 +301,28 @@ export function CanvasComposer({
         </Dialog>
       ) : (
         <div className={`${className} canvas-composer`}>
-          {pick || expandable ? <div className="canvas-composer-toolbar">
-            {pick ? (
-              <IconButton size="sm" label={pickLabel} onClick={pick}>
-                <MousePointer2 size="sm" />
-              </IconButton>
-            ) : null}
-            {expandable ? <IconButton
-              ref={expandButton}
-              size="sm"
-              label={t("canvasInteraction.expandPrompt")}
-              onClick={() => {
-                restoreFocus.current = true;
-                setExpanded(true);
-              }}
-            >
-              <Maximize size="sm" />
-            </IconButton> : null}
-          </div> : null}
+          {pick || expandable ? (
+            <div className="canvas-composer-toolbar">
+              {pick ? (
+                <IconButton size="sm" label={pickLabel} onClick={pick}>
+                  <MousePointer2 size="sm" />
+                </IconButton>
+              ) : null}
+              {expandable ? (
+                <IconButton
+                  ref={expandButton}
+                  size="sm"
+                  label={t("canvasInteraction.expandPrompt")}
+                  onClick={() => {
+                    restoreFocus.current = true;
+                    setExpanded(true);
+                  }}
+                >
+                  <Maximize size="sm" />
+                </IconButton>
+              ) : null}
+            </div>
+          ) : null}
           {children}
         </div>
       )}

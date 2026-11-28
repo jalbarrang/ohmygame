@@ -15,7 +15,11 @@ type Limits = NonNullable<AgentContextUsage["limits"]>;
 /** What one conversation's driver answers for its own thread on a shared app server. */
 export interface CodexThreadHandlers {
   notification(method: string, params: Record<string, unknown>): void;
-  request(method: string, params: Record<string, unknown>, requestId: string | number): Promise<unknown>;
+  request(
+    method: string,
+    params: Record<string, unknown>,
+    requestId: string | number,
+  ): Promise<unknown>;
   exit(failure: string): void;
 }
 

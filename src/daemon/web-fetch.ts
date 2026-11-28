@@ -90,12 +90,14 @@ export async function fetchWebPage(
       .split(";")[0]!
       .trim()
       .toLowerCase();
-    if (!(
-      mime.startsWith("text/") ||
-      mime === "application/json" ||
-      mime === "application/xhtml+xml" ||
-      mime === "application/xml"
-    )) {
+    if (
+      !(
+        mime.startsWith("text/") ||
+        mime === "application/json" ||
+        mime === "application/xhtml+xml" ||
+        mime === "application/xml"
+      )
+    ) {
       await response.body?.cancel();
       throw new Error(
         `web_fetch cannot read ${mime || "an unknown content type"}; use the browser or download the file`,

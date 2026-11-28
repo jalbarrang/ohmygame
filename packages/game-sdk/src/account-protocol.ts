@@ -29,8 +29,11 @@ function isOrigin(value: unknown, allowLocalhost: boolean): value is string {
   try {
     const url = new URL(value);
     const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    return (url.protocol === "https:" || (allowLocalhost && loopback && url.protocol === "http:")) &&
-      url.origin === value.replace(/\/$/, "");
+    return (
+      (url.protocol === "https:" ||
+        (allowLocalhost && loopback && url.protocol === "http:")) &&
+      url.origin === value.replace(/\/$/, "")
+    );
   } catch {
     return false;
   }
@@ -40,21 +43,40 @@ export function isGameAccountConfig(
   value: unknown,
   options: { allowLocalhost?: boolean } = {},
 ): value is GameAccountConfig {
-  if (!isRecord(value) || Object.keys(value).some((key) => key !== "issuer" && key !== "hostOrigins")) return false;
+  if (
+    !isRecord(value) ||
+    Object.keys(value).some((key) => key !== "issuer" && key !== "hostOrigins")
+  )
+    return false;
   const local = options.allowLocalhost === true;
   if (typeof value.issuer !== "string") return false;
   try {
     const issuer = new URL(value.issuer);
-    if (!isOrigin(issuer.origin, local) || issuer.username || issuer.password || issuer.search || issuer.hash) return false;
+    if (
+      !isOrigin(issuer.origin, local) ||
+      issuer.username ||
+      issuer.password ||
+      issuer.search ||
+      issuer.hash
+    )
+      return false;
   } catch {
     return false;
   }
-  return value.hostOrigins === undefined ||
-    (Array.isArray(value.hostOrigins) && value.hostOrigins.length <= 8 && value.hostOrigins.every((origin) => isOrigin(origin, local)));
+  return (
+    value.hostOrigins === undefined ||
+    (Array.isArray(value.hostOrigins) &&
+      value.hostOrigins.length <= 8 &&
+      value.hostOrigins.every((origin) => isOrigin(origin, local)))
+  );
 }
 
 export function isOhMyGamePlayer(value: unknown): value is OhMyGamePlayer {
-  return isRecord(value) &&
-    typeof value.id === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(value.id) &&
-    typeof value.name === "string" && value.name.length <= 100;
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    /^[A-Za-z0-9_-]{1,100}$/.test(value.id) &&
+    typeof value.name === "string" &&
+    value.name.length <= 100
+  );
 }

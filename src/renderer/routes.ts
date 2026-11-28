@@ -1,5 +1,8 @@
 import type { ProjectType } from "../shared/contracts.js";
-import { PLUGIN_CONTRIBUTIONS, type PluginContribution } from "../shared/plugins.js";
+import {
+  PLUGIN_CONTRIBUTIONS,
+  type PluginContribution,
+} from "../shared/plugins.js";
 import { isProjectType } from "../shared/project-runtime.js";
 
 export type SidebarPage =
@@ -9,7 +12,19 @@ export type SidebarPage =
   | "plugins"
   | "community";
 
-export type SettingsSection = "general" | "account" | "billing" | "appearance" | "notifications" | "providers" | "agents" | "web-search" | "network" | "connections" | "mcp-server" | "about";
+export type SettingsSection =
+  | "general"
+  | "account"
+  | "billing"
+  | "appearance"
+  | "notifications"
+  | "providers"
+  | "agents"
+  | "web-search"
+  | "network"
+  | "connections"
+  | "mcp-server"
+  | "about";
 export type AppNavigationTarget = SidebarPage | "settings";
 export type ProjectSort = "updated" | "name";
 export interface ProjectListFilters {
@@ -17,13 +32,14 @@ export interface ProjectListFilters {
   query?: string;
   sort?: ProjectSort;
 }
-type SidebarRoutePage = Exclude<SidebarPage, "community" | "projects" | "plugins">;
+type SidebarRoutePage = Exclude<
+  SidebarPage,
+  "community" | "projects" | "plugins"
+>;
 
 export const DEFAULT_SETTINGS_SECTION: SettingsSection = "general";
 
-const SIDEBAR_PAGES = new Set<SidebarRoutePage>([
-  "home", "library",
-]);
+const SIDEBAR_PAGES = new Set<SidebarRoutePage>(["home", "library"]);
 
 export type AppRoute =
   | { page: SidebarRoutePage }
@@ -31,42 +47,87 @@ export type AppRoute =
   | { page: "community" }
   | { page: "community-profile"; authorId: string }
   /** `adds` opens the marketplace filtered to plugins that add that. */
-  | { page: "plugins"; pluginId?: string; adds?: PluginContribution; tab?: PluginsTab }
+  | {
+      page: "plugins";
+      pluginId?: string;
+      adds?: PluginContribution;
+      tab?: PluginsTab;
+    }
   | { page: "settings"; section: SettingsSection; agent?: string }
   | { page: "plugin-builder"; sessionId: string; conversationId?: string }
   | { page: "game"; gameId: string }
-  | { page: "project"; projectId: string; conversationId?: string; view?: "design" };
+  | {
+      page: "project";
+      projectId: string;
+      conversationId?: string;
+      view?: "design";
+    };
 
 export function parseAppRoute(hash: string): AppRoute {
   if (hash === "#/" || hash === "") return { page: "home" };
-  const builderMatch = /^#\/plugins\/builder\/([0-9a-f-]{36})(?:\/conversations\/([^/]+))?$/.exec(hash);
-  if (builderMatch?.[1]) return { page: "plugin-builder", sessionId: builderMatch[1], ...(builderMatch[2] ? { conversationId: decodeURIComponent(builderMatch[2]) } : {}) };
+  const builderMatch =
+    /^#\/plugins\/builder\/([0-9a-f-]{36})(?:\/conversations\/([^/]+))?$/.exec(
+      hash,
+    );
+  if (builderMatch?.[1])
+    return {
+      page: "plugin-builder",
+      sessionId: builderMatch[1],
+      ...(builderMatch[2]
+        ? { conversationId: decodeURIComponent(builderMatch[2]) }
+        : {}),
+    };
   const browseMatch = /^#\/plugins\?adds=([a-zA-Z]+)$/.exec(hash);
-  if (browseMatch?.[1] && (PLUGIN_CONTRIBUTIONS as readonly string[]).includes(browseMatch[1])) {
+  if (
+    browseMatch?.[1] &&
+    (PLUGIN_CONTRIBUTIONS as readonly string[]).includes(browseMatch[1])
+  ) {
     return { page: "plugins", adds: browseMatch[1] as PluginContribution };
   }
   const tabMatch = /^#\/plugins\?tab=(installed|discover|mine)$/.exec(hash);
   if (tabMatch?.[1]) return { page: "plugins", tab: tabMatch[1] as PluginsTab };
-  const pluginMatch = /^#\/(?:settings\/)?plugins(?:\/([^/?]+)(\?tab=installed)?)?$/.exec(hash);
+  const pluginMatch =
+    /^#\/(?:settings\/)?plugins(?:\/([^/?]+)(\?tab=installed)?)?$/.exec(hash);
   if (pluginMatch) {
     try {
-      return { page: "plugins", ...(pluginMatch[1] ? { pluginId: decodeURIComponent(pluginMatch[1]) } : {}),
-        ...(pluginMatch[2] ? { tab: "installed" as const } : {}) };
+      return {
+        page: "plugins",
+        ...(pluginMatch[1]
+          ? { pluginId: decodeURIComponent(pluginMatch[1]) }
+          : {}),
+        ...(pluginMatch[2] ? { tab: "installed" as const } : {}),
+      };
     } catch {
       return { page: "plugins" };
     }
   }
-  const settingsMatch = /^#\/settings(?:\/(general|account|billing|appearance|notifications|providers|agents|web-search|network|connections|mcp-server|about))?$/.exec(hash);
-  if (settingsMatch) return { page: "settings", section: (settingsMatch[1] as SettingsSection | undefined) ?? DEFAULT_SETTINGS_SECTION };
+  const settingsMatch =
+    /^#\/settings(?:\/(general|account|billing|appearance|notifications|providers|agents|web-search|network|connections|mcp-server|about))?$/.exec(
+      hash,
+    );
+  if (settingsMatch)
+    return {
+      page: "settings",
+      section:
+        (settingsMatch[1] as SettingsSection | undefined) ??
+        DEFAULT_SETTINGS_SECTION,
+    };
   // Every agent, OhMyGame's own included, has its own settings page.
   const agentMatch = /^#\/settings\/agents\/([a-z0-9.-]+)$/.exec(hash);
-  if (agentMatch?.[1]) return { page: "settings", section: "agents", agent: agentMatch[1] };
+  if (agentMatch?.[1])
+    return { page: "settings", section: "agents", agent: agentMatch[1] };
   const communityMatch = /^#\/community(?:\/games)?$/.exec(hash);
   if (communityMatch) return { page: "community" };
   const profileMatch = /^#\/community\/creators\/([^/]+)$/.exec(hash);
   if (profileMatch?.[1]) {
-    try { return { page: "community-profile", authorId: decodeURIComponent(profileMatch[1]) }; }
-    catch { return { page: "home" }; }
+    try {
+      return {
+        page: "community-profile",
+        authorId: decodeURIComponent(profileMatch[1]),
+      };
+    } catch {
+      return { page: "home" };
+    }
   }
   const projectsMatch = /^#\/projects(?:\?([^#]*))?$/.exec(hash);
   if (projectsMatch) {
@@ -82,7 +143,10 @@ export function parseAppRoute(hash: string): AppRoute {
     };
   }
   const sidebarMatch = /^#\/([^/]+)$/.exec(hash);
-  if (sidebarMatch?.[1] && SIDEBAR_PAGES.has(sidebarMatch[1] as SidebarRoutePage)) {
+  if (
+    sidebarMatch?.[1] &&
+    SIDEBAR_PAGES.has(sidebarMatch[1] as SidebarRoutePage)
+  ) {
     return { page: sidebarMatch[1] as SidebarRoutePage };
   }
   const gameMatch = /^#\/community\/games\/([^/]+)$/.exec(hash);
@@ -93,8 +157,10 @@ export function parseAppRoute(hash: string): AppRoute {
       return { page: "home" };
     }
   }
-  const designMatch = /^#\/projects\/([^/]+)(?:\/conversations\/([^/]+))?\/design$/.exec(hash);
-  const conversationMatch = /^#\/projects\/([^/]+)\/conversations\/([^/]+)$/.exec(hash);
+  const designMatch =
+    /^#\/projects\/([^/]+)(?:\/conversations\/([^/]+))?\/design$/.exec(hash);
+  const conversationMatch =
+    /^#\/projects\/([^/]+)\/conversations\/([^/]+)$/.exec(hash);
   const projectMatch = /^#\/projects\/([^/]+)$/.exec(hash);
   const match = designMatch ?? conversationMatch ?? projectMatch;
   if (!match?.[1]) return { page: "home" };
@@ -103,7 +169,9 @@ export function parseAppRoute(hash: string): AppRoute {
     return {
       page: "project",
       projectId: decodeURIComponent(match[1]),
-      ...(encodedConversationId ? { conversationId: decodeURIComponent(encodedConversationId) } : {}),
+      ...(encodedConversationId
+        ? { conversationId: decodeURIComponent(encodedConversationId) }
+        : {}),
       ...(designMatch ? { view: "design" as const } : {}),
     };
   } catch {
@@ -117,10 +185,16 @@ export function sidebarHash(page: SidebarPage): string {
 }
 
 export function settingsHash(section: SettingsSection, agent?: string): string {
-  return agent && section === "agents" ? `#/settings/agents/${agent}` : `#/settings/${section}`;
+  return agent && section === "agents"
+    ? `#/settings/agents/${agent}`
+    : `#/settings/${section}`;
 }
 
-export function projectsHash({ projectType, query, sort }: ProjectListFilters = {}): string {
+export function projectsHash({
+  projectType,
+  query,
+  sort,
+}: ProjectListFilters = {}): string {
   const params = new URLSearchParams();
   if (projectType) params.set("type", projectType);
   if (query) params.set("q", query);
@@ -144,7 +218,10 @@ export function pluginBrowseHash(adds: PluginContribution): string {
   return `#/plugins?adds=${adds}`;
 }
 
-export function pluginBuilderHash(sessionId: string, conversationId?: string): string {
+export function pluginBuilderHash(
+  sessionId: string,
+  conversationId?: string,
+): string {
   return `#/plugins/builder/${encodeURIComponent(sessionId)}${conversationId ? `/conversations/${encodeURIComponent(conversationId)}` : ""}`;
 }
 
@@ -152,11 +229,17 @@ export function projectHash(projectId: string, view?: "design"): string {
   return `#/projects/${encodeURIComponent(projectId)}${view ? "/design" : ""}`;
 }
 
-export function createdProjectView(type: ProjectType | undefined): "design" | undefined {
+export function createdProjectView(
+  type: ProjectType | undefined,
+): "design" | undefined {
   return type === "general" ? "design" : undefined;
 }
 
-export function conversationHash(projectId: string, conversationId: string, view?: "design"): string {
+export function conversationHash(
+  projectId: string,
+  conversationId: string,
+  view?: "design",
+): string {
   return `${projectHash(projectId)}/conversations/${encodeURIComponent(conversationId)}${view ? "/design" : ""}`;
 }
 

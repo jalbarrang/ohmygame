@@ -20,6 +20,8 @@ export function activate(context) {
   context.registerCommand("fail", async (_input, options) => {
     options.progress("Trying…");
     await pause(1000, options.signal);
-    throw new Error("Python 3.8 or later is required. Install it, then try again.");
+    throw new Error(
+      "Python 3.8 or later is required. Install it, then try again.",
+    );
   });
 }

@@ -64,7 +64,11 @@ export async function validatePluginIconImage(
 }
 
 /** A regular file inside the package at `./relative`, reached without links. */
-async function packageFile(root: string, relative: string, maxBytes: number): Promise<Buffer> {
+async function packageFile(
+  root: string,
+  relative: string,
+  maxBytes: number,
+): Promise<Buffer> {
   const packageRoot = await realpath(root);
   let target = packageRoot;
   for (const part of relative.slice(2).split("/")) {
@@ -78,7 +82,9 @@ async function packageFile(root: string, relative: string, maxBytes: number): Pr
     throw new Error("Plugin image must be inside its package");
   const info = await lstat(target);
   if (!info.isFile() || info.size > maxBytes)
-    throw new Error(`Plugin images must be files up to ${maxBytes / 1024 / 1024} MB`);
+    throw new Error(
+      `Plugin images must be files up to ${maxBytes / 1024 / 1024} MB`,
+    );
   return readFile(target);
 }
 
@@ -101,32 +107,64 @@ export async function readPluginPresetPreview(root: string, relative: string) {
   const bytes = await packageFile(root, relative, PLUGIN_SCREENSHOT_MAX_BYTES);
   const gif = ["GIF87a", "GIF89a"].includes(bytes.toString("ascii", 0, 6));
   const mediaType = gif ? "image/gif" : sniffImageType(bytes);
-  if (!mediaType) throw new Error("Preset previews must be PNG, GIF, JPEG or WebP");
-  return { bytes, mediaType, revision: createHash("sha256").update(bytes).digest("hex") };
+  if (!mediaType)
+    throw new Error("Preset previews must be PNG, GIF, JPEG or WebP");
+  return {
+    bytes,
+    mediaType,
+    revision: createHash("sha256").update(bytes).digest("hex"),
+  };
 }
 
 /** A screenshot or project type cover the manifest names: a PNG, JPEG or WebP, by its bytes. SVG isn't one, so nothing in it runs. */
 export async function readPluginScreenshot(root: string, relative: string) {
   const bytes = await packageFile(root, relative, PLUGIN_SCREENSHOT_MAX_BYTES);
   const mediaType = sniffImageType(bytes);
-  if (!mediaType) throw new Error("Plugin screenshots must be PNG, JPEG or WebP");
-  return { bytes, mediaType, revision: createHash("sha256").update(bytes).digest("hex") };
+  if (!mediaType)
+    throw new Error("Plugin screenshots must be PNG, JPEG or WebP");
+  return {
+    bytes,
+    mediaType,
+    revision: createHash("sha256").update(bytes).digest("hex"),
+  };
 }
 
 export function registerPluginIconRoutes(
   app: FastifyInstance,
   readIcon: (id: string) => ReturnType<typeof readPluginIconAsset>,
-  readScreenshot: (id: string, index: number) => Promise<Awaited<ReturnType<typeof readPluginScreenshot>> | undefined>,
-  readProviderIcon: (providerId: string) => Promise<Awaited<ReturnType<typeof readPluginIconAsset>> | undefined> = async () => undefined,
-  readAgentIcon: (agentId: string) => Promise<Awaited<ReturnType<typeof readPluginIconAsset>> | undefined> = async () => undefined,
-  readTypeCover: (id: string, typeId: string) => Promise<Awaited<ReturnType<typeof readPluginScreenshot>> | undefined> = async () => undefined,
+  readScreenshot: (
+    id: string,
+    index: number,
+  ) => Promise<Awaited<ReturnType<typeof readPluginScreenshot>> | undefined>,
+  readProviderIcon: (
+    providerId: string,
+  ) => Promise<
+    Awaited<ReturnType<typeof readPluginIconAsset>> | undefined
+  > = async () => undefined,
+  readAgentIcon: (
+    agentId: string,
+  ) => Promise<
+    Awaited<ReturnType<typeof readPluginIconAsset>> | undefined
+  > = async () => undefined,
+  readTypeCover: (
+    id: string,
+    typeId: string,
+  ) => Promise<
+    Awaited<ReturnType<typeof readPluginScreenshot>> | undefined
+  > = async () => undefined,
 ) {
   app.get<{ Params: { pluginId: string; typeId: string } }>(
     "/plugins/:pluginId/project-types/:typeId/cover",
     async (request, reply) => {
       try {
-        const image = await readTypeCover(request.params.pluginId, request.params.typeId);
-        if (!image) return reply.code(404).send({ error: "Project type cover not found" });
+        const image = await readTypeCover(
+          request.params.pluginId,
+          request.params.typeId,
+        );
+        if (!image)
+          return reply
+            .code(404)
+            .send({ error: "Project type cover not found" });
         return sendImage(request.headers["if-none-match"], reply, image);
       } catch {
         return reply.code(404).send({ error: "Project type cover not found" });
@@ -138,7 +176,8 @@ export function registerPluginIconRoutes(
     async (request, reply) => {
       try {
         const image = await readAgentIcon(request.params.agentId);
-        if (!image) return reply.code(404).send({ error: "Agent icon not found" });
+        if (!image)
+          return reply.code(404).send({ error: "Agent icon not found" });
         return sendImage(request.headers["if-none-match"], reply, image);
       } catch {
         return reply.code(404).send({ error: "Agent icon not found" });
@@ -150,7 +189,8 @@ export function registerPluginIconRoutes(
     async (request, reply) => {
       try {
         const image = await readProviderIcon(request.params.providerId);
-        if (!image) return reply.code(404).send({ error: "Provider icon not found" });
+        if (!image)
+          return reply.code(404).send({ error: "Provider icon not found" });
         return sendImage(request.headers["if-none-match"], reply, image);
       } catch {
         return reply.code(404).send({ error: "Provider icon not found" });
@@ -161,9 +201,15 @@ export function registerPluginIconRoutes(
     "/plugins/:pluginId/screenshots/:index",
     async (request, reply) => {
       try {
-        const index = /^\d{1,2}$/.test(request.params.index) ? Number(request.params.index) : -1;
-        const image = index < 0 ? undefined : await readScreenshot(request.params.pluginId, index);
-        if (!image) return reply.code(404).send({ error: "Plugin screenshot not found" });
+        const index = /^\d{1,2}$/.test(request.params.index)
+          ? Number(request.params.index)
+          : -1;
+        const image =
+          index < 0
+            ? undefined
+            : await readScreenshot(request.params.pluginId, index);
+        if (!image)
+          return reply.code(404).send({ error: "Plugin screenshot not found" });
         return sendImage(request.headers["if-none-match"], reply, image);
       } catch {
         return reply.code(404).send({ error: "Plugin screenshot not found" });

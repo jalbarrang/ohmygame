@@ -5,7 +5,10 @@ export function findAgentModel<T extends AgentModelRef>(
   reference?: AgentModelRef,
 ): T | undefined {
   if (!reference) return undefined;
-  return models.find((model) => model.provider === reference.provider && model.id === reference.id);
+  return models.find(
+    (model) =>
+      model.provider === reference.provider && model.id === reference.id,
+  );
 }
 
 export function preferredAgentModel<T extends AgentModelRef>(
@@ -13,7 +16,11 @@ export function preferredAgentModel<T extends AgentModelRef>(
   selected?: AgentModelRef,
   configuredDefault?: AgentModelRef,
 ): T | undefined {
-  return findAgentModel(models, selected) ?? findAgentModel(models, configuredDefault) ?? models[0];
+  return (
+    findAgentModel(models, selected) ??
+    findAgentModel(models, configuredDefault) ??
+    models[0]
+  );
 }
 
 /**
@@ -34,5 +41,10 @@ export function recommendedAgentModel<T extends AgentModelRef>(
   provider: string,
 ): T | undefined {
   const providerModels = models.filter((model) => model.provider === provider);
-  return findAgentModel(providerModels, { provider, id: RECOMMENDED_AGENT_MODEL_IDS[provider] ?? "" }) ?? providerModels[0];
+  return (
+    findAgentModel(providerModels, {
+      provider,
+      id: RECOMMENDED_AGENT_MODEL_IDS[provider] ?? "",
+    }) ?? providerModels[0]
+  );
 }

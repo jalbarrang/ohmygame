@@ -7,7 +7,14 @@ export const GAME_TUNING_FILES = ["public/tuning.json", "tuning.json"] as const;
 export type GameTuningScalar = number | boolean;
 
 export type GameTuningItem =
-  | { id: string; label: string; value: number; min: number; max: number; step?: number }
+  | {
+      id: string;
+      label: string;
+      value: number;
+      min: number;
+      max: number;
+      step?: number;
+    }
   | { id: string; label: string; value: boolean };
 
 export interface GameTuningState {
@@ -26,6 +33,11 @@ export interface GameTuningState {
 }
 
 /** A value the game should use: its draft, or else what is saved. */
-export function gameTuningValue(state: Pick<GameTuningState, "draft">, item: GameTuningItem): GameTuningScalar {
-  return Object.hasOwn(state.draft, item.id) ? state.draft[item.id] : item.value;
+export function gameTuningValue(
+  state: Pick<GameTuningState, "draft">,
+  item: GameTuningItem,
+): GameTuningScalar {
+  return Object.hasOwn(state.draft, item.id)
+    ? state.draft[item.id]
+    : item.value;
 }

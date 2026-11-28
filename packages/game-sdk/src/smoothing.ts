@@ -56,7 +56,8 @@ interface Track {
 /** The most updates kept per key: interpolation needs the two around its time. */
 const SAMPLES_KEPT = 8;
 
-const now = () => (typeof performance === "undefined" ? Date.now() : performance.now());
+const now = () =>
+  typeof performance === "undefined" ? Date.now() : performance.now();
 
 export class Smoother {
   private readonly tracks = new Map<string, Track>();
@@ -84,14 +85,18 @@ export class Smoother {
    */
   push(key: string, values: Readonly<Values>, at: number = now()): void {
     const fields: Values = {};
-    for (const [field, value] of Object.entries(values)) if (Number.isFinite(value)) fields[field] = value;
+    for (const [field, value] of Object.entries(values))
+      if (Number.isFinite(value)) fields[field] = value;
     let track = this.tracks.get(key);
     if (!track) this.tracks.set(key, (track = { samples: [] }));
     const last = track.samples.at(-1);
     if (last) {
       if (at < last.at) at = last.at;
       for (const field of this.angles)
-        if (field in fields && field in last.values) fields[field] = last.values[field]! + shortArc(fields[field]! - last.values[field]!);
+        if (field in fields && field in last.values)
+          fields[field] =
+            last.values[field]! +
+            shortArc(fields[field]! - last.values[field]!);
       if (distance(last.values, fields, this.angles) > this.snapDistance) {
         track.samples = [];
         track.shown = undefined;
@@ -107,12 +112,17 @@ export class Smoother {
     const last = track?.samples.at(-1);
     if (!track || !last) return undefined;
     let values: Values;
-    if (this.mode === "interpolate") values = this.interpolate(track.samples, time - this.delayMs);
+    if (this.mode === "interpolate")
+      values = this.interpolate(track.samples, time - this.delayMs);
     else {
-      const target = this.mode === "extrapolate" ? this.ahead(track.samples, time) : last.values;
+      const target =
+        this.mode === "extrapolate"
+          ? this.ahead(track.samples, time)
+          : last.values;
       values = this.ease(track, target, time);
     }
-    for (const field of this.angles) if (field in values) values[field] = wrapAngle(values[field]!);
+    for (const field of this.angles)
+      if (field in values) values[field] = wrapAngle(values[field]!);
     return values;
   }
 
@@ -124,7 +134,8 @@ export class Smoother {
   /** Forgets every key not in `keys`, such as the players no longer in the snapshot. */
   retain(keys: Iterable<string>): void {
     const kept = new Set(keys);
-    for (const key of this.tracks.keys()) if (!kept.has(key)) this.tracks.delete(key);
+    for (const key of this.tracks.keys())
+      if (!kept.has(key)) this.tracks.delete(key);
   }
 
   private interpolate(samples: Sample[], time: number): Values {
@@ -135,7 +146,11 @@ export class Smoother {
       const after = samples[index]!;
       if (time >= before.at && time <= after.at) {
         const span = after.at - before.at;
-        return mix(before.values, after.values, span > 0 ? (time - before.at) / span : 1);
+        return mix(
+          before.values,
+          after.values,
+          span > 0 ? (time - before.at) / span : 1,
+        );
       }
     }
     // Past the newest update: an update is late, so carry on along the last movement.
@@ -147,7 +162,9 @@ export class Smoother {
     const last = samples.at(-1)!;
     const before = samples.at(-2);
     if (!before || last.at <= before.at) return { ...last.values };
-    const reach = Math.min(Math.max(time - last.at, 0), this.maxExtrapolateMs) / (last.at - before.at);
+    const reach =
+      Math.min(Math.max(time - last.at, 0), this.maxExtrapolateMs) /
+      (last.at - before.at);
     return mix(before.values, last.values, 1 + reach);
   }
 
@@ -160,20 +177,29 @@ export class Smoother {
     }
     const k = 1 - Math.exp(-Math.max(time - track.shownAt, 0) / this.smoothMs);
     track.shownAt = time;
-    for (const [field, value] of Object.entries(target)) shown[field] = field in shown ? shown[field]! + (value - shown[field]!) * k : value;
+    for (const [field, value] of Object.entries(target))
+      shown[field] =
+        field in shown ? shown[field]! + (value - shown[field]!) * k : value;
     return { ...shown };
   }
 }
 
 function mix(from: Values, to: Values, t: number): Values {
   const result: Values = { ...to };
-  for (const [field, value] of Object.entries(to)) if (field in from) result[field] = from[field]! + (value - from[field]!) * t;
+  for (const [field, value] of Object.entries(to))
+    if (field in from)
+      result[field] = from[field]! + (value - from[field]!) * t;
   return result;
 }
 
-function distance(from: Values, to: Values, angles: ReadonlySet<string>): number {
+function distance(
+  from: Values,
+  to: Values,
+  angles: ReadonlySet<string>,
+): number {
   let sum = 0;
-  for (const [field, value] of Object.entries(to)) if (field in from && !angles.has(field)) sum += (value - from[field]!) ** 2;
+  for (const [field, value] of Object.entries(to))
+    if (field in from && !angles.has(field)) sum += (value - from[field]!) ** 2;
   return Math.sqrt(sum);
 }
 
@@ -186,9 +212,13 @@ function wrapAngle(angle: number): number {
 }
 
 function positive(value: number | undefined, fallback: number): number {
-  return value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
+  return value !== undefined && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
 }
 
 function nonNegative(value: number | undefined, fallback: number): number {
-  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : fallback;
+  return value !== undefined && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
 }

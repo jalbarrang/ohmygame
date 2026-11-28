@@ -1,5 +1,8 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import type { ConversationCapabilities, PluginMention } from "../shared/contracts.js";
+import type {
+  ConversationCapabilities,
+  PluginMention,
+} from "../shared/contracts.js";
 import type { PluginIcon as PluginIconValue } from "../shared/plugins.js";
 import { GameIcon } from "./game-icon.js";
 import { Package } from "./icons.js";
@@ -8,20 +11,51 @@ import { useReadyRuntimeGeneration } from "./runtime-connection.js";
 
 type IconPlugin = { id: string; icon?: PluginIconValue; iconRevision?: string };
 
-const MONOGRAM_HUES = ["doc", "image", "video", "audio", "model", "code", "data"] as const;
+const MONOGRAM_HUES = [
+  "doc",
+  "image",
+  "video",
+  "audio",
+  "model",
+  "code",
+  "data",
+] as const;
 
 /**
  * A plugin without an icon of its own: the first letter of its name on a
  * colour its id picks, so each looks the same everywhere and they differ from
  * one another. Fills the tile it's in.
  */
-export function PluginMonogram({ id, name, size }: { id: string; name: string; size: number }): ReactNode {
+export function PluginMonogram({
+  id,
+  name,
+  size,
+}: {
+  id: string;
+  name: string;
+  size: number;
+}): ReactNode {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
   const hue = MONOGRAM_HUES[hash % MONOGRAM_HUES.length]!;
-  const letter = Array.from(name.trim() || id.slice(id.indexOf("/") + 1))[0]?.toLocaleUpperCase() ?? "";
-  return <span className="plugin-monogram" aria-hidden="true"
-    style={{ "--monogram-hue": `var(--hue-${hue})`, fontSize: Math.round(size * 0.62) } as CSSProperties}>{letter}</span>;
+  const letter =
+    Array.from(
+      name.trim() || id.slice(id.indexOf("/") + 1),
+    )[0]?.toLocaleUpperCase() ?? "";
+  return (
+    <span
+      className="plugin-monogram"
+      aria-hidden="true"
+      style={
+        {
+          "--monogram-hue": `var(--hue-${hue})`,
+          fontSize: Math.round(size * 0.62),
+        } as CSSProperties
+      }
+    >
+      {letter}
+    </span>
+  );
 }
 
 export function PluginGlyph({
@@ -61,7 +95,9 @@ export function PluginGlyph({
             url = URL.createObjectURL(blob);
             setImage(url);
           })
-          .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+          .catch(() => {
+            if (!controller.signal.aborted) setFailed(true);
+          });
       },
       previewAsset ? 250 : 0,
     );
@@ -87,22 +123,41 @@ export function PluginGlyph({
         alt=""
         aria-hidden="true"
         className="plugin-icon-image"
-        onError={() => { setImage(undefined); setFailed(true); }}
+        onError={() => {
+          setImage(undefined);
+          setFailed(true);
+        }}
       />
     );
   // While an icon loads, a lettered tile stays empty rather than flashing its letter.
   if (name && asset && !failed) return null;
-  return name ? <PluginMonogram id={plugin.id} name={name} size={size} /> : <GameIcon name="puzzle-01" tone="teal" size={size} />;
+  return name ? (
+    <PluginMonogram id={plugin.id} name={name} size={size} />
+  ) : (
+    <GameIcon name="puzzle-01" tone="teal" size={size} />
+  );
 }
 
 /** A mentioned plugin's own icon, found among the installed ones. */
-export function PluginMentionGlyph({ mention, plugins, size }: {
+export function PluginMentionGlyph({
+  mention,
+  plugins,
+  size,
+}: {
   mention: Pick<PluginMention, "name" | "marketplaceId">;
   plugins: ConversationCapabilities["plugins"];
   size: number;
 }): ReactNode {
-  const plugin = plugins.find((item) => item.name === mention.name && item.marketplaceId === mention.marketplaceId);
-  return plugin ? <PluginGlyph plugin={plugin} size={size} /> : <Package size={size} aria-hidden="true" />;
+  const plugin = plugins.find(
+    (item) =>
+      item.name === mention.name &&
+      item.marketplaceId === mention.marketplaceId,
+  );
+  return plugin ? (
+    <PluginGlyph plugin={plugin} size={size} />
+  ) : (
+    <Package size={size} aria-hidden="true" />
+  );
 }
 
 export function PluginIcon({
@@ -117,9 +172,7 @@ export function PluginIcon({
   previewAsset?: boolean;
 }): ReactNode {
   return (
-    <span
-      className={`plugin-row-icon${large ? " plugin-row-icon-large" : ""}`}
-    >
+    <span className={`plugin-row-icon${large ? " plugin-row-icon-large" : ""}`}>
       <PluginGlyph
         plugin={plugin}
         size={large ? 42 : 29}

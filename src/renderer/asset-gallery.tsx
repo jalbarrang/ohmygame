@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import { X } from "./icons.js";
 import { ModelPreview } from "./model-preview.js";
 import { t } from "./i18n.js";
 
 export type AssetMediaType = "image" | "video" | "audio" | "model";
 
-export function useNearViewport<T extends Element>(enabled = true): readonly [RefObject<T | null>, boolean] {
+export function useNearViewport<T extends Element>(
+  enabled = true,
+): readonly [RefObject<T | null>, boolean] {
   const target = useRef<T>(null);
   const [visible, setVisible] = useState(false);
 
@@ -16,11 +25,14 @@ export function useNearViewport<T extends Element>(enabled = true): readonly [Re
       setVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      setVisible(true);
-      observer.disconnect();
-    }, { rootMargin: "160px" });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setVisible(true);
+        observer.disconnect();
+      },
+      { rootMargin: "160px" },
+    );
     observer.observe(node);
     return () => observer.disconnect();
   }, [enabled]);
@@ -28,7 +40,17 @@ export function useNearViewport<T extends Element>(enabled = true): readonly [Re
   return [target, visible] as const;
 }
 
-export function AssetDialogShell({ title, subtitle, preview, footer, headerActions, headerActionsRef, labelledBy, onClose, onEscape }: {
+export function AssetDialogShell({
+  title,
+  subtitle,
+  preview,
+  footer,
+  headerActions,
+  headerActionsRef,
+  labelledBy,
+  onClose,
+  onEscape,
+}: {
   title: string;
   subtitle?: ReactNode;
   preview: ReactNode;
@@ -46,7 +68,10 @@ export function AssetDialogShell({ title, subtitle, preview, footer, headerActio
   escapeRef.current = onEscape;
 
   useEffect(() => {
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : undefined;
     dialog.current?.focus();
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -54,7 +79,11 @@ export function AssetDialogShell({ title, subtitle, preview, footer, headerActio
         return;
       }
       if (event.key !== "Tab" || !dialog.current) return;
-      const focusable = [...dialog.current.querySelectorAll<HTMLElement>("button:not(:disabled), [href], audio[controls], video[controls], [tabindex]:not([tabindex='-1'])")];
+      const focusable = [
+        ...dialog.current.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), [href], audio[controls], video[controls], [tabindex]:not([tabindex='-1'])",
+        ),
+      ];
       if (!focusable.length) {
         event.preventDefault();
         dialog.current.focus();
@@ -80,22 +109,55 @@ export function AssetDialogShell({ title, subtitle, preview, footer, headerActio
     };
   }, []);
 
-  return <div className="library-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="library-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1}>
-      <header className="library-dialog-header">
-        <div className="library-dialog-title"><h2 id={labelledBy} title={title}>{title}</h2>{subtitle ? <p>{subtitle}</p> : null}</div>
-        <div className="library-dialog-header-actions" ref={headerActionsRef}>
-          {headerActions}
-          <button type="button" onClick={onClose} aria-label={t("assets.closePreview")}><X size="md" /></button>
-        </div>
-      </header>
-      <div className="library-dialog-preview">{preview}</div>
-      {footer}
-    </section>
-  </div>;
+  return (
+    <div
+      className="library-dialog-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="library-dialog"
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        tabIndex={-1}
+      >
+        <header className="library-dialog-header">
+          <div className="library-dialog-title">
+            <h2 id={labelledBy} title={title}>
+              {title}
+            </h2>
+            {subtitle ? <p>{subtitle}</p> : null}
+          </div>
+          <div className="library-dialog-header-actions" ref={headerActionsRef}>
+            {headerActions}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("assets.closePreview")}
+            >
+              <X size="md" />
+            </button>
+          </div>
+        </header>
+        <div className="library-dialog-preview">{preview}</div>
+        {footer}
+      </section>
+    </div>
+  );
 }
 
-export function AssetMedia({ type, url, label }: { type: AssetMediaType; url: string; label: string }) {
+export function AssetMedia({
+  type,
+  url,
+  label,
+}: {
+  type: AssetMediaType;
+  url: string;
+  label: string;
+}) {
   if (type === "image") return <img src={url} alt={label} />;
   if (type === "video") return <video src={url} controls preload="metadata" />;
   if (type === "audio") return <audio src={url} controls />;

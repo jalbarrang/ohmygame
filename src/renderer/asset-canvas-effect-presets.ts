@@ -23,6 +23,8 @@ export type EffectPresetId = (typeof EFFECT_PRESETS)[number]["id"];
 
 /** The sheet's grid and frame count, such as "4 × 3 · 12 frames". */
 export function effectPresetFrames(id: EffectPresetId): string {
-  const { columns, rows } = EFFECT_PRESETS.find((preset) => preset.id === id)!.grid;
+  const { columns, rows } = EFFECT_PRESETS.find(
+    (preset) => preset.id === id,
+  )!.grid;
   return t("effectLibrary.frameGrid", { columns, rows, count: columns * rows });
 }

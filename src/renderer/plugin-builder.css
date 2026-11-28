@@ -160,20 +160,75 @@
   font-size: var(--text-sm);
 }
 
-.plugin-icon-picker { display: grid; gap: var(--space-3); }
-.plugin-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--space-2); max-height: 280px; overflow-y: auto; }
-.plugin-icon-tile { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 10px 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: var(--color-hover); color: var(--color-text-secondary); font: inherit; cursor: pointer; }
-.plugin-icon-tile:hover:not(:disabled):not(.is-disabled) { background: var(--color-selected); }
-.plugin-icon-tile[aria-pressed="true"] { border-color: var(--color-ink); color: var(--color-text); background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
-.plugin-icon-tile:disabled, .plugin-icon-tile.is-disabled { cursor: default; opacity: 0.6; }
-.plugin-icon-upload { border-style: dashed; border-color: var(--color-border); background: transparent; }
-.plugin-icon-tile-image { display: grid; place-items: center; width: 36px; height: 36px; }
-.plugin-icon-tile-image .plugin-icon-image { width: 32px; height: 32px; object-fit: contain; }
-.plugin-icon-tile-name { max-width: 100%; overflow: hidden; font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
-.plugin-icon-help { margin: 0; color: var(--color-text-secondary); font-size: var(--text-xs); line-height: 1.6; }
-.plugin-icon-default { margin-right: auto; }
-
-
+.plugin-icon-picker {
+  display: grid;
+  gap: var(--space-3);
+}
+.plugin-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--space-2);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.plugin-icon-tile {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-hover);
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.plugin-icon-tile:hover:not(:disabled):not(.is-disabled) {
+  background: var(--color-selected);
+}
+.plugin-icon-tile[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+.plugin-icon-tile:disabled,
+.plugin-icon-tile.is-disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.plugin-icon-upload {
+  border-style: dashed;
+  border-color: var(--color-border);
+  background: transparent;
+}
+.plugin-icon-tile-image {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+.plugin-icon-tile-image .plugin-icon-image {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.plugin-icon-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plugin-icon-help {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+.plugin-icon-default {
+  margin-right: auto;
+}
 
 /* Trying the draft's code: what goes in, and what comes back */
 .plugin-builder-run {

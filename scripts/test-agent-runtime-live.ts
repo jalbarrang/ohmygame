@@ -444,7 +444,9 @@ try {
   assert(
     runtime === "claude-code-cli" || runtime === "codex-cli"
       ? planTurn.items.some((item) => item.type === "proposedPlan")
-      : planTurn.items.some((item) => item.type === "agentMessage" && item.text.trim()),
+      : planTurn.items.some(
+          (item) => item.type === "agentMessage" && item.text.trim(),
+        ),
     "Planning did not propose a plan",
   );
   // The mode that asks nothing, as OhMyGame's own agent does.

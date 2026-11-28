@@ -5,9 +5,21 @@ import type { PlaytestCapture } from "./playtest.js";
  * variation in brightness. Reads about 10,000 pixels of a 4-byte-per-pixel
  * bitmap, BGRA as Electron gives it or RGBA as sharp does.
  */
-export function analyzeBitmap(bitmap: Uint8Array, width: number, height: number, order: "bgra" | "rgba" = "bgra"): PlaytestCapture["analysis"] {
+export function analyzeBitmap(
+  bitmap: Uint8Array,
+  width: number,
+  height: number,
+  order: "bgra" | "rgba" = "bgra",
+): PlaytestCapture["analysis"] {
   const pixels = Math.min(width * height, Math.floor(bitmap.length / 4));
-  if (pixels < 1) return { sampledPixels: 0, opaqueRatio: 0, luminanceMean: 0, luminanceVariance: 0, likelyBlank: true };
+  if (pixels < 1)
+    return {
+      sampledPixels: 0,
+      opaqueRatio: 0,
+      luminanceMean: 0,
+      luminanceVariance: 0,
+      likelyBlank: true,
+    };
   const stride = Math.max(1, Math.floor(pixels / 10_000));
   let sampledPixels = 0;
   let opaquePixels = 0;
@@ -27,7 +39,10 @@ export function analyzeBitmap(bitmap: Uint8Array, width: number, height: number,
     squaredSum += luminance * luminance;
   }
   const luminanceMean = luminanceSum / sampledPixels;
-  const luminanceVariance = Math.max(0, squaredSum / sampledPixels - luminanceMean * luminanceMean);
+  const luminanceVariance = Math.max(
+    0,
+    squaredSum / sampledPixels - luminanceMean * luminanceMean,
+  );
   const opaqueRatio = opaquePixels / sampledPixels;
   return {
     sampledPixels,

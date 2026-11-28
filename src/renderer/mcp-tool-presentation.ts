@@ -1,4 +1,8 @@
-import { GODOT_MCP_SERVER_ID, GODOT_PLUGIN_MCP_SERVER_ID, type McpToolIdentity } from "../shared/mcp.js";
+import {
+  GODOT_MCP_SERVER_ID,
+  GODOT_PLUGIN_MCP_SERVER_ID,
+  type McpToolIdentity,
+} from "../shared/mcp.js";
 
 const MCP_SERVERS: Record<string, { name: string; brand?: "godot" }> = {
   [GODOT_MCP_SERVER_ID]: { name: "Godot", brand: "godot" },
@@ -34,8 +38,10 @@ function humanizeIdentifier(value: string): string {
     .split(/\s+/)
     .filter(Boolean);
   if (words.length === 0) return "Tool";
-  return words.map((word, index) => {
-    if (DISPLAY_WORDS[word]) return DISPLAY_WORDS[word];
-    return index === 0 ? word[0].toUpperCase() + word.slice(1) : word;
-  }).join(" ");
+  return words
+    .map((word, index) => {
+      if (DISPLAY_WORDS[word]) return DISPLAY_WORDS[word];
+      return index === 0 ? word[0].toUpperCase() + word.slice(1) : word;
+    })
+    .join(" ");
 }

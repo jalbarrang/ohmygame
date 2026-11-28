@@ -1,12 +1,21 @@
 import { createElement } from "react";
 import type { PromptContext } from "../shared/contracts.js";
-import { FileText, Layers3, MousePointer2, Plug, type IconComponent } from "./icons.js";
+import {
+  FileText,
+  Layers3,
+  MousePointer2,
+  Plug,
+  type IconComponent,
+} from "./icons.js";
 
 export interface ChatReference {
   text: string;
 }
 
-export function formatChatPrompt(reference: ChatReference, prompt: string): string {
+export function formatChatPrompt(
+  reference: ChatReference,
+  prompt: string,
+): string {
   return `[Selected text]\n${reference.text.trim()}\n\n[User prompt]\n${prompt.trim()}`;
 }
 

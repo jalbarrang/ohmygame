@@ -3,13 +3,7 @@
   "$id": "https://www.ohmygame.ai/schema/plugin-2.json",
   "title": "OhMyGame plugin manifest, format 2",
   "type": "object",
-  "required": [
-    "id",
-    "version",
-    "engines",
-    "displayName",
-    "description"
-  ],
+  "required": ["id", "version", "engines", "displayName", "description"],
   "properties": {
     "$schema": {
       "type": "string"
@@ -27,9 +21,7 @@
     },
     "engines": {
       "type": "object",
-      "required": [
-        "ohmygame-api"
-      ],
+      "required": ["ohmygame-api"],
       "properties": {
         "ohmygame-api": {
           "type": "string",
@@ -81,9 +73,7 @@
         },
         {
           "type": "object",
-          "required": [
-            "files"
-          ],
+          "required": ["files"],
           "properties": {
             "files": {
               "type": "array",
@@ -116,9 +106,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "path"
-        ],
+        "required": ["path"],
         "properties": {
           "path": {
             "type": "string",
@@ -396,10 +384,7 @@
       "patternProperties": {
         "^[a-z][a-zA-Z0-9]{0,63}$": {
           "type": "object",
-          "required": [
-            "type",
-            "title"
-          ],
+          "required": ["type", "title"],
           "properties": {
             "type": {
               "anyOf": [
@@ -474,11 +459,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "preview"
-            ],
+            "required": ["id", "title", "preview"],
             "properties": {
               "id": {
                 "type": "string",
@@ -515,9 +496,7 @@
               },
               "recognize": {
                 "type": "object",
-                "required": [
-                  "files"
-                ],
+                "required": ["files"],
                 "properties": {
                   "files": {
                     "type": "array",
@@ -560,9 +539,7 @@
               },
               "gameUse": {
                 "type": "object",
-                "required": [
-                  "operations"
-                ],
+                "required": ["operations"],
                 "properties": {
                   "operations": {
                     "type": "array",
@@ -625,10 +602,7 @@
               },
               "ready": {
                 "type": "object",
-                "required": [
-                  "command",
-                  "panel"
-                ],
+                "required": ["command", "panel"],
                 "properties": {
                   "command": {
                     "type": "string",
@@ -664,12 +638,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "projectType",
-              "folder"
-            ],
+            "required": ["id", "title", "projectType", "folder"],
             "properties": {
               "id": {
                 "type": "string",
@@ -730,11 +699,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "name",
-              "description",
-              "input"
-            ],
+            "required": ["name", "description", "input"],
             "properties": {
               "name": {
                 "type": "string",
@@ -778,11 +743,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "run"
-            ],
+            "required": ["id", "title", "run"],
             "properties": {
               "id": {
                 "type": "string",
@@ -809,9 +770,7 @@
                 "anyOf": [
                   {
                     "type": "object",
-                    "required": [
-                      "prompt"
-                    ],
+                    "required": ["prompt"],
                     "properties": {
                       "prompt": {
                         "type": "string",
@@ -831,9 +790,7 @@
                   },
                   {
                     "type": "object",
-                    "required": [
-                      "tool"
-                    ],
+                    "required": ["tool"],
                     "properties": {
                       "tool": {
                         "type": "string",
@@ -846,9 +803,7 @@
                   },
                   {
                     "type": "object",
-                    "required": [
-                      "openPanel"
-                    ],
+                    "required": ["openPanel"],
                     "properties": {
                       "openPanel": {
                         "type": "string",
@@ -861,9 +816,7 @@
                   },
                   {
                     "type": "object",
-                    "required": [
-                      "openSettings"
-                    ],
+                    "required": ["openSettings"],
                     "properties": {
                       "openSettings": {
                         "type": "boolean",
@@ -874,9 +827,7 @@
                   },
                   {
                     "type": "object",
-                    "required": [
-                      "url"
-                    ],
+                    "required": ["url"],
                     "properties": {
                       "url": {
                         "type": "string",
@@ -888,9 +839,7 @@
                   },
                   {
                     "type": "object",
-                    "required": [
-                      "native"
-                    ],
+                    "required": ["native"],
                     "properties": {
                       "native": {
                         "type": "string",
@@ -926,9 +875,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "slot"
-                  ],
+                  "required": ["slot"],
                   "properties": {
                     "slot": {
                       "anyOf": [
@@ -1001,9 +948,7 @@
         },
         "settings": {
           "type": "object",
-          "required": [
-            "groups"
-          ],
+          "required": ["groups"],
           "properties": {
             "section": {
               "anyOf": [
@@ -1021,9 +966,7 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": [
-                  "rows"
-                ],
+                "required": ["rows"],
                 "properties": {
                   "title": {
                     "type": "string",
@@ -1036,9 +979,7 @@
                       "anyOf": [
                         {
                           "type": "object",
-                          "required": [
-                            "field"
-                          ],
+                          "required": ["field"],
                           "properties": {
                             "field": {
                               "type": "string",
@@ -1050,10 +991,7 @@
                         },
                         {
                           "type": "object",
-                          "required": [
-                            "title",
-                            "action"
-                          ],
+                          "required": ["title", "action"],
                           "properties": {
                             "title": {
                               "type": "string",
@@ -1067,9 +1005,7 @@
                             },
                             "action": {
                               "type": "object",
-                              "required": [
-                                "command"
-                              ],
+                              "required": ["command"],
                               "properties": {
                                 "command": {
                                   "type": "string",
@@ -1084,9 +1020,7 @@
                         },
                         {
                           "type": "object",
-                          "required": [
-                            "widget"
-                          ],
+                          "required": ["widget"],
                           "properties": {
                             "widget": {
                               "anyOf": [
@@ -1125,10 +1059,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title"
-            ],
+            "required": ["id", "title"],
             "properties": {
               "id": {
                 "type": "string",
@@ -1172,10 +1103,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title"
-            ],
+            "required": ["id", "title"],
             "properties": {
               "id": {
                 "type": "string",
@@ -1231,9 +1159,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "id"
-                  ],
+                  "required": ["id"],
                   "properties": {
                     "id": {
                       "type": "string",
@@ -1256,9 +1182,7 @@
               },
               "media": {
                 "type": "object",
-                "required": [
-                  "adapter"
-                ],
+                "required": ["adapter"],
                 "properties": {
                   "adapter": {
                     "type": "string",
@@ -1270,9 +1194,7 @@
                     "anyOf": [
                       {
                         "type": "object",
-                        "required": [
-                          "header"
-                        ],
+                        "required": ["header"],
                         "properties": {
                           "header": {
                             "type": "string",
@@ -1287,9 +1209,7 @@
                       },
                       {
                         "type": "object",
-                        "required": [
-                          "query"
-                        ],
+                        "required": ["query"],
                         "properties": {
                           "query": {
                             "type": "string",
@@ -1302,9 +1222,7 @@
                   },
                   "image": {
                     "type": "object",
-                    "required": [
-                      "models"
-                    ],
+                    "required": ["models"],
                     "properties": {
                       "discoverModels": {
                         "type": "boolean"
@@ -1331,9 +1249,7 @@
                       },
                       "backgroundRemoval": {
                         "type": "object",
-                        "required": [
-                          "id"
-                        ],
+                        "required": ["id"],
                         "properties": {
                           "id": {
                             "type": "string",
@@ -1363,11 +1279,7 @@
                         "type": "array",
                         "items": {
                           "type": "object",
-                          "required": [
-                            "id",
-                            "resolutions",
-                            "aspectRatios"
-                          ],
+                          "required": ["id", "resolutions", "aspectRatios"],
                           "properties": {
                             "id": {
                               "type": "string",
@@ -1496,10 +1408,7 @@
                               "patternProperties": {
                                 "^[a-z][a-zA-Z0-9]{0,63}$": {
                                   "type": "object",
-                                  "required": [
-                                    "type",
-                                    "title"
-                                  ],
+                                  "required": ["type", "title"],
                                   "properties": {
                                     "type": {
                                       "anyOf": [
@@ -1556,10 +1465,7 @@
                                           },
                                           {
                                             "type": "object",
-                                            "required": [
-                                              "value",
-                                              "title"
-                                            ],
+                                            "required": ["value", "title"],
                                             "properties": {
                                               "value": {
                                                 "type": "string",
@@ -1612,9 +1518,7 @@
                   },
                   "video": {
                     "type": "object",
-                    "required": [
-                      "models"
-                    ],
+                    "required": ["models"],
                     "properties": {
                       "maxMinutes": {
                         "type": "integer",
@@ -1884,9 +1788,7 @@
                   },
                   "audio": {
                     "type": "object",
-                    "required": [
-                      "models"
-                    ],
+                    "required": ["models"],
                     "properties": {
                       "maxMinutes": {
                         "type": "integer",
@@ -1919,10 +1821,7 @@
                         "type": "array",
                         "items": {
                           "type": "object",
-                          "required": [
-                            "id",
-                            "kinds"
-                          ],
+                          "required": ["id", "kinds"],
                           "properties": {
                             "id": {
                               "type": "string",
@@ -1993,10 +1892,7 @@
                               "type": "array",
                               "items": {
                                 "type": "object",
-                                "required": [
-                                  "id",
-                                  "name"
-                                ],
+                                "required": ["id", "name"],
                                 "properties": {
                                   "id": {
                                     "type": "string",
@@ -2242,9 +2138,7 @@
                   },
                   "3d": {
                     "type": "object",
-                    "required": [
-                      "models"
-                    ],
+                    "required": ["models"],
                     "properties": {
                       "editableModels": {
                         "type": "boolean"
@@ -2257,11 +2151,7 @@
                       },
                       "processing": {
                         "type": "object",
-                        "required": [
-                          "id",
-                          "operations",
-                          "polycount"
-                        ],
+                        "required": ["id", "operations", "polycount"],
                         "properties": {
                           "id": {
                             "type": "string",
@@ -2337,10 +2227,7 @@
                           },
                           "defaults": {
                             "type": "object",
-                            "required": [
-                              "texture",
-                              "pbr"
-                            ],
+                            "required": ["texture", "pbr"],
                             "properties": {
                               "texture": {
                                 "type": "boolean"
@@ -2358,11 +2245,7 @@
                           },
                           "polycount": {
                             "type": "object",
-                            "required": [
-                              "min",
-                              "max",
-                              "default"
-                            ],
+                            "required": ["min", "max", "default"],
                             "properties": {
                               "min": {
                                 "type": "integer",
@@ -2417,11 +2300,7 @@
                         "type": "array",
                         "items": {
                           "type": "object",
-                          "required": [
-                            "id",
-                            "operations",
-                            "polycount"
-                          ],
+                          "required": ["id", "operations", "polycount"],
                           "properties": {
                             "id": {
                               "type": "string",
@@ -2493,10 +2372,7 @@
                             },
                             "defaults": {
                               "type": "object",
-                              "required": [
-                                "texture",
-                                "pbr"
-                              ],
+                              "required": ["texture", "pbr"],
                               "properties": {
                                 "texture": {
                                   "type": "boolean"
@@ -2509,10 +2385,7 @@
                             },
                             "modelSettings": {
                               "type": "object",
-                              "required": [
-                                "imageOperation",
-                                "modelType"
-                              ],
+                              "required": ["imageOperation", "modelType"],
                               "properties": {
                                 "imageOperation": {
                                   "anyOf": [
@@ -2548,11 +2421,7 @@
                             },
                             "polycount": {
                               "type": "object",
-                              "required": [
-                                "min",
-                                "max",
-                                "default"
-                              ],
+                              "required": ["min", "max", "default"],
                               "properties": {
                                 "min": {
                                   "type": "integer",
@@ -2610,11 +2479,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "command"
-            ],
+            "required": ["id", "title", "command"],
             "properties": {
               "id": {
                 "type": "string",
@@ -2666,12 +2531,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "area",
-              "entry"
-            ],
+            "required": ["id", "title", "area", "entry"],
             "properties": {
               "id": {
                 "type": "string",
@@ -2740,12 +2600,7 @@
             "anyOf": [
               {
                 "type": "object",
-                "required": [
-                  "id",
-                  "title",
-                  "command",
-                  "tools"
-                ],
+                "required": ["id", "title", "command", "tools"],
                 "properties": {
                   "id": {
                     "type": "string",
@@ -2816,12 +2671,7 @@
               },
               {
                 "type": "object",
-                "required": [
-                  "id",
-                  "title",
-                  "url",
-                  "tools"
-                ],
+                "required": ["id", "title", "url", "tools"],
                 "properties": {
                   "id": {
                     "type": "string",
@@ -2884,12 +2734,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "width",
-              "height"
-            ],
+            "required": ["id", "title", "width", "height"],
             "properties": {
               "id": {
                 "type": "string",
@@ -2921,13 +2766,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "source",
-              "colorSpace",
-              "matrix"
-            ],
+            "required": ["id", "title", "source", "colorSpace", "matrix"],
             "properties": {
               "id": {
                 "type": "string",
@@ -2991,10 +2830,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title"
-            ],
+            "required": ["id", "title"],
             "properties": {
               "id": {
                 "type": "string",
@@ -3186,12 +3022,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "output",
-              "run"
-            ],
+            "required": ["id", "title", "output", "run"],
             "properties": {
               "id": {
                 "type": "string",
@@ -3212,11 +3043,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "id",
-                    "title",
-                    "accepts"
-                  ],
+                  "required": ["id", "title", "accepts"],
                   "properties": {
                     "id": {
                       "type": "string",
@@ -3268,10 +3095,7 @@
                 "patternProperties": {
                   "^[a-z][a-zA-Z0-9]{0,63}$": {
                     "type": "object",
-                    "required": [
-                      "type",
-                      "title"
-                    ],
+                    "required": ["type", "title"],
                     "properties": {
                       "type": {
                         "anyOf": [
@@ -3328,10 +3152,7 @@
                             },
                             {
                               "type": "object",
-                              "required": [
-                                "value",
-                                "title"
-                              ],
+                              "required": ["value", "title"],
                               "properties": {
                                 "value": {
                                   "type": "string",
@@ -3389,9 +3210,7 @@
               },
               "run": {
                 "type": "object",
-                "required": [
-                  "native"
-                ],
+                "required": ["native"],
                 "properties": {
                   "native": {
                     "type": "string",
@@ -3416,11 +3235,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "board"
-            ],
+            "required": ["id", "title", "board"],
             "properties": {
               "id": {
                 "type": "string",
@@ -3459,13 +3274,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "media",
-              "search",
-              "fetch"
-            ],
+            "required": ["id", "title", "media", "search", "fetch"],
             "properties": {
               "id": {
                 "type": "string",
@@ -3531,10 +3340,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": [
-                    "id",
-                    "title"
-                  ],
+                  "required": ["id", "title"],
                   "properties": {
                     "id": {
                       "type": "string",
@@ -3562,11 +3368,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "title",
-              "url"
-            ],
+            "required": ["id", "title", "url"],
             "properties": {
               "id": {
                 "type": "string",

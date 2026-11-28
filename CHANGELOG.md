@@ -131,6 +131,7 @@ Older versions are documented in
   ([#1028](https://github.com/WhiteTowerAI/ohmygame/pull/1028) by @ShiYioo)
 - The image preview covers the Windows window controls, so closing the preview no longer closes the app.
   ([#1032](https://github.com/WhiteTowerAI/ohmygame/pull/1032) by @ShiYioo)
+
 ## [0.0.0-beta.5.8] - 2026-11-18
 
 ### Added

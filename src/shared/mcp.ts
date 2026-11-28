@@ -8,22 +8,34 @@ export const GODOT_MCP_SERVER_ID = "ohmygame-godot";
 export const GODOT_PLUGIN_MCP_SERVER_ID = "plugin-043aef6f25f5-v2-godot";
 const KNOWN_MCP_SERVERS = [GODOT_MCP_SERVER_ID, GODOT_PLUGIN_MCP_SERVER_ID];
 
-export function parseMcpToolIdentity(toolName: string, args: unknown): McpToolIdentity | undefined {
-  if (toolName !== "mcp" || !args || typeof args !== "object" || Array.isArray(args)) return undefined;
+export function parseMcpToolIdentity(
+  toolName: string,
+  args: unknown,
+): McpToolIdentity | undefined {
+  if (
+    toolName !== "mcp" ||
+    !args ||
+    typeof args !== "object" ||
+    Array.isArray(args)
+  )
+    return undefined;
   const values = args as Record<string, unknown>;
   let server = typeof values.server === "string" ? values.server.trim() : "";
   let tool = mcpOperation(values, server);
   if (!server) {
     server = KNOWN_MCP_SERVERS.find((id) => tool.startsWith(`${id}_`)) ?? "";
   }
-  if (server && tool.startsWith(`${server}_`)) tool = tool.slice(server.length + 1);
+  if (server && tool.startsWith(`${server}_`))
+    tool = tool.slice(server.length + 1);
   return { tool, ...(server ? { server } : {}) };
 }
 
 export function mcpToolInput(args: unknown): unknown {
-  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
+  if (!args || typeof args !== "object" || Array.isArray(args))
+    return undefined;
   const values = args as Record<string, unknown>;
-  if (values.tool !== undefined || values.action !== undefined) return values.args;
+  if (values.tool !== undefined || values.action !== undefined)
+    return values.args;
   const input = Object.fromEntries(
     ["connect", "describe", "instructions", "search"]
       .filter((key) => values[key] !== undefined)
@@ -46,7 +58,9 @@ function mcpOperation(values: Record<string, unknown>, server: string): string {
 }
 
 function stripServerPrefix(value: string, server: string): string {
-  return server && value.startsWith(`${server}_`) ? value.slice(server.length + 1) : value;
+  return server && value.startsWith(`${server}_`)
+    ? value.slice(server.length + 1)
+    : value;
 }
 
 function stringValue(value: unknown): string {

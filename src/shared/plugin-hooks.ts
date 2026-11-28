@@ -20,8 +20,12 @@ export const isPluginHook = (value: unknown): value is PluginHook =>
   (PLUGIN_HOOKS as readonly unknown[]).includes(value);
 
 /** The hooks a manifest lists; the schema's literal union reads as `never` in TypeScript. */
-export const manifestHooks = (manifest: { contributes?: { hooks?: unknown } }): readonly PluginHook[] =>
-  Array.isArray(manifest.contributes?.hooks) ? manifest.contributes.hooks.filter(isPluginHook) : [];
+export const manifestHooks = (manifest: {
+  contributes?: { hooks?: unknown };
+}): readonly PluginHook[] =>
+  Array.isArray(manifest.contributes?.hooks)
+    ? manifest.contributes.hooks.filter(isPluginHook)
+    : [];
 
 /** A file a turn changed, with forward slashes, relative to the project folder. */
 export interface HookFileChange {
@@ -113,7 +117,14 @@ export interface ImageHookInput {
 export type ImageHookChange = Partial<Omit<ImageHookInput, "references">>;
 
 /** The fields `image.beforeGenerate` may change, in the order they are checked. */
-export const IMAGE_HOOK_CHANGE_FIELDS = ["prompt", "imageModel", "size", "resolution", "aspectRatio", "transparentBackground"] as const satisfies ReadonlyArray<keyof ImageHookChange>;
+export const IMAGE_HOOK_CHANGE_FIELDS = [
+  "prompt",
+  "imageModel",
+  "size",
+  "resolution",
+  "aspectRatio",
+  "transparentBackground",
+] as const satisfies ReadonlyArray<keyof ImageHookChange>;
 
 /** What a hook that only hears may return: a line the app shows the person under the plugin's name. */
 export interface HookNotice {
@@ -139,10 +150,19 @@ export interface ImageHookRecord {
 
 /** Whether a stored list of image hook records is well formed. */
 export function isImageHookRecords(value: unknown): value is ImageHookRecord[] {
-  return Array.isArray(value) && value.every((item) => {
-    if (!item || typeof item !== "object") return false;
-    const record = item as Partial<ImageHookRecord>;
-    return typeof record.plugin === "string" && typeof record.version === "string" &&
-      Array.isArray(record.fields) && record.fields.every((field) => (IMAGE_HOOK_CHANGE_FIELDS as readonly unknown[]).includes(field));
-  });
+  return (
+    Array.isArray(value) &&
+    value.every((item) => {
+      if (!item || typeof item !== "object") return false;
+      const record = item as Partial<ImageHookRecord>;
+      return (
+        typeof record.plugin === "string" &&
+        typeof record.version === "string" &&
+        Array.isArray(record.fields) &&
+        record.fields.every((field) =>
+          (IMAGE_HOOK_CHANGE_FIELDS as readonly unknown[]).includes(field),
+        )
+      );
+    })
+  );
 }

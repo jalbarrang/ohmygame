@@ -1,5 +1,11 @@
 import type { MediaTaskJournal } from "./media-task-journal.js";
-import type { VideoAspectRatio, VideoGenerationReference, VideoModelRef, VideoResolution, VideoReferenceMode } from "../shared/contracts.js";
+import type {
+  VideoAspectRatio,
+  VideoGenerationReference,
+  VideoModelRef,
+  VideoResolution,
+  VideoReferenceMode,
+} from "../shared/contracts.js";
 
 export interface VideoGenerationInput {
   prompt: string;
@@ -27,7 +33,11 @@ export interface VideoGenerationOptions {
 }
 
 export interface VideoGenerator {
-  generate(input: VideoGenerationInput, signal?: AbortSignal, options?: VideoGenerationOptions): Promise<GeneratedVideo>;
+  generate(
+    input: VideoGenerationInput,
+    signal?: AbortSignal,
+    options?: VideoGenerationOptions,
+  ): Promise<GeneratedVideo>;
 }
 
 export interface VideoReferenceAsset {
@@ -39,7 +49,10 @@ export interface VideoReferenceAsset {
 }
 
 export class VideoGenerationError extends Error {
-  constructor(message: string, readonly statusCode = 502) {
+  constructor(
+    message: string,
+    readonly statusCode = 502,
+  ) {
     super(message);
   }
 }

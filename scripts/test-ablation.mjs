@@ -104,7 +104,8 @@ const mutants = [
     id: "D2",
     file: "src/daemon/package-manager.ts",
     feature: "Configured package manager",
-    before: 'if (configured) return { manager: configured, source: "Project setting" };',
+    before:
+      'if (configured) return { manager: configured, source: "Project setting" };',
     after: "",
     verify: "daemon",
   },
@@ -205,7 +206,8 @@ async function inventory() {
         ts.forEachChild(node, visit);
       }
       visit(source);
-      const group = explicitTestGroups[file] ??
+      const group =
+        explicitTestGroups[file] ??
         ["desktop", "daemon", "renderer", "shared"].find((layer) =>
           layers.has(layer),
         );
@@ -372,15 +374,7 @@ if (options.resume) {
     assert.equal(
       spawnSync(
         "git",
-        [
-          "diff",
-          "--quiet",
-          "HEAD",
-          "--",
-          "src",
-          "test",
-          "vite.config.ts",
-        ],
+        ["diff", "--quiet", "HEAD", "--", "src", "test", "vite.config.ts"],
         { cwd: root },
       ).status,
       0,

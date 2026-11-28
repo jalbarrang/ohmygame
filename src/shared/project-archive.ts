@@ -47,11 +47,18 @@ export const PROJECT_SETTING_KEYS = [
 ] as const satisfies readonly (keyof ProjectState)[];
 
 /** The app's types that `ohmygame.json` doesn't tell apart. */
-export const PROJECT_SETTING_KINDS = ["web-game", "asset-canvas", "godot-game", "plugin"] as const;
+export const PROJECT_SETTING_KINDS = [
+  "web-game",
+  "asset-canvas",
+  "godot-game",
+  "plugin",
+] as const;
 export type ProjectSettingKind = (typeof PROJECT_SETTING_KINDS)[number];
 
 export type ProjectSettings = Pick<ProjectState, "name"> &
-  Partial<Pick<ProjectState, (typeof PROJECT_SETTING_KEYS)[number]>> & { kind?: ProjectSettingKind };
+  Partial<Pick<ProjectState, (typeof PROJECT_SETTING_KEYS)[number]>> & {
+    kind?: ProjectSettingKind;
+  };
 
 /** The settings of a first-version archive's manifest, which names the type too. */
 export const PROJECT_ARCHIVE_SETTING_KEYS = [
@@ -72,22 +79,28 @@ export interface ProjectArchiveManifest {
 }
 
 /** The kind a project's settings name, for the types `ohmygame.json` doesn't tell apart. */
-export function projectSettingKind(project: Pick<ProjectState, "type" | "pluginType">): ProjectSettingKind | undefined {
-  return !project.pluginType && (PROJECT_SETTING_KINDS as readonly string[]).includes(project.type)
-    ? project.type as ProjectSettingKind
+export function projectSettingKind(
+  project: Pick<ProjectState, "type" | "pluginType">,
+): ProjectSettingKind | undefined {
+  return !project.pluginType &&
+    (PROJECT_SETTING_KINDS as readonly string[]).includes(project.type)
+    ? (project.type as ProjectSettingKind)
     : undefined;
 }
 
 /** What a project's folder carries in `.ohmygame/settings.json`. */
 export function projectSettings(
-  project: Pick<ProjectState, "type" | "pluginType" | (typeof PROJECT_SETTING_KEYS)[number]>,
+  project: Pick<
+    ProjectState,
+    "type" | "pluginType" | (typeof PROJECT_SETTING_KEYS)[number]
+  >,
 ): ProjectSettings {
   const kind = projectSettingKind(project);
   return {
     ...Object.fromEntries(
-      PROJECT_SETTING_KEYS.filter(
-        (key) => project[key] !== undefined,
-      ).map((key) => [key, structuredClone(project[key])]),
+      PROJECT_SETTING_KEYS.filter((key) => project[key] !== undefined).map(
+        (key) => [key, structuredClone(project[key])],
+      ),
     ),
     ...(kind ? { kind } : {}),
   } as ProjectSettings;

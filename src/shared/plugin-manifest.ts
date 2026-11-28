@@ -2,14 +2,45 @@ import { parsePluginJson } from "./plugin-json.js";
 import { isBrowserUrl } from "./browser.js";
 import { Type, type Static } from "typebox";
 import { Check, Errors } from "typebox/value";
-import { AUDIO_KINDS, AUDIO_OUTPUT_FORMATS, AUDIO_SAMPLE_RATES, AUDIO_PROMPT_MAX_LENGTH } from "./audio.js";
-import { MODEL_3D_MIN_POLYCOUNT, CUSTOM_MODEL_APIS, IMAGE_ASPECT_RATIOS, IMAGE_RESOLUTIONS, VIDEO_ASPECT_RATIOS, VIDEO_REFERENCE_MODES, VIDEO_RESOLUTIONS } from "./contracts.js";
-import { MAX_CAPTURE_FRAME, PLUGIN_GAME_USE_INPUT, PLUGIN_GAME_USE_OPERATIONS, type PluginGameUseInput, type PluginGameUseOperation, type PluginGameUseSpec } from "./playtest.js";
+import {
+  AUDIO_KINDS,
+  AUDIO_OUTPUT_FORMATS,
+  AUDIO_SAMPLE_RATES,
+  AUDIO_PROMPT_MAX_LENGTH,
+} from "./audio.js";
+import {
+  MODEL_3D_MIN_POLYCOUNT,
+  CUSTOM_MODEL_APIS,
+  IMAGE_ASPECT_RATIOS,
+  IMAGE_RESOLUTIONS,
+  VIDEO_ASPECT_RATIOS,
+  VIDEO_REFERENCE_MODES,
+  VIDEO_RESOLUTIONS,
+} from "./contracts.js";
+import {
+  MAX_CAPTURE_FRAME,
+  PLUGIN_GAME_USE_INPUT,
+  PLUGIN_GAME_USE_OPERATIONS,
+  type PluginGameUseInput,
+  type PluginGameUseOperation,
+  type PluginGameUseSpec,
+} from "./playtest.js";
 import { isNewerPluginVersion, isPluginVersion } from "./plugins.js";
 import { hasSettingsStatusCommand } from "./plugin-settings.js";
-import { PREVIEW_FILTER_COLOR_SPACES, PREVIEW_FILTER_MAX_COEFFICIENT } from "./preview-filter.js";
-import { GAMEPAD_BUTTONS, GAMEPAD_STICKS, KEY_CODE_PATTERN, STICK_DIRECTIONS } from "./preview-input.js";
-import { PLUGIN_UI_MAJORS, PLUGIN_UI_PREVIEW_MAJORS } from "./plugin-ui-versions.js";
+import {
+  PREVIEW_FILTER_COLOR_SPACES,
+  PREVIEW_FILTER_MAX_COEFFICIENT,
+} from "./preview-filter.js";
+import {
+  GAMEPAD_BUTTONS,
+  GAMEPAD_STICKS,
+  KEY_CODE_PATTERN,
+  STICK_DIRECTIONS,
+} from "./preview-input.js";
+import {
+  PLUGIN_UI_MAJORS,
+  PLUGIN_UI_PREVIEW_MAJORS,
+} from "./plugin-ui-versions.js";
 import { compileWhen } from "./plugin-when.js";
 import { PLUGIN_HOOKS, PLUGIN_INSTRUCTIONS_MAX_CHARS } from "./plugin-hooks.js";
 import { panelStateIssue } from "./plugin-panel-state.js";
@@ -147,7 +178,14 @@ const Literals = <const T extends string>(values: readonly T[]) =>
 
 const ConfigurationField = Type.Object(
   {
-    type: Type.Union([Type.Literal("text"), Type.Literal("secret"), Type.Literal("path"), Type.Literal("boolean"), Type.Literal("select"), Type.Literal("json")]),
+    type: Type.Union([
+      Type.Literal("text"),
+      Type.Literal("secret"),
+      Type.Literal("path"),
+      Type.Literal("boolean"),
+      Type.Literal("select"),
+      Type.Literal("json"),
+    ]),
     title: Text(),
     description: Type.Optional(Text(500)),
     required: Type.Optional(Type.Boolean()),
@@ -224,7 +262,11 @@ const ProjectTemplate = Type.Object(
     description: Type.Optional(Text(500)),
     // compat: deprecated since API 2.38, remove in API 3. OhMyGame no longer has
     // the Interactive Story type; a template that names it starts a web game.
-    projectType: Literals(["general", "web-game", "interactive-story"] as const),
+    projectType: Literals([
+      "general",
+      "web-game",
+      "interactive-story",
+    ] as const),
     folder: RelativePath("/?"),
   },
   { additionalProperties: false },
@@ -263,10 +305,13 @@ const ProjectType = Type.Object(
     gameUse: Type.Optional(
       Type.Object(
         {
-          operations: Type.Array(Literals<PluginGameUseOperation>(PLUGIN_GAME_USE_OPERATIONS), {
-            minItems: 1,
-            uniqueItems: true,
-          }),
+          operations: Type.Array(
+            Literals<PluginGameUseOperation>(PLUGIN_GAME_USE_OPERATIONS),
+            {
+              minItems: 1,
+              uniqueItems: true,
+            },
+          ),
           input: Type.Optional(
             Type.Array(Literals<PluginGameUseInput>(PLUGIN_GAME_USE_INPUT), {
               minItems: 1,
@@ -394,7 +439,13 @@ const Command = Type.Object(
 );
 
 /** What a canvas node's input accepts or its output makes. */
-export const CANVAS_NODE_MEDIA = ["image", "text", "audio", "video", "model"] as const;
+export const CANVAS_NODE_MEDIA = [
+  "image",
+  "text",
+  "audio",
+  "video",
+  "model",
+] as const;
 export const CANVAS_NODE_MAX_INPUTS = 8;
 /** Most settings a canvas node or media model declares. */
 export const PLUGIN_MAX_PARAMS = 16;
@@ -410,13 +461,20 @@ const PluginParam = Type.Object(
     title: Text(),
     description: Type.Optional(Text(500)),
     default: Type.Optional(
-      Type.Union([Type.String({ maxLength: 4000 }), Type.Number(), Type.Boolean()]),
+      Type.Union([
+        Type.String({ maxLength: 4000 }),
+        Type.Number(),
+        Type.Boolean(),
+      ]),
     ),
     options: Type.Optional(
       Type.Array(
         Type.Union([
           ParamOptionValue,
-          Type.Object({ value: ParamOptionValue, title: Text() }, { additionalProperties: false }),
+          Type.Object(
+            { value: ParamOptionValue, title: Text() },
+            { additionalProperties: false },
+          ),
         ]),
         { minItems: 1, maxItems: 50 },
       ),
@@ -434,36 +492,63 @@ const PluginParams = Type.Record(
 );
 
 /** An option's value: the option itself, or its `value`. */
-export function pluginParamOptionValue(option: string | { value: string }): string {
+export function pluginParamOptionValue(
+  option: string | { value: string },
+): string {
   return typeof option === "string" ? option : option.value;
 }
 
 /** What's wrong with settings beyond their schema, as [path under the settings, message]. */
-export function pluginParamIssues(params: Record<string, PluginParamDefinition>): Array<[string, string]> {
+export function pluginParamIssues(
+  params: Record<string, PluginParamDefinition>,
+): Array<[string, string]> {
   const issues: Array<[string, string]> = [];
   const entries = Object.entries(params);
-  if (entries.length > PLUGIN_MAX_PARAMS) issues.push(["", `at most ${PLUGIN_MAX_PARAMS} settings`]);
+  if (entries.length > PLUGIN_MAX_PARAMS)
+    issues.push(["", `at most ${PLUGIN_MAX_PARAMS} settings`]);
   for (const [key, param] of entries) {
     // A board keeps settings in plain objects, where these names are already taken.
-    if (key in Object.prototype) issues.push([`/${key}`, `${key} is a reserved name`]);
+    if (key in Object.prototype)
+      issues.push([`/${key}`, `${key} is a reserved name`]);
     const at = `/${key}`;
     if (param.type === "select") {
       const values = param.options?.map(pluginParamOptionValue);
       if (!values) issues.push([`${at}/options`, "a select needs options"]);
       else {
-        if (new Set(values).size !== values.length) issues.push([`${at}/options`, "has an option twice"]);
-        if (param.default !== undefined && !values.includes(String(param.default)))
+        if (new Set(values).size !== values.length)
+          issues.push([`${at}/options`, "has an option twice"]);
+        if (
+          param.default !== undefined &&
+          !values.includes(String(param.default))
+        )
           issues.push([`${at}/default`, "must be one of the options"]);
       }
-    } else if (param.options) issues.push([`${at}/options`, "only a select has options"]);
-    if ((param.minimum !== undefined || param.maximum !== undefined) && param.type !== "number")
+    } else if (param.options)
+      issues.push([`${at}/options`, "only a select has options"]);
+    if (
+      (param.minimum !== undefined || param.maximum !== undefined) &&
+      param.type !== "number"
+    )
       issues.push([at, "only a number has a minimum or maximum"]);
-    if (param.minimum !== undefined && param.maximum !== undefined && param.minimum > param.maximum)
+    if (
+      param.minimum !== undefined &&
+      param.maximum !== undefined &&
+      param.minimum > param.maximum
+    )
       issues.push([`${at}/minimum`, "must not be more than the maximum"]);
-    const expected = param.type === "boolean" ? "boolean" : param.type === "number" ? "number" : "string";
+    const expected =
+      param.type === "boolean"
+        ? "boolean"
+        : param.type === "number"
+          ? "number"
+          : "string";
     if (param.default !== undefined && typeof param.default !== expected)
       issues.push([`${at}/default`, `must be a ${expected}`]);
-    else if (typeof param.default === "number" && ((param.minimum !== undefined && param.default < param.minimum) || (param.maximum !== undefined && param.default > param.maximum)))
+    else if (
+      typeof param.default === "number" &&
+      ((param.minimum !== undefined && param.default < param.minimum) ||
+        (param.maximum !== undefined && param.default > param.maximum))
+    )
       issues.push([`${at}/default`, "must be within the minimum and maximum"]);
   }
   return issues;
@@ -515,7 +600,10 @@ const AssetSource = Type.Object(
     id: Slug,
     title: Text(60),
     description: Type.Optional(Text(500)),
-    media: Type.Array(Literals(ASSET_SOURCE_MEDIA), { minItems: 1, uniqueItems: true }),
+    media: Type.Array(Literals(ASSET_SOURCE_MEDIA), {
+      minItems: 1,
+      uniqueItems: true,
+    }),
     search: CamelId,
     fetch: CamelId,
     timeoutSeconds: Type.Optional(TimeoutSeconds),
@@ -530,10 +618,15 @@ const AssetSource = Type.Object(
      * place of the media kinds; the first is chosen at first, and `search`
      * gets the one chosen as `collection` (API 2.35.0).
      */
-    collections: Type.Optional(Type.Array(
-      Type.Object({ id: Slug, title: Text(40) }, { additionalProperties: false }),
-      { minItems: 2, maxItems: 12 },
-    )),
+    collections: Type.Optional(
+      Type.Array(
+        Type.Object(
+          { id: Slug, title: Text(40) },
+          { additionalProperties: false },
+        ),
+        { minItems: 2, maxItems: 12 },
+      ),
+    ),
   },
   { additionalProperties: false },
 );
@@ -619,7 +712,9 @@ const MediaAuth = Type.Union([
   Type.Object(
     {
       header: Type.String({ pattern: "^[A-Za-z][A-Za-z0-9-]{0,63}$" }),
-      scheme: Type.Optional(Type.String({ pattern: "^[A-Za-z][A-Za-z0-9-]{0,31}$" })),
+      scheme: Type.Optional(
+        Type.String({ pattern: "^[A-Za-z][A-Za-z0-9-]{0,31}$" }),
+      ),
     },
     { additionalProperties: false },
   ),
@@ -645,23 +740,35 @@ const MEDIA_MODEL_COMMON = {
 export const PLUGIN_MEDIA_MODEL_DATA_MAX_CHARACTERS = 4096;
 
 /** API 2.27: returns source-sized PNG alpha for host-owned background removal. */
-const MediaImageBackgroundRemoval = Type.Object(MEDIA_MODEL_COMMON, { additionalProperties: false });
-export type PluginImageBackgroundRemoval = Static<typeof MediaImageBackgroundRemoval>;
+const MediaImageBackgroundRemoval = Type.Object(MEDIA_MODEL_COMMON, {
+  additionalProperties: false,
+});
+export type PluginImageBackgroundRemoval = Static<
+  typeof MediaImageBackgroundRemoval
+>;
 
 const MediaImageModel = Type.Object(
   {
     ...MEDIA_MODEL_COMMON,
     resolutions: Type.Array(Literals(IMAGE_RESOLUTIONS), { uniqueItems: true }),
-    aspectRatios: Type.Array(Literals(IMAGE_ASPECT_RATIOS), { uniqueItems: true }),
+    aspectRatios: Type.Array(Literals(IMAGE_ASPECT_RATIOS), {
+      uniqueItems: true,
+    }),
     /** API 2.31: false when the workflow owns this dimension; its choices must be empty. */
     supportsResolution: Type.Optional(Type.Boolean()),
     supportsAspectRatio: Type.Optional(Type.Boolean()),
     /** How many pictures a request may pass along, 0 for none. */
-    maxReferenceImages: Type.Optional(Type.Integer({ minimum: 0, maximum: 16 })),
+    maxReferenceImages: Type.Optional(
+      Type.Integer({ minimum: 0, maximum: 16 }),
+    ),
     /** API 2.30: how many pictures a request needs, 0 by default. */
-    minReferenceImages: Type.Optional(Type.Integer({ minimum: 0, maximum: 16 })),
+    minReferenceImages: Type.Optional(
+      Type.Integer({ minimum: 0, maximum: 16 }),
+    ),
     /** API 2.30: the longest side a reference picture reaches the adapter with; larger ones are scaled down. */
-    maxReferenceImageDimension: Type.Optional(Type.Integer({ minimum: 16, maximum: 4096 })),
+    maxReferenceImageDimension: Type.Optional(
+      Type.Integer({ minimum: 16, maximum: 4096 }),
+    ),
     /** API 2.33: the adapter can use a reference image as the subject without text. */
     promptOptionalWithReference: Type.Optional(Type.Literal(true)),
     /** API 2.34: multiple outputs are ordered animation frames composed by the host. */
@@ -669,7 +776,9 @@ const MediaImageModel = Type.Object(
     /** API 2.38: settings the node shows under the model, sent as `params`. */
     params: Type.Optional(PluginParams),
     /** API 2.38: what each reference picture is for, in order, such as the start frame. */
-    referenceImageLabels: Type.Optional(Type.Array(Text(), { minItems: 1, maxItems: 16 })),
+    referenceImageLabels: Type.Optional(
+      Type.Array(Text(), { minItems: 1, maxItems: 16 }),
+    ),
   },
   { additionalProperties: false },
 );
@@ -678,25 +787,57 @@ const MediaVideoModel = Type.Object(
   {
     ...MEDIA_MODEL_COMMON,
     /** Lengths in seconds it can make. */
-    durations: Type.Array(Type.Integer({ minimum: 1, maximum: 30 }), { minItems: 1, maxItems: 30, uniqueItems: true }),
-    resolutions: Type.Array(Literals(VIDEO_RESOLUTIONS), { minItems: 1, uniqueItems: true }),
-    aspectRatios: Type.Array(Literals(VIDEO_ASPECT_RATIOS), { minItems: 1, uniqueItems: true }),
+    durations: Type.Array(Type.Integer({ minimum: 1, maximum: 30 }), {
+      minItems: 1,
+      maxItems: 30,
+      uniqueItems: true,
+    }),
+    resolutions: Type.Array(Literals(VIDEO_RESOLUTIONS), {
+      minItems: 1,
+      uniqueItems: true,
+    }),
+    aspectRatios: Type.Array(Literals(VIDEO_ASPECT_RATIOS), {
+      minItems: 1,
+      uniqueItems: true,
+    }),
     /** Up to 30 reference pictures (API 2.8), 0 for none; frame mode still takes at most two. */
-    maxReferenceImages: Type.Optional(Type.Integer({ minimum: 0, maximum: 30 })),
+    maxReferenceImages: Type.Optional(
+      Type.Integer({ minimum: 0, maximum: 30 }),
+    ),
     /**
      * How it uses those pictures: `frame` as the first (and last) frame,
      * `reference` as a look to follow. The first is the default.
      */
-    referenceModes: Type.Optional(Type.Array(Literals(VIDEO_REFERENCE_MODES), { minItems: 1, uniqueItems: true })),
+    referenceModes: Type.Optional(
+      Type.Array(Literals(VIDEO_REFERENCE_MODES), {
+        minItems: 1,
+        uniqueItems: true,
+      }),
+    ),
     /** Ratios with image references; defaults to aspectRatios. API 2.7. */
-    imageAspectRatios: Type.Optional(Type.Array(Literals(VIDEO_ASPECT_RATIOS), { minItems: 1, uniqueItems: true })),
+    imageAspectRatios: Type.Optional(
+      Type.Array(Literals(VIDEO_ASPECT_RATIOS), {
+        minItems: 1,
+        uniqueItems: true,
+      }),
+    ),
     /** Ratios with first/last frames; overrides imageAspectRatios. API 2.7. */
-    frameAspectRatios: Type.Optional(Type.Array(Literals(VIDEO_ASPECT_RATIOS), { minItems: 1, uniqueItems: true })),
+    frameAspectRatios: Type.Optional(
+      Type.Array(Literals(VIDEO_ASPECT_RATIOS), {
+        minItems: 1,
+        uniqueItems: true,
+      }),
+    ),
   },
   { additionalProperties: false },
 );
 
-const MediaAudioRates = Type.Optional(Type.Array(Type.Union(AUDIO_SAMPLE_RATES.map(rate => Type.Literal(rate))), { minItems: 1, uniqueItems: true }));
+const MediaAudioRates = Type.Optional(
+  Type.Array(Type.Union(AUDIO_SAMPLE_RATES.map((rate) => Type.Literal(rate))), {
+    minItems: 1,
+    uniqueItems: true,
+  }),
+);
 const MediaAudioModel = Type.Object(
   {
     ...MEDIA_MODEL_COMMON,
@@ -726,17 +867,53 @@ const MediaAudioModel = Type.Object(
       ),
     ),
     /** The files it can make; `mp3` when left out. */
-    formats: Type.Optional(Type.Array(Literals(AUDIO_OUTPUT_FORMATS), { minItems: 1, uniqueItems: true })),
+    formats: Type.Optional(
+      Type.Array(Literals(AUDIO_OUTPUT_FORMATS), {
+        minItems: 1,
+        uniqueItems: true,
+      }),
+    ),
     /** API 2.25: explicit channel counts accepted by this model; unset means provider-chosen only. */
-    channels: Type.Optional(Type.Array(Type.Union([Type.Literal(1), Type.Literal(2)]), { minItems: 1, uniqueItems: true })),
+    channels: Type.Optional(
+      Type.Array(Type.Union([Type.Literal(1), Type.Literal(2)]), {
+        minItems: 1,
+        uniqueItems: true,
+      }),
+    ),
     /** API 2.17: language choices and speech rate on the shared -50…100 scale. */
-    languages: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 40 }), { minItems: 1, maxItems: 200, uniqueItems: true })),
-    speedRange: Type.Optional(Type.Tuple([Type.Integer({ minimum: -50, maximum: 100 }), Type.Integer({ minimum: -50, maximum: 100 })])),
+    languages: Type.Optional(
+      Type.Array(Type.String({ minLength: 1, maxLength: 40 }), {
+        minItems: 1,
+        maxItems: 200,
+        uniqueItems: true,
+      }),
+    ),
+    speedRange: Type.Optional(
+      Type.Tuple([
+        Type.Integer({ minimum: -50, maximum: 100 }),
+        Type.Integer({ minimum: -50, maximum: 100 }),
+      ]),
+    ),
     /** API 2.17: supported rates for each declared output format. */
-    sampleRatesByFormat: Type.Optional(Type.Object({ mp3: MediaAudioRates, wav: MediaAudioRates, ogg_opus: MediaAudioRates }, { additionalProperties: false, minProperties: 1 })),
-    maxTextCharacters: Type.Optional(Type.Integer({ minimum: 1, maximum: AUDIO_PROMPT_MAX_LENGTH })),
-    minDurationSeconds: Type.Optional(Type.Number({ minimum: 0.1, maximum: 600 })),
-    maxDurationSeconds: Type.Optional(Type.Number({ minimum: 0.1, maximum: 600 })),
+    sampleRatesByFormat: Type.Optional(
+      Type.Object(
+        {
+          mp3: MediaAudioRates,
+          wav: MediaAudioRates,
+          ogg_opus: MediaAudioRates,
+        },
+        { additionalProperties: false, minProperties: 1 },
+      ),
+    ),
+    maxTextCharacters: Type.Optional(
+      Type.Integer({ minimum: 1, maximum: AUDIO_PROMPT_MAX_LENGTH }),
+    ),
+    minDurationSeconds: Type.Optional(
+      Type.Number({ minimum: 0.1, maximum: 600 }),
+    ),
+    maxDurationSeconds: Type.Optional(
+      Type.Number({ minimum: 0.1, maximum: 600 }),
+    ),
     /** Makes music without vocals when asked. */
     instrumental: Type.Optional(Type.Boolean()),
     /** Makes audio that loops seamlessly when asked. */
@@ -752,28 +929,72 @@ const Media3DModel = Type.Object(
   {
     ...MEDIA_MODEL_COMMON,
     /** `text`: from a prompt; `image`: from pictures of the object. */
-    operations: Type.Array(Type.Union([Type.Literal("text"), Type.Literal("image")]), { minItems: 1, uniqueItems: true }),
+    operations: Type.Array(
+      Type.Union([Type.Literal("text"), Type.Literal("image")]),
+      { minItems: 1, uniqueItems: true },
+    ),
     /** Existing operation controls and validation; the plugin still owns all vendor HTTP. */
-    optionProfile: Type.Optional(Type.Union([Type.Literal("meshy"), Type.Literal("tripo"), Type.Literal("hyper3d")])),
+    optionProfile: Type.Optional(
+      Type.Union([
+        Type.Literal("meshy"),
+        Type.Literal("tripo"),
+        Type.Literal("hyper3d"),
+      ]),
+    ),
     /** Labels beyond maxReferenceImages stay available if a custom version raises its limit again. */
-    referenceImageLabels: Type.Optional(Type.Array(Text(), { minItems: 1, maxItems: 8 })),
+    referenceImageLabels: Type.Optional(
+      Type.Array(Text(), { minItems: 1, maxItems: 8 }),
+    ),
     estimatedCredits: Type.Optional(Type.Number({ minimum: 0 })),
-    defaults: Type.Optional(Type.Object({ texture: Type.Boolean(), pbr: Type.Boolean() }, { additionalProperties: false })),
+    defaults: Type.Optional(
+      Type.Object(
+        { texture: Type.Boolean(), pbr: Type.Boolean() },
+        { additionalProperties: false },
+      ),
+    ),
     /** Adapter-owned generation mode, exposed by the optional model editor (API 2.16). */
-    modelSettings: Type.Optional(Type.Object({
-      imageOperation: Type.Union([Type.Literal("image-to-3d"), Type.Literal("multi-image-to-3d")]),
-      modelType: Type.Union([Type.Literal("standard"), Type.Literal("smart-topology")]),
-    }, { additionalProperties: false })),
+    modelSettings: Type.Optional(
+      Type.Object(
+        {
+          imageOperation: Type.Union([
+            Type.Literal("image-to-3d"),
+            Type.Literal("multi-image-to-3d"),
+          ]),
+          modelType: Type.Union([
+            Type.Literal("standard"),
+            Type.Literal("smart-topology"),
+          ]),
+        },
+        { additionalProperties: false },
+      ),
+    ),
     /** Views of one object an `image` request may pass, the first the front; 1 when left out. */
     maxReferenceImages: Type.Optional(Type.Integer({ minimum: 1, maximum: 8 })),
     /** The triangle counts it takes; a model with one size sets min, max and default alike. */
     polycount: Type.Object(
       {
-        min: Type.Integer({ minimum: MODEL_3D_MIN_POLYCOUNT, maximum: 2_000_000 }),
-        max: Type.Integer({ minimum: MODEL_3D_MIN_POLYCOUNT, maximum: 2_000_000 }),
-        default: Type.Integer({ minimum: MODEL_3D_MIN_POLYCOUNT, maximum: 2_000_000 }),
+        min: Type.Integer({
+          minimum: MODEL_3D_MIN_POLYCOUNT,
+          maximum: 2_000_000,
+        }),
+        max: Type.Integer({
+          minimum: MODEL_3D_MIN_POLYCOUNT,
+          maximum: 2_000_000,
+        }),
+        default: Type.Integer({
+          minimum: MODEL_3D_MIN_POLYCOUNT,
+          maximum: 2_000_000,
+        }),
         /** The counts the canvas offers; the default alone when left out. */
-        presets: Type.Optional(Type.Array(Type.Integer({ minimum: MODEL_3D_MIN_POLYCOUNT, maximum: 2_000_000 }), { maxItems: 10, uniqueItems: true })),
+        presets: Type.Optional(
+          Type.Array(
+            Type.Integer({
+              minimum: MODEL_3D_MIN_POLYCOUNT,
+              maximum: 2_000_000,
+            }),
+            { maxItems: 10, uniqueItems: true },
+          ),
+        ),
       },
       { additionalProperties: false },
     ),
@@ -787,8 +1008,18 @@ const Media3DModel = Type.Object(
 
 /** Processing stays available independently of generation-model visibility. API 2.11. */
 const Media3DProcessing = Type.Object(
-  { ...Type.Omit(Media3DModel, ["modelSettings"]).properties, operations: Type.Array(Type.Union([Type.Literal("retexture"), Type.Literal("remesh"), Type.Literal("animate")]), { minItems: 1, uniqueItems: true }),
-    animationSourceAxis: Type.Optional(Type.Literal("+Z")) },
+  {
+    ...Type.Omit(Media3DModel, ["modelSettings"]).properties,
+    operations: Type.Array(
+      Type.Union([
+        Type.Literal("retexture"),
+        Type.Literal("remesh"),
+        Type.Literal("animate"),
+      ]),
+      { minItems: 1, uniqueItems: true },
+    ),
+    animationSourceAxis: Type.Optional(Type.Literal("+Z")),
+  },
   { additionalProperties: false },
 );
 export type PluginMediaProcessingModel = Static<typeof Media3DProcessing>;
@@ -802,7 +1033,9 @@ const DiscoverModels = Type.Optional(Type.Boolean());
 /** How long one request may take, the download included, in minutes. */
 const MaxMinutes = Type.Integer({ minimum: 1, maximum: 120 });
 /** Declared non-secret settings pinned to one durable generation. */
-const MediaConfiguration = Type.Optional(Type.Array(CamelId, { minItems: 1, maxItems: 16, uniqueItems: true }));
+const MediaConfiguration = Type.Optional(
+  Type.Array(CamelId, { minItems: 1, maxItems: 16, uniqueItems: true }),
+);
 
 /**
  * What a provider makes besides chat (API 2.5.0). `adapter` is a script in
@@ -815,7 +1048,14 @@ const ProviderMedia = Type.Object(
     auth: Type.Optional(MediaAuth),
     image: Type.Optional(
       Type.Object(
-        { discoverModels: DiscoverModels, configuration: MediaConfiguration, recoverable: Type.Optional(Type.Literal(true)), maxMinutes: Type.Optional(Type.Integer({ minimum: 1, maximum: 120 })), backgroundRemoval: Type.Optional(MediaImageBackgroundRemoval), models: Type.Array(MediaImageModel, { minItems: 1, maxItems: 100 }) },
+        {
+          discoverModels: DiscoverModels,
+          configuration: MediaConfiguration,
+          recoverable: Type.Optional(Type.Literal(true)),
+          maxMinutes: Type.Optional(Type.Integer({ minimum: 1, maximum: 120 })),
+          backgroundRemoval: Type.Optional(MediaImageBackgroundRemoval),
+          models: Type.Array(MediaImageModel, { minItems: 1, maxItems: 100 }),
+        },
         { additionalProperties: false },
       ),
     ),
@@ -836,14 +1076,29 @@ const ProviderMedia = Type.Object(
     /** Speech, sound effects and music; 10 minutes a request when `maxMinutes` is left out. */
     audio: Type.Optional(
       Type.Object(
-        { maxMinutes: Type.Optional(MaxMinutes), configuration: MediaConfiguration, discoverModels: DiscoverModels, listVoices: Type.Optional(Type.Boolean()), defaultVoiceSetting: Type.Optional(CamelId), models: Type.Array(MediaAudioModel, { minItems: 1, maxItems: 100 }) },
+        {
+          maxMinutes: Type.Optional(MaxMinutes),
+          configuration: MediaConfiguration,
+          discoverModels: DiscoverModels,
+          listVoices: Type.Optional(Type.Boolean()),
+          defaultVoiceSetting: Type.Optional(CamelId),
+          models: Type.Array(MediaAudioModel, { minItems: 1, maxItems: 100 }),
+        },
         { additionalProperties: false },
       ),
     ),
     /** 3D models as GLB; 15 minutes a request when `maxMinutes` is left out. */
     "3d": Type.Optional(
       Type.Object(
-        { editableModels: Type.Optional(Type.Boolean()), balance: Type.Optional(Type.Boolean()), inputFiles: Type.Optional(Type.Boolean()), processing: Type.Optional(Media3DProcessing), maxMinutes: Type.Optional(MaxMinutes), discoverModels: DiscoverModels, models: Type.Array(Media3DModel, { minItems: 1, maxItems: 100 }) },
+        {
+          editableModels: Type.Optional(Type.Boolean()),
+          balance: Type.Optional(Type.Boolean()),
+          inputFiles: Type.Optional(Type.Boolean()),
+          processing: Type.Optional(Media3DProcessing),
+          maxMinutes: Type.Optional(MaxMinutes),
+          discoverModels: DiscoverModels,
+          models: Type.Array(Media3DModel, { minItems: 1, maxItems: 100 }),
+        },
         { additionalProperties: false },
       ),
     ),
@@ -854,7 +1109,12 @@ const ProviderMedia = Type.Object(
 /** What a provider's media section can make, by the names of its sections. */
 export const PLUGIN_MEDIA_KINDS = ["image", "video", "audio", "3d"] as const;
 export type PluginMediaKind = (typeof PLUGIN_MEDIA_KINDS)[number];
-const MEDIA_MODEL_SCHEMAS = { image: MediaImageModel, video: MediaVideoModel, audio: MediaAudioModel, "3d": Media3DModel };
+const MEDIA_MODEL_SCHEMAS = {
+  image: MediaImageModel,
+  video: MediaVideoModel,
+  audio: MediaAudioModel,
+  "3d": Media3DModel,
+};
 /** One model of a kind, as a manifest lists it and an adapter's `models` step returns it. */
 export interface PluginMediaModels {
   image: Static<typeof MediaImageModel>;
@@ -875,12 +1135,31 @@ export interface PluginMediaModelList {
   skipped?: number;
   /** Present only when this 3D provider opts into editing. */
   editor?: { revision: string; templates: Array<PluginMediaModels["3d"]> };
-  models: Array<{ id: string; name: string; description?: string; default: boolean; shown: boolean;
-    definition?: PluginMediaModels["3d"]; custom?: boolean; edited?: boolean }>;
+  models: Array<{
+    id: string;
+    name: string;
+    description?: string;
+    default: boolean;
+    shown: boolean;
+    definition?: PluginMediaModels["3d"];
+    custom?: boolean;
+    edited?: boolean;
+  }>;
 }
 
 /** Only person-owned fields may be changed; opaque adapter data remains with the chosen template. */
-export type PluginEditable3DModel = Pick<PluginMediaModels["3d"], "id" | "title" | "operations" | "polycount" | "maxReferenceImages" | "texture" | "pbr" | "defaults" | "modelSettings">;
+export type PluginEditable3DModel = Pick<
+  PluginMediaModels["3d"],
+  | "id"
+  | "title"
+  | "operations"
+  | "polycount"
+  | "maxReferenceImages"
+  | "texture"
+  | "pbr"
+  | "defaults"
+  | "modelSettings"
+>;
 export interface PluginSave3DModel {
   revision: string;
   /** Required for a new custom version; absent when editing an existing definition. */
@@ -889,60 +1168,156 @@ export interface PluginSave3DModel {
 }
 
 /** What's wrong with a model of a kind beyond its schema, as [field, message]. */
-export function mediaModelIssues(kind: PluginMediaKind, model: PluginMediaModel | PluginMediaProcessingModel | PluginImageBackgroundRemoval): Array<[string, string]> {
+export function mediaModelIssues(
+  kind: PluginMediaKind,
+  model:
+    | PluginMediaModel
+    | PluginMediaProcessingModel
+    | PluginImageBackgroundRemoval,
+): Array<[string, string]> {
   const issues: Array<[string, string]> = [];
-  if (model.data !== undefined && JSON.stringify(model.data).length > PLUGIN_MEDIA_MODEL_DATA_MAX_CHARACTERS)
-    issues.push(["data", `must be at most ${PLUGIN_MEDIA_MODEL_DATA_MAX_CHARACTERS / 1024} KB as JSON`]);
+  if (
+    model.data !== undefined &&
+    JSON.stringify(model.data).length > PLUGIN_MEDIA_MODEL_DATA_MAX_CHARACTERS
+  )
+    issues.push([
+      "data",
+      `must be at most ${PLUGIN_MEDIA_MODEL_DATA_MAX_CHARACTERS / 1024} KB as JSON`,
+    ]);
   if (kind === "image") {
     const image = model as PluginMediaModels["image"];
     // Processing models have no generation dimensions.
     if ("resolutions" in image) {
-      for (const [choices, supported] of [["resolutions", "supportsResolution"], ["aspectRatios", "supportsAspectRatio"]] as const) {
-        if (image[supported] === false ? image[choices].length !== 0 : image[choices].length === 0)
-          issues.push([choices, image[supported] === false ? "must be empty when the workflow owns this dimension" : "needs at least one choice"]);
+      for (const [choices, supported] of [
+        ["resolutions", "supportsResolution"],
+        ["aspectRatios", "supportsAspectRatio"],
+      ] as const) {
+        if (
+          image[supported] === false
+            ? image[choices].length !== 0
+            : image[choices].length === 0
+        )
+          issues.push([
+            choices,
+            image[supported] === false
+              ? "must be empty when the workflow owns this dimension"
+              : "needs at least one choice",
+          ]);
       }
     }
     if ((image.minReferenceImages ?? 0) > (image.maxReferenceImages ?? 0))
-      issues.push(["minReferenceImages", "must not be more than maxReferenceImages"]);
-    if (image.maxReferenceImageDimension !== undefined && !image.maxReferenceImages)
-      issues.push(["maxReferenceImageDimension", "requires maxReferenceImages greater than zero"]);
+      issues.push([
+        "minReferenceImages",
+        "must not be more than maxReferenceImages",
+      ]);
+    if (
+      image.maxReferenceImageDimension !== undefined &&
+      !image.maxReferenceImages
+    )
+      issues.push([
+        "maxReferenceImageDimension",
+        "requires maxReferenceImages greater than zero",
+      ]);
     if (image.promptOptionalWithReference && !image.maxReferenceImages)
-      issues.push(["promptOptionalWithReference", "requires maxReferenceImages greater than zero"]);
+      issues.push([
+        "promptOptionalWithReference",
+        "requires maxReferenceImages greater than zero",
+      ]);
     if ("params" in image && image.params)
-      for (const [at, message] of pluginParamIssues(image.params)) issues.push([`params${at}`, message]);
-    if ("referenceImageLabels" in image && image.referenceImageLabels && image.referenceImageLabels.length > (image.maxReferenceImages ?? 0))
-      issues.push(["referenceImageLabels", "must not name more pictures than maxReferenceImages"]);
+      for (const [at, message] of pluginParamIssues(image.params))
+        issues.push([`params${at}`, message]);
+    if (
+      "referenceImageLabels" in image &&
+      image.referenceImageLabels &&
+      image.referenceImageLabels.length > (image.maxReferenceImages ?? 0)
+    )
+      issues.push([
+        "referenceImageLabels",
+        "must not name more pictures than maxReferenceImages",
+      ]);
   }
   if (kind === "video") {
     const video = model as PluginMediaModels["video"];
     for (const field of ["imageAspectRatios", "frameAspectRatios"] as const)
-      if (video[field] && !video.maxReferenceImages) issues.push([field, "requires maxReferenceImages greater than zero"]);
-    if (video.frameAspectRatios && video.referenceModes && !video.referenceModes.some((mode) => mode === "frame"))
+      if (video[field] && !video.maxReferenceImages)
+        issues.push([field, "requires maxReferenceImages greater than zero"]);
+    if (
+      video.frameAspectRatios &&
+      video.referenceModes &&
+      !video.referenceModes.some((mode) => mode === "frame")
+    )
       issues.push(["frameAspectRatios", "requires the frame reference mode"]);
   }
   if (kind === "audio") {
     const audio = model as PluginMediaModels["audio"];
-    if (!audio.kinds.length && !audio.transcribes) issues.push(["kinds", "needs an audio kind or transcribes: true"]);
-    if (audio.voices && !audio.readsText) issues.push(["voices", "voices are for a model that reads text"]);
-    if (audio.ssml && !audio.readsText) issues.push(["ssml", "requires a model that reads text"]);
-    if (audio.speechOptions && !audio.readsText) issues.push(["speechOptions", "requires a model that reads text"]);
-    if (audio.minDurationSeconds && audio.maxDurationSeconds && audio.minDurationSeconds > audio.maxDurationSeconds)
-      issues.push(["minDurationSeconds", "must not be more than maxDurationSeconds"]);
-    if (audio.speedRange && (!audio.kinds.length || audio.speedRange[0] > audio.speedRange[1]))
+    if (!audio.kinds.length && !audio.transcribes)
+      issues.push(["kinds", "needs an audio kind or transcribes: true"]);
+    if (audio.voices && !audio.readsText)
+      issues.push(["voices", "voices are for a model that reads text"]);
+    if (audio.ssml && !audio.readsText)
+      issues.push(["ssml", "requires a model that reads text"]);
+    if (audio.speechOptions && !audio.readsText)
+      issues.push(["speechOptions", "requires a model that reads text"]);
+    if (
+      audio.minDurationSeconds &&
+      audio.maxDurationSeconds &&
+      audio.minDurationSeconds > audio.maxDurationSeconds
+    )
+      issues.push([
+        "minDurationSeconds",
+        "must not be more than maxDurationSeconds",
+      ]);
+    if (
+      audio.speedRange &&
+      (!audio.kinds.length || audio.speedRange[0] > audio.speedRange[1])
+    )
       issues.push(["speedRange", "requires a generation model and min ≤ max"]);
-    if (audio.sampleRatesByFormat && Object.keys(audio.sampleRatesByFormat).some(format => !(audio.formats ?? ["mp3"]).includes(format as typeof AUDIO_OUTPUT_FORMATS[number])))
-      issues.push(["sampleRatesByFormat", "rates must name a declared output format"]);
+    if (
+      audio.sampleRatesByFormat &&
+      Object.keys(audio.sampleRatesByFormat).some(
+        (format) =>
+          !(audio.formats ?? ["mp3"]).includes(
+            format as (typeof AUDIO_OUTPUT_FORMATS)[number],
+          ),
+      )
+    )
+      issues.push([
+        "sampleRatesByFormat",
+        "rates must name a declared output format",
+      ]);
   }
   if (kind === "3d") {
     const value = model as PluginMediaModels["3d"] | PluginMediaProcessingModel;
     const range = value.polycount;
     const settings = (value as PluginMediaModels["3d"]).modelSettings;
-    if (settings?.imageOperation === "image-to-3d" && (value.maxReferenceImages ?? 1) !== 1)
-      issues.push(["modelSettings", "single-image models take exactly one reference image"]);
-    if (settings?.modelType === "smart-topology" && settings.imageOperation !== "image-to-3d")
-      issues.push(["modelSettings", "smart topology requires a single-image model"]);
-    if (value.defaults?.texture && !value.texture || value.defaults?.pbr && (!value.pbr || !value.defaults.texture)) issues.push(["defaults", "defaults must be supported by texture and pbr capabilities"]);
-    if (!(range.min <= range.default && range.default <= range.max) || range.presets?.some((count) => count < range.min || count > range.max))
+    if (
+      settings?.imageOperation === "image-to-3d" &&
+      (value.maxReferenceImages ?? 1) !== 1
+    )
+      issues.push([
+        "modelSettings",
+        "single-image models take exactly one reference image",
+      ]);
+    if (
+      settings?.modelType === "smart-topology" &&
+      settings.imageOperation !== "image-to-3d"
+    )
+      issues.push([
+        "modelSettings",
+        "smart topology requires a single-image model",
+      ]);
+    if (
+      (value.defaults?.texture && !value.texture) ||
+      (value.defaults?.pbr && (!value.pbr || !value.defaults.texture))
+    )
+      issues.push([
+        "defaults",
+        "defaults must be supported by texture and pbr capabilities",
+      ]);
+    if (
+      !(range.min <= range.default && range.default <= range.max) ||
+      range.presets?.some((count) => count < range.min || count > range.max)
+    )
       issues.push(["polycount", "needs min ≤ default and presets ≤ max"]);
   }
   return issues;
@@ -952,7 +1327,10 @@ export function mediaModelIssues(kind: PluginMediaKind, model: PluginMediaModel 
  * Checks a model an adapter's `models` step returned, as a manifest's models
  * are checked: what's wrong with it, or undefined when it can be listed.
  */
-export function pluginMediaModelProblem(kind: PluginMediaKind, value: unknown): string | undefined {
+export function pluginMediaModelProblem(
+  kind: PluginMediaKind,
+  value: unknown,
+): string | undefined {
   const [error] = Errors(MEDIA_MODEL_SCHEMAS[kind], value);
   if (error) return `${error.instancePath || "/"} ${error.message}`;
   const [issue] = mediaModelIssues(kind, value as PluginMediaModel);
@@ -999,10 +1377,15 @@ const Agent = Type.Object(
     title: Text(),
     /** Its logo, shown in Settings → Agents and the model menu (API 2.5.0). */
     icon: Type.Optional(Icon),
-    command: Type.String({ pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*$", maxLength: 100 }),
+    command: Type.String({
+      pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+      maxLength: 100,
+    }),
     /** What starts the protocol, such as `["--acp"]`. */
     args: Type.Optional(
-      Type.Array(Type.String({ minLength: 1, maxLength: 200 }), { maxItems: 20 }),
+      Type.Array(Type.String({ minLength: 1, maxLength: 200 }), {
+        maxItems: 20,
+      }),
     ),
     installUrl: Type.Optional(HttpsUrl),
     /** What to run in a terminal to sign in. */
@@ -1034,12 +1417,19 @@ const McpProcessServer = Type.Object(
   {
     id: Slug,
     title: Text(),
-    command: Type.String({ pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*$", maxLength: 100 }),
+    command: Type.String({
+      pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+      maxLength: 100,
+    }),
     args: Type.Optional(Type.Array(Template(), { maxItems: 50 })),
     env: Type.Optional(
-      Type.Record(Type.String({ pattern: "^[A-Za-z_][A-Za-z0-9_]{0,63}$" }), Template(), {
-        additionalProperties: false,
-      }),
+      Type.Record(
+        Type.String({ pattern: "^[A-Za-z_][A-Za-z0-9_]{0,63}$" }),
+        Template(),
+        {
+          additionalProperties: false,
+        },
+      ),
     ),
     cwd: Type.Optional(RelativePath("/?")),
     tools: Type.Array(Type.String({ pattern: "^[A-Za-z0-9_.-]{1,100}$" }), {
@@ -1059,9 +1449,13 @@ const McpHttpServer = Type.Object(
     title: Text(),
     url: Template(),
     headers: Type.Optional(
-      Type.Record(Type.String({ pattern: "^[A-Za-z0-9-]{1,64}$" }), Template(), {
-        additionalProperties: false,
-      }),
+      Type.Record(
+        Type.String({ pattern: "^[A-Za-z0-9-]{1,64}$" }),
+        Template(),
+        {
+          additionalProperties: false,
+        },
+      ),
     ),
     tools: Type.Array(Type.String({ pattern: "^[A-Za-z0-9_.-]{1,100}$" }), {
       minItems: 1,
@@ -1109,7 +1503,10 @@ const PreviewDevice = Type.Object(
 );
 
 const FilterRow = (limit: number) =>
-  Type.Array(Type.Number({ minimum: -limit, maximum: limit }), { minItems: 3, maxItems: 3 });
+  Type.Array(Type.Number({ minimum: -limit, maximum: limit }), {
+    minItems: 3,
+    maxItems: 3,
+  });
 
 /**
  * A colour matrix over the game as the person sees it. It changes red, green
@@ -1123,7 +1520,10 @@ const PreviewFilter = Type.Object(
     /** Where the coefficients come from, such as a paper, deficiency and severity. */
     source: Text(300),
     colorSpace: Literals(PREVIEW_FILTER_COLOR_SPACES),
-    matrix: Type.Array(FilterRow(PREVIEW_FILTER_MAX_COEFFICIENT), { minItems: 3, maxItems: 3 }),
+    matrix: Type.Array(FilterRow(PREVIEW_FILTER_MAX_COEFFICIENT), {
+      minItems: 3,
+      maxItems: 3,
+    }),
     offset: Type.Optional(FilterRow(1)),
   },
   { additionalProperties: false },
@@ -1131,7 +1531,10 @@ const PreviewFilter = Type.Object(
 
 const KeyCode = Type.String({ pattern: KEY_CODE_PATTERN });
 const keyRecord = (names: readonly string[]) =>
-  Type.Object(Object.fromEntries(names.map((name) => [name, Type.Optional(KeyCode)])), { additionalProperties: false });
+  Type.Object(
+    Object.fromEntries(names.map((name) => [name, Type.Optional(KeyCode)])),
+    { additionalProperties: false },
+  );
 
 /**
  * A standard gamepad's buttons and sticks pressed as keys (`KeyboardEvent.code`),
@@ -1144,7 +1547,12 @@ const InputMap = Type.Object(
     buttons: Type.Optional(keyRecord(GAMEPAD_BUTTONS)),
     sticks: Type.Optional(
       Type.Object(
-        Object.fromEntries(GAMEPAD_STICKS.map((stick) => [stick, Type.Optional(keyRecord(STICK_DIRECTIONS))])),
+        Object.fromEntries(
+          GAMEPAD_STICKS.map((stick) => [
+            stick,
+            Type.Optional(keyRecord(STICK_DIRECTIONS)),
+          ]),
+        ),
         { additionalProperties: false },
       ),
     ),
@@ -1172,7 +1580,11 @@ export const PROJECT_PUBLISHER = "project";
  * Publishers only OhMyGame, its Plugin Builder and projects use, so no package from
  * outside can, apart from OhMyGame's own from npm (`assertAddablePlugin`).
  */
-export const RESERVED_PUBLISHERS: ReadonlySet<string> = new Set([OHMYGAME_PUBLISHER, PERSONAL_PUBLISHER, PROJECT_PUBLISHER]);
+export const RESERVED_PUBLISHERS: ReadonlySet<string> = new Set([
+  OHMYGAME_PUBLISHER,
+  PERSONAL_PUBLISHER,
+  PROJECT_PUBLISHER,
+]);
 
 /** Whether `id` is a plugin id, `publisher/name`, safe to use as a path. */
 export function isPluginId(id: string): boolean {
@@ -1242,7 +1654,10 @@ export const PluginManifestV2Schema = Type.Object(
     screenshots: Type.Optional(
       Type.Array(
         Type.Object(
-          { path: RelativePath("\\.(?:png|jpe?g|webp)"), caption: Type.Optional(Text(120)) },
+          {
+            path: RelativePath("\\.(?:png|jpe?g|webp)"),
+            caption: Type.Optional(Text(120)),
+          },
           { additionalProperties: false },
         ),
         { minItems: 1, maxItems: PLUGIN_SCREENSHOTS_MAX, uniqueItems: true },
@@ -1257,7 +1672,11 @@ export const PluginManifestV2Schema = Type.Object(
     ),
     /** Words people may search for it by, shown on its page (API 2.5.0). */
     keywords: Type.Optional(
-      Type.Array(Text(PLUGIN_KEYWORD_MAX_LENGTH), { minItems: 1, maxItems: PLUGIN_KEYWORDS_MAX, uniqueItems: true }),
+      Type.Array(Text(PLUGIN_KEYWORD_MAX_LENGTH), {
+        minItems: 1,
+        maxItems: PLUGIN_KEYWORDS_MAX,
+        uniqueItems: true,
+      }),
     ),
     links: Type.Optional(
       Type.Object(
@@ -1280,7 +1699,11 @@ export const PluginManifestV2Schema = Type.Object(
      * Uninstalling lists them and leaves them, since they're the project's.
      */
     projectFiles: Type.Optional(
-      Type.Array(RelativePath(), { minItems: 1, maxItems: 20, uniqueItems: true }),
+      Type.Array(RelativePath(), {
+        minItems: 1,
+        maxItems: 20,
+        uniqueItems: true,
+      }),
     ),
     /**
      * The plugin's pages: `major` is the version of the page components they
@@ -1299,13 +1722,20 @@ export const PluginManifestV2Schema = Type.Object(
            * (API 2.35.0).
            */
           projectModules: Type.Optional(
-            Type.Array(RelativePath("/?"), { minItems: 1, maxItems: 10, uniqueItems: true }),
+            Type.Array(RelativePath("/?"), {
+              minItems: 1,
+              maxItems: 10,
+              uniqueItems: true,
+            }),
           ),
           accent: Type.Optional(
             Type.Union([
               HexColor,
               Type.Object(
-                { light: Type.Optional(HexColor), dark: Type.Optional(HexColor) },
+                {
+                  light: Type.Optional(HexColor),
+                  dark: Type.Optional(HexColor),
+                },
                 { additionalProperties: false },
               ),
             ]),
@@ -1325,9 +1755,17 @@ export const PluginManifestV2Schema = Type.Object(
       Type.Object(
         {
           projectTypes: list(ProjectType),
-          templates: Type.Optional(Type.Array(ProjectTemplate, { minItems: 1, maxItems: 10 })),
+          templates: Type.Optional(
+            Type.Array(ProjectTemplate, { minItems: 1, maxItems: 10 }),
+          ),
           skills: Type.Optional(RelativePath("/?")),
-          instructions: Type.Optional(Type.String({ minLength: 1, maxLength: PLUGIN_INSTRUCTIONS_MAX_CHARS, pattern: "\\S" })),
+          instructions: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: PLUGIN_INSTRUCTIONS_MAX_CHARS,
+              pattern: "\\S",
+            }),
+          ),
           tools: list(Tool),
           commands: list(Command),
           settings: Type.Optional(Settings),
@@ -1341,7 +1779,10 @@ export const PluginManifestV2Schema = Type.Object(
           inputMaps: list(InputMap),
           /** Events the native entry hears about; see `PluginHookInputs`. */
           hooks: Type.Optional(
-            Type.Array(Literals(PLUGIN_HOOKS), { minItems: 1, uniqueItems: true }),
+            Type.Array(Literals(PLUGIN_HOOKS), {
+              minItems: 1,
+              uniqueItems: true,
+            }),
           ),
           canvasNodes: list(CanvasNode),
           canvasPresets: list(CanvasPreset),
@@ -1370,12 +1811,16 @@ export function isAppWidePlugin(manifest: PluginManifestV2): boolean {
     !manifest.entrypoints?.native &&
     !manifest.configuration &&
     Object.values(manifest.capabilities ?? {}).every(
-      (value) => value === undefined || value === false || (Array.isArray(value) && !value.length),
+      (value) =>
+        value === undefined ||
+        value === false ||
+        (Array.isArray(value) && !value.length),
     ) &&
     contributes.skills !== undefined &&
     // Templates are files copied into a new project, so they run nothing either.
     Object.entries(contributes).every(
-      ([key, value]) => key === "skills" || key === "templates" || value === undefined,
+      ([key, value]) =>
+        key === "skills" || key === "templates" || value === undefined,
     )
   );
 }
@@ -1398,7 +1843,11 @@ export interface PluginManifestIssue {
  */
 export type PluginManifestResult =
   | { ok: true; manifest: PluginManifestV2; ignored?: PluginManifestIssue[] }
-  | { ok: false; issues: PluginManifestIssue[]; ignored?: PluginManifestIssue[] };
+  | {
+      ok: false;
+      issues: PluginManifestIssue[];
+      ignored?: PluginManifestIssue[];
+    };
 
 /** The plain JSON Schema TypeBox builds, as far as reading a manifest needs it. */
 interface SchemaNode {
@@ -1426,35 +1875,71 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * what remains is checked against the full schema. A value that could be more
  * than one form keeps its unknown fields, so it still fails as it did.
  */
-function withoutUnknown(schema: SchemaNode, value: unknown, at: string, ignored: PluginManifestIssue[]): unknown {
+function withoutUnknown(
+  schema: SchemaNode,
+  value: unknown,
+  at: string,
+  ignored: PluginManifestIssue[],
+): unknown {
   if (schema.anyOf) {
     if (!isRecord(value)) return value;
-    const forms = schema.anyOf.filter((form) => form.type === "object" && (form.required ?? []).every((key) => Object.hasOwn(value, key)));
-    return forms.length === 1 ? withoutUnknown(forms[0]!, value, at, ignored) : value;
+    const forms = schema.anyOf.filter(
+      (form) =>
+        form.type === "object" &&
+        (form.required ?? []).every((key) => Object.hasOwn(value, key)),
+    );
+    return forms.length === 1
+      ? withoutUnknown(forms[0]!, value, at, ignored)
+      : value;
   }
   if (schema.type === "array" && schema.items && Array.isArray(value)) {
-    const names = OPEN_LISTS.has(at) ? schema.items.anyOf?.map((form) => form.const) : undefined;
+    const names = OPEN_LISTS.has(at)
+      ? schema.items.anyOf?.map((form) => form.const)
+      : undefined;
     if (names) {
       const known = value.filter((item, index) => {
         if (typeof item !== "string" || names.includes(item)) return true;
-        ignored.push({ path: `${at}/${index}`, message: `"${item}" ${IGNORED}` });
+        ignored.push({
+          path: `${at}/${index}`,
+          message: `"${item}" ${IGNORED}`,
+        });
         return false;
       });
       return known;
     }
-    return value.map((item, index) => withoutUnknown(schema.items!, item, `${at}/${index}`, ignored));
+    return value.map((item, index) =>
+      withoutUnknown(schema.items!, item, `${at}/${index}`, ignored),
+    );
   }
   if (schema.type !== "object" || !isRecord(value)) return value;
   const entries: [string, unknown][] = [];
   for (const [key, item] of Object.entries(value)) {
     const path = `${at}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
-    const property = Object.hasOwn(schema.properties ?? {}, key) ? schema.properties![key]! : undefined;
-    const pattern = property ? undefined : Object.entries(schema.patternProperties ?? {}).find(([source]) => new RegExp(source, "u").test(key))?.[1];
+    const property = Object.hasOwn(schema.properties ?? {}, key)
+      ? schema.properties![key]!
+      : undefined;
+    const pattern = property
+      ? undefined
+      : Object.entries(schema.patternProperties ?? {}).find(([source]) =>
+          new RegExp(source, "u").test(key),
+        )?.[1];
     if (property || pattern) {
       const known = withoutUnknown((property ?? pattern)!, item, path, ignored);
       // An open list whose every name is unknown says nothing this app can use.
-      if (!(OPEN_LISTS.has(path) && Array.isArray(item) && item.length && Array.isArray(known) && !known.length)) entries.push([key, known]);
-    } else if (schema.additionalProperties === false && !schema.patternProperties) {
+      if (
+        !(
+          OPEN_LISTS.has(path) &&
+          Array.isArray(item) &&
+          item.length &&
+          Array.isArray(known) &&
+          !known.length
+        )
+      )
+        entries.push([key, known]);
+    } else if (
+      schema.additionalProperties === false &&
+      !schema.patternProperties
+    ) {
       ignored.push({ path, message: IGNORED });
     } else entries.push([key, item]);
   }
@@ -1472,9 +1957,17 @@ const COLOR =
  * out what only the Plugins page and tabs show, such as its icon. Making it a
  * plugin to share checks it in full.
  */
-export function validatePluginManifest(value: unknown, { project = false }: { project?: boolean } = {}): PluginManifestResult {
+export function validatePluginManifest(
+  value: unknown,
+  { project = false }: { project?: boolean } = {},
+): PluginManifestResult {
   const ignored: PluginManifestIssue[] = [];
-  const known = withoutUnknown(PluginManifestV2Schema as SchemaNode, value, "", ignored);
+  const known = withoutUnknown(
+    PluginManifestV2Schema as SchemaNode,
+    value,
+    "",
+    ignored,
+  );
   const notes = () => (ignored.length ? { ignored } : {});
   const schemaIssues = [...Errors(PluginManifestV2Schema, known)]
     .filter((error) => error.keyword !== "boolean")
@@ -1482,7 +1975,8 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
       path: error.instancePath,
       message: error.message,
     }));
-  if (schemaIssues.length) return { ok: false, issues: schemaIssues, ...notes() };
+  if (schemaIssues.length)
+    return { ok: false, issues: schemaIssues, ...notes() };
   const manifest = known as PluginManifestV2;
   const issues: PluginManifestIssue[] = [];
   const issue = (path: string, message: string) =>
@@ -1494,13 +1988,22 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
   if (!isPluginVersion(manifest.version))
     issue("/version", "must be a semantic version");
   if (manifest.ui?.projectModules && !capabilities["project.files"])
-    issue("/ui/projectModules", "pages import the project's modules with the project.files capability");
+    issue(
+      "/ui/projectModules",
+      "pages import the project's modules with the project.files capability",
+    );
   if (manifest.ui?.projectModules && !contributes.panels?.length)
-    issue("/ui/projectModules", "only pages import modules, and the plugin has no panels");
+    issue(
+      "/ui/projectModules",
+      "only pages import modules, and the plugin has no panels",
+    );
   // The page server serves no hidden path, so a module there could never load.
   for (const [index, folder] of (manifest.ui?.projectModules ?? []).entries())
     if (folder.split("/").some((part) => part.startsWith(".") && part !== "."))
-      issue(`/ui/projectModules/${index}`, "pages can't import modules from a hidden folder");
+      issue(
+        `/ui/projectModules/${index}`,
+        "pages can't import modules from a hidden folder",
+      );
   if (native !== Boolean(capabilities.native))
     issue(
       "/capabilities/native",
@@ -1516,8 +2019,11 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
   for (const [id, field] of Object.entries(manifest.configuration ?? {})) {
     const path = `/configuration/${id}`;
     if (field.type === "json" && typeof field.default === "string") {
-      try { parsePluginJson(field.default); }
-      catch (cause) { issue(`${path}/default`, (cause as Error).message); }
+      try {
+        parsePluginJson(field.default);
+      } catch (cause) {
+        issue(`${path}/default`, (cause as Error).message);
+      }
     }
     if (field.type === "secret" && field.default !== undefined)
       issue(`${path}/default`, "a secret can't have a default");
@@ -1565,7 +2071,11 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
     });
   }
   contributes.browserShortcuts?.forEach((shortcut, index) => {
-    if (!isBrowserUrl(shortcut.url)) issue(`/contributes/browserShortcuts/${index}/url`, "must be a web address without credentials");
+    if (!isBrowserUrl(shortcut.url))
+      issue(
+        `/contributes/browserShortcuts/${index}/url`,
+        "must be a web address without credentials",
+      );
   });
   const toolNames = new Set<string>();
   contributes.tools?.forEach((tool, index) => {
@@ -1575,7 +2085,10 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
   });
   // A tool runs in the native entry unless a panel's page answers it.
   if (contributes.tools?.some((tool) => !tool.panel) && !native)
-    issue("/contributes/tools", "tools run in the native entrypoint unless they name the panel that answers them");
+    issue(
+      "/contributes/tools",
+      "tools run in the native entrypoint unless they name the panel that answers them",
+    );
   if (contributes.hooks && !native)
     issue("/contributes/hooks", "hooks run in the native entrypoint");
   contributes.tools?.forEach((tool, index) => {
@@ -1599,21 +2112,27 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
     if (!gameUse) return;
     const path = `/contributes/projectTypes/${index}/gameUse`;
     if ((type.preview as string) !== "native")
-      issue(path, "only a \"native\" type runs its game through its plugin");
+      issue(path, 'only a "native" type runs its game through its plugin');
     if (!native) issue(path, "needs a native entrypoint");
     const acts = gameUse.operations.includes("act");
-    if (acts && !gameUse.input) issue(`${path}/input`, "act needs the input it takes");
+    if (acts && !gameUse.input)
+      issue(`${path}/input`, "act needs the input it takes");
     if (!acts && gameUse.input) issue(`${path}/input`, "only act takes input");
     const frames = gameUse.operations.includes("captureFrame");
     if (frames && gameUse.maxFrame === undefined)
-      issue(`${path}/maxFrame`, "captureFrame needs the highest frame it can capture");
+      issue(
+        `${path}/maxFrame`,
+        "captureFrame needs the highest frame it can capture",
+      );
     if (!frames && gameUse.maxFrame !== undefined)
       issue(`${path}/maxFrame`, "only captureFrame takes a frame");
   });
   contributes.projectTypes?.forEach((type, index) => {
     if (!type.ready) return;
     const path = `/contributes/projectTypes/${index}/ready`;
-    const run = contributes.commands?.find((command) => command.id === type.ready!.command)?.run;
+    const run = contributes.commands?.find(
+      (command) => command.id === type.ready!.command,
+    )?.run;
     if (!run || !("native" in run) || run.input)
       issue(`${path}/command`, `must name a native command without input`);
     if (!panels.has(type.ready.panel))
@@ -1633,14 +2152,21 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
       if (stateIssue) issue(`${path}/run/state`, stateIssue);
     }
     command.slots?.forEach((slot, slotIndex) => {
-      const compiled = slot.when === undefined ? undefined : compileWhen(slot.when);
+      const compiled =
+        slot.when === undefined ? undefined : compileWhen(slot.when);
       if (compiled && !compiled.ok)
         issue(`${path}/slots/${slotIndex}/when`, compiled.error);
       if (slot.slot === "panel.toolbar") {
         if (!panels.size)
-          issue(`${path}/slots/${slotIndex}/slot`, "panel.toolbar needs a panel");
+          issue(
+            `${path}/slots/${slotIndex}/slot`,
+            "panel.toolbar needs a panel",
+          );
         if ("native" in run && run.input)
-          issue(`${path}/slots/${slotIndex}/slot`, "a toolbar button has no input to give this command");
+          issue(
+            `${path}/slots/${slotIndex}/slot`,
+            "a toolbar button has no input to give this command",
+          );
       }
     });
     if (command.slash) {
@@ -1651,15 +2177,29 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
   });
 
   contributes.inputMaps?.forEach((map, index) => {
-    const keys = [...Object.values(map.buttons ?? {}), ...Object.values(map.sticks ?? {}).flatMap((stick) => Object.values(stick ?? {}))];
-    if (!keys.length) issue(`/contributes/inputMaps/${index}`, "presses no keys");
+    const keys = [
+      ...Object.values(map.buttons ?? {}),
+      ...Object.values(map.sticks ?? {}).flatMap((stick) =>
+        Object.values(stick ?? {}),
+      ),
+    ];
+    if (!keys.length)
+      issue(`/contributes/inputMaps/${index}`, "presses no keys");
   });
 
   contributes.assetSources?.forEach((source, index) => {
-    if (!native) issue(`/contributes/assetSources/${index}/search`, "needs a native entrypoint");
+    if (!native)
+      issue(
+        `/contributes/assetSources/${index}/search`,
+        "needs a native entrypoint",
+      );
     const collections = new Set<string>();
     source.collections?.forEach((collection, at) => {
-      if (collections.has(collection.id)) issue(`/contributes/assetSources/${index}/collections/${at}/id`, `duplicate collection ${collection.id}`);
+      if (collections.has(collection.id))
+        issue(
+          `/contributes/assetSources/${index}/collections/${at}/id`,
+          `duplicate collection ${collection.id}`,
+        );
       collections.add(collection.id);
     });
   });
@@ -1671,14 +2211,20 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
       if (inputs.has(input.id))
         issue(`${path}/inputs/${inputIndex}/id`, `duplicate input ${input.id}`);
       // A board keeps inputs and settings in plain objects, where these names are already taken.
-      if (input.id in Object.prototype) issue(`${path}/inputs/${inputIndex}/id`, `${input.id} is a reserved name`);
+      if (input.id in Object.prototype)
+        issue(
+          `${path}/inputs/${inputIndex}/id`,
+          `${input.id} is a reserved name`,
+        );
       inputs.add(input.id);
     });
-    for (const [at, message] of pluginParamIssues(node.params ?? {})) issue(`${path}/params${at}`, message);
+    for (const [at, message] of pluginParamIssues(node.params ?? {}))
+      issue(`${path}/params${at}`, message);
   });
 
   contributes.panels?.forEach((panel, index) => {
-    const compiled = panel.when === undefined ? undefined : compileWhen(panel.when);
+    const compiled =
+      panel.when === undefined ? undefined : compileWhen(panel.when);
     if (compiled && !compiled.ok)
       issue(`/contributes/panels/${index}/when`, compiled.error);
   });
@@ -1691,8 +2237,16 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
       if ("action" in row && !commands.has(row.action.command))
         issue(`${path}/action/command`, `no command ${row.action.command}`);
       // A warning, not an error: plugins published before the app checked this still load.
-      if ("widget" in row && row.widget === "status" && !hasSettingsStatusCommand(manifest))
-        ignored.push({ path, message: "shows only with native code and a native settings-status command with changesFiles: false, so it's ignored" });
+      if (
+        "widget" in row &&
+        row.widget === "status" &&
+        !hasSettingsStatusCommand(manifest)
+      )
+        ignored.push({
+          path,
+          message:
+            "shows only with native code and a native settings-status command with changesFiles: false, so it's ignored",
+        });
     }),
   );
 
@@ -1705,19 +2259,35 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
       for (const [token, color] of Object.entries(theme[appearance] ?? {})) {
         // A newer app may let themes set more; this one leaves those alone.
         if (!tokens.has(token)) {
-          ignored.push({ path: `${path}/${appearance}/${token}`, message: `${token} ${IGNORED}` });
+          ignored.push({
+            path: `${path}/${appearance}/${token}`,
+            message: `${token} ${IGNORED}`,
+          });
           delete theme[appearance]![token];
         } else if (!COLOR.test(color.trim()))
           issue(`${path}/${appearance}/${token}`, "must be a colour");
       }
   });
   // A theme left with nothing this app knows would change nothing when picked.
-  const emptyThemes = new Set(contributes.themes?.filter((theme) => (theme.dark || theme.light) && !Object.keys({ ...theme.dark, ...theme.light }).length));
+  const emptyThemes = new Set(
+    contributes.themes?.filter(
+      (theme) =>
+        (theme.dark || theme.light) &&
+        !Object.keys({ ...theme.dark, ...theme.light }).length,
+    ),
+  );
   if (emptyThemes.size) {
     contributes.themes!.forEach((theme, index) => {
-      if (emptyThemes.has(theme)) ignored.push({ path: `/contributes/themes/${index}`, message: "sets no colour this version of OhMyGame knows, so it's ignored" });
+      if (emptyThemes.has(theme))
+        ignored.push({
+          path: `/contributes/themes/${index}`,
+          message:
+            "sets no colour this version of OhMyGame knows, so it's ignored",
+        });
     });
-    contributes.themes = contributes.themes!.filter((theme) => !emptyThemes.has(theme));
+    contributes.themes = contributes.themes!.filter(
+      (theme) => !emptyThemes.has(theme),
+    );
   }
 
   contributes.providers?.forEach((provider, index) => {
@@ -1728,11 +2298,18 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
         issue(`${path}/apiKey`, "must name a secret configuration field");
     }
     if (provider.media?.audio?.defaultVoiceSetting) {
-      const field = manifest.configuration?.[provider.media.audio.defaultVoiceSetting];
+      const field =
+        manifest.configuration?.[provider.media.audio.defaultVoiceSetting];
       if (field?.type !== "text" && field?.type !== "select")
-        issue(`${path}/media/audio/defaultVoiceSetting`, "must name a text or select configuration field");
+        issue(
+          `${path}/media/audio/defaultVoiceSetting`,
+          "must name a text or select configuration field",
+        );
       if (provider.media.audio.listVoices)
-        issue(`${path}/media/audio/defaultVoiceSetting`, "account voices require an explicit voice selection");
+        issue(
+          `${path}/media/audio/defaultVoiceSetting`,
+          "account voices require an explicit voice selection",
+        );
     }
     const chat = provider.api !== undefined || provider.baseUrl !== undefined;
     if (chat && (!provider.api || !provider.baseUrl))
@@ -1740,7 +2317,10 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
     if (chat && !provider.models && !provider.discoverModels)
       issue(path, "list models or discover them");
     if (!chat && (provider.models || provider.discoverModels))
-      issue(path, "models and discoverModels are for chat, which needs api and baseUrl");
+      issue(
+        path,
+        "models and discoverModels are for chat, which needs api and baseUrl",
+      );
     if (!chat && !provider.media)
       issue(path, "a provider needs chat (api and baseUrl) or media");
     if (provider.media) {
@@ -1749,63 +2329,123 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
         issue(`${path}/media`, "list what it makes: image, video, audio or 3d");
       for (const kind of PLUGIN_MEDIA_KINDS) {
         media[kind]?.models.forEach((model, modelIndex) => {
-          for (const [field, message] of mediaModelIssues(kind, model)) issue(`${path}/media/${kind}/models/${modelIndex}/${field}`, message);
+          for (const [field, message] of mediaModelIssues(kind, model))
+            issue(
+              `${path}/media/${kind}/models/${modelIndex}/${field}`,
+              message,
+            );
         });
       }
       for (const kind of ["image", "audio"] as const) {
         const keys = media[kind]?.configuration;
         if (!keys) continue;
-        if (kind === "image" && !media.image!.recoverable) issue(`${path}/media/image/configuration`, "requires recoverable image generation");
+        if (kind === "image" && !media.image!.recoverable)
+          issue(
+            `${path}/media/image/configuration`,
+            "requires recoverable image generation",
+          );
         for (const key of keys) {
           const field = manifest.configuration?.[key];
-          if (!field || !["text", "select", "boolean", "json"].includes(field.type))
-            issue(`${path}/media/${kind}/configuration`, `${key} must name a text, select, boolean or json setting`);
+          if (
+            !field ||
+            !["text", "select", "boolean", "json"].includes(field.type)
+          )
+            issue(
+              `${path}/media/${kind}/configuration`,
+              `${key} must name a text, select, boolean or json setting`,
+            );
         }
       }
       const backgroundRemoval = media.image?.backgroundRemoval;
       if (media.image?.maxMinutes && !media.image.recoverable)
-        issue(`${path}/media/image/maxMinutes`, "requires recoverable image generation");
+        issue(
+          `${path}/media/image/maxMinutes`,
+          "requires recoverable image generation",
+        );
       if (backgroundRemoval) {
-        if (media.image?.models.some(model => model.id === backgroundRemoval.id)) issue(`${path}/media/image/backgroundRemoval/id`, "must differ from generation model IDs");
-        for (const [field, message] of mediaModelIssues("image", backgroundRemoval)) issue(`${path}/media/image/backgroundRemoval/${field}`, message);
+        if (
+          media.image?.models.some((model) => model.id === backgroundRemoval.id)
+        )
+          issue(
+            `${path}/media/image/backgroundRemoval/id`,
+            "must differ from generation model IDs",
+          );
+        for (const [field, message] of mediaModelIssues(
+          "image",
+          backgroundRemoval,
+        ))
+          issue(`${path}/media/image/backgroundRemoval/${field}`, message);
       }
       const processing = media["3d"]?.processing;
       if (processing) {
-        if (!media["3d"]?.inputFiles) issue(`${path}/media/3d/processing`, "processing requires inputFiles");
-        if (processing.animationSourceAxis && !processing.operations.includes("animate")) issue(`${path}/media/3d/processing/animationSourceAxis`, "requires animate");
-        if (media["3d"]?.models.some(model => model.id === processing.id)) issue(`${path}/media/3d/processing/id`, "must differ from generation model IDs");
-        for (const [field, message] of mediaModelIssues("3d", processing)) issue(`${path}/media/3d/processing/${field}`, message);
+        if (!media["3d"]?.inputFiles)
+          issue(
+            `${path}/media/3d/processing`,
+            "processing requires inputFiles",
+          );
+        if (
+          processing.animationSourceAxis &&
+          !processing.operations.includes("animate")
+        )
+          issue(
+            `${path}/media/3d/processing/animationSourceAxis`,
+            "requires animate",
+          );
+        if (media["3d"]?.models.some((model) => model.id === processing.id))
+          issue(
+            `${path}/media/3d/processing/id`,
+            "must differ from generation model IDs",
+          );
+        for (const [field, message] of mediaModelIssues("3d", processing))
+          issue(`${path}/media/3d/processing/${field}`, message);
       }
       if (!capabilities.network?.length)
-        issue(`${path}/media`, "media needs capabilities.network, the hosts its adapter reaches");
+        issue(
+          `${path}/media`,
+          "media needs capabilities.network, the hosts its adapter reaches",
+        );
     }
   });
 
   const processes = new Set(capabilities.processes);
   contributes.agents?.forEach((agent, index) => {
     if (!processes.has(agent.command))
-      issue(`/contributes/agents/${index}/command`, `${agent.command} must be listed in capabilities.processes`);
+      issue(
+        `/contributes/agents/${index}/command`,
+        `${agent.command} must be listed in capabilities.processes`,
+      );
   });
   contributes.mcpServers?.forEach((server, index) => {
     const path = `/contributes/mcpServers/${index}`;
     if ("url" in server) {
-      if (!capabilities.network?.length) issue(`${path}/url`, "an HTTP server needs capabilities.network");
+      if (!capabilities.network?.length)
+        issue(`${path}/url`, "an HTTP server needs capabilities.network");
       for (const name of configReferences(server.url)) {
         const field = manifest.configuration?.[name];
         if (!field) issue(`${path}/url`, `no configuration field ${name}`);
-        else if (field.type === "secret") issue(`${path}/url`, `${name} is a secret, which a URL can't carry; send it in a header`);
+        else if (field.type === "secret")
+          issue(
+            `${path}/url`,
+            `${name} is a secret, which a URL can't carry; send it in a header`,
+          );
       }
       for (const name of configReferences(server.headers)) {
         const field = manifest.configuration?.[name];
         if (!field) issue(`${path}/headers`, `no configuration field ${name}`);
         else if (field.type === "secret" && !capabilities.secrets)
-          issue(`${path}/headers`, `${name} is a secret, which needs capabilities.secrets`);
+          issue(
+            `${path}/headers`,
+            `${name} is a secret, which needs capabilities.secrets`,
+          );
       }
       // The URL as it starts, with its settings' defaults, must already be allowed.
-      const initial = server.url.replace(/\$\{config\.([a-zA-Z0-9]+)\}/g, (match, name: string) => {
-        const value = manifest.configuration?.[name]?.default;
-        return typeof value === "string" ? value : match;
-      });
+      const initial = server.url.replace(
+        /\$\{config\.([a-zA-Z0-9]+)\}/g,
+        (match, name: string) => {
+          const value = manifest.configuration?.[name]?.default;
+          return typeof value === "string" ? value : match;
+        },
+      );
       if (!configReferences(initial).length) {
         const problem = mcpUrlIssue(initial, capabilities.network);
         if (problem) issue(`${path}/url`, `${initial} ${problem}`);
@@ -1813,13 +2453,25 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
       return;
     }
     if (!processes.has(server.command))
-      issue(`${path}/command`, `${server.command} must be listed in capabilities.processes`);
+      issue(
+        `${path}/command`,
+        `${server.command} must be listed in capabilities.processes`,
+      );
     const syntax = mcpServerSyntaxIssue(server);
     if (syntax) issue(path, syntax);
-    if (server.env && Object.keys(server.env).some((key) => key.toUpperCase() === PLUGIN_DATA_ENV))
+    if (
+      server.env &&
+      Object.keys(server.env).some(
+        (key) => key.toUpperCase() === PLUGIN_DATA_ENV,
+      )
+    )
       issue(`${path}/env`, `${PLUGIN_DATA_ENV} is set by the app`);
     // The guide is text for the person; only how the server starts can name settings.
-    for (const name of configReferences({ ...server, setup: undefined, docs: undefined })) {
+    for (const name of configReferences({
+      ...server,
+      setup: undefined,
+      docs: undefined,
+    })) {
       const field = manifest.configuration?.[name];
       if (!field) issue(path, `no configuration field ${name}`);
       else if (field.type === "secret" && !capabilities.secrets)
@@ -1830,7 +2482,9 @@ export function validatePluginManifest(value: unknown, { project = false }: { pr
   if (contributes.panels && !manifest.icon && !project)
     issue("/icon", "a plugin with panels needs an icon for their tabs");
 
-  return issues.length ? { ok: false, issues, ...notes() } : { ok: true, manifest, ...notes() };
+  return issues.length
+    ? { ok: false, issues, ...notes() }
+    : { ok: true, manifest, ...notes() };
 }
 
 /** What the MCP adapter would expand in a value: `${VAR}`, `$env:VAR` or `{env:VAR}`. */
@@ -1846,8 +2500,13 @@ const ADAPTER_SYNTAX = /\$\{\w+\}|\$env:\w+|\{env:\w+\}/;
  * `env` is passed literally, so its values may start with `!` or name
  * variables without the adapter acting on them.
  */
-export function mcpServerSyntaxIssue(server: { args?: string[]; cwd?: string }): string | undefined {
-  return [...(server.args ?? []), server.cwd].some((value) => value !== undefined && ADAPTER_SYNTAX.test(value))
+export function mcpServerSyntaxIssue(server: {
+  args?: string[];
+  cwd?: string;
+}): string | undefined {
+  return [...(server.args ?? []), server.cwd].some(
+    (value) => value !== undefined && ADAPTER_SYNTAX.test(value),
+  )
     ? "args and cwd can't name environment variables"
     : undefined;
 }
@@ -1860,7 +2519,10 @@ const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost"]);
  * with any port, or `host:port` for that port alone (the URL's own, or 443 or
  * 80 by its scheme).
  */
-export function networkCovers(network: readonly string[] | undefined, url: URL): boolean {
+export function networkCovers(
+  network: readonly string[] | undefined,
+  url: URL,
+): boolean {
   const port = url.port || (url.protocol === "https:" ? "443" : "80");
   return (network ?? []).some((entry) => {
     const [host, only] = entry.split(":");
@@ -1873,32 +2535,53 @@ export function networkCovers(network: readonly string[] | undefined, url: URL):
  * http on this computer, carry no user name or password, and be on a host
  * `capabilities.network` lists.
  */
-export function mcpUrlIssue(value: string, network: readonly string[] | undefined): string | undefined {
+export function mcpUrlIssue(
+  value: string,
+  network: readonly string[] | undefined,
+): string | undefined {
   let url: URL;
   try {
     url = new URL(value);
   } catch {
     return "is not a URL";
   }
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)))
+  if (
+    url.protocol !== "https:" &&
+    !(url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname))
+  )
     return "must use https, or http on this computer (127.0.0.1 or localhost)";
-  if (url.username || url.password) return "can't carry a user name or password";
-  if (!networkCovers(network, url)) return `is on ${url.host}, which capabilities.network doesn't list`;
+  if (url.username || url.password)
+    return "can't carry a user name or password";
+  if (!networkCovers(network, url))
+    return `is on ${url.host}, which capabilities.network doesn't list`;
   return undefined;
 }
 
 /** A copy of `value` with each `${config.field}` in its strings replaced by that field's value. */
-export function fillConfigReferences<T>(value: T, values: Record<string, unknown>): T {
+export function fillConfigReferences<T>(
+  value: T,
+  values: Record<string, unknown>,
+): T {
   return JSON.parse(JSON.stringify(value), (_key, item: unknown) =>
     typeof item === "string"
-      ? item.replace(/\$\{config\.([a-zA-Z0-9]+)\}/g, (_match, name: string) => String(values[name]))
+      ? item.replace(/\$\{config\.([a-zA-Z0-9]+)\}/g, (_match, name: string) =>
+          String(values[name]),
+        )
       : item,
   ) as T;
 }
 
 /** The configuration fields a value names as `${config.field}`, anywhere inside it. */
 export function configReferences(value: unknown): string[] {
-  return [...new Set([...JSON.stringify(value ?? null).matchAll(/\$\{config\.([a-zA-Z0-9]+)\}/g)].map((match) => match[1]!))];
+  return [
+    ...new Set(
+      [
+        ...JSON.stringify(value ?? null).matchAll(
+          /\$\{config\.([a-zA-Z0-9]+)\}/g,
+        ),
+      ].map((match) => match[1]!),
+    ),
+  ];
 }
 
 function semver(value: string) {
@@ -1942,7 +2625,8 @@ export function pluginApiIssue(
 ): { message: string; fix: PluginVersionFix } | undefined {
   if (!isRecord(manifest) || !isRecord(manifest.engines)) return undefined;
   const range = manifest.engines["ohmygame-api"];
-  if (!Check(VersionRange, range) || satisfiesVersionRange(hostApi, range)) return undefined;
+  if (!Check(VersionRange, range) || satisfiesVersionRange(hostApi, range))
+    return undefined;
   const lowest = /\d+\.\d+\.\d+/.exec(range)?.[0];
   return lowest && isNewerPluginVersion(lowest, hostApi)
     ? {
@@ -1965,7 +2649,9 @@ export function pluginUiIssue(
   if (major === undefined) return undefined;
   if (served.includes(String(major)))
     return preview.has(String(major)) && !manifest.ui?.preview
-      ? { message: `Page components ${major} are in preview, so ui.preview must be true to use them` }
+      ? {
+          message: `Page components ${major} are in preview, so ui.preview must be true to use them`,
+        }
       : undefined;
   return major > Math.max(0, ...served.map(Number))
     ? {

@@ -9,11 +9,15 @@ export class DesktopSaveCoordinator {
   getSnapshot = () => this.#state;
   subscribe = (listener: () => void) => {
     this.#listeners.add(listener);
-    return () => { this.#listeners.delete(listener); };
+    return () => {
+      this.#listeners.delete(listener);
+    };
   };
   register(handler: () => Promise<void>): () => void {
     this.#handlers.add(handler);
-    return () => { this.#handlers.delete(handler); };
+    return () => {
+      this.#handlers.delete(handler);
+    };
   }
   #publish(state: DesktopSaveState) {
     this.#state = state;
@@ -24,18 +28,26 @@ export class DesktopSaveCoordinator {
     this.#publish({ closing: true });
     // A cancelled attempt may still be finishing an import or save. Drain it,
     // then save the currently registered workspace on the next close attempt.
-    const saving = (this.#saving ?? Promise.resolve()).catch(() => {}).then(() => this.flush())
-      .finally(() => { if (this.#saving === saving) this.#saving = undefined; });
+    const saving = (this.#saving ?? Promise.resolve())
+      .catch(() => {})
+      .then(() => this.flush())
+      .finally(() => {
+        if (this.#saving === saving) this.#saving = undefined;
+      });
     this.#saving = saving;
     return saving;
   }
   /** Saves every registered workspace now, rejecting with the first failure. */
   async flush(): Promise<void> {
-    const results = await Promise.allSettled([...this.#handlers].map((handler) => Promise.resolve().then(handler)));
+    const results = await Promise.allSettled(
+      [...this.#handlers].map((handler) => Promise.resolve().then(handler)),
+    );
     const failure = results.find((result) => result.status === "rejected");
     if (failure?.status === "rejected") throw failure.reason;
   }
-  cancel(error?: string): void { this.#publish({ closing: false, error }); }
+  cancel(error?: string): void {
+    this.#publish({ closing: false, error });
+  }
 }
 
 export const desktopSave = new DesktopSaveCoordinator();

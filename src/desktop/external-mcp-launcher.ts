@@ -298,7 +298,8 @@ export class ExternalMcpLauncher {
         if (cause instanceof UnavailableError || controller.signal.aborted)
           throw cause;
         if (this.#connection === connection) this.#connection = undefined;
-        if (connection && refused(cause)) this.#refused = endpointKey(connection);
+        if (connection && refused(cause))
+          this.#refused = endpointKey(connection);
         // 401/404 reject the request before execution. Any other failure after
         // dispatch may mean a paid generation or edit already happened.
         // A refused connection (a daemon that restarted on another port) never

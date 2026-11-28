@@ -25,8 +25,18 @@ export function pluginToolApprovalRequest(
       "Tool arguments are too large to review for approval; split the operation into smaller calls",
     );
   const tool = call.server ? `${call.server}/${call.tool}` : call.tool;
-  return { kind: "tool", tool, title: `${plugin}: ${tool}`, reason, input,
-    ...(remember ? { pluginAccess: { plugin, label: remember.label }, always: { scope: "saved" as const, rules: [remember.label] } } : {}),
+  return {
+    kind: "tool",
+    tool,
+    title: `${plugin}: ${tool}`,
+    reason,
+    input,
+    ...(remember
+      ? {
+          pluginAccess: { plugin, label: remember.label },
+          always: { scope: "saved" as const, rules: [remember.label] },
+        }
+      : {}),
   };
 }
 

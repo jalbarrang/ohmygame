@@ -1,7 +1,8 @@
-
 export type MultiplayerMode = "turn-based" | "realtime";
 export type MultiplayerAuthPolicy =
-  "anonymous" | "guest-or-account" | "account-required";
+  | "anonymous"
+  | "guest-or-account"
+  | "account-required";
 /**
  * invite-or-public: an owner creates the room; it is listed while waiting, and anyone
  * with its ID or invite code joins until the match starts. invite-only: never listed,
@@ -11,7 +12,10 @@ export type MultiplayerAuthPolicy =
  * read in saved deployments; registering it makes an invite-or-public deployment.
  */
 export type MultiplayerRoomPolicy =
-  "invite-or-public" | "public" | "invite-only" | "drop-in";
+  | "invite-or-public"
+  | "public"
+  | "invite-only"
+  | "drop-in";
 
 export interface MultiplayerManifestConfig {
   enabled: true;
@@ -83,7 +87,10 @@ export const MULTIPLAYER_PROTOCOL_VERSION = 1;
  * games built with an older SDK keep connecting; min rises only once no published game
  * still sends it.
  */
-export const MULTIPLAYER_PROTOCOL_VERSIONS = { min: 1, max: MULTIPLAYER_PROTOCOL_VERSION } as const;
+export const MULTIPLAYER_PROTOCOL_VERSIONS = {
+  min: 1,
+  max: MULTIPLAYER_PROTOCOL_VERSION,
+} as const;
 /**
  * Sent with a matchmaking error when the service speaks none of the client's versions.
  * Colyseus uses the code as the HTTP status: 426 Upgrade Required.
@@ -103,10 +110,16 @@ export function negotiateProtocolVersion(
 ): number | undefined {
   const newest = options.protocolVersion;
   const oldest = options.minProtocolVersion ?? newest;
-  if (!Number.isInteger(newest) || !Number.isInteger(oldest) || (oldest as number) > (newest as number))
+  if (
+    !Number.isInteger(newest) ||
+    !Number.isInteger(oldest) ||
+    (oldest as number) > (newest as number)
+  )
     return undefined;
   const version = Math.min(newest as number, supported.max);
-  return version >= Math.max(oldest as number, supported.min) ? version : undefined;
+  return version >= Math.max(oldest as number, supported.min)
+    ? version
+    : undefined;
 }
 
 /** Why a client and service share no protocol version, for the error both show. */
@@ -114,9 +127,13 @@ export function describeProtocolMismatch(
   options: { protocolVersion?: unknown },
   supported: { min: number; max: number } = MULTIPLAYER_PROTOCOL_VERSIONS,
 ): string {
-  const range = supported.min === supported.max ? `version ${supported.min}` : `versions ${supported.min} to ${supported.max}`;
+  const range =
+    supported.min === supported.max
+      ? `version ${supported.min}`
+      : `versions ${supported.min} to ${supported.max}`;
   const sent = options.protocolVersion;
-  if (!Number.isInteger(sent)) return `The game sent no valid multiplayer protocol version; the service speaks ${range}.`;
+  if (!Number.isInteger(sent))
+    return `The game sent no valid multiplayer protocol version; the service speaks ${range}.`;
   return (sent as number) < supported.min
     ? `This game speaks multiplayer protocol version ${String(sent)}, which the service no longer supports (it speaks ${range}). Update the game.`
     : `This game speaks multiplayer protocol version ${String(sent)}, which the service does not support yet (it speaks ${range}). Update the service.`;
@@ -175,8 +192,14 @@ export const MULTIPLAYER_MANIFEST_SCHEMA = {
     protocolVersion: { const: 1 },
     serverUrl: { type: "string", pattern: "^https://[^/?#@\\s]+/?$" },
     authPolicy: { enum: ["anonymous", "guest-or-account", "account-required"] },
-    roomPolicy: { enum: ["invite-or-public", "public", "invite-only", "drop-in"] },
-    maxClients: { type: "integer", minimum: MULTIPLAYER_MIN_CLIENTS, maximum: MULTIPLAYER_MAX_CLIENTS },
+    roomPolicy: {
+      enum: ["invite-or-public", "public", "invite-only", "drop-in"],
+    },
+    maxClients: {
+      type: "integer",
+      minimum: MULTIPLAYER_MIN_CLIENTS,
+      maximum: MULTIPLAYER_MAX_CLIENTS,
+    },
     reconnectSeconds: { type: "integer", minimum: 0, maximum: 3600 },
     adapterId: identifier,
     tickMs: { type: "integer", minimum: 20, maximum: 1000 },
@@ -194,7 +217,10 @@ interface ManifestFieldRule {
 }
 
 function matchesManifestSchema(
-  schema: { readonly required: readonly string[]; readonly properties: Readonly<Record<string, ManifestFieldRule>> },
+  schema: {
+    readonly required: readonly string[];
+    readonly properties: Readonly<Record<string, ManifestFieldRule>>;
+  },
   value: unknown,
 ): boolean {
   if (!isRecord(value)) return false;
@@ -205,8 +231,15 @@ function matchesManifestSchema(
     if ("const" in rule) return field === rule.const;
     if (rule.enum) return rule.enum.includes(field);
     if (rule.type === "string")
-      return typeof field === "string" && (!rule.pattern || new RegExp(rule.pattern).test(field));
-    return Number.isInteger(field) && (field as number) >= (rule.minimum ?? -Infinity) && (field as number) <= (rule.maximum ?? Infinity);
+      return (
+        typeof field === "string" &&
+        (!rule.pattern || new RegExp(rule.pattern).test(field))
+      );
+    return (
+      Number.isInteger(field) &&
+      (field as number) >= (rule.minimum ?? -Infinity) &&
+      (field as number) <= (rule.maximum ?? Infinity)
+    );
   });
 }
 
@@ -214,23 +247,33 @@ export function isMultiplayerManifestConfig(
   value: unknown,
   options: { allowLocalhost?: boolean } = {},
 ): value is MultiplayerManifestConfig {
-  const schema = options.allowLocalhost ? {
-    ...MULTIPLAYER_MANIFEST_SCHEMA,
-    properties: { ...MULTIPLAYER_MANIFEST_SCHEMA.properties, serverUrl: { type: "string" as const } },
-  } : MULTIPLAYER_MANIFEST_SCHEMA;
+  const schema = options.allowLocalhost
+    ? {
+        ...MULTIPLAYER_MANIFEST_SCHEMA,
+        properties: {
+          ...MULTIPLAYER_MANIFEST_SCHEMA.properties,
+          serverUrl: { type: "string" as const },
+        },
+      }
+    : MULTIPLAYER_MANIFEST_SCHEMA;
   if (!matchesManifestSchema(schema, value)) return false;
   const config = value as MultiplayerManifestConfig;
   // A round in progress has no seat to give a turn-based latecomer.
-  if (config.roomPolicy === "drop-in" && config.mode !== "realtime") return false;
+  if (config.roomPolicy === "drop-in" && config.mode !== "realtime")
+    return false;
   // Only lockstep and owner deployments name their tick, and they must: the service runs no rules.
-  const ticks = config.adapterId === LOCKSTEP_ADAPTER_ID || config.adapterId === OWNER_ADAPTER_ID;
+  const ticks =
+    config.adapterId === LOCKSTEP_ADAPTER_ID ||
+    config.adapterId === OWNER_ADAPTER_ID;
   if (ticks !== (config.tickMs !== undefined)) return false;
   if (ticks && config.mode !== "realtime") return false;
   try {
     const url = new URL((value as MultiplayerManifestConfig).serverUrl);
     return (
-      (url.protocol === "https:" || (options.allowLocalhost === true && url.protocol === "http:" &&
-        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) &&
+      (url.protocol === "https:" ||
+        (options.allowLocalhost === true &&
+          url.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) &&
       !!url.hostname &&
       !url.username &&
       !url.password &&
@@ -468,7 +511,11 @@ export function isTurnCommand(value: unknown): value is TurnCommand {
     !isSequence(value.expectedSequence)
   )
     return false;
-  if (!["start", "restart", "close", "kick", "action"].includes(String(value.type)))
+  if (
+    !["start", "restart", "close", "kick", "action"].includes(
+      String(value.type),
+    )
+  )
     return false;
   if (value.type === "action") return isRecord(value.payload);
   if (value.type === "kick")
@@ -482,14 +529,18 @@ export function isTurnCommand(value: unknown): value is TurnCommand {
 }
 /** Plain JSON data: no functions, binary data, non-finite numbers or deep nesting. */
 function isPlainJson(value: unknown, depth = 0): boolean {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (value === null || typeof value === "string" || typeof value === "boolean")
+    return true;
   if (typeof value === "number") return Number.isFinite(value);
   if (depth >= 4) return false;
-  if (Array.isArray(value)) return value.every((item) => isPlainJson(item, depth + 1));
+  if (Array.isArray(value))
+    return value.every((item) => isPlainJson(item, depth + 1));
   if (!isRecord(value)) return false;
   const prototype: unknown = Object.getPrototypeOf(value);
-  return (prototype === Object.prototype || prototype === null) &&
-    Object.values(value).every((item) => isPlainJson(item, depth + 1));
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    Object.values(value).every((item) => isPlainJson(item, depth + 1))
+  );
 }
 /** An input as the game passes it to sendInput, before the SDK numbers it. */
 export function isRealtimeInput(value: unknown): value is RealtimeInput {
@@ -503,9 +554,15 @@ export function isRealtimeInput(value: unknown): value is RealtimeInput {
 /** An input message as it travels to the service: the game's input with the SDK's increasing inputId. */
 /** An action as the game passes it to sendAction and as it travels to the service. */
 export function isRealtimeAction(value: unknown): value is RealtimeAction {
-  return isRecord(value) && isPlainJson(value) && JSON.stringify(value).length <= REALTIME_INPUT_MAX_LENGTH;
+  return (
+    isRecord(value) &&
+    isPlainJson(value) &&
+    JSON.stringify(value).length <= REALTIME_INPUT_MAX_LENGTH
+  );
 }
-export function isRealtimeInputMessage(value: unknown): value is RealtimeInput & { inputId: number } {
+export function isRealtimeInputMessage(
+  value: unknown,
+): value is RealtimeInput & { inputId: number } {
   if (!isRecord(value) || !isSequence(value.inputId)) return false;
   const { inputId: _inputId, ...input } = value;
   return isRealtimeInput(input);
@@ -654,12 +711,26 @@ export interface LockstepEarlyInput {
   frame: number;
   input: RealtimeInput;
 }
-export function isLockstepEarlyInput(value: unknown): value is LockstepEarlyInput {
-  return isRecord(value) && isSequence(value.round) && typeof value.playerId === "string" && isSequence(value.inputId) &&
-    isSequence(value.frame) && isRealtimeInput(value.input);
+export function isLockstepEarlyInput(
+  value: unknown,
+): value is LockstepEarlyInput {
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    typeof value.playerId === "string" &&
+    isSequence(value.inputId) &&
+    isSequence(value.frame) &&
+    isRealtimeInput(value.input)
+  );
 }
 export function isLockstepInput(value: unknown): value is LockstepInput {
-  return isRecord(value) && Object.keys(value).length === 3 && isSequence(value.inputId) && isSequence(value.frame) && isRealtimeInput(value.input);
+  return (
+    isRecord(value) &&
+    Object.keys(value).length === 3 &&
+    isSequence(value.inputId) &&
+    isSequence(value.frame) &&
+    isRealtimeInput(value.input)
+  );
 }
 /**
  * What a page needs to run a lockstep round from where it is now: sent to everyone when a
@@ -669,7 +740,11 @@ export interface LockstepSync {
   round: number;
   tickMs: number;
   /** The round as it began: the room's state with the seed, the clock, and the last round's game. */
-  start: { state: MultiplayerGameState; startedAt: number; previous?: Record<string, unknown> };
+  start: {
+    state: MultiplayerGameState;
+    startedAt: number;
+    previous?: Record<string, unknown>;
+  };
   /** A later state of the round that a page reported, to run on from instead of the start. */
   checkpoint?: { frame: number; state: MultiplayerGameState };
   /** Every frame after the checkpoint, or after the start. */
@@ -682,17 +757,39 @@ export interface LockstepReport {
   state: MultiplayerGameState;
 }
 export function isLockstepFrame(value: unknown): value is LockstepFrame {
-  return isRecord(value) && isSequence(value.round) && isSequence(value.frame) && isRecord(value.inputs) &&
-    (value.actions === undefined || Array.isArray(value.actions)) && (value.events === undefined || Array.isArray(value.events)) &&
-    (value.acks === undefined || isRecord(value.acks));
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    isSequence(value.frame) &&
+    isRecord(value.inputs) &&
+    (value.actions === undefined || Array.isArray(value.actions)) &&
+    (value.events === undefined || Array.isArray(value.events)) &&
+    (value.acks === undefined || isRecord(value.acks))
+  );
 }
 export function isLockstepSync(value: unknown): value is LockstepSync {
-  return isRecord(value) && isSequence(value.round) && isSequence(value.tickMs) && isRecord(value.start) &&
-    isRecord(value.start.state) && typeof value.start.startedAt === "number" && Array.isArray(value.frames) &&
-    value.frames.every(isLockstepFrame) && (value.checkpoint === undefined || (isRecord(value.checkpoint) && isSequence(value.checkpoint.frame) && isRecord(value.checkpoint.state)));
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    isSequence(value.tickMs) &&
+    isRecord(value.start) &&
+    isRecord(value.start.state) &&
+    typeof value.start.startedAt === "number" &&
+    Array.isArray(value.frames) &&
+    value.frames.every(isLockstepFrame) &&
+    (value.checkpoint === undefined ||
+      (isRecord(value.checkpoint) &&
+        isSequence(value.checkpoint.frame) &&
+        isRecord(value.checkpoint.state)))
+  );
 }
 export function isLockstepReport(value: unknown): value is LockstepReport {
-  return isRecord(value) && isSequence(value.round) && isSequence(value.frame) && isRecord(value.state);
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    isSequence(value.frame) &&
+    isRecord(value.state)
+  );
 }
 
 /** Changes to one player's state in an owner room: top-level keys set and keys removed. */
@@ -760,45 +857,101 @@ export interface OwnerSharedUpdate {
   changes: { key: string; value?: unknown }[];
 }
 
-const isValue = (value: unknown, max = OWNER_VALUE_MAX_LENGTH) => isPlainJson(value) && JSON.stringify(value).length <= max;
+const isValue = (value: unknown, max = OWNER_VALUE_MAX_LENGTH) =>
+  isPlainJson(value) && JSON.stringify(value).length <= max;
 export function isOwnerState(value: unknown): value is Record<string, unknown> {
   return isRecord(value) && isValue(value, OWNER_STATE_MAX_LENGTH);
 }
 export function isOwnerPatch(value: unknown): value is OwnerPatch {
-  return isRecord(value) && Object.keys(value).every((key) => key === "set" || key === "delete" || key === "seq") &&
+  return (
+    isRecord(value) &&
+    Object.keys(value).every(
+      (key) => key === "set" || key === "delete" || key === "seq",
+    ) &&
     (value.seq === undefined || isSequence(value.seq)) &&
     (value.set === undefined || isOwnerState(value.set)) &&
-    (value.delete === undefined || (Array.isArray(value.delete) && value.delete.length <= 64 && value.delete.every((key) => typeof key === "string")));
+    (value.delete === undefined ||
+      (Array.isArray(value.delete) &&
+        value.delete.length <= 64 &&
+        value.delete.every((key) => typeof key === "string")))
+  );
 }
-export function isOwnerSharedChange(value: unknown): value is OwnerSharedChange {
-  return isRecord(value) && typeof value.key === "string" && value.key.length >= 1 && value.key.length <= 100 &&
-    Object.keys(value).every((key) => ["key", "value", "expect", "expectAbsent"].includes(key)) &&
-    (value.value === undefined || isValue(value.value)) && (value.expect === undefined || isValue(value.expect)) &&
-    (value.expectAbsent === undefined || value.expectAbsent === true);
+export function isOwnerSharedChange(
+  value: unknown,
+): value is OwnerSharedChange {
+  return (
+    isRecord(value) &&
+    typeof value.key === "string" &&
+    value.key.length >= 1 &&
+    value.key.length <= 100 &&
+    Object.keys(value).every((key) =>
+      ["key", "value", "expect", "expectAbsent"].includes(key),
+    ) &&
+    (value.value === undefined || isValue(value.value)) &&
+    (value.expect === undefined || isValue(value.expect)) &&
+    (value.expectAbsent === undefined || value.expectAbsent === true)
+  );
 }
-export function isOwnerMessage(value: unknown): value is Record<string, unknown> {
+export function isOwnerMessage(
+  value: unknown,
+): value is Record<string, unknown> {
   return isRecord(value) && isValue(value);
 }
-const isMessageId = (value: unknown): value is string => typeof value === "string" && /^[A-Za-z0-9_.:-]{1,40}$/.test(value);
+const isMessageId = (value: unknown): value is string =>
+  typeof value === "string" && /^[A-Za-z0-9_.:-]{1,40}$/.test(value);
 export function isOwnerEmit(value: unknown): value is OwnerEmit {
-  return isRecord(value) && Object.keys(value).length === 2 && isMessageId(value.id) && isOwnerMessage(value.message);
+  return (
+    isRecord(value) &&
+    Object.keys(value).length === 2 &&
+    isMessageId(value.id) &&
+    isOwnerMessage(value.message)
+  );
 }
-export function isOwnerMessageEvent(value: unknown): value is OwnerMessageEvent {
-  return isRecord(value) && typeof value.from === "string" && isMessageId(value.id) && isOwnerMessage(value.message);
+export function isOwnerMessageEvent(
+  value: unknown,
+): value is OwnerMessageEvent {
+  return (
+    isRecord(value) &&
+    typeof value.from === "string" &&
+    isMessageId(value.id) &&
+    isOwnerMessage(value.message)
+  );
 }
 export function isP2PSignal(value: unknown): value is P2PSignal {
-  return isRecord(value) && typeof value.to === "string" && value.to.length <= 100 && isRecord(value.data) &&
-    isPlainJson(value.data) && JSON.stringify(value.data).length <= P2P_SIGNAL_MAX_LENGTH;
+  return (
+    isRecord(value) &&
+    typeof value.to === "string" &&
+    value.to.length <= 100 &&
+    isRecord(value.data) &&
+    isPlainJson(value.data) &&
+    JSON.stringify(value.data).length <= P2P_SIGNAL_MAX_LENGTH
+  );
 }
 export function isOwnerFrame(value: unknown): value is OwnerFrame {
-  return isRecord(value) && isSequence(value.round) && (value.players === undefined || isRecord(value.players)) &&
-    (value.left === undefined || Array.isArray(value.left));
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    (value.players === undefined || isRecord(value.players)) &&
+    (value.left === undefined || Array.isArray(value.left))
+  );
 }
 export function isOwnerSync(value: unknown): value is OwnerSync {
-  return isRecord(value) && isSequence(value.round) && isRecord(value.players) && isRecord(value.shared);
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    isRecord(value.players) &&
+    isRecord(value.shared)
+  );
 }
-export function isOwnerSharedUpdate(value: unknown): value is OwnerSharedUpdate {
-  return isRecord(value) && isSequence(value.round) && typeof value.by === "string" && Array.isArray(value.changes);
+export function isOwnerSharedUpdate(
+  value: unknown,
+): value is OwnerSharedUpdate {
+  return (
+    isRecord(value) &&
+    isSequence(value.round) &&
+    typeof value.by === "string" &&
+    Array.isArray(value.changes)
+  );
 }
 /**
  * Plain JSON equality, as JSON.stringify would see it (keys holding undefined count as
@@ -808,8 +961,14 @@ export function isOwnerSharedUpdate(value: unknown): value is OwnerSharedUpdate 
 export function sameJson(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-    for (let index = 0; index < left.length; index++) if (!sameJson(left[index], right[index])) return false;
+    if (
+      !Array.isArray(left) ||
+      !Array.isArray(right) ||
+      left.length !== right.length
+    )
+      return false;
+    for (let index = 0; index < left.length; index++)
+      if (!sameJson(left[index], right[index])) return false;
     return true;
   }
   if (!isRecord(left) || !isRecord(right)) return false;
@@ -817,7 +976,8 @@ export function sameJson(left: unknown, right: unknown): boolean {
   for (const key in left) {
     if (left[key] === undefined) continue;
     keys++;
-    if (!Object.hasOwn(right, key) || !sameJson(left[key], right[key])) return false;
+    if (!Object.hasOwn(right, key) || !sameJson(left[key], right[key]))
+      return false;
   }
   for (const key in right) if (right[key] !== undefined) keys--;
   return keys === 0;
@@ -844,7 +1004,10 @@ export interface SnapshotDelta {
 }
 
 function isAcks(value: unknown): value is number[] {
-  return Array.isArray(value) && value.every((ack) => Number.isInteger(ack) && ack >= -1);
+  return (
+    Array.isArray(value) &&
+    value.every((ack) => Number.isInteger(ack) && ack >= -1)
+  );
 }
 
 export function isSnapshotDelta(value: unknown): value is SnapshotDelta {
@@ -861,7 +1024,11 @@ export function isSnapshotDelta(value: unknown): value is SnapshotDelta {
         Array.isArray(change) &&
         (change.length === 1 || change.length === 2) &&
         Array.isArray(change[0]) &&
-        change[0].every((key: unknown) => typeof key === "string" || (typeof key === "number" && Number.isInteger(key) && key >= 0)),
+        change[0].every(
+          (key: unknown) =>
+            typeof key === "string" ||
+            (typeof key === "number" && Number.isInteger(key) && key >= 0),
+        ),
     )
   );
 }
@@ -879,22 +1046,36 @@ export function stateChanges(before: unknown, after: unknown): StateChange[] {
 }
 
 /** `path` is a stack the walk pushes keys onto and pops; a change copies it. */
-function collectChanges(before: unknown, after: unknown, path: StatePath, changes: StateChange[]): void {
+function collectChanges(
+  before: unknown,
+  after: unknown,
+  path: StatePath,
+  changes: StateChange[],
+): void {
   if (before === after) return;
   if (isRecord(before) && isRecord(after)) {
     for (const key in after) {
       const value = after[key];
       if (value === undefined) continue;
       path.push(key);
-      if (before[key] === undefined || !Object.hasOwn(before, key)) changes.push([[...path], value]);
+      if (before[key] === undefined || !Object.hasOwn(before, key))
+        changes.push([[...path], value]);
       else collectChanges(before[key], value, path, changes);
       path.pop();
     }
     for (const key in before)
-      if (before[key] !== undefined && (after[key] === undefined || !Object.hasOwn(after, key))) changes.push([[...path, key]]);
+      if (
+        before[key] !== undefined &&
+        (after[key] === undefined || !Object.hasOwn(after, key))
+      )
+        changes.push([[...path, key]]);
     return;
   }
-  if (Array.isArray(before) && Array.isArray(after) && before.length === after.length) {
+  if (
+    Array.isArray(before) &&
+    Array.isArray(after) &&
+    before.length === after.length
+  ) {
     const items: StateChange[] = [];
     for (let index = 0; index < after.length; index++) {
       path.push(index);
@@ -902,7 +1083,11 @@ function collectChanges(before: unknown, after: unknown, path: StatePath, change
       path.pop();
     }
     // Whichever is smaller: the items' changes, or the array whole.
-    if (items.length > 1 && JSON.stringify(after).length < JSON.stringify(items).length) changes.push([[...path], after]);
+    if (
+      items.length > 1 &&
+      JSON.stringify(after).length < JSON.stringify(items).length
+    )
+      changes.push([[...path], after]);
     else for (const item of items) changes.push(item);
     return;
   }
@@ -913,7 +1098,10 @@ function collectChanges(before: unknown, after: unknown, path: StatePath, change
  * The state with the changes applied. Only the objects along a changed path are copied; the
  * rest is shared with `state`, which is left as it was.
  */
-export function applyStateChanges<T>(state: T, changes: readonly StateChange[]): T {
+export function applyStateChanges<T>(
+  state: T,
+  changes: readonly StateChange[],
+): T {
   const copied = new WeakSet<object>();
   let root: unknown = state;
   for (const change of changes) {
@@ -927,19 +1115,49 @@ export function applyStateChanges<T>(state: T, changes: readonly StateChange[]):
   return root as T;
 }
 
-function changeAt(node: unknown, path: StatePath, depth: number, change: StateChange, copied: WeakSet<object>): unknown {
+function changeAt(
+  node: unknown,
+  path: StatePath,
+  depth: number,
+  change: StateChange,
+  copied: WeakSet<object>,
+): unknown {
   const key = path[depth]!;
-  const container: Record<string | number, unknown> | unknown[] =
-    Array.isArray(node) ? (copied.has(node) ? node : [...node])
-    : isRecord(node) ? (copied.has(node) ? node : { ...node })
-    : typeof key === "number" ? [] : {};
+  const container: Record<string | number, unknown> | unknown[] = Array.isArray(
+    node,
+  )
+    ? copied.has(node)
+      ? node
+      : [...node]
+    : isRecord(node)
+      ? copied.has(node)
+        ? node
+        : { ...node }
+      : typeof key === "number"
+        ? []
+        : {};
   copied.add(container);
   const last = depth === path.length - 1;
-  const value = last ? change[1] : changeAt((container as Record<string, unknown>)[key], path, depth + 1, change, copied);
+  const value = last
+    ? change[1]
+    : changeAt(
+        (container as Record<string, unknown>)[key],
+        path,
+        depth + 1,
+        change,
+        copied,
+      );
   if (last && change.length === 1) {
-    if (Array.isArray(container) && typeof key === "number") container.splice(key, 1);
+    if (Array.isArray(container) && typeof key === "number")
+      container.splice(key, 1);
     else delete (container as Record<string, unknown>)[key];
-  } else if (key === "__proto__") Object.defineProperty(container, key, { value, writable: true, enumerable: true, configurable: true });
+  } else if (key === "__proto__")
+    Object.defineProperty(container, key, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   else (container as Record<string | number, unknown>)[key] = value;
   return container;
 }

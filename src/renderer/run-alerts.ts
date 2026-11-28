@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { streamProjectActivity } from "./api.js";
-import { GENERAL_PREFERENCES_EVENT, readGeneralPreferences } from "./general-preferences.js";
+import {
+  GENERAL_PREFERENCES_EVENT,
+  readGeneralPreferences,
+} from "./general-preferences.js";
 import { t } from "./i18n.js";
 import { parseAppRoute } from "./routes.js";
 
@@ -20,15 +23,23 @@ export function useRunAlerts(onOpenProject: (projectId: string) => void): void {
     // Unknown at first, so the first snapshot tells the desktop app either way.
     let awake: boolean | undefined;
     const keepAwake = () => {
-      const wanted = Boolean(running?.size) && readGeneralPreferences().keepAwake;
+      const wanted =
+        Boolean(running?.size) && readGeneralPreferences().keepAwake;
       if (wanted === awake) return;
       awake = wanted;
-      void window.ohMyGameDesktop?.setKeepAwake?.(wanted).catch(() => undefined);
+      void window.ohMyGameDesktop
+        ?.setKeepAwake?.(wanted)
+        .catch(() => undefined);
     };
     void streamProjectActivity(controller.signal, ({ activity, names }) => {
       const current = new Set(activity.map(({ projectId }) => projectId));
       for (const projectId of running ?? []) {
-        if (!current.has(projectId)) alertFinished(projectId, names.find((project) => project.id === projectId)?.name, (id) => open.current(id));
+        if (!current.has(projectId))
+          alertFinished(
+            projectId,
+            names.find((project) => project.id === projectId)?.name,
+            (id) => open.current(id),
+          );
       }
       running = current;
       keepAwake();
@@ -43,14 +54,26 @@ export function useRunAlerts(onOpenProject: (projectId: string) => void): void {
   }, []);
 }
 
-function alertFinished(projectId: string, name: string | undefined, onOpen: (projectId: string) => void): void {
+function alertFinished(
+  projectId: string,
+  name: string | undefined,
+  onOpen: (projectId: string) => void,
+): void {
   if (document.hasFocus() && watching(projectId)) return;
   const preferences = readGeneralPreferences();
   if (preferences.runSound) playChime();
   // The desktop main process owns system notifications, including while this window is closed.
-  if (window.ohMyGameDesktop?.notifications || !preferences.runNotifications || typeof Notification === "undefined") return;
+  if (
+    window.ohMyGameDesktop?.notifications ||
+    !preferences.runNotifications ||
+    typeof Notification === "undefined"
+  )
+    return;
   const show = () => {
-    const notification = new Notification(name ?? "OhMyGame", { body: t("runAlerts.finished"), tag: `run:${projectId}` });
+    const notification = new Notification(name ?? "OhMyGame", {
+      body: t("runAlerts.finished"),
+      tag: `run:${projectId}`,
+    });
     notification.onclick = () => {
       void window.ohMyGameDesktop?.focusWindow?.().catch(() => undefined);
       window.focus();
@@ -58,7 +81,10 @@ function alertFinished(projectId: string, name: string | undefined, onOpen: (pro
     };
   };
   if (Notification.permission === "granted") show();
-  else if (Notification.permission === "default") void Notification.requestPermission().then((permission) => { if (permission === "granted") show(); });
+  else if (Notification.permission === "default")
+    void Notification.requestPermission().then((permission) => {
+      if (permission === "granted") show();
+    });
 }
 
 /** Whether the window shows that project, where its chat says it finished. */
@@ -69,7 +95,10 @@ function watching(projectId: string): boolean {
 
 /** Two soft rising notes. */
 function playChime(): void {
-  const AudioContextClass = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const AudioContextClass =
+    window.AudioContext ??
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
   if (!AudioContextClass) return;
   try {
     const context = new AudioContextClass();

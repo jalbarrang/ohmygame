@@ -1,13 +1,37 @@
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
 import { GameIcon } from "./game-icon.js";
-import { Check, Copy, Gamepad2, Spinner, Maximize, Play, Search, Share2 } from "./icons.js";
+import {
+  Check,
+  Copy,
+  Gamepad2,
+  Spinner,
+  Maximize,
+  Play,
+  Search,
+  Share2,
+} from "./icons.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CommunityGame } from "../shared/contracts.js";
-import { gameShareUrl, readableUrl, type CommunityGameStats } from "../shared/publish-v1.js";
-import { CreatorLink, GameGrid, GameGridSkeleton, GameStats, publishedDay } from "./community-game-card.js";
+import {
+  gameShareUrl,
+  readableUrl,
+  type CommunityGameStats,
+} from "../shared/publish-v1.js";
+import {
+  CreatorLink,
+  GameGrid,
+  GameGridSkeleton,
+  GameStats,
+  publishedDay,
+} from "./community-game-card.js";
 import { CommunityGameActions } from "./community-game-actions.js";
 import { GameComments } from "./community-comments.js";
-import { CommunitySearch, CommunityToolbar, filterCommunityGames, type CommunityFilters } from "./community-filters.js";
+import {
+  CommunitySearch,
+  CommunityToolbar,
+  filterCommunityGames,
+  type CommunityFilters,
+} from "./community-filters.js";
 import { CommunityPage, CommunityState } from "./community-page.js";
 import { GameLoader } from "./community-game-loader.js";
 import {
@@ -23,7 +47,12 @@ import {
   updateCachedGame,
 } from "./community-cache.js";
 import { useAuth } from "./auth.js";
-import { ApiError, getExploreGame, listExploreGames, waitForRuntime } from "./api.js";
+import {
+  ApiError,
+  getExploreGame,
+  listExploreGames,
+  waitForRuntime,
+} from "./api.js";
 import { communityProfileHash, type AppNavigationTarget } from "./routes.js";
 import { Button, Dialog, IconButton, Input, Skeleton } from "./ui/index.js";
 import { t } from "./i18n.js";
@@ -33,12 +62,20 @@ const RELATED_GAMES_LIMIT = 10;
 export const COMMUNITY_REFRESH_AFTER_MS = 60_000;
 
 function withoutLike(game: CommunityGame): CommunityGame {
-  return game.stats ? { ...game, stats: { ...game.stats, liked: undefined } } : game;
+  return game.stats
+    ? { ...game, stats: { ...game.stats, liked: undefined } }
+    : game;
 }
 
 /** A read that started before the player counted this visit must not lower its count. */
-function keepLaterViews(next: CommunityGame, previous: CommunityGame | undefined): CommunityGame {
-  return previous?.id === next.id && previous.stats && next.stats && previous.stats.viewCount > next.stats.viewCount
+function keepLaterViews(
+  next: CommunityGame,
+  previous: CommunityGame | undefined,
+): CommunityGame {
+  return previous?.id === next.id &&
+    previous.stats &&
+    next.stats &&
+    previous.stats.viewCount > next.stats.viewCount
     ? { ...next, stats: { ...next.stats, viewCount: previous.stats.viewCount } }
     : next;
 }
@@ -57,11 +94,15 @@ export function GamesPage({
   const [openingProfile, setOpeningProfile] = useState(false);
   const loadVersion = useRef(0);
   const loadedAt = useRef<number | undefined>(undefined);
-  const pendingStats = useRef<Map<string, CommunityGameStats> | undefined>(undefined);
+  const pendingStats = useRef<Map<string, CommunityGameStats> | undefined>(
+    undefined,
+  );
   // A list seen earlier in this window shows at once and refreshes behind it.
   const [cached] = useState(() => cachedGames(viewer));
   const [games, setGames] = useState<CommunityGame[]>(cached ?? []);
-  const [phase, setPhase] = useState<"loading" | "ready" | "error">(cached ? "ready" : "loading");
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">(
+    cached ? "ready" : "loading",
+  );
   const [error, setError] = useState<string>();
   const shownPhase = useRef(phase);
   shownPhase.current = phase;
@@ -78,11 +119,16 @@ export function GamesPage({
     }
     try {
       await waitForRuntime();
-      const token = auth.state.status === "signed-in" ? await auth.requestAccessToken() : undefined;
+      const token =
+        auth.state.status === "signed-in"
+          ? await auth.requestAccessToken()
+          : undefined;
       const loaded = await listExploreGames(token);
       if (version !== loadVersion.current) return;
       // Keep likes made while the list request was in flight.
-      const merged = loaded.map(game => changes.has(game.id) ? { ...game, stats: changes.get(game.id) } : game);
+      const merged = loaded.map((game) =>
+        changes.has(game.id) ? { ...game, stats: changes.get(game.id) } : game,
+      );
       keepGames(viewer, merged);
       setGames(merged);
       setPhase("ready");
@@ -103,7 +149,12 @@ export function GamesPage({
   useEffect(() => {
     const refreshIfStale = () => {
       // pendingStats is set while a load is in flight; that load brings fresh games.
-      if (document.visibilityState === "visible" && !pendingStats.current && loadedAt.current !== undefined && Date.now() - loadedAt.current >= COMMUNITY_REFRESH_AFTER_MS) {
+      if (
+        document.visibilityState === "visible" &&
+        !pendingStats.current &&
+        loadedAt.current !== undefined &&
+        Date.now() - loadedAt.current >= COMMUNITY_REFRESH_AFTER_MS
+      ) {
         loadedAt.current = Date.now();
         void loadRef.current(true);
       }
@@ -119,11 +170,13 @@ export function GamesPage({
   useEffect(() => {
     if (shownViewer.current !== viewer) {
       shownViewer.current = viewer;
-      setGames(previous => previous.map(withoutLike));
+      setGames((previous) => previous.map(withoutLike));
     }
     // A shown list stays while it reloads, including after sign-in or a reconnect.
     void load(shownPhase.current === "ready");
-    return () => { loadVersion.current += 1; };
+    return () => {
+      loadVersion.current += 1;
+    };
   }, [serviceGeneration, viewer]);
   const visibleGames = filterCommunityGames(games, filters);
   useEffect(() => {
@@ -139,37 +192,92 @@ export function GamesPage({
   }
 
   return (
-    <CommunityPage onNavigate={onNavigate} scrollKey="games" title={t("community.title")} actions={(
-      <>
-        <CommunitySearch value={filters} onChange={changeFilters} />
-        <Button icon={<Gamepad2 size="sm" />} disabled={openingProfile || auth.state.status === "loading"} onClick={() => {
-          if (auth.state.status === "signed-in") window.location.hash = communityProfileHash(auth.state.user.id);
-          else {
-            setOpeningProfile(true);
-            void auth.requestAccessToken().then(token => { if (!token) setOpeningProfile(false); });
-          }
-        }}>{t("community.myGames")}</Button>
-      </>
-    )}>
+    <CommunityPage
+      onNavigate={onNavigate}
+      scrollKey="games"
+      title={t("community.title")}
+      actions={
+        <>
+          <CommunitySearch value={filters} onChange={changeFilters} />
+          <Button
+            icon={<Gamepad2 size="sm" />}
+            disabled={openingProfile || auth.state.status === "loading"}
+            onClick={() => {
+              if (auth.state.status === "signed-in")
+                window.location.hash = communityProfileHash(auth.state.user.id);
+              else {
+                setOpeningProfile(true);
+                void auth.requestAccessToken().then((token) => {
+                  if (!token) setOpeningProfile(false);
+                });
+              }
+            }}
+          >
+            {t("community.myGames")}
+          </Button>
+        </>
+      }
+    >
       <section className="community-section" aria-label={t("community.title")}>
         <div className="community-section-head is-sticky">
-          <CommunityToolbar value={filters} onChange={changeFilters} count={phase === "ready" ? visibleGames.length : undefined} />
+          <CommunityToolbar
+            value={filters}
+            onChange={changeFilters}
+            count={phase === "ready" ? visibleGames.length : undefined}
+          />
         </div>
-        {phase === "loading" && !games.length ? <GameGridSkeleton label={t("community.loading")} /> : null}
-        {phase === "error" ? <CommunityState tone="error" action={<Button onClick={() => void load()}>{t("common.retry")}</Button>}>{error}</CommunityState> : null}
-        {phase === "ready" && games.length === 0 ? <CommunityState art={<GameIcon name="ghost" tone="neutral" size={40} />}>{t("community.none")}</CommunityState> : null}
-        {phase === "ready" && games.length > 0 && visibleGames.length === 0 ? <CommunityState icon={<Search size="md" />}>{t("community.noMatches")}</CommunityState> : null}
-        {phase !== "error" && visibleGames.length > 0 ? <GameGrid games={visibleGames} keepPageAs="community-games" onOpen={game => onOhMyGame(game.id)} onStatsChange={(gameId, stats) => {
-          pendingStats.current?.set(gameId, stats);
-          updateCachedGame(viewer, gameId, { stats });
-          setGames(previous => previous.map(game => game.id === gameId ? { ...game, stats } : game));
-        }} /> : null}
+        {phase === "loading" && !games.length ? (
+          <GameGridSkeleton label={t("community.loading")} />
+        ) : null}
+        {phase === "error" ? (
+          <CommunityState
+            tone="error"
+            action={
+              <Button onClick={() => void load()}>{t("common.retry")}</Button>
+            }
+          >
+            {error}
+          </CommunityState>
+        ) : null}
+        {phase === "ready" && games.length === 0 ? (
+          <CommunityState
+            art={<GameIcon name="ghost" tone="neutral" size={40} />}
+          >
+            {t("community.none")}
+          </CommunityState>
+        ) : null}
+        {phase === "ready" && games.length > 0 && visibleGames.length === 0 ? (
+          <CommunityState icon={<Search size="md" />}>
+            {t("community.noMatches")}
+          </CommunityState>
+        ) : null}
+        {phase !== "error" && visibleGames.length > 0 ? (
+          <GameGrid
+            games={visibleGames}
+            keepPageAs="community-games"
+            onOpen={(game) => onOhMyGame(game.id)}
+            onStatsChange={(gameId, stats) => {
+              pendingStats.current?.set(gameId, stats);
+              updateCachedGame(viewer, gameId, { stats });
+              setGames((previous) =>
+                previous.map((game) =>
+                  game.id === gameId ? { ...game, stats } : game,
+                ),
+              );
+            }}
+          />
+        ) : null}
       </section>
     </CommunityPage>
   );
 }
 
-export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
+export function GamePlayer({
+  gameId,
+  onBack,
+  onNavigate,
+  onOhMyGame,
+}: {
   gameId: string;
   onBack: () => void;
   onNavigate: (page: AppNavigationTarget) => void;
@@ -182,13 +290,19 @@ export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
   // the page's own read only brings them up to date.
   const [game, setGame] = useState(() => cachedGame(viewer, gameId));
   const [accessToken, setAccessToken] = useState<string>();
-  const [relatedGames, setRelatedGames] = useState(() => cachedRelatedGames(viewer, gameId, RELATED_GAMES_LIMIT));
+  const [relatedGames, setRelatedGames] = useState(() =>
+    cachedRelatedGames(viewer, gameId, RELATED_GAMES_LIMIT),
+  );
   const [error, setError] = useState<string>();
   const loadVersion = useRef(0);
   const shown = useRef({ gameId, serviceGeneration, viewer });
   const tokenRead = useRef<Promise<string | undefined>>(undefined);
-  const pendingChanges = useRef<Map<string, Partial<CommunityGame>> | undefined>(undefined);
-  const pendingStats = useRef<{ gameId: string; stats?: CommunityGameStats } | undefined>(undefined);
+  const pendingChanges = useRef<
+    Map<string, Partial<CommunityGame>> | undefined
+  >(undefined);
+  const pendingStats = useRef<
+    { gameId: string; stats?: CommunityGameStats } | undefined
+  >(undefined);
 
   async function load() {
     const version = ++loadVersion.current;
@@ -204,16 +318,25 @@ export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
     tokenRead.current = tokenReady;
     try {
       const token = await tokenReady;
-      const related = listExploreGames(token, { limit: RELATED_GAMES_LIMIT, excludeGameId: gameId }).catch(() => undefined);
+      const related = listExploreGames(token, {
+        limit: RELATED_GAMES_LIMIT,
+        excludeGameId: gameId,
+      }).catch(() => undefined);
       const currentGame = await getExploreGame(gameId, token);
       if (version !== loadVersion.current) return;
-      const next = keepLaterViews({ ...currentGame, ...changes.get(gameId) }, cachedGame(viewer, gameId));
+      const next = keepLaterViews(
+        { ...currentGame, ...changes.get(gameId) },
+        cachedGame(viewer, gameId),
+      );
       keepGame(viewer, next);
       setAccessToken(token);
-      setGame(previous => keepLaterViews(next, previous));
+      setGame((previous) => keepLaterViews(next, previous));
       const games = await related;
       if (version !== loadVersion.current || !games) return;
-      const nextRelated = games.map(game => ({ ...game, ...changes.get(game.id) }));
+      const nextRelated = games.map((game) => ({
+        ...game,
+        ...changes.get(game.id),
+      }));
       keepGame(viewer, ...nextRelated);
       setRelatedGames(nextRelated);
     } catch (cause) {
@@ -225,23 +348,29 @@ export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
       }
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      if (pendingChanges.current === changes) pendingChanges.current = undefined;
+      if (pendingChanges.current === changes)
+        pendingChanges.current = undefined;
     }
   }
 
   useEffect(() => {
     const previous = shown.current;
     shown.current = { gameId, serviceGeneration, viewer };
-    if (previous.gameId !== gameId || previous.serviceGeneration !== serviceGeneration) {
+    if (
+      previous.gameId !== gameId ||
+      previous.serviceGeneration !== serviceGeneration
+    ) {
       setGame(cachedGame(viewer, gameId));
       setAccessToken(undefined);
       setRelatedGames(cachedRelatedGames(viewer, gameId, RELATED_GAMES_LIMIT));
     } else if (previous.viewer !== viewer) {
-      setGame(previous => previous && withoutLike(previous));
-      setRelatedGames(previous => previous.map(withoutLike));
+      setGame((previous) => previous && withoutLike(previous));
+      setRelatedGames((previous) => previous.map(withoutLike));
     }
     void load();
-    return () => { loadVersion.current += 1; };
+    return () => {
+      loadVersion.current += 1;
+    };
   }, [gameId, serviceGeneration, viewer]);
 
   async function refreshStats(deploymentId: string) {
@@ -251,30 +380,66 @@ export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
     try {
       // The play server counts the entry; this read only refreshes its result.
       const current = await getExploreGame(gameId, await tokenRead.current);
-      if (version !== loadVersion.current || pendingStats.current !== refresh || current.deploymentId !== deploymentId) return;
+      if (
+        version !== loadVersion.current ||
+        pendingStats.current !== refresh ||
+        current.deploymentId !== deploymentId
+      )
+        return;
       const stats = current.stats;
       if (!stats) return;
-      const merge = (previous?: CommunityGameStats) => ({ ...stats, ...refresh.stats, viewCount: Math.max(stats.viewCount, previous?.viewCount ?? 0) });
-      updateCachedGame(viewer, gameId, { stats: merge(cachedGame(viewer, gameId)?.stats) });
-      setGame(previous => previous?.id === gameId && previous.deploymentId === deploymentId
-        ? { ...previous, stats: merge(previous.stats) } : previous);
-    } catch { /* Metrics must not interrupt the player. */ }
-    finally { if (pendingStats.current === refresh) pendingStats.current = undefined; }
+      const merge = (previous?: CommunityGameStats) => ({
+        ...stats,
+        ...refresh.stats,
+        viewCount: Math.max(stats.viewCount, previous?.viewCount ?? 0),
+      });
+      updateCachedGame(viewer, gameId, {
+        stats: merge(cachedGame(viewer, gameId)?.stats),
+      });
+      setGame((previous) =>
+        previous?.id === gameId && previous.deploymentId === deploymentId
+          ? { ...previous, stats: merge(previous.stats) }
+          : previous,
+      );
+    } catch {
+      /* Metrics must not interrupt the player. */
+    } finally {
+      if (pendingStats.current === refresh) pendingStats.current = undefined;
+    }
   }
 
   function updateGame(id: string, change: Partial<CommunityGame>) {
     const pending = pendingChanges.current;
     pending?.set(id, { ...pending.get(id), ...change });
-    if (change.stats && pendingStats.current?.gameId === id) pendingStats.current.stats = change.stats;
+    if (change.stats && pendingStats.current?.gameId === id)
+      pendingStats.current.stats = change.stats;
     updateCachedGame(viewer, id, change);
-    setGame(previous => previous?.id === id ? { ...previous, ...change } : previous);
-    setRelatedGames(previous => previous.map(item => item.id === id ? { ...item, ...change } : item));
+    setGame((previous) =>
+      previous?.id === id ? { ...previous, ...change } : previous,
+    );
+    setRelatedGames((previous) =>
+      previous.map((item) => (item.id === id ? { ...item, ...change } : item)),
+    );
   }
 
-  const owner = auth.state.status === "signed-in" && auth.state.user.id === game?.author.id;
+  const owner =
+    auth.state.status === "signed-in" && auth.state.user.id === game?.author.id;
   return (
-    <CommunityPage onNavigate={onNavigate} onBack={onBack} scrollKey={`game:${gameId}`}>
-      {error ? <CommunityState tone="error" action={<Button onClick={() => void load()}>{t("common.retry")}</Button>}>{error}</CommunityState> : null}
+    <CommunityPage
+      onNavigate={onNavigate}
+      onBack={onBack}
+      scrollKey={`game:${gameId}`}
+    >
+      {error ? (
+        <CommunityState
+          tone="error"
+          action={
+            <Button onClick={() => void load()}>{t("common.retry")}</Button>
+          }
+        >
+          {error}
+        </CommunityState>
+      ) : null}
       {game || !error ? (
         <GameDetail
           key={gameId}
@@ -282,16 +447,24 @@ export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
           game={game}
           relatedGames={relatedGames}
           onOhMyGame={onOhMyGame}
-          onPlayerLoad={deploymentId => void refreshStats(deploymentId)}
+          onPlayerLoad={(deploymentId) => void refreshStats(deploymentId)}
           onStatsChange={(id, stats) => updateGame(id, { stats })}
-          actions={game && owner ? (
-            <CommunityGameActions key={`${game.id}:${serviceGeneration}`} game={game} accessToken={accessToken} onChange={change => updateGame(game.id, change)} onUnpublished={() => {
-              loadVersion.current += 1;
-              forgetCachedGame(game.id);
-              setGame(undefined);
-              window.location.hash = communityProfileHash(game.author.id);
-            }} />
-          ) : undefined}
+          actions={
+            game && owner ? (
+              <CommunityGameActions
+                key={`${game.id}:${serviceGeneration}`}
+                game={game}
+                accessToken={accessToken}
+                onChange={(change) => updateGame(game.id, change)}
+                onUnpublished={() => {
+                  loadVersion.current += 1;
+                  forgetCachedGame(game.id);
+                  setGame(undefined);
+                  window.location.hash = communityProfileHash(game.author.id);
+                }}
+              />
+            ) : undefined
+          }
         />
       ) : null}
     </CommunityPage>
@@ -303,7 +476,15 @@ export function GamePlayer({ gameId, onBack, onNavigate, onOhMyGame }: {
  * details their shapes, and the loading screen stays until the game has
  * loaded. Share, a new window and fullscreen sit with the game's stats;
  * reloading the app (⌘R) starts the game again. */
-function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerLoad, onStatsChange }: {
+function GameDetail({
+  gameId,
+  game,
+  relatedGames,
+  actions,
+  onOhMyGame,
+  onPlayerLoad,
+  onStatsChange,
+}: {
   gameId: string;
   game?: CommunityGame;
   relatedGames: CommunityGame[];
@@ -317,7 +498,9 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
   const [fullscreen, setFullscreen] = useState(false);
   // The desktop app can play the game in a window of its own; the page then stops its copy.
   const gameWindow = window.ohMyGameDesktop?.communityGameWindow;
-  const [isAway, setAway] = useState<boolean | undefined>(gameWindow ? undefined : false);
+  const [isAway, setAway] = useState<boolean | undefined>(
+    gameWindow ? undefined : false,
+  );
   const [windowError, setWindowError] = useState<string>();
   // A new deployment starts the game again; the owner's dialogs stay open.
   const frameKey = game ? `${game.id}:${game.deploymentId}` : undefined;
@@ -325,7 +508,8 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
   const loaded = frameKey !== undefined && loadedFrame === frameKey;
 
   useEffect(() => {
-    const change = () => setFullscreen(document.fullscreenElement === playerRef.current);
+    const change = () =>
+      setFullscreen(document.fullscreenElement === playerRef.current);
     document.addEventListener("fullscreenchange", change);
     return () => document.removeEventListener("fullscreenchange", change);
   }, []);
@@ -333,9 +517,21 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
   useEffect(() => {
     if (!game || isAway !== false) return;
     const key = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "f" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      if (
+        event.key.toLowerCase() !== "f" ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.defaultPrevented
+      )
+        return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return;
+      if (
+        target?.closest(
+          "input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']",
+        )
+      )
+        return;
       event.preventDefault();
       void toggleFullscreen();
     };
@@ -355,16 +551,26 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
       if (open) setLoadedFrame(undefined);
     });
     void gameWindow.isOpen(gameId).then(
-      (open) => { if (awaitingSnapshot) setAway(open); },
-      (error: Error) => { if (awaitingSnapshot) setWindowError(error.message); },
+      (open) => {
+        if (awaitingSnapshot) setAway(open);
+      },
+      (error: Error) => {
+        if (awaitingSnapshot) setWindowError(error.message);
+      },
     );
-    return () => { awaitingSnapshot = false; unsubscribe(); };
+    return () => {
+      awaitingSnapshot = false;
+      unsubscribe();
+    };
   }, [gameId, gameWindow]);
 
   async function popOut() {
     if (!game || !gameWindow) return;
-    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    await gameWindow.open(game.id, game.playUrl, game.title).catch((error: Error) => setWindowError(error.message));
+    if (document.fullscreenElement)
+      await document.exitFullscreen().catch(() => {});
+    await gameWindow
+      .open(game.id, game.playUrl, game.title)
+      .catch((error: Error) => setWindowError(error.message));
   }
 
   async function toggleFullscreen() {
@@ -374,20 +580,41 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
 
   function share() {
     // The dialog shows on the page, which fullscreen would hide.
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    if (document.fullscreenElement)
+      void document.exitFullscreen().catch(() => {});
     setSharing(true);
   }
 
   return (
     <div className="community-game">
-      <div className={`community-player${fullscreen ? " is-fullscreen" : ""}`} ref={playerRef}>
-        <div className="community-player-stage" aria-busy={!loaded && !isAway && !windowError}>
+      <div
+        className={`community-player${fullscreen ? " is-fullscreen" : ""}`}
+        ref={playerRef}
+      >
+        <div
+          className="community-player-stage"
+          aria-busy={!loaded && !isAway && !windowError}
+        >
           {game && isAway ? (
-            <div className="community-player-away" data-appearance="dark" role="status">
+            <div
+              className="community-player-away"
+              data-appearance="dark"
+              role="status"
+            >
               <strong>{t("community.poppedOut")}</strong>
               <div className="community-player-away-actions">
-                <Button onClick={() => void gameWindow?.close(game.id).catch((error: Error) => setWindowError(error.message))}>{t("community.playHere")}</Button>
-                <Button variant="ghost" onClick={() => void popOut()}>{t("community.showWindow")}</Button>
+                <Button
+                  onClick={() =>
+                    void gameWindow
+                      ?.close(game.id)
+                      .catch((error: Error) => setWindowError(error.message))
+                  }
+                >
+                  {t("community.playHere")}
+                </Button>
+                <Button variant="ghost" onClick={() => void popOut()}>
+                  {t("community.showWindow")}
+                </Button>
               </div>
             </div>
           ) : game && isAway === false ? (
@@ -419,15 +646,42 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
           </div>
           <span className="community-spacer" />
           <div className="community-game-actions">
-            <GameStats variant="page" game={game} onChange={stats => onStatsChange(game.id, stats)} />
-            <IconButton label={t("community.shareButton")} aria-haspopup="dialog" onClick={share}><Share2 size="sm" /></IconButton>
-            {gameWindow && !isAway ? <IconButton label={t("community.openWindow")} onClick={() => void popOut()}><Play size="sm" /></IconButton> : null}
-            <IconButton label={`${t("common.fullscreen")} (F)`} disabled={isAway !== false} onClick={() => void toggleFullscreen()}><Maximize size="sm" /></IconButton>
+            <GameStats
+              variant="page"
+              game={game}
+              onChange={(stats) => onStatsChange(game.id, stats)}
+            />
+            <IconButton
+              label={t("community.shareButton")}
+              aria-haspopup="dialog"
+              onClick={share}
+            >
+              <Share2 size="sm" />
+            </IconButton>
+            {gameWindow && !isAway ? (
+              <IconButton
+                label={t("community.openWindow")}
+                onClick={() => void popOut()}
+              >
+                <Play size="sm" />
+              </IconButton>
+            ) : null}
+            <IconButton
+              label={`${t("common.fullscreen")} (F)`}
+              disabled={isAway !== false}
+              onClick={() => void toggleFullscreen()}
+            >
+              <Maximize size="sm" />
+            </IconButton>
             {actions}
           </div>
         </div>
       ) : (
-        <div className="community-game-info" aria-busy="true" aria-label={t("community.loadingGame")}>
+        <div
+          className="community-game-info"
+          aria-busy="true"
+          aria-label={t("community.loadingGame")}
+        >
           <div className="community-game-title">
             <Skeleton width={240} height={22} />
             <Skeleton width={150} height={14} />
@@ -435,24 +689,38 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
         </div>
       )}
       {windowError ? <p role="alert">{windowError}</p> : null}
-      {game?.description ? <p className="community-game-description">{game.description}</p> : null}
+      {game?.description ? (
+        <p className="community-game-description">{game.description}</p>
+      ) : null}
 
-      {game ? <GameShareDialog game={game} open={sharing} onClose={() => setSharing(false)} /> : null}
+      {game ? (
+        <GameShareDialog
+          game={game}
+          open={sharing}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
 
       {/* Only listed games take comments; an owner looking at a hidden one sees none. */}
       {game && game.listingStatus !== "unlisted" ? (
         <GameComments
           game={game}
-          onCountChange={commentCount => game.stats && onStatsChange(game.id, { ...game.stats, commentCount })}
+          onCountChange={(commentCount) =>
+            game.stats &&
+            onStatsChange(game.id, { ...game.stats, commentCount })
+          }
         />
       ) : null}
 
       {relatedGames.length ? (
-        <section className="community-section" aria-label={t("community.moreGames")}>
+        <section
+          className="community-section"
+          aria-label={t("community.moreGames")}
+        >
           <h2>{t("community.moreGames")}</h2>
           <GameGrid
             games={relatedGames}
-            onOpen={relatedGame => onOhMyGame(relatedGame.id)}
+            onOpen={(relatedGame) => onOhMyGame(relatedGame.id)}
             onStatsChange={onStatsChange}
           />
         </section>
@@ -461,15 +729,25 @@ function GameDetail({ gameId, game, relatedGames, actions, onOhMyGame, onPlayerL
   );
 }
 
-function GameShareDialog({ game, open, onClose }: { game: CommunityGame; open: boolean; onClose: () => void }) {
+function GameShareDialog({
+  game,
+  open,
+  onClose,
+}: {
+  game: CommunityGame;
+  open: boolean;
+  onClose: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const shareRef = useRef<HTMLDivElement>(null);
   const url = gameShareUrl(game);
   const data = { title: game.title, text: game.description, url };
-  const canShare = !window.ohMyGameDesktop && typeof navigator.share === "function"
-    && (!navigator.canShare || navigator.canShare(data));
+  const canShare =
+    !window.ohMyGameDesktop &&
+    typeof navigator.share === "function" &&
+    (!navigator.canShare || navigator.canShare(data));
 
   useEffect(() => {
     if (!open) return;
@@ -510,21 +788,50 @@ function GameShareDialog({ game, open, onClose }: { game: CommunityGame; open: b
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={t("community.share")} description={game.title} size="sm">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={t("community.share")}
+      description={game.title}
+      size="sm"
+    >
       <div className="community-share" ref={shareRef}>
         <Input
           readOnly
           value={readableUrl(url)}
           aria-label={t("community.link")}
           onFocus={(event) => event.currentTarget.select()}
-          suffix={(
-            <IconButton size="sm" label={copied ? t("common.copied") : t("community.copyLink")} onClick={() => void copyLink()} disabled={busy}>
-              {busy ? <Spinner size="sm" /> : copied ? <Check size="sm" /> : <Copy size="sm" />}
+          suffix={
+            <IconButton
+              size="sm"
+              label={copied ? t("common.copied") : t("community.copyLink")}
+              onClick={() => void copyLink()}
+              disabled={busy}
+            >
+              {busy ? (
+                <Spinner size="sm" />
+              ) : copied ? (
+                <Check size="sm" />
+              ) : (
+                <Copy size="sm" />
+              )}
             </IconButton>
-          )}
+          }
         />
-        {error ? <p className="community-share-error" role="alert">{error}</p> : null}
-        {canShare ? <Button icon={<Share2 size="sm" />} onClick={() => void shareGame()} disabled={busy}>{t("community.moreSharing")}</Button> : null}
+        {error ? (
+          <p className="community-share-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {canShare ? (
+          <Button
+            icon={<Share2 size="sm" />}
+            onClick={() => void shareGame()}
+            disabled={busy}
+          >
+            {t("community.moreSharing")}
+          </Button>
+        ) : null}
       </div>
     </Dialog>
   );

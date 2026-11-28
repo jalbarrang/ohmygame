@@ -52,8 +52,11 @@
   --color-warning: var(--hue-warning);
   --shadow-hairline: 0 0 0 1px var(--color-border);
   --shadow-float: 0 12px 32px rgb(0 0 0 / 40%), 0 0 0 1px rgb(255 255 255 / 6%);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --text-xs: 11px;
   --text-sm: 12px;
   --text-md: 13px;
@@ -109,55 +112,133 @@
   color-scheme: light;
 }
 /* Keep page width stable when tabs or disclosures change its scroll height. */
-html { scrollbar-gutter: stable; }
-* { box-sizing: border-box; }
-body { margin: 0; padding: var(--space-4); }
-@media (min-width: 720px) {
-  body { padding: var(--space-6); }
+html {
+  scrollbar-gutter: stable;
 }
-:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: var(--space-4);
+}
+@media (min-width: 720px) {
+  body {
+    padding: var(--space-6);
+  }
+}
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
-.omg-row { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; }
-.omg-row + .omg-row { border-top: 1px solid var(--color-border); }
-.omg-muted { color: var(--color-text-secondary); }
+.omg-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+.omg-row + .omg-row {
+  border-top: 1px solid var(--color-border);
+}
+.omg-muted {
+  color: var(--color-text-secondary);
+}
 
 /* Filled, no outline, as the app's buttons: secondary is a step up from the
    surface, primary is ink. */
-a { color: var(--omg-accent, var(--color-accent)); }
+a {
+  color: var(--omg-accent, var(--color-accent));
+}
 
 .omg-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
-  height: 30px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md);
-  background: var(--color-hover); color: var(--color-text);
-  font: inherit; font-weight: var(--weight-medium); white-space: nowrap; cursor: pointer;
-  transition: background var(--duration-fast), opacity var(--duration-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-hover);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast),
+    opacity var(--duration-fast);
 }
-.omg-button:not(:disabled):hover { background: var(--color-selected); }
-.omg-button[data-variant="primary"] { background: var(--color-ink); color: var(--color-on-ink); }
-.omg-button[data-variant="primary"]:not(:disabled):hover { background: var(--color-ink); opacity: 0.88; }
-.omg-button[data-variant="danger"] { color: var(--color-danger); }
-.omg-button:disabled { opacity: 0.4; cursor: default; }
+.omg-button:not(:disabled):hover {
+  background: var(--color-selected);
+}
+.omg-button[data-variant="primary"] {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+.omg-button[data-variant="primary"]:not(:disabled):hover {
+  background: var(--color-ink);
+  opacity: 0.88;
+}
+.omg-button[data-variant="danger"] {
+  color: var(--color-danger);
+}
+.omg-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 
 /* Fields sit below the surface, outlined by a hairline that firms up on
    hover and while typing. */
-.omg-input, .omg-select {
-  height: 32px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); min-width: 0;
-  background: var(--color-stage); color: var(--color-text); font: inherit;
+.omg-input,
+.omg-select {
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  min-width: 0;
+  background: var(--color-stage);
+  color: var(--color-text);
+  font: inherit;
   box-shadow: inset 0 0 0 1px var(--color-border);
   transition: box-shadow var(--duration-fast);
 }
-.omg-input:hover, .omg-select:hover { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
+.omg-input:hover,
+.omg-select:hover {
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+}
 /* The caret shows where typing goes; a select keeps its keyboard ring. */
-.omg-input:focus { outline: none; }
+.omg-input:focus {
+  outline: none;
+}
 
 .omg-menu {
-  list-style: none; margin: 0; padding: var(--space-1); border-radius: var(--radius-lg);
-  background: var(--color-surface-raised); box-shadow: var(--shadow-float);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-float);
 }
-.omg-menu > li { display: flex; align-items: center; min-height: 30px; padding: 0 var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
-.omg-menu > li:hover { background: var(--color-hover); }
-.omg-menu > li[aria-selected="true"] { background: var(--color-selected); }
+.omg-menu > li {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.omg-menu > li:hover {
+  background: var(--color-hover);
+}
+.omg-menu > li[aria-selected="true"] {
+  background: var(--color-selected);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  * {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
 }

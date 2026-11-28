@@ -7,7 +7,10 @@ import {
 } from "../shared/audio.js";
 import type { AudioProviderAdapter } from "./audio-generation.js";
 import type { DoubaoService } from "./doubao-voice-settings.js";
-import { SEED_AUDIO_MODEL_ID, VolcengineSeedAudioProvider } from "./volcengine-seed-audio-provider.js";
+import {
+  SEED_AUDIO_MODEL_ID,
+  VolcengineSeedAudioProvider,
+} from "./volcengine-seed-audio-provider.js";
 import { VolcengineTtsProvider } from "./volcengine-tts-provider.js";
 
 export interface DoubaoSpeechOptions {
@@ -29,8 +32,17 @@ export class DoubaoSpeechProvider implements AudioProviderAdapter {
   readonly #seed: VolcengineSeedAudioProvider;
 
   constructor(private readonly options: DoubaoSpeechOptions) {
-    this.#speech = new VolcengineTtsProvider(() => options.key("volcengine-tts"), options.request, undefined, undefined, options.defaultVoiceId);
-    this.#seed = new VolcengineSeedAudioProvider(() => options.key("volcengine-seed-audio"), options.request);
+    this.#speech = new VolcengineTtsProvider(
+      () => options.key("volcengine-tts"),
+      options.request,
+      undefined,
+      undefined,
+      options.defaultVoiceId,
+    );
+    this.#seed = new VolcengineSeedAudioProvider(
+      () => options.key("volcengine-seed-audio"),
+      options.request,
+    );
   }
 
   defaultVoiceId(): string | undefined {
@@ -44,9 +56,16 @@ export class DoubaoSpeechProvider implements AudioProviderAdapter {
   }
   /** Models of the services that have a key. */
   models(): AudioModel[] {
-    return [this.#speech, this.#seed].filter((service) => service.configured()).flatMap((service) => service.models());
+    return [this.#speech, this.#seed]
+      .filter((service) => service.configured())
+      .flatMap((service) => service.models());
   }
-  generate(input: AudioGenerationRequest, signal?: AbortSignal): Promise<GeneratedAudio> {
-    return input.model?.id === SEED_AUDIO_MODEL_ID ? this.#seed.generate(input, signal) : this.#speech.generate(input, signal);
+  generate(
+    input: AudioGenerationRequest,
+    signal?: AbortSignal,
+  ): Promise<GeneratedAudio> {
+    return input.model?.id === SEED_AUDIO_MODEL_ID
+      ? this.#seed.generate(input, signal)
+      : this.#speech.generate(input, signal);
   }
 }

@@ -140,5 +140,15 @@ export function useModelProviderAuth(options: {
     callbacks.current.onCancelled();
   }
 
-  return { prompt, notification, external, error, responding, respond, cancel, openBrowser: link.open, openFailedUrl: link.failedUrl };
+  return {
+    prompt,
+    notification,
+    external,
+    error,
+    responding,
+    respond,
+    cancel,
+    openBrowser: link.open,
+    openFailedUrl: link.failedUrl,
+  };
 }

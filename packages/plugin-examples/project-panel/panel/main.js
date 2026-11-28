@@ -4,4 +4,5 @@ import { connect } from "/_ohmygame/plugin-ui.js";
 
 const host = await connect();
 const project = await host.request("project.info");
-document.getElementById("project").textContent = `${project.name} (${project.type})`;
+document.getElementById("project").textContent =
+  `${project.name} (${project.type})`;

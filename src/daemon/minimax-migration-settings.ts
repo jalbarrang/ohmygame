@@ -22,14 +22,32 @@ const MODELS = ["MiniMax-H3", "MiniMax-H3-Max"];
 
 /** Reads only settings; never loads projects or calls a vendor. */
 export function inspectMinimaxMigration(dataDirectory: string) {
-  return inspectMediaMigration(dataDirectory, "ohmygame/minimax", new MinimaxSettingsStore(dataDirectory),
-    MINIMAX_MIGRATION_REGIONS.map((region) => ({ ...region, videoModels: MODELS })));
+  return inspectMediaMigration(
+    dataDirectory,
+    "ohmygame/minimax",
+    new MinimaxSettingsStore(dataDirectory),
+    MINIMAX_MIGRATION_REGIONS.map((region) => ({
+      ...region,
+      videoModels: MODELS,
+    })),
+  );
 }
 
 /** Preserve the existing MiniMax proposal/report contract. */
-export function proposeMinimaxSettings(original: Snapshot, inspected: Awaited<ReturnType<typeof inspectMinimaxMigration>>) {
-  const { changes, counts } = proposeMediaSettings(original, inspected, "minimax.json", "ohmygame/minimax",
-    MINIMAX_MIGRATION_REGIONS.map((region) => ({ ...region, sourceField: region.field })));
+export function proposeMinimaxSettings(
+  original: Snapshot,
+  inspected: Awaited<ReturnType<typeof inspectMinimaxMigration>>,
+) {
+  const { changes, counts } = proposeMediaSettings(
+    original,
+    inspected,
+    "minimax.json",
+    "ohmygame/minimax",
+    MINIMAX_MIGRATION_REGIONS.map((region) => ({
+      ...region,
+      sourceField: region.field,
+    })),
+  );
   const { defaultImageModel: _image, ...videoCounts } = counts;
   return { changes, counts: videoCounts };
 }

@@ -35,7 +35,9 @@ export function pluginSettingsView(
   const settings = manifest.contributes?.settings;
   if (!settings) return undefined;
   const rows = settings.groups.flatMap((group) => group.rows);
-  const status = rows.some((row) => "widget" in row && row.widget === "status") && hasSettingsStatusCommand(manifest);
+  const status =
+    rows.some((row) => "widget" in row && row.widget === "status") &&
+    hasSettingsStatusCommand(manifest);
   // Any other plugin's settings rows only took effect once it could answer a
   // status read; until then its fields and commands stay as they always were.
   if (!manifest.capabilities?.sessions && !status) return undefined;
@@ -60,9 +62,19 @@ export function pluginSettingsView(
 }
 
 /** Whether the plugin's code can answer a status read: a native `settings-status` command that changes no files and builds nothing. */
-export function hasSettingsStatusCommand(manifest: Pick<PluginManifestV2, "entrypoints" | "contributes">): boolean {
-  const run = manifest.contributes?.commands?.find((command) => command.id === "settings-status")?.run;
-  return !!manifest.entrypoints?.native && !!run && "native" in run && run.changesFiles === false && !run.build;
+export function hasSettingsStatusCommand(
+  manifest: Pick<PluginManifestV2, "entrypoints" | "contributes">,
+): boolean {
+  const run = manifest.contributes?.commands?.find(
+    (command) => command.id === "settings-status",
+  )?.run;
+  return (
+    !!manifest.entrypoints?.native &&
+    !!run &&
+    "native" in run &&
+    run.changesFiles === false &&
+    !run.build
+  );
 }
 
 export function isPluginSettingsCommand(

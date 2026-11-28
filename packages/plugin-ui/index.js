@@ -19,7 +19,9 @@ const HANDSHAKE = "ohmygame-plugin-ui";
 const TOOL_HANDLER_WAIT_MS = 10_000;
 // What lets the page import its project's modules, as the app put it in the
 // page's address; read as this file loads, before the page can change it.
-const modulesToken = /^[A-Za-z0-9_-]{16,64}$/.exec(new URL(location.href).searchParams.get("modules") ?? "")?.[0];
+const modulesToken = /^[A-Za-z0-9_-]{16,64}$/.exec(
+  new URL(location.href).searchParams.get("modules") ?? "",
+)?.[0];
 
 let connecting;
 
@@ -27,7 +29,12 @@ let connecting;
 export function connect() {
   connecting ??= new Promise((resolve) => {
     const onMessage = (event) => {
-      if (event.source !== window.parent || event.data?.type !== HANDSHAKE || !event.ports?.[0]) return;
+      if (
+        event.source !== window.parent ||
+        event.data?.type !== HANDSHAKE ||
+        !event.ports?.[0]
+      )
+        return;
       window.removeEventListener("message", onMessage);
       resolve(bridge(event.ports[0], event.data));
     };
@@ -43,7 +50,8 @@ function bridge(port, hello) {
   const sessionRevision = Date.now().toString(36);
   let moduleRevision = 0;
   const listeners = new Map();
-  const emit = (name, value) => listeners.get(name)?.forEach((listener) => listener(value));
+  const emit = (name, value) =>
+    listeners.get(name)?.forEach((listener) => listener(value));
   // Tools the page answers for its panel, as the manifest's `tools[].panel` names them.
   const handlers = new Map();
   const handlerWaits = new Map();
@@ -55,7 +63,10 @@ function bridge(port, hello) {
       // A result that can't be copied, such as one holding a function or an
       // element, is the tool's error; a closed port has nowhere to send either.
       try {
-        port.postMessage({ toolCall, error: `The tool's answer can't be sent: ${String(error?.message ?? error).slice(0, 500)}. Return JSON.` });
+        port.postMessage({
+          toolCall,
+          error: `The tool's answer can't be sent: ${String(error?.message ?? error).slice(0, 500)}. Return JSON.`,
+        });
       } catch {
         // Closed.
       }
@@ -66,10 +77,13 @@ function bridge(port, hello) {
     if (handler) return Promise.resolve(handler);
     // A page may start handling its tools only once it has loaded what they need.
     return new Promise((resolve) => {
-      const waiting = { resolve, timer: setTimeout(() => {
-        handlerWaits.get(name)?.delete(waiting);
-        resolve(undefined);
-      }, TOOL_HANDLER_WAIT_MS) };
+      const waiting = {
+        resolve,
+        timer: setTimeout(() => {
+          handlerWaits.get(name)?.delete(waiting);
+          resolve(undefined);
+        }, TOOL_HANDLER_WAIT_MS),
+      };
       if (!handlerWaits.has(name)) handlerWaits.set(name, new Set());
       handlerWaits.get(name).add(waiting);
     });
@@ -81,17 +95,28 @@ function bridge(port, hello) {
       const handler = await handlerFor(name);
       if (controller.signal.aborted) return;
       if (!handler) {
-        answerTool(toolCall, { error: `This page doesn't handle the tool ${name}. Call host.tools.handle("${name}", …) when it loads.` });
+        answerTool(toolCall, {
+          error: `This page doesn't handle the tool ${name}. Call host.tools.handle("${name}", …) when it loads.`,
+        });
         return;
       }
       answerTool(toolCall, { accepted: true });
       const progress = (message) => {
-        if (!controller.signal.aborted) answerTool(toolCall, { progress: String(message).slice(0, 2000) });
+        if (!controller.signal.aborted)
+          answerTool(toolCall, { progress: String(message).slice(0, 2000) });
       };
-      const result = await handler(input, { signal: controller.signal, progress });
-      if (!controller.signal.aborted) answerTool(toolCall, { result: result === undefined ? null : result });
+      const result = await handler(input, {
+        signal: controller.signal,
+        progress,
+      });
+      if (!controller.signal.aborted)
+        answerTool(toolCall, { result: result === undefined ? null : result });
     } catch (error) {
-      if (!controller.signal.aborted) answerTool(toolCall, { error: String(error?.message ?? error).slice(0, 4000) || "The tool failed" });
+      if (!controller.signal.aborted)
+        answerTool(toolCall, {
+          error:
+            String(error?.message ?? error).slice(0, 4000) || "The tool failed",
+        });
     } finally {
       toolCalls.delete(toolCall);
     }
@@ -99,7 +124,8 @@ function bridge(port, hello) {
   port.onmessage = ({ data }) => {
     if (data && Number.isSafeInteger(data.toolCall)) {
       if (data.cancel === true) toolCalls.get(data.toolCall)?.abort();
-      else if (typeof data.name === "string") void runTool(data.toolCall, data.name, data.input);
+      else if (typeof data.name === "string")
+        void runTool(data.toolCall, data.name, data.input);
       return;
     }
     if (data && typeof data.event === "string") {
@@ -111,7 +137,12 @@ function bridge(port, hello) {
       if (data.event === "theme") applyTheme(data);
       // When a module may have changed, the project's modules are imported again from here on;
       // only then, as each import of a new address keeps another copy of them in the page.
-      if (data.event === "files" && (!Array.isArray(data.paths) || data.truncated || data.paths.some((path) => /\.m?js$/i.test(path))))
+      if (
+        data.event === "files" &&
+        (!Array.isArray(data.paths) ||
+          data.truncated ||
+          data.paths.some((path) => /\.m?js$/i.test(path)))
+      )
         moduleRevision += 1;
       emit(data.event, data);
       return;
@@ -126,13 +157,20 @@ function bridge(port, hello) {
   // Errors the page doesn't catch go to its plugin's log in the app.
   const report = (error) => {
     try {
-      port.postMessage({ event: "error", message: String(error?.stack ?? error?.message ?? error).slice(0, 4000) });
+      port.postMessage({
+        event: "error",
+        message: String(error?.stack ?? error?.message ?? error).slice(0, 4000),
+      });
     } catch {
       // A closed port has nowhere to send it.
     }
   };
-  window.addEventListener("error", (event) => report(event.error ?? event.message));
-  window.addEventListener("unhandledrejection", (event) => report(event.reason));
+  window.addEventListener("error", (event) =>
+    report(event.error ?? event.message),
+  );
+  window.addEventListener("unhandledrejection", (event) =>
+    report(event.reason),
+  );
   if (hello.theme) applyTheme(hello.theme);
   // The app keeps the frame hidden until the page has its theme.
   port.postMessage({ event: "ready" });
@@ -145,7 +183,10 @@ function bridge(port, hello) {
     /** Shows one of the plugin's own panels; its page hears `state`. */
     panels: {
       open(panel, options = {}) {
-        return api.request("panel.open", { panel, ...(options.state !== undefined ? { state: options.state } : {}) });
+        return api.request("panel.open", {
+          panel,
+          ...(options.state !== undefined ? { state: options.state } : {}),
+        });
       },
     },
     /** The person's Library, with the `library` capability. */
@@ -153,7 +194,11 @@ function bridge(port, hello) {
       /** Adds a file the page made, named with its type (`ricochet.png`); a File keeps its own name unless given one. */
       add(file, options = {}) {
         const name = options.name ?? file?.name;
-        return api.request("library.add", { data: file, name, ...(options.prompt ? { prompt: options.prompt } : {}) });
+        return api.request("library.add", {
+          data: file,
+          name,
+          ...(options.prompt ? { prompt: options.prompt } : {}),
+        });
       },
     },
     /** Calls the app; rejects with the app's reason when it refuses. */
@@ -161,7 +206,9 @@ function bridge(port, hello) {
       const id = next++;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        port.postMessage(params === undefined ? { id, method } : { id, method, params });
+        port.postMessage(
+          params === undefined ? { id, method } : { id, method, params },
+        );
       });
     },
     /**
@@ -173,7 +220,8 @@ function bridge(port, hello) {
      */
     tools: {
       handle(name, handler) {
-        if (typeof handler !== "function") throw new TypeError("A tool's handler is a function");
+        if (typeof handler !== "function")
+          throw new TypeError("A tool's handler is a function");
         handlers.set(name, handler);
         for (const waiting of handlerWaits.get(name) ?? []) {
           clearTimeout(waiting.timer);
@@ -192,7 +240,10 @@ function bridge(port, hello) {
      */
     context: {
       set(value) {
-        return api.request("context.set", { label: value?.label, text: value?.text });
+        return api.request("context.set", {
+          label: value?.label,
+          text: value?.text,
+        });
       },
       clear() {
         return api.request("context.set", {});
@@ -211,7 +262,8 @@ function bridge(port, hello) {
       async complete(request, { signal } = {}) {
         signal?.throwIfAborted();
         const call = `call-${next}-${Math.random().toString(36).slice(2, 10)}`;
-        const stop = () => void api.request("models.cancel", { call }).catch(() => {});
+        const stop = () =>
+          void api.request("models.cancel", { call }).catch(() => {});
         signal?.addEventListener("abort", stop, { once: true });
         try {
           return await api.request("models.complete", { ...request, call });
@@ -233,7 +285,8 @@ function bridge(port, hello) {
       async run(request, { signal, onEvent } = {}) {
         signal?.throwIfAborted();
         const call = `assistant-${next}-${Math.random().toString(36).slice(2, 10)}`;
-        const stop = () => void api.request("models.cancel", { call }).catch(() => {});
+        const stop = () =>
+          void api.request("models.cancel", { call }).catch(() => {});
         const heard = (data) => {
           if (data.call !== call || !onEvent) return;
           const { event: _event, call: _call, ...event } = data;
@@ -268,12 +321,16 @@ function bridge(port, hello) {
      */
     media: {
       models(media, { kind } = {}) {
-        return api.request("media.models", { media, ...(kind ? { kind } : {}) });
+        return api.request("media.models", {
+          media,
+          ...(kind ? { kind } : {}),
+        });
       },
       async generate(request, { signal } = {}) {
         signal?.throwIfAborted();
         const call = `media-${next}-${Math.random().toString(36).slice(2, 10)}`;
-        const stop = () => void api.request("media.cancel", { call }).catch(() => {});
+        const stop = () =>
+          void api.request("media.cancel", { call }).catch(() => {});
         signal?.addEventListener("abort", stop, { once: true });
         try {
           return await api.request("media.generate", { ...request, call });
@@ -294,11 +351,29 @@ function bridge(port, hello) {
      */
     modules: {
       import(path) {
-        if (!modulesToken) return Promise.reject(new Error("This page imports no project modules; list their folders in ui.projectModules"));
-        if (typeof path !== "string" || !/^[^/\\.][^\\]*\.m?js$/i.test(path) || path.split("/").some((part) => !part || part.startsWith(".")))
-          return Promise.reject(new TypeError("A module is a .js or .mjs path in the project, such as fx/burst.js"));
+        if (!modulesToken)
+          return Promise.reject(
+            new Error(
+              "This page imports no project modules; list their folders in ui.projectModules",
+            ),
+          );
+        if (
+          typeof path !== "string" ||
+          !/^[^/\\.][^\\]*\.m?js$/i.test(path) ||
+          path.split("/").some((part) => !part || part.startsWith("."))
+        )
+          return Promise.reject(
+            new TypeError(
+              "A module is a .js or .mjs path in the project, such as fx/burst.js",
+            ),
+          );
         const base = `/_modules/${modulesToken}/${sessionRevision}-${moduleRevision}/`;
-        return import(new URL(base + path.split("/").map(encodeURIComponent).join("/"), location.href).href);
+        return import(
+          new URL(
+            base + path.split("/").map(encodeURIComponent).join("/"),
+            location.href,
+          ).href
+        );
       },
     },
     /** `theme`, `visibility`, `progress`, `command` and `files` events; returns a function that stops listening. */
@@ -310,7 +385,10 @@ function bridge(port, hello) {
     /** The project's files, for a plugin with the `project.files` capability. */
     files: {
       list(path, options = {}) {
-        return api.request("files.list", { ...(path ? { path } : {}), ...options });
+        return api.request("files.list", {
+          ...(path ? { path } : {}),
+          ...options,
+        });
       },
       /** A file's contents as a Blob. */
       read(path) {
@@ -324,7 +402,10 @@ function bridge(port, hello) {
         return URL.createObjectURL(await api.request("files.read", { path }));
       },
       write(path, contents) {
-        return api.request("files.write", { path, data: contents instanceof Blob ? contents : new Blob([contents]) });
+        return api.request("files.write", {
+          path,
+          data: contents instanceof Blob ? contents : new Blob([contents]),
+        });
       },
       createFolder(path) {
         return api.request("files.createFolder", { path });
@@ -345,5 +426,6 @@ function applyTheme({ tokens, appearance }) {
   const root = document.documentElement;
   for (const [name, value] of Object.entries(tokens ?? {}))
     if (/^--[a-z0-9-]{1,40}$/.test(name)) root.style.setProperty(name, value);
-  if (appearance === "dark" || appearance === "light") root.dataset.appearance = appearance;
+  if (appearance === "dark" || appearance === "light")
+    root.dataset.appearance = appearance;
 }

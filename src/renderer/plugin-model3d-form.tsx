@@ -250,7 +250,8 @@ export function PluginModel3DForm({
                           modelSettings: {
                             ...model.modelSettings!,
                             imageOperation: event.target.value as
-                              "image-to-3d" | "multi-image-to-3d",
+                              | "image-to-3d"
+                              | "multi-image-to-3d",
                             ...(event.target.value === "multi-image-to-3d"
                               ? { modelType: "standard" }
                               : {}),
@@ -278,7 +279,8 @@ export function PluginModel3DForm({
                           modelSettings: {
                             ...model.modelSettings!,
                             modelType: event.target.value as
-                              "standard" | "smart-topology",
+                              | "standard"
+                              | "smart-topology",
                             ...(event.target.value === "smart-topology"
                               ? { imageOperation: "image-to-3d" }
                               : {}),
@@ -372,20 +374,14 @@ export function PluginModel3DForm({
       ) : null}
       <div className="provider-model-form-footer">
         {onReset ? (
-          <Button
-            disabled={busy}
-            onClick={onReset}
-          >
+          <Button disabled={busy} onClick={onReset}>
             {t("model3dForm.restore")}
           </Button>
         ) : (
           <span />
         )}
         <div className="provider-model-form-actions">
-          <Button
-            disabled={busy}
-            onClick={onCancel}
-          >
+          <Button disabled={busy} onClick={onCancel}>
             {t("common.cancel")}
           </Button>
           <Button

@@ -22,12 +22,21 @@ import {
 export function migrateMinimaxSettings(directory: string, safeMode = false) {
   return migrateMediaSettings(directory, safeMode, {
     sourceFiles: ["minimax.json"],
-    hasConfiguration: report => report.regions.some(region => ["copy", "same", "target-only"].includes(region.key)), label: "MiniMax", snapshot,
-    inspect: inspectMinimaxMigration, propose: proposeMinimaxSettings,
+    hasConfiguration: (report) =>
+      report.regions.some((region) =>
+        ["copy", "same", "target-only"].includes(region.key),
+      ),
+    label: "MiniMax",
+    snapshot,
+    inspect: inspectMinimaxMigration,
+    propose: proposeMinimaxSettings,
     packageIssue: minimaxMigrationPackageIssue,
     transaction: {
-      recover: recoverInterruptedMinimaxSettings, committed: hasCommittedSettingsTransaction,
-      prepare: prepareSettingsTransaction, resume: resumeSettingsTransaction, commit: commitSettingsTransaction,
+      recover: recoverInterruptedMinimaxSettings,
+      committed: hasCommittedSettingsTransaction,
+      prepare: prepareSettingsTransaction,
+      resume: resumeSettingsTransaction,
+      commit: commitSettingsTransaction,
     },
   });
 }

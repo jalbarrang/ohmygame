@@ -1,4 +1,8 @@
-import { notifyToolResult, toolHookResult, type HostedToolHooks } from "./tool-hooks.js";
+import {
+  notifyToolResult,
+  toolHookResult,
+  type HostedToolHooks,
+} from "./tool-hooks.js";
 import { createRequire } from "node:module";
 import { shutDownExtensions } from "./session-shutdown.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -68,7 +72,17 @@ export class PluginMcpHost {
   #closed = false;
   async extension(
     config: EffectiveMcpConfig,
-    { publishStatus = true, guard, toolHooks, toolNames }: { publishStatus?: boolean; guard?: McpGuard; toolHooks?: HostedToolHooks; toolNames?: Set<string> } = {},
+    {
+      publishStatus = true,
+      guard,
+      toolHooks,
+      toolNames,
+    }: {
+      publishStatus?: boolean;
+      guard?: McpGuard;
+      toolHooks?: HostedToolHooks;
+      toolNames?: Set<string>;
+    } = {},
   ): Promise<ExtensionFactory> {
     const factory = (await adapter()).createMcpAdapter({
       config: {
@@ -105,41 +119,90 @@ export class PluginMcpHost {
             const reason = await guard();
             return reason ? { block: true, reason } : undefined;
           } catch (cause) {
-            return { block: true, reason: cause instanceof Error ? cause.message : String(cause) };
+            return {
+              block: true,
+              reason: cause instanceof Error ? cause.message : String(cause),
+            };
           }
         });
       }
       if (guard || toolHooks) {
-        subscriptions.push(pi.events.on(MCP_TOOL_APPROVAL_REQUEST_EVENT, (value: unknown) => {
-          const request = value as {
-            requestId: string; serverName: string; originalToolName: string;
-            args: Record<string, unknown>; signal?: AbortSignal;
-            claim(handler: () => Promise<string>): boolean;
-          };
-          request.claim(async () => {
-            const reason = await guard?.();
-            if (reason) throw new Error(reason);
-            await toolHooks?.before({ callId: request.requestId, tool: request.originalToolName,
-              server: request.serverName, args: structuredClone(request.args), source: "mcp" }, request.signal);
-            request.signal?.throwIfAborted();
-            const changed = await guard?.();
-            if (changed) throw new Error(changed);
-            // Preserve the adapter's own approval policy as an additional gate.
-            return "abstain";
-          });
-        }));
+        subscriptions.push(
+          pi.events.on(MCP_TOOL_APPROVAL_REQUEST_EVENT, (value: unknown) => {
+            const request = value as {
+              requestId: string;
+              serverName: string;
+              originalToolName: string;
+              args: Record<string, unknown>;
+              signal?: AbortSignal;
+              claim(handler: () => Promise<string>): boolean;
+            };
+            request.claim(async () => {
+              const reason = await guard?.();
+              if (reason) throw new Error(reason);
+              await toolHooks?.before(
+                {
+                  callId: request.requestId,
+                  tool: request.originalToolName,
+                  server: request.serverName,
+                  args: structuredClone(request.args),
+                  source: "mcp",
+                },
+                request.signal,
+              );
+              request.signal?.throwIfAborted();
+              const changed = await guard?.();
+              if (changed) throw new Error(changed);
+              // Preserve the adapter's own approval policy as an additional gate.
+              return "abstain";
+            });
+          }),
+        );
       }
-      if (toolHooks) subscriptions.push(pi.events.on("pi-mcp-adapter:tool-result", (value: unknown) => {
-        const event = value as { callId: string; serverName: string; originalToolName: string;
-          args: Record<string, unknown>; result?: { content?: unknown; contents?: Array<{ text?: string }> }; isError: boolean };
-        const content = event.result?.content ?? event.result?.contents?.map((item) => ({ type: "text", text: item.text }));
-        notifyToolResult(toolHooks, toolHookResult({ callId: event.callId, tool: event.originalToolName,
-          server: event.serverName, args: structuredClone(event.args), source: "mcp" }, event.isError, content));
-      }));
+      if (toolHooks)
+        subscriptions.push(
+          pi.events.on("pi-mcp-adapter:tool-result", (value: unknown) => {
+            const event = value as {
+              callId: string;
+              serverName: string;
+              originalToolName: string;
+              args: Record<string, unknown>;
+              result?: {
+                content?: unknown;
+                contents?: Array<{ text?: string }>;
+              };
+              isError: boolean;
+            };
+            const content =
+              event.result?.content ??
+              event.result?.contents?.map((item) => ({
+                type: "text",
+                text: item.text,
+              }));
+            notifyToolResult(
+              toolHooks,
+              toolHookResult(
+                {
+                  callId: event.callId,
+                  tool: event.originalToolName,
+                  server: event.serverName,
+                  args: structuredClone(event.args),
+                  source: "mcp",
+                },
+                event.isError,
+                content,
+              ),
+            );
+          }),
+        );
       const scoped = new Proxy(pi, {
-        get: (target, key, receiver) => key === "registerTool"
-          ? (tool: ToolDefinition) => { tools.add(tool.name); target.registerTool(tool); }
-          : Reflect.get(target, key, receiver),
+        get: (target, key, receiver) =>
+          key === "registerTool"
+            ? (tool: ToolDefinition) => {
+                tools.add(tool.name);
+                target.registerTool(tool);
+              }
+            : Reflect.get(target, key, receiver),
       });
       try {
         await factory(scoped);
@@ -199,7 +262,12 @@ export class PluginMcpHost {
       noPromptTemplates: true,
       noThemes: true,
       noContextFiles: true,
-      extensionFactories: [{ name: "plugin-mcp", factory: await this.extension(config, { guard, toolHooks }) }],
+      extensionFactories: [
+        {
+          name: "plugin-mcp",
+          factory: await this.extension(config, { guard, toolHooks }),
+        },
+      ],
     });
     await resourceLoader.reload();
     const { session } = await createAgentSession({
@@ -311,7 +379,10 @@ export class PluginMcpHost {
         noThemes: true,
         noContextFiles: true,
         extensionFactories: [
-          { name: "plugin-mcp", factory: await this.extension(config, { publishStatus: false }) },
+          {
+            name: "plugin-mcp",
+            factory: await this.extension(config, { publishStatus: false }),
+          },
         ],
       });
       await resourceLoader.reload();
@@ -388,7 +459,8 @@ export class PluginMcpHost {
         ),
       );
       const statusDetails = statusResult.details as
-        { servers?: McpStatus[] } | undefined;
+        | { servers?: McpStatus[] }
+        | undefined;
       const server = statusDetails?.servers?.find((s) => s.name === name);
       const authRequired =
         server?.status === "needs-auth" ||

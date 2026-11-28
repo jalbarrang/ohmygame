@@ -29,7 +29,14 @@ export type ArchiveExtractionFailure =
 export interface TarballExtractionOptions {
   maxEntries: number;
   maxBytes: number;
-  error: (reason: "invalid-tar" | "too-large" | "invalid-path" | "symbolic-link" | "duplicate-path") => Error;
+  error: (
+    reason:
+      | "invalid-tar"
+      | "too-large"
+      | "invalid-path"
+      | "symbolic-link"
+      | "duplicate-path",
+  ) => Error;
 }
 
 // An entry whose path another entry already took, also by case on
@@ -129,10 +136,12 @@ export async function extractTarball(
       continue;
     }
     if (type === "1" || type === "2") throw options.error("symbolic-link");
-    if (!["0", "\0", "7", "5"].includes(type)) throw options.error("invalid-tar");
+    if (!["0", "\0", "7", "5"].includes(type))
+      throw options.error("invalid-tar");
     entries += 1;
     bytes += size;
-    if (entries > options.maxEntries || bytes > options.maxBytes) throw options.error("too-large");
+    if (entries > options.maxEntries || bytes > options.maxBytes)
+      throw options.error("too-large");
     // `tar -C folder .` starts every path with `./`, and lists the folder itself.
     const name = (longPath ?? tarPath(header)).replace(/^(?:\.\/)+/, "");
     longPath = undefined;
@@ -146,9 +155,11 @@ export async function extractTarball(
       }
       await mkdir(path.dirname(target), { recursive: true });
       await writeFile(target, body, { flag: "wx" });
-      if (tarNumber(header, 100, 8, options) & 0o111) await chmod(target, 0o755);
+      if (tarNumber(header, 100, 8, options) & 0o111)
+        await chmod(target, 0o755);
     } catch (cause) {
-      if (COLLISIONS.has((cause as NodeJS.ErrnoException).code ?? "")) throw options.error("duplicate-path");
+      if (COLLISIONS.has((cause as NodeJS.ErrnoException).code ?? ""))
+        throw options.error("duplicate-path");
       throw cause;
     }
   }
@@ -163,11 +174,14 @@ async function gunzipLimited(
   try {
     // Each entry can take a few blocks of headers beyond its contents.
     return await promisify(gunzip)(compressed, {
-      maxOutputLength: options.maxBytes + (options.maxEntries + 1) * TAR_BLOCK * 8,
+      maxOutputLength:
+        options.maxBytes + (options.maxEntries + 1) * TAR_BLOCK * 8,
     });
   } catch (cause) {
     throw options.error(
-      (cause as NodeJS.ErrnoException).code === "ERR_BUFFER_TOO_LARGE" ? "too-large" : "invalid-tar",
+      (cause as NodeJS.ErrnoException).code === "ERR_BUFFER_TOO_LARGE"
+        ? "too-large"
+        : "invalid-tar",
     );
   }
 }
@@ -201,7 +215,9 @@ function tarChecksumMatches(header: Buffer): boolean {
 
 function tarPath(header: Buffer): string {
   const name = tarString(header, 0, 100);
-  const prefix = tarString(header, 257, 6).startsWith("ustar") ? tarString(header, 345, 155) : "";
+  const prefix = tarString(header, 257, 6).startsWith("ustar")
+    ? tarString(header, 345, 155)
+    : "";
   return prefix ? `${prefix}/${name}` : name;
 }
 
@@ -214,10 +230,19 @@ function paxPath(
   let offset = 0;
   while (offset < body.length) {
     const space = body.indexOf(0x20, offset);
-    const length = space < 0 ? Number.NaN : Number(body.subarray(offset, space).toString("utf8"));
-    if (!Number.isInteger(length) || length <= space - offset || offset + length > body.length)
+    const length =
+      space < 0
+        ? Number.NaN
+        : Number(body.subarray(offset, space).toString("utf8"));
+    if (
+      !Number.isInteger(length) ||
+      length <= space - offset ||
+      offset + length > body.length
+    )
       throw options.error("invalid-tar");
-    const record = body.subarray(space + 1, offset + length - 1).toString("utf8");
+    const record = body
+      .subarray(space + 1, offset + length - 1)
+      .toString("utf8");
     if (record.startsWith("path=")) found = record.slice("path=".length);
     offset += length;
   }

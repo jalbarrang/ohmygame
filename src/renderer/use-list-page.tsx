@@ -9,26 +9,34 @@ const keptLimits = new Map<string, number>();
 
 /** Keep filters and selection over the full list. Mount another page when its end comes into view. */
 export function useListPage(total: number, keepAs?: string) {
-  const [limit, setShownLimit] = useState(() => (keepAs && keptLimits.get(keepAs)) || PAGE_SIZE);
-  const setLimit = useCallback((next: number) => {
-    if (keepAs) keptLimits.set(keepAs, next);
-    setShownLimit(next);
-  }, [keepAs]);
+  const [limit, setShownLimit] = useState(
+    () => (keepAs && keptLimits.get(keepAs)) || PAGE_SIZE,
+  );
+  const setLimit = useCallback(
+    (next: number) => {
+      if (keepAs) keptLimits.set(keepAs, next);
+      setShownLimit(next);
+    },
+    [keepAs],
+  );
   const more = limit < total;
-  const end = useCallback((node: HTMLDivElement | null) => {
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          observer.disconnect();
-          setLimit(limit + PAGE_SIZE);
-        }
-      },
-      { rootMargin: "160px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [limit, setLimit]);
+  const end = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node || typeof IntersectionObserver === "undefined") return;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            observer.disconnect();
+            setLimit(limit + PAGE_SIZE);
+          }
+        },
+        { rootMargin: "160px" },
+      );
+      observer.observe(node);
+      return () => observer.disconnect();
+    },
+    [limit, setLimit],
+  );
   return {
     limit,
     next: more ? (

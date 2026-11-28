@@ -1,4 +1,10 @@
-import { keyboardEvent, abortableDelay, TARGET_HELPERS, TARGET_POINT_SCRIPT, FOCUS_TARGET_SCRIPT } from "./page-input.js";
+import {
+  keyboardEvent,
+  abortableDelay,
+  TARGET_HELPERS,
+  TARGET_POINT_SCRIPT,
+  FOCUS_TARGET_SCRIPT,
+} from "./page-input.js";
 import { SwitchableProxy } from "./playtest-network.js";
 import { randomUUID } from "node:crypto";
 import { BrowserWindow, type NativeImage, type WebFrameMain } from "electron";
@@ -25,7 +31,10 @@ import {
   type PlaytestViewport,
   type PlaytestWatchState,
 } from "../shared/playtest.js";
-import { AGENT_RECORDING_MAX_SECONDS, type GameRecordingSaved } from "../shared/game-recording.js";
+import {
+  AGENT_RECORDING_MAX_SECONDS,
+  type GameRecordingSaved,
+} from "../shared/game-recording.js";
 import { analyzeBitmap } from "../shared/capture-analysis.js";
 import type { GameRecorder } from "./game-recorder.js";
 import { isLocalSignInPage } from "./game-sign-in.js";
@@ -98,19 +107,84 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     return this.#publishWatchState();
   }
 
-  async request(request: PlaytestRequest, signal?: AbortSignal): Promise<PlaytestResult> {
+  async request(
+    request: PlaytestRequest,
+    signal?: AbortSignal,
+  ): Promise<PlaytestResult> {
     signal?.throwIfAborted();
     switch (request.operation) {
-      case "open": return { operation: "open", snapshot: await this.#open(request.target, request.viewport ?? { width: 1280, height: 720 }, signal, request.networkControl) };
-      case "reload": return { operation: "reload", snapshot: await this.#reload(this.#activeSession(request.sessionId), signal) };
-      case "network": return { operation: "network", snapshot: await this.#network(this.#activeSession(request.sessionId), request.online, signal) };
-      case "inspect": return { operation: "inspect", snapshot: await this.#inspect(this.#activeSession(request.sessionId), signal) };
-      case "act": return { operation: "act", snapshot: await this.#act(this.#activeSession(request.sessionId), request.actions, signal) };
-      case "actTogether": return { operation: "actTogether", ...await this.#actTogether(request.players, request.samples ?? [], signal) };
-      case "capture": return { operation: "capture", capture: await this.#capture(this.#activeSession(request.sessionId), signal) };
-      case "captureFrame": throw new Error("The web game runtime captures the current frame; use capture");
-      case "recordStart": return await this.#recordStart(this.#activeSession(request.sessionId), request.title);
-      case "recordStop": return await this.#recordStop(this.#activeSession(request.sessionId));
+      case "open":
+        return {
+          operation: "open",
+          snapshot: await this.#open(
+            request.target,
+            request.viewport ?? { width: 1280, height: 720 },
+            signal,
+            request.networkControl,
+          ),
+        };
+      case "reload":
+        return {
+          operation: "reload",
+          snapshot: await this.#reload(
+            this.#activeSession(request.sessionId),
+            signal,
+          ),
+        };
+      case "network":
+        return {
+          operation: "network",
+          snapshot: await this.#network(
+            this.#activeSession(request.sessionId),
+            request.online,
+            signal,
+          ),
+        };
+      case "inspect":
+        return {
+          operation: "inspect",
+          snapshot: await this.#inspect(
+            this.#activeSession(request.sessionId),
+            signal,
+          ),
+        };
+      case "act":
+        return {
+          operation: "act",
+          snapshot: await this.#act(
+            this.#activeSession(request.sessionId),
+            request.actions,
+            signal,
+          ),
+        };
+      case "actTogether":
+        return {
+          operation: "actTogether",
+          ...(await this.#actTogether(
+            request.players,
+            request.samples ?? [],
+            signal,
+          )),
+        };
+      case "capture":
+        return {
+          operation: "capture",
+          capture: await this.#capture(
+            this.#activeSession(request.sessionId),
+            signal,
+          ),
+        };
+      case "captureFrame":
+        throw new Error(
+          "The web game runtime captures the current frame; use capture",
+        );
+      case "recordStart":
+        return await this.#recordStart(
+          this.#activeSession(request.sessionId),
+          request.title,
+        );
+      case "recordStop":
+        return await this.#recordStop(this.#activeSession(request.sessionId));
       case "close":
         this.#close(request.sessionId);
         return { operation: "close" };
@@ -124,12 +198,22 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     for (const id of [...this.#sessions.keys()]) this.#close(id);
   }
 
-  async #open(target: GameUseOpenTarget, viewport: PlaytestViewport, signal?: AbortSignal, networkControl = false): Promise<PlaytestSnapshot> {
-    if (target.runtime !== "web") throw new Error(`Electron game use does not support the ${target.runtime} runtime`);
+  async #open(
+    target: GameUseOpenTarget,
+    viewport: PlaytestViewport,
+    signal?: AbortSignal,
+    networkControl = false,
+  ): Promise<PlaytestSnapshot> {
+    if (target.runtime !== "web")
+      throw new Error(
+        `Electron game use does not support the ${target.runtime} runtime`,
+      );
     const url = validatedPlaytestUrl(target.url);
     validateViewport(viewport);
     if (this.#sessions.size >= MAX_SESSIONS) {
-      throw new Error(`Close an existing game session before opening more than ${MAX_SESSIONS}`);
+      throw new Error(
+        `Close an existing game session before opening more than ${MAX_SESSIONS}`,
+      );
     }
     url.searchParams.set("ohmygamePlaytest", "1");
     const id = randomUUID();
@@ -154,7 +238,14 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
         partition: `ohmygame-playtest-${id}`,
       },
     });
-    const state: PlaytestSession = { id, origin: url.origin, window, ready: false, logs: [], failedRequests: [] };
+    const state: PlaytestSession = {
+      id,
+      origin: url.origin,
+      window,
+      ready: false,
+      logs: [],
+      failedRequests: [],
+    };
     this.#sessions.set(id, state);
     this.#resetIdleTimer(state);
     this.#publishWatchState();
@@ -171,12 +262,21 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     });
     window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     // The game may leave for its local test sign-in page and come back; nowhere else.
-    const preventCrossOriginNavigation = (event: { preventDefault(): void }, destination: string) => {
-      if (!sameOrigin(destination, state.origin) && !isLocalSignInPage(destination)) event.preventDefault();
+    const preventCrossOriginNavigation = (
+      event: { preventDefault(): void },
+      destination: string,
+    ) => {
+      if (
+        !sameOrigin(destination, state.origin) &&
+        !isLocalSignInPage(destination)
+      )
+        event.preventDefault();
     };
     window.webContents.on("will-navigate", preventCrossOriginNavigation);
     window.webContents.on("will-redirect", preventCrossOriginNavigation);
-    window.webContents.on("page-title-updated", (event) => event.preventDefault());
+    window.webContents.on("page-title-updated", (event) =>
+      event.preventDefault(),
+    );
     window.webContents.on("console-message", (details) => {
       state.logs.push({
         level: details.level,
@@ -185,22 +285,35 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
         ...(details.lineNumber ? { line: details.lineNumber } : {}),
         timestamp: new Date().toISOString(),
       });
-      if (state.logs.length > MAX_LOGS) state.logs.splice(0, state.logs.length - MAX_LOGS);
+      if (state.logs.length > MAX_LOGS)
+        state.logs.splice(0, state.logs.length - MAX_LOGS);
     });
     // The session outlives the window, and reading `window.webContents` after the window is destroyed throws.
     const webContents = window.webContents;
     const webContentsId = webContents.id;
     // The game runs out of sight until someone watches it, so it must not be heard either.
     webContents.setAudioMuted(true);
-    webContents.session.setPermissionCheckHandler((contents, permission, requestingOrigin, details) => {
-      const requestingUrl = details.requestingUrl ?? requestingOrigin;
-      return contents === webContents && permission === "pointerLock" && details.isMainFrame &&
-        sameOrigin(requestingUrl, state.origin);
-    });
-    webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
-      callback(contents === webContents && (permission === "pointerLock" || permission === "keyboardLock") &&
-        details.isMainFrame && sameOrigin(details.requestingUrl, state.origin));
-    });
+    webContents.session.setPermissionCheckHandler(
+      (contents, permission, requestingOrigin, details) => {
+        const requestingUrl = details.requestingUrl ?? requestingOrigin;
+        return (
+          contents === webContents &&
+          permission === "pointerLock" &&
+          details.isMainFrame &&
+          sameOrigin(requestingUrl, state.origin)
+        );
+      },
+    );
+    webContents.session.setPermissionRequestHandler(
+      (contents, permission, callback, details) => {
+        callback(
+          contents === webContents &&
+            (permission === "pointerLock" || permission === "keyboardLock") &&
+            details.isMainFrame &&
+            sameOrigin(details.requestingUrl, state.origin),
+        );
+      },
+    );
     webContents.session.on("will-download", (event) => event.preventDefault());
     // A page that leaves, for the local sign-in page or a reload, drops what it was still loading, such as
     // the bridge's event stream or a sound. Chromium reports those as ERR_FAILED or ERR_ABORTED, which the game
@@ -211,22 +324,40 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
       if (event.isMainFrame && !event.isSameDocument) pageLoad += 1;
     });
     webContents.session.webRequest.onBeforeRequest((details, callback) => {
-      if (details.webContentsId === undefined || details.webContentsId === webContentsId) startedOnPage.set(details.id, pageLoad);
+      if (
+        details.webContentsId === undefined ||
+        details.webContentsId === webContentsId
+      )
+        startedOnPage.set(details.id, pageLoad);
       callback({});
     });
-    webContents.session.webRequest.onCompleted((details) => startedOnPage.delete(details.id));
+    webContents.session.webRequest.onCompleted((details) =>
+      startedOnPage.delete(details.id),
+    );
     webContents.session.webRequest.onErrorOccurred((details) => {
-      if (details.webContentsId !== undefined && details.webContentsId !== webContentsId) return;
+      if (
+        details.webContentsId !== undefined &&
+        details.webContentsId !== webContentsId
+      )
+        return;
       const startedOn = startedOnPage.get(details.id);
       startedOnPage.delete(details.id);
-      if (startedOn !== undefined && startedOn < pageLoad && LEFT_PAGE_ERRORS.has(details.error)) return;
+      if (
+        startedOn !== undefined &&
+        startedOn < pageLoad &&
+        LEFT_PAGE_ERRORS.has(details.error)
+      )
+        return;
       state.failedRequests.push({
         url: details.url,
         error: details.error,
         timestamp: new Date(details.timestamp).toISOString(),
       });
       if (state.failedRequests.length > MAX_FAILED_REQUESTS) {
-        state.failedRequests.splice(0, state.failedRequests.length - MAX_FAILED_REQUESTS);
+        state.failedRequests.splice(
+          0,
+          state.failedRequests.length - MAX_FAILED_REQUESTS,
+        );
       }
     });
 
@@ -236,7 +367,10 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
         // Everything the window loads goes through its own proxy, loopback included, so `network` can cut it.
         state.proxy = new SwitchableProxy();
         const port = await state.proxy.listen();
-        await webContents.session.setProxy({ proxyRules: `socks5://127.0.0.1:${port}`, proxyBypassRules: "<-loopback>" });
+        await webContents.session.setProxy({
+          proxyRules: `socks5://127.0.0.1:${port}`,
+          proxyBypassRules: "<-loopback>",
+        });
       }
       await window.loadURL(url.href);
       signal?.throwIfAborted();
@@ -252,14 +386,33 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     }
   }
 
-  async #reload(state: PlaytestSession, signal?: AbortSignal): Promise<PlaytestSnapshot> {
+  async #reload(
+    state: PlaytestSession,
+    signal?: AbortSignal,
+  ): Promise<PlaytestSnapshot> {
     signal?.throwIfAborted();
     this.#assertLive(state);
     const webContents = state.window.webContents;
     const loaded = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => { cleanup(); reject(new Error("The game didn't finish loading within 30 seconds of the reload")); }, 30_000);
-      const finished = () => { cleanup(); resolve(); };
-      const failed = (_event: unknown, code: number, description: string, _url: string, isMainFrame: boolean) => {
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(
+          new Error(
+            "The game didn't finish loading within 30 seconds of the reload",
+          ),
+        );
+      }, 30_000);
+      const finished = () => {
+        cleanup();
+        resolve();
+      };
+      const failed = (
+        _event: unknown,
+        code: number,
+        description: string,
+        _url: string,
+        isMainFrame: boolean,
+      ) => {
         if (!isMainFrame || code === -3) return;
         cleanup();
         reject(new Error(`The game failed to reload: ${description}`));
@@ -277,28 +430,47 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     return this.#inspect(state, signal);
   }
 
-  async #network(state: PlaytestSession, online: boolean, signal?: AbortSignal): Promise<PlaytestSnapshot> {
+  async #network(
+    state: PlaytestSession,
+    online: boolean,
+    signal?: AbortSignal,
+  ): Promise<PlaytestSnapshot> {
     signal?.throwIfAborted();
     this.#assertLive(state);
-    if (!state.proxy) throw new Error("This game session can't go off line: it was opened without network control");
+    if (!state.proxy)
+      throw new Error(
+        "This game session can't go off line: it was opened without network control",
+      );
     state.proxy.setOnline(online);
     return this.#inspect(state, signal);
   }
 
-  async #inspect(state: PlaytestSession, signal?: AbortSignal): Promise<PlaytestSnapshot> {
+  async #inspect(
+    state: PlaytestSession,
+    signal?: AbortSignal,
+  ): Promise<PlaytestSnapshot> {
     signal?.throwIfAborted();
     this.#assertLive(state);
-    const page = await state.window.webContents.executeJavaScript(PAGE_INSPECTION_SCRIPT, true) as Omit<PlaytestSnapshot, "sessionId" | "logs" | "failedRequests">;
+    const page = (await state.window.webContents.executeJavaScript(
+      PAGE_INSPECTION_SCRIPT,
+      true,
+    )) as Omit<PlaytestSnapshot, "sessionId" | "logs" | "failedRequests">;
     // Content in child frames, such as a game in an iframe,
     // is listed in window coordinates after the page's own.
     const elements = [...page.elements];
     const text = page.text ? [page.text] : [];
     for (const child of (await this.#frames(state)).slice(1)) {
-      const found = await child.frame.executeJavaScript(FRAME_INSPECTION_SCRIPT, true).catch(() => undefined) as FrameElements | undefined;
+      const found = (await child.frame
+        .executeJavaScript(FRAME_INSPECTION_SCRIPT, true)
+        .catch(() => undefined)) as FrameElements | undefined;
       if (!found) continue;
       for (const element of found.elements) {
         if (elements.length >= MAX_ELEMENTS) break;
-        elements.push({ ...element, index: elements.length, box: frameBox(child, element.box) });
+        elements.push({
+          ...element,
+          index: elements.length,
+          box: frameBox(child, element.box),
+        });
       }
       if (found.text) text.push(found.text);
     }
@@ -316,13 +488,21 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     };
   }
 
-  async #act(state: PlaytestSession, actions: PlaytestAction[], signal?: AbortSignal): Promise<PlaytestSnapshot> {
+  async #act(
+    state: PlaytestSession,
+    actions: PlaytestAction[],
+    signal?: AbortSignal,
+  ): Promise<PlaytestSnapshot> {
     checkedActionCount(actions);
     await this.#runActions(state, actions, signal);
     return this.#inspect(state, signal);
   }
 
-  async #runActions(state: PlaytestSession, actions: PlaytestAction[], signal?: AbortSignal): Promise<void> {
+  async #runActions(
+    state: PlaytestSession,
+    actions: PlaytestAction[],
+    signal?: AbortSignal,
+  ): Promise<void> {
     for (const action of actions) {
       signal?.throwIfAborted();
       this.#assertLive(state);
@@ -341,15 +521,25 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     players: PlaytestPlayerActions[],
     samples: number[],
     signal?: AbortSignal,
-  ): Promise<{ snapshots: PlaytestSnapshot[]; timing: PlaytestTogetherTiming; samples?: PlaytestStateSample[] }> {
+  ): Promise<{
+    snapshots: PlaytestSnapshot[];
+    timing: PlaytestTogetherTiming;
+    samples?: PlaytestStateSample[];
+  }> {
     checkedPlayers(players);
     checkedSamples(samples);
-    const states = players.map(({ sessionId }) => this.#activeSession(sessionId));
+    const states = players.map(({ sessionId }) =>
+      this.#activeSession(sessionId),
+    );
     for (const state of states) this.#assertLive(state);
     if (samples.length) {
-      const probes = await Promise.all(states.map((state) => this.#sampleState(state)));
+      const probes = await Promise.all(
+        states.map((state) => this.#sampleState(state)),
+      );
       if (!probes.some((probe) => probe.available)) {
-        throw new Error("samples need the game's playtest bridge: expose globalThis.__OHMYGAME_PLAYTEST__.snapshot() returning each player's state");
+        throw new Error(
+          "samples need the game's playtest bridge: expose globalThis.__OHMYGAME_PLAYTEST__.snapshot() returning each player's state",
+        );
       }
     }
     signal?.throwIfAborted();
@@ -362,26 +552,52 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
       controller.abort();
     };
     const taken: PlaytestStateSample[] = [];
-    const ended: { elapsedMs: number; outcome: "completed" | "failed" | "stopped" }[] = [];
+    const ended: {
+      elapsedMs: number;
+      outcome: "completed" | "failed" | "stopped";
+    }[] = [];
     const started = Date.now();
     try {
       await Promise.all([
-        ...players.map(({ sessionId, actions }, index) => this.#runActions(states[index]!, actions, controller.signal).then(() => {
-          ended[index] = { elapsedMs: Date.now() - started, outcome: "completed" };
-        }, (cause: unknown) => {
-          // A player stopped because another failed is not the failure.
-          const stopped = controller.signal.aborted;
-          ended[index] = { elapsedMs: Date.now() - started, outcome: stopped ? "stopped" : "failed" };
-          fail(stopped ? cause : new Error(`Player ${index + 1} (${sessionId}): ${errorMessage(cause)}`));
-        })),
+        ...players.map(({ sessionId, actions }, index) =>
+          this.#runActions(states[index]!, actions, controller.signal).then(
+            () => {
+              ended[index] = {
+                elapsedMs: Date.now() - started,
+                outcome: "completed",
+              };
+            },
+            (cause: unknown) => {
+              // A player stopped because another failed is not the failure.
+              const stopped = controller.signal.aborted;
+              ended[index] = {
+                elapsedMs: Date.now() - started,
+                outcome: stopped ? "stopped" : "failed",
+              };
+              fail(
+                stopped
+                  ? cause
+                  : new Error(
+                      `Player ${index + 1} (${sessionId}): ${errorMessage(cause)}`,
+                    ),
+              );
+            },
+          ),
+        ),
         (async () => {
           for (const at of samples) {
-            await abortableDelay(Math.max(0, started + at - Date.now()), controller.signal);
+            await abortableDelay(
+              Math.max(0, started + at - Date.now()),
+              controller.signal,
+            );
             const atMs = Date.now() - started;
-            const found = await Promise.all(states.map((state) => this.#sampleState(state)));
+            const found = await Promise.all(
+              states.map((state) => this.#sampleState(state)),
+            );
             const sampleStates: Record<string, unknown> = {};
             found.forEach((probe, index) => {
-              if (probe.available) sampleStates[states[index]!.id] = probe.state;
+              if (probe.available)
+                sampleStates[states[index]!.id] = probe.state;
             });
             taken.push({ atMs, states: sampleStates });
           }
@@ -393,28 +609,69 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     signal?.throwIfAborted();
     const elapsedMs = Date.now() - started;
     if (failure !== undefined) {
-      const report = ended.map((end, index) => `player ${index + 1} ${end.outcome} after ${end.elapsedMs} ms`).join(", ");
-      throw new Error(`${errorMessage(failure)} (${report}; ${elapsedMs} ms in all)`);
+      const report = ended
+        .map(
+          (end, index) =>
+            `player ${index + 1} ${end.outcome} after ${end.elapsedMs} ms`,
+        )
+        .join(", ");
+      throw new Error(
+        `${errorMessage(failure)} (${report}; ${elapsedMs} ms in all)`,
+      );
     }
-    const timing = { elapsedMs, players: players.map(({ sessionId }, index) => ({ sessionId, elapsedMs: ended[index]!.elapsedMs })) };
-    const snapshots = await Promise.all(states.map((state) => this.#inspect(state, signal)));
+    const timing = {
+      elapsedMs,
+      players: players.map(({ sessionId }, index) => ({
+        sessionId,
+        elapsedMs: ended[index]!.elapsedMs,
+      })),
+    };
+    const snapshots = await Promise.all(
+      states.map((state) => this.#inspect(state, signal)),
+    );
     return { snapshots, timing, ...(samples.length ? { samples: taken } : {}) };
   }
 
-  async #sampleState(state: PlaytestSession): Promise<{ available: boolean; state?: unknown }> {
-    if (state.window.isDestroyed() || state.window.webContents.isDestroyed()) return { available: false };
-    const result = await state.window.webContents.executeJavaScript(STATE_SAMPLE_SCRIPT, true).catch(() => undefined) as { available?: unknown; state?: unknown } | undefined;
-    return result?.available === true ? { available: true, state: result.state } : { available: false };
+  async #sampleState(
+    state: PlaytestSession,
+  ): Promise<{ available: boolean; state?: unknown }> {
+    if (state.window.isDestroyed() || state.window.webContents.isDestroyed())
+      return { available: false };
+    const result = (await state.window.webContents
+      .executeJavaScript(STATE_SAMPLE_SCRIPT, true)
+      .catch(() => undefined)) as
+      | { available?: unknown; state?: unknown }
+      | undefined;
+    return result?.available === true
+      ? { available: true, state: result.state }
+      : { available: false };
   }
 
-  async #runAction(state: PlaytestSession, action: PlaytestAction, signal?: AbortSignal): Promise<void> {
+  async #runAction(
+    state: PlaytestSession,
+    action: PlaytestAction,
+    signal?: AbortSignal,
+  ): Promise<void> {
     const debuggerApi = state.window.webContents.debugger;
     switch (action.type) {
       case "click": {
         const point = await this.#targetPoint(state, action.target);
-        await debuggerApi.sendCommand("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
-        await debuggerApi.sendCommand("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", clickCount: 1 });
-        await debuggerApi.sendCommand("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", clickCount: 1 });
+        await debuggerApi.sendCommand("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          ...point,
+        });
+        await debuggerApi.sendCommand("Input.dispatchMouseEvent", {
+          type: "mousePressed",
+          ...point,
+          button: "left",
+          clickCount: 1,
+        });
+        await debuggerApi.sendCommand("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          ...point,
+          button: "left",
+          clickCount: 1,
+        });
         await abortableDelay(50, signal);
         return;
       }
@@ -422,11 +679,17 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
         const target = JSON.stringify(action.target);
         let focused = false;
         for (const frame of await this.#frames(state)) {
-          focused = await frame.frame.executeJavaScript(`(${FOCUS_TARGET_SCRIPT})(${target})`, true).catch(() => false) === true;
+          focused =
+            (await frame.frame
+              .executeJavaScript(`(${FOCUS_TARGET_SCRIPT})(${target})`, true)
+              .catch(() => false)) === true;
           if (focused) break;
         }
-        if (!focused) throw new Error("Playtest target was not found or is not editable");
-        await debuggerApi.sendCommand("Input.insertText", { text: action.text });
+        if (!focused)
+          throw new Error("Playtest target was not found or is not editable");
+        await debuggerApi.sendCommand("Input.insertText", {
+          text: action.text,
+        });
         await abortableDelay(50, signal);
         return;
       }
@@ -436,47 +699,83 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
         if (!Number.isInteger(duration) || duration < 0 || duration > 5_000) {
           throw new Error("Playtest key holds must be between 0 and 5000ms");
         }
-        await debuggerApi.sendCommand("Input.dispatchKeyEvent", { type: "keyDown", ...event });
+        await debuggerApi.sendCommand("Input.dispatchKeyEvent", {
+          type: "keyDown",
+          ...event,
+        });
         try {
           await abortableDelay(duration, signal);
         } finally {
-          await debuggerApi.sendCommand("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+          await debuggerApi.sendCommand("Input.dispatchKeyEvent", {
+            type: "keyUp",
+            ...event,
+          });
         }
         await abortableDelay(50, signal);
         return;
       }
       case "touch":
-        await debuggerApi.sendCommand("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: action.x, y: action.y }] });
-        await debuggerApi.sendCommand("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await debuggerApi.sendCommand("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: action.x, y: action.y }],
+        });
+        await debuggerApi.sendCommand("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
         await abortableDelay(50, signal);
         return;
       case "wait":
-        if (!Number.isInteger(action.milliseconds) || action.milliseconds < 0 || action.milliseconds > 5_000) {
+        if (
+          !Number.isInteger(action.milliseconds) ||
+          action.milliseconds < 0 ||
+          action.milliseconds > 5_000
+        ) {
           throw new Error("Playtest waits must be between 0 and 5000ms");
         }
         await abortableDelay(action.milliseconds, signal);
         return;
       case "resize":
         validateViewport(action.viewport);
-        state.window.setContentSize(action.viewport.width, action.viewport.height);
+        state.window.setContentSize(
+          action.viewport.width,
+          action.viewport.height,
+        );
         await abortableDelay(100, signal);
         return;
       case "bridge": {
         const value = "value" in action ? action.value : undefined;
-        const result = await state.window.webContents.executeJavaScript(`(${BRIDGE_ACTION_SCRIPT})(${JSON.stringify(action.method)}, ${JSON.stringify(value)})`, true);
-        if (result !== true) throw new Error(`The game playtest bridge does not support ${action.method}`);
+        const result = await state.window.webContents.executeJavaScript(
+          `(${BRIDGE_ACTION_SCRIPT})(${JSON.stringify(action.method)}, ${JSON.stringify(value)})`,
+          true,
+        );
+        if (result !== true)
+          throw new Error(
+            `The game playtest bridge does not support ${action.method}`,
+          );
         await abortableDelay(50, signal);
       }
     }
   }
 
-  async #targetPoint(state: PlaytestSession, target: PlaytestTarget): Promise<{ x: number; y: number }> {
+  async #targetPoint(
+    state: PlaytestSession,
+    target: PlaytestTarget,
+  ): Promise<{ x: number; y: number }> {
     if ("x" in target) return checkedPoint(target);
     for (const frame of await this.#frames(state)) {
-      const point = await frame.frame.executeJavaScript(`(${TARGET_POINT_SCRIPT})(${JSON.stringify(target)})`, true).catch(() => undefined) as unknown;
+      const point = (await frame.frame
+        .executeJavaScript(
+          `(${TARGET_POINT_SCRIPT})(${JSON.stringify(target)})`,
+          true,
+        )
+        .catch(() => undefined)) as unknown;
       if (point && typeof point === "object") {
         const { x, y } = point as { x: number; y: number };
-        return checkedPoint({ x: frame.x + x * frame.scaleX, y: frame.y + y * frame.scaleY });
+        return checkedPoint({
+          x: frame.x + x * frame.scaleX,
+          y: frame.y + y * frame.scaleY,
+        });
       }
     }
     throw new Error("Playtest target was not found or is not visible");
@@ -488,13 +787,24 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
    */
   async #frames(state: PlaytestSession): Promise<PlaytestFrame[]> {
     const main = state.window.webContents.mainFrame;
-    const frames: PlaytestFrame[] = [{ frame: main, x: 0, y: 0, scaleX: 1, scaleY: 1 }];
+    const frames: PlaytestFrame[] = [
+      { frame: main, x: 0, y: 0, scaleX: 1, scaleY: 1 },
+    ];
     const children = main.frames;
     if (!children.length) return frames;
-    const boxes = await main.executeJavaScript(IFRAME_BOXES_SCRIPT, true) as { url: string; x: number; y: number; scaleX: number; scaleY: number }[];
+    const boxes = (await main.executeJavaScript(IFRAME_BOXES_SCRIPT, true)) as {
+      url: string;
+      x: number;
+      y: number;
+      scaleX: number;
+      scaleY: number;
+    }[];
     const unmatched = new Set(boxes.keys());
     for (const frame of children) {
-      const index = [...unmatched].find((candidate) => boxes[candidate]!.url === frame.url) ?? [...unmatched][0];
+      const index =
+        [...unmatched].find(
+          (candidate) => boxes[candidate]!.url === frame.url,
+        ) ?? [...unmatched][0];
       if (index === undefined) break;
       unmatched.delete(index);
       const { x, y, scaleX, scaleY } = boxes[index]!;
@@ -503,12 +813,18 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     return frames;
   }
 
-  async #capture(state: PlaytestSession, signal?: AbortSignal): Promise<PlaytestCapture> {
+  async #capture(
+    state: PlaytestSession,
+    signal?: AbortSignal,
+  ): Promise<PlaytestCapture> {
     signal?.throwIfAborted();
     this.#assertLive(state);
     const image = await state.window.webContents.capturePage();
     signal?.throwIfAborted();
-    const screenshot = logicalSizeImage(image, state.window.getContentSize()[0]);
+    const screenshot = logicalSizeImage(
+      image,
+      state.window.getContentSize()[0],
+    );
     const { width, height } = screenshot.getSize();
     return {
       sessionId: state.id,
@@ -534,7 +850,10 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
 
   #resetIdleTimer(state: PlaytestSession): void {
     clearTimeout(state.idleTimer);
-    state.idleTimer = setTimeout(() => this.#close(state.id), this.idleTimeoutMs);
+    state.idleTimer = setTimeout(
+      () => this.#close(state.id),
+      this.idleTimeoutMs,
+    );
   }
 
   #assertLive(state: PlaytestSession): void {
@@ -554,28 +873,51 @@ export class ElectronPlaytestDriver implements GameRuntimeAdapter {
     // Whatever was being recorded still goes to the Library.
     this.recorder?.stop(recordingId(id));
     if (!state.window.isDestroyed()) {
-      if (state.window.webContents.debugger.isAttached()) state.window.webContents.debugger.detach();
+      if (state.window.webContents.debugger.isAttached())
+        state.window.webContents.debugger.detach();
       this.#closingSessions.add(id);
       state.window.destroy();
     }
   }
 
-  async #recordStart(state: PlaytestSession, title = "Agent playtest"): Promise<PlaytestResult> {
-    if (!this.recorder) throw new Error("Recording is not available in this environment");
-    if (state.recording) throw new Error("This game session has already recorded; stop it first with recordStop");
-    const { outcome } = await this.recorder.start(recordingId(state.id), state.window.webContents, { title: title.slice(0, 120), maxSeconds: AGENT_RECORDING_MAX_SECONDS });
+  async #recordStart(
+    state: PlaytestSession,
+    title = "Agent playtest",
+  ): Promise<PlaytestResult> {
+    if (!this.recorder)
+      throw new Error("Recording is not available in this environment");
+    if (state.recording)
+      throw new Error(
+        "This game session has already recorded; stop it first with recordStop",
+      );
+    const { outcome } = await this.recorder.start(
+      recordingId(state.id),
+      state.window.webContents,
+      { title: title.slice(0, 120), maxSeconds: AGENT_RECORDING_MAX_SECONDS },
+    );
     state.recording = outcome;
     // Asked for or not, a failure must not end the process; recordStop reports it.
     outcome.catch(() => undefined);
-    return { operation: "recordStart", sessionId: state.id, maxSeconds: AGENT_RECORDING_MAX_SECONDS };
+    return {
+      operation: "recordStart",
+      sessionId: state.id,
+      maxSeconds: AGENT_RECORDING_MAX_SECONDS,
+    };
   }
 
   async #recordStop(state: PlaytestSession): Promise<PlaytestResult> {
     const outcome = state.recording;
-    if (!outcome) throw new Error("This game session is not recording; start with recordStart");
+    if (!outcome)
+      throw new Error(
+        "This game session is not recording; start with recordStart",
+      );
     state.recording = undefined;
     this.recorder?.stop(recordingId(state.id));
-    return { operation: "recordStop", sessionId: state.id, recording: await outcome };
+    return {
+      operation: "recordStop",
+      sessionId: state.id,
+      recording: await outcome,
+    };
   }
 
   #publishWatchState(): PlaytestWatchState {
@@ -591,7 +933,10 @@ function recordingId(sessionId: string): string {
 
 export function validatedPlaytestUrl(value: string): URL {
   const url = new URL(value);
-  const loopback = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]";
+  const loopback =
+    url.hostname === "127.0.0.1" ||
+    url.hostname === "localhost" ||
+    url.hostname === "[::1]";
   if (url.protocol !== "http:" || !loopback || url.username || url.password) {
     throw new Error("Game use only supports local HTTP preview URLs");
   }
@@ -602,10 +947,17 @@ export function validatedPlaytestUrl(value: string): URL {
  * Scale a high-DPI capture down to the page's CSS pixels, so screenshot pixels match input
  * coordinates. The image's own aspect ratio is kept.
  */
-function logicalSizeImage(image: NativeImage, contentWidth: number): NativeImage {
+function logicalSizeImage(
+  image: NativeImage,
+  contentWidth: number,
+): NativeImage {
   const { width, height } = image.getSize();
   if (!(contentWidth > 0) || width <= contentWidth) return image;
-  return image.resize({ width: contentWidth, height: Math.max(1, Math.round(height * contentWidth / width)), quality: "best" });
+  return image.resize({
+    width: contentWidth,
+    height: Math.max(1, Math.round((height * contentWidth) / width)),
+    quality: "best",
+  });
 }
 
 export { analyzeBitmap };
@@ -616,17 +968,32 @@ function analyzeNativeImage(image: NativeImage): PlaytestCapture["analysis"] {
 }
 
 function validateViewport(viewport: PlaytestViewport): void {
-  if (!Number.isInteger(viewport.width) || !Number.isInteger(viewport.height) ||
-      viewport.width < 240 || viewport.width > 4096 || viewport.height < 240 || viewport.height > 4096) {
-    throw new Error("Playtest viewport dimensions must be integers between 240 and 4096");
+  if (
+    !Number.isInteger(viewport.width) ||
+    !Number.isInteger(viewport.height) ||
+    viewport.width < 240 ||
+    viewport.width > 4096 ||
+    viewport.height < 240 ||
+    viewport.height > 4096
+  ) {
+    throw new Error(
+      "Playtest viewport dimensions must be integers between 240 and 4096",
+    );
   }
 }
 
 function sameOrigin(value: string, origin: string): boolean {
-  try { return new URL(value).origin === origin; } catch { return false; }
+  try {
+    return new URL(value).origin === origin;
+  } catch {
+    return false;
+  }
 }
 
-function frameBox(frame: PlaytestFrame, box: PlaytestElement["box"]): PlaytestElement["box"] {
+function frameBox(
+  frame: PlaytestFrame,
+  box: PlaytestElement["box"],
+): PlaytestElement["box"] {
   return {
     x: Math.round(frame.x + box.x * frame.scaleX),
     y: Math.round(frame.y + box.y * frame.scaleY),
@@ -635,22 +1002,41 @@ function frameBox(frame: PlaytestFrame, box: PlaytestElement["box"]): PlaytestEl
   };
 }
 
-function checkedPoint(value: { x: number; y: number }): { x: number; y: number } {
-  if (!Number.isFinite(value.x) || !Number.isFinite(value.y) || value.x < 0 || value.y < 0 || value.x > 8192 || value.y > 8192) {
+function checkedPoint(value: { x: number; y: number }): {
+  x: number;
+  y: number;
+} {
+  if (
+    !Number.isFinite(value.x) ||
+    !Number.isFinite(value.y) ||
+    value.x < 0 ||
+    value.y < 0 ||
+    value.x > 8192 ||
+    value.y > 8192
+  ) {
     throw new Error("Playtest coordinates must be between 0 and 8192");
   }
   return { x: Math.round(value.x), y: Math.round(value.y) };
 }
 
 function checkedActionCount(actions: PlaytestAction[]): void {
-  if (!Array.isArray(actions) || actions.length < 1 || actions.length > 20) throw new Error("Provide 1 to 20 playtest actions");
+  if (!Array.isArray(actions) || actions.length < 1 || actions.length > 20)
+    throw new Error("Provide 1 to 20 playtest actions");
 }
 
 function checkedPlayers(players: PlaytestPlayerActions[]): void {
-  if (!Array.isArray(players) || players.length < ACT_TOGETHER_MIN_PLAYERS || players.length > ACT_TOGETHER_MAX_PLAYERS) {
-    throw new Error(`actTogether takes ${ACT_TOGETHER_MIN_PLAYERS} to ${ACT_TOGETHER_MAX_PLAYERS} players`);
+  if (
+    !Array.isArray(players) ||
+    players.length < ACT_TOGETHER_MIN_PLAYERS ||
+    players.length > ACT_TOGETHER_MAX_PLAYERS
+  ) {
+    throw new Error(
+      `actTogether takes ${ACT_TOGETHER_MIN_PLAYERS} to ${ACT_TOGETHER_MAX_PLAYERS} players`,
+    );
   }
-  if (new Set(players.map((player) => player.sessionId)).size !== players.length) {
+  if (
+    new Set(players.map((player) => player.sessionId)).size !== players.length
+  ) {
     throw new Error("Each actTogether player needs its own game session");
   }
   for (const player of players) checkedActionCount(player.actions);
@@ -658,11 +1044,20 @@ function checkedPlayers(players: PlaytestPlayerActions[]): void {
 
 function checkedSamples(samples: number[]): void {
   if (!Array.isArray(samples) || samples.length > ACT_TOGETHER_MAX_SAMPLES) {
-    throw new Error(`actTogether takes at most ${ACT_TOGETHER_MAX_SAMPLES} samples`);
+    throw new Error(
+      `actTogether takes at most ${ACT_TOGETHER_MAX_SAMPLES} samples`,
+    );
   }
   samples.forEach((at, index) => {
-    if (!Number.isInteger(at) || at < 0 || at > ACT_TOGETHER_MAX_SAMPLE_MS || (index > 0 && at <= samples[index - 1]!)) {
-      throw new Error(`actTogether samples are increasing whole milliseconds from 0 to ${ACT_TOGETHER_MAX_SAMPLE_MS}`);
+    if (
+      !Number.isInteger(at) ||
+      at < 0 ||
+      at > ACT_TOGETHER_MAX_SAMPLE_MS ||
+      (index > 0 && at <= samples[index - 1]!)
+    ) {
+      throw new Error(
+        `actTogether samples are increasing whole milliseconds from 0 to ${ACT_TOGETHER_MAX_SAMPLE_MS}`,
+      );
     }
   });
 }

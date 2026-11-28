@@ -58,8 +58,14 @@ export async function compressPublishPng(bytes: Buffer): Promise<Buffer> {
 /** Exif, XMP and IPTC: where a camera or editor records place, device and author. */
 const JPEG_METADATA = [
   { marker: 0xe1, prefix: Buffer.from("Exif\0\0", "latin1") },
-  { marker: 0xe1, prefix: Buffer.from("http://ns.adobe.com/xap/1.0/", "latin1") },
-  { marker: 0xe1, prefix: Buffer.from("http://ns.adobe.com/xmp/extension/", "latin1") },
+  {
+    marker: 0xe1,
+    prefix: Buffer.from("http://ns.adobe.com/xap/1.0/", "latin1"),
+  },
+  {
+    marker: 0xe1,
+    prefix: Buffer.from("http://ns.adobe.com/xmp/extension/", "latin1"),
+  },
   { marker: 0xed, prefix: Buffer.from("Photoshop 3.0\0", "latin1") },
 ];
 
@@ -87,8 +93,18 @@ export function stripPublishJpegMetadata(bytes: Buffer): Buffer {
     if (end > bytes.length) return bytes;
     const segment = bytes.subarray(offset, end);
     const payload = segment.subarray(4);
-    if (JPEG_METADATA.some((kind) => kind.marker === marker && payload.subarray(0, kind.prefix.length).equals(kind.prefix))) {
-      if (marker === 0xe1 && payload.subarray(0, 6).equals(JPEG_METADATA[0]!.prefix)) orientation = exifOrientation(payload.subarray(6)) ?? orientation;
+    if (
+      JPEG_METADATA.some(
+        (kind) =>
+          kind.marker === marker &&
+          payload.subarray(0, kind.prefix.length).equals(kind.prefix),
+      )
+    ) {
+      if (
+        marker === 0xe1 &&
+        payload.subarray(0, 6).equals(JPEG_METADATA[0]!.prefix)
+      )
+        orientation = exifOrientation(payload.subarray(6)) ?? orientation;
       removed = true;
     } else output.push(segment);
     offset = end;
@@ -103,7 +119,8 @@ function exifOrientation(tiff: Buffer): number | undefined {
   try {
     const little = tiff.toString("latin1", 0, 2) === "II";
     if (!little && tiff.toString("latin1", 0, 2) !== "MM") return undefined;
-    const read16 = (at: number) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at));
+    const read16 = (at: number) =>
+      little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at);
     const directory = little ? tiff.readUInt32LE(4) : tiff.readUInt32BE(4);
     const count = read16(directory);
     for (let index = 0; index < count; index++) {
@@ -142,7 +159,8 @@ export class PublishMediaOptimizer {
     const cached = this.#files.get(source);
     if (cached) return cached;
     const extension = path.extname(source).toLowerCase();
-    if (extension === ".jpg" || extension === ".jpeg") return this.#stripJpeg(source);
+    if (extension === ".jpg" || extension === ".jpeg")
+      return this.#stripJpeg(source);
     if (extension !== ".png") return source;
     const { size } = await stat(source);
     if (size < 256 * 1024 || size > MAX_IMAGE_BYTES) return source;
@@ -150,7 +168,9 @@ export class PublishMediaOptimizer {
     const compressed = await compressPublishPng(original);
     let result = source;
     if (compressed.length < original.length) {
-      this.#temporary ??= await mkdtemp(path.join(tmpdir(), "ohmygame-publish-media-"));
+      this.#temporary ??= await mkdtemp(
+        path.join(tmpdir(), "ohmygame-publish-media-"),
+      );
       result = path.join(this.#temporary, `${this.#files.size}.png`);
       await writeFile(result, compressed);
     }
@@ -166,7 +186,9 @@ export class PublishMediaOptimizer {
       const original = await readFile(source);
       const stripped = stripPublishJpegMetadata(original);
       if (stripped !== original) {
-        this.#temporary ??= await mkdtemp(path.join(tmpdir(), "ohmygame-publish-media-"));
+        this.#temporary ??= await mkdtemp(
+          path.join(tmpdir(), "ohmygame-publish-media-"),
+        );
         result = path.join(this.#temporary, `${this.#files.size}.jpg`);
         await writeFile(result, stripped);
       }
@@ -179,5 +201,4 @@ export class PublishMediaOptimizer {
     if (this.#temporary)
       await rm(this.#temporary, { recursive: true, force: true });
   }
-
 }

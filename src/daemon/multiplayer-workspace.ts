@@ -14,7 +14,9 @@ import type { LocalGameServices } from "./local-multiplayer.js";
 function isLoopbackUrl(value: unknown): boolean {
   if (typeof value !== "string") return false;
   try {
-    return ["127.0.0.1", "localhost", "[::1]"].includes(new URL(value).hostname);
+    return ["127.0.0.1", "localhost", "[::1]"].includes(
+      new URL(value).hostname,
+    );
   } catch {
     return false;
   }
@@ -23,13 +25,18 @@ function isLoopbackUrl(value: unknown): boolean {
  * The manifest with the local service's sign-in, saves and leaderboards. A game that names
  * services of its own, off this computer, keeps them.
  */
-function withLocalServices(manifest: Record<string, unknown>, services?: LocalGameServices): Record<string, unknown> {
+function withLocalServices(
+  manifest: Record<string, unknown>,
+  services?: LocalGameServices,
+): Record<string, unknown> {
   if (!services) return manifest;
   const next = { ...manifest };
   const account = manifest.account as { issuer?: unknown } | undefined;
   const cloud = manifest.cloud as { serverUrl?: unknown } | undefined;
-  if (account === undefined || isLoopbackUrl(account?.issuer)) next.account = services.account;
-  if (cloud === undefined || isLoopbackUrl(cloud?.serverUrl)) next.cloud = services.cloud;
+  if (account === undefined || isLoopbackUrl(account?.issuer))
+    next.account = services.account;
+  if (cloud === undefined || isLoopbackUrl(cloud?.serverUrl))
+    next.cloud = services.cloud;
   return next;
 }
 
@@ -41,17 +48,29 @@ export async function moveLocalGameServices(
   project: Pick<ProjectState, "workspacePath" | "startupDirectory">,
   services: () => Promise<LocalGameServices>,
 ): Promise<void> {
-  const { absolutePath: root } = await resolveStartupDirectory(project.workspacePath, project.startupDirectory ?? ".");
+  const { absolutePath: root } = await resolveStartupDirectory(
+    project.workspacePath,
+    project.startupDirectory ?? ".",
+  );
   const file = path.join(root, "public", "manifest.json");
   const manifest = await readJsonObject(file);
   const account = manifest?.account as { issuer?: unknown } | undefined;
   const cloud = manifest?.cloud as { serverUrl?: unknown } | undefined;
-  if (!manifest || (!isLoopbackUrl(account?.issuer) && !isLoopbackUrl(cloud?.serverUrl))) return;
+  if (
+    !manifest ||
+    (!isLoopbackUrl(account?.issuer) && !isLoopbackUrl(cloud?.serverUrl))
+  )
+    return;
   const current = await services();
   const next = { ...manifest };
   if (isLoopbackUrl(account?.issuer)) next.account = current.account;
-  if (isLoopbackUrl(cloud?.serverUrl)) next.cloud = { ...current.cloud, gameId: (cloud as { gameId?: string }).gameId ?? current.cloud.gameId };
-  if (JSON.stringify(next) !== JSON.stringify(manifest)) await writeFile(file, `${JSON.stringify(next, null, 2)}\n`);
+  if (isLoopbackUrl(cloud?.serverUrl))
+    next.cloud = {
+      ...current.cloud,
+      gameId: (cloud as { gameId?: string }).gameId ?? current.cloud.gameId,
+    };
+  if (JSON.stringify(next) !== JSON.stringify(manifest))
+    await writeFile(file, `${JSON.stringify(next, null, 2)}\n`);
 }
 
 export async function installMultiplayerWorkspace(
@@ -68,7 +87,12 @@ export async function installMultiplayerWorkspace(
   let resources: Record<string, string>;
   try {
     const { sdk, games } = await multiplayerSdkResources();
-    resources = { ...sdk, ...(Object.hasOwn(games, config.adapterId) ? games[config.adapterId] : {}) };
+    resources = {
+      ...sdk,
+      ...(Object.hasOwn(games, config.adapterId)
+        ? games[config.adapterId]
+        : {}),
+    };
   } catch {
     throw new Error(
       "The multiplayer SDK is missing. Run bun run build:host and restart the app.",
@@ -102,7 +126,10 @@ export async function installMultiplayerWorkspace(
     `${JSON.stringify({ multiplayer: config }, null, 2)}\n`,
   );
   const guidePath = path.join(sdkPath, "README.md");
-  await writeFile(guidePath, `${MULTIPLAYER_WORKSPACE_GUIDE}\n${CLOUD_SAVES_GUIDE}`);
+  await writeFile(
+    guidePath,
+    `${MULTIPLAYER_WORKSPACE_GUIDE}\n${CLOUD_SAVES_GUIDE}`,
+  );
   return {
     manifest: config,
     sdkPath: workspaceRelative(root, sdkPath),
@@ -116,13 +143,21 @@ export async function installMultiplayerWorkspace(
  * and makes sure the game has a manifest for init() to load. A game set up for multiplayer
  * keeps its multiplayer deployment and guide.
  */
-export async function installGameSdk(project: Pick<ProjectState, "workspacePath" | "startupDirectory">, services?: LocalGameServices) {
-  const { absolutePath: root } = await resolveStartupDirectory(project.workspacePath, project.startupDirectory ?? ".");
+export async function installGameSdk(
+  project: Pick<ProjectState, "workspacePath" | "startupDirectory">,
+  services?: LocalGameServices,
+) {
+  const { absolutePath: root } = await resolveStartupDirectory(
+    project.workspacePath,
+    project.startupDirectory ?? ".",
+  );
   let sdk: Record<string, string>;
   try {
     ({ sdk } = await multiplayerSdkResources());
   } catch {
-    throw new Error("The OhMyGame SDK is missing. Run bun run build:host and restart the app.");
+    throw new Error(
+      "The OhMyGame SDK is missing. Run bun run build:host and restart the app.",
+    );
   }
   const manifestPath = path.join(root, "public", "manifest.json");
   const existing = await readFile(manifestPath, "utf8").then(
@@ -133,20 +168,31 @@ export async function installGameSdk(project: Pick<ProjectState, "workspacePath"
     },
   );
   if (!existing || typeof existing !== "object" || Array.isArray(existing))
-    throw new Error("This project does not have a supported Web Game manifest.");
+    throw new Error(
+      "This project does not have a supported Web Game manifest.",
+    );
   const sdkPath = path.join(root, "src", "ohmygame");
   await mkdir(sdkPath, { recursive: true });
   const multiplayer = await readWorkspaceMultiplayer(project);
   for (const [name, contents] of Object.entries(sdk)) {
-    if (!/^[a-z-]+\.(?:js|d\.ts)$/.test(name) || typeof contents !== "string") throw new Error("Invalid bundled SDK.");
+    if (!/^[a-z-]+\.(?:js|d\.ts)$/.test(name) || typeof contents !== "string")
+      throw new Error("Invalid bundled SDK.");
     // Rules tests are for multiplayer games, which have rules.
     if (!multiplayer && name.startsWith("testing.")) continue;
     await writeFile(path.join(sdkPath, name), contents);
   }
   await mkdir(path.dirname(manifestPath), { recursive: true });
-  await writeFile(manifestPath, `${JSON.stringify(withLocalServices({ version: 1, ...existing }, services), null, 2)}\n`);
+  await writeFile(
+    manifestPath,
+    `${JSON.stringify(withLocalServices({ version: 1, ...existing }, services), null, 2)}\n`,
+  );
   const guidePath = path.join(sdkPath, "README.md");
-  await writeFile(guidePath, multiplayer ? `${MULTIPLAYER_WORKSPACE_GUIDE}\n${CLOUD_SAVES_GUIDE}` : `${SDK_WORKSPACE_GUIDE}\n${CLOUD_SAVES_GUIDE}`);
+  await writeFile(
+    guidePath,
+    multiplayer
+      ? `${MULTIPLAYER_WORKSPACE_GUIDE}\n${CLOUD_SAVES_GUIDE}`
+      : `${SDK_WORKSPACE_GUIDE}\n${CLOUD_SAVES_GUIDE}`,
+  );
   return {
     sdkPath: workspaceRelative(root, sdkPath),
     manifestPath: workspaceRelative(root, manifestPath),
@@ -161,22 +207,48 @@ export async function installGameSdk(project: Pick<ProjectState, "workspacePath"
 export async function runWorkspaceRulesTests(
   project: Pick<ProjectState, "workspacePath" | "startupDirectory">,
   file?: string,
-): Promise<{ text: string; passed: number; failed: number; timedOut?: string }> {
-  const { absolutePath: root } = await resolveStartupDirectory(project.workspacePath, project.startupDirectory ?? ".");
-  const { GAME_RULES_TEST_FILE, RULES_TEST_TIMEOUT_MS, runGameRulesTests } = await import("@ohmygame/server");
+): Promise<{
+  text: string;
+  passed: number;
+  failed: number;
+  timedOut?: string;
+}> {
+  const { absolutePath: root } = await resolveStartupDirectory(
+    project.workspacePath,
+    project.startupDirectory ?? ".",
+  );
+  const { GAME_RULES_TEST_FILE, RULES_TEST_TIMEOUT_MS, runGameRulesTests } =
+    await import("@ohmygame/server");
   const relative = file ?? GAME_RULES_TEST_FILE;
   const target = path.resolve(root, relative);
-  if (path.relative(root, target).startsWith("..") || path.isAbsolute(path.relative(root, target)))
+  if (
+    path.relative(root, target).startsWith("..") ||
+    path.isAbsolute(path.relative(root, target))
+  )
     throw new Error("The test file must be inside the game's folder.");
-  if (!await readFile(target, "utf8").then(() => true, () => false))
-    throw new Error(`Write ${relative} first: import { test, simulateRoom } from "../src/ohmygame/testing.js" and the rules, as src/ohmygame/README.md describes.`);
+  if (
+    !(await readFile(target, "utf8").then(
+      () => true,
+      () => false,
+    ))
+  )
+    throw new Error(
+      `Write ${relative} first: import { test, simulateRoom } from "../src/ohmygame/testing.js" and the rules, as src/ohmygame/README.md describes.`,
+    );
   const run = await runGameRulesTests(target);
   const failed = run.results.filter((result) => !result.ok);
-  const lines = run.results.map((result) => `${result.ok ? "ok" : "FAILED"} - ${result.name}${result.error ? `: ${result.error.slice(0, 600)}` : ""}`);
+  const lines = run.results.map(
+    (result) =>
+      `${result.ok ? "ok" : "FAILED"} - ${result.name}${result.error ? `: ${result.error.slice(0, 600)}` : ""}`,
+  );
   if (run.timedOut !== undefined)
-    lines.push(`TIMED OUT - ${run.timedOut}: still running after ${RULES_TEST_TIMEOUT_MS / 1000} seconds, so the tests after it did not run. Look for a loop that never ends in the rules or the test.`);
+    lines.push(
+      `TIMED OUT - ${run.timedOut}: still running after ${RULES_TEST_TIMEOUT_MS / 1000} seconds, so the tests after it did not run. Look for a loop that never ends in the rules or the test.`,
+    );
   if (!run.results.length && run.timedOut === undefined)
-    lines.push(`No tests ran. Register them with test(name, fn) from src/ohmygame/testing.js.`);
+    lines.push(
+      `No tests ran. Register them with test(name, fn) from src/ohmygame/testing.js.`,
+    );
   const summary = `${run.results.length - failed.length} passed, ${failed.length} failed${run.timedOut === undefined ? "" : ", 1 timed out"}.`;
   return {
     text: `${workspaceRelative(root, target)}: ${summary}\n${lines.join("\n")}`,
@@ -192,15 +264,27 @@ function workspaceRelative(root: string, target: string): string {
 }
 
 /** The files that carry a game's deployment: the source declaration and the manifest the page loads. */
-async function multiplayerFiles(project: Pick<ProjectState, "workspacePath" | "startupDirectory">) {
-  const { absolutePath: root } = await resolveStartupDirectory(project.workspacePath, project.startupDirectory ?? ".");
-  return [path.join(root, "multiplayer.json"), path.join(root, "public", "manifest.json")];
+async function multiplayerFiles(
+  project: Pick<ProjectState, "workspacePath" | "startupDirectory">,
+) {
+  const { absolutePath: root } = await resolveStartupDirectory(
+    project.workspacePath,
+    project.startupDirectory ?? ".",
+  );
+  return [
+    path.join(root, "multiplayer.json"),
+    path.join(root, "public", "manifest.json"),
+  ];
 }
 
-async function readJsonObject(file: string): Promise<Record<string, unknown> | undefined> {
+async function readJsonObject(
+  file: string,
+): Promise<Record<string, unknown> | undefined> {
   try {
     const value: unknown = JSON.parse(await readFile(file, "utf8"));
-    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
   } catch {
     return undefined;
   }
@@ -212,7 +296,9 @@ export async function readWorkspaceMultiplayer(
 ): Promise<MultiplayerManifestConfig | undefined> {
   const [declaration] = await multiplayerFiles(project);
   const config = (await readJsonObject(declaration!))?.multiplayer;
-  return isMultiplayerManifestConfig(config, { allowLocalhost: true }) ? config : undefined;
+  return isMultiplayerManifestConfig(config, { allowLocalhost: true })
+    ? config
+    : undefined;
 }
 
 /** Points the game at the local service's current address, in each file that still declares `previous`. */
@@ -224,8 +310,15 @@ export async function moveWorkspaceMultiplayer(
   for (const file of await multiplayerFiles(project)) {
     const value = await readJsonObject(file);
     const declared = value?.multiplayer;
-    if (!isMultiplayerManifestConfig(declared, { allowLocalhost: true }) || !sameMultiplayerConfig(declared, previous)) continue;
-    await writeFile(file, `${JSON.stringify({ ...value, multiplayer: config }, null, 2)}\n`);
+    if (
+      !isMultiplayerManifestConfig(declared, { allowLocalhost: true }) ||
+      !sameMultiplayerConfig(declared, previous)
+    )
+      continue;
+    await writeFile(
+      file,
+      `${JSON.stringify({ ...value, multiplayer: config }, null, 2)}\n`,
+    );
   }
 }
 

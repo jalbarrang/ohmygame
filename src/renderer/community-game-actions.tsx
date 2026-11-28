@@ -22,7 +22,12 @@ import {
 import { PublishDialog } from "./publish-dialog.js";
 import { withRename } from "../shared/publish-v1.js";
 import { communityProfileHash, projectHash } from "./routes.js";
-import { Button, DropdownMenu, IconButton, type MenuEntry } from "./ui/index.js";
+import {
+  Button,
+  DropdownMenu,
+  IconButton,
+  type MenuEntry,
+} from "./ui/index.js";
 
 /** Mounted only for the signed-in author; the local project lookup waits until
  * the menu or the editor opens. */
@@ -194,8 +199,16 @@ export function CommunityGameActions({
             if (!publishing) setPublishingProject(undefined);
           }}
           onRenamed={(renamed) => {
-            setPublishingProject((previous) => previous?.publication ? { ...previous, publication: withRename(previous.publication, renamed) } : previous);
-            if (renamed.gameId === game.id) onChange({ name: renamed.name, pageUrl: renamed.pageUrl });
+            setPublishingProject((previous) =>
+              previous?.publication
+                ? {
+                    ...previous,
+                    publication: withRename(previous.publication, renamed),
+                  }
+                : previous,
+            );
+            if (renamed.gameId === game.id)
+              onChange({ name: renamed.name, pageUrl: renamed.pageUrl });
           }}
           onPublish={async (metadata) => {
             setPublishing(true);
@@ -212,7 +225,11 @@ export function CommunityGameActions({
                 previous
                   ? {
                       ...previous,
-                      publication: publicationOf({ ...result.game, deploymentId: result.deployment.id, publishedAt: result.deployment.publishedAt }),
+                      publication: publicationOf({
+                        ...result.game,
+                        deploymentId: result.deployment.id,
+                        publishedAt: result.deployment.publishedAt,
+                      }),
                     }
                   : previous,
               );
@@ -221,7 +238,9 @@ export function CommunityGameActions({
                 description: result.game.description,
                 playUrl: result.game.playUrl,
                 ...(result.game.name ? { name: result.game.name } : {}),
-                ...(result.game.pageUrl ? { pageUrl: result.game.pageUrl } : {}),
+                ...(result.game.pageUrl
+                  ? { pageUrl: result.game.pageUrl }
+                  : {}),
                 deploymentId: result.deployment.id,
                 coverUrl: result.deployment.coverUrl,
               });
@@ -476,7 +495,7 @@ function CommunityGameEditor({
             </Button>
             <Button
               variant="primary"
-                  type="submit"
+              type="submit"
               disabled={busy || !title.trim()}
               icon={busy ? <Spinner size="sm" /> : undefined}
             >

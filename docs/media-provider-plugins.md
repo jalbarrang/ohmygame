@@ -125,26 +125,50 @@ returned image. This API adds no models or local server installation itself.
 
 ```json
 {
-  "capabilities": { "network": ["api.siliconflow.cn", "sc-maas.oss-cn-shanghai.aliyuncs.com"] },
+  "capabilities": {
+    "network": ["api.siliconflow.cn", "sc-maas.oss-cn-shanghai.aliyuncs.com"]
+  },
   "contributes": {
-    "providers": [{
-      "id": "siliconflow",
-      "title": "%provider%",
-      "icon": "./assets/icon.svg",
-      "apiKey": "apiKey",
-      "api": "openai-completions",
-      "baseUrl": "https://api.siliconflow.cn/v1",
-      "discoverModels": true,
-      "media": {
-        "adapter": "./media.js",
-        "auth": { "header": "authorization", "scheme": "Bearer" },
-        "image": { "models": [{ "id": "Kwai-Kolors/Kolors", "title": "Kolors",
-          "resolutions": ["1K"], "aspectRatios": ["1:1", "16:9", "9:16"], "maxReferenceImages": 1 }] },
-        "video": { "maxMinutes": 30, "models": [{ "id": "MiniMaxAI/MiniMax-H3", "title": "MiniMax-H3",
-          "durations": [5, 10, 15], "resolutions": ["768p", "480p"], "aspectRatios": ["16:9", "9:16"],
-          "maxReferenceImages": 2, "referenceModes": ["frame"] }] }
+    "providers": [
+      {
+        "id": "siliconflow",
+        "title": "%provider%",
+        "icon": "./assets/icon.svg",
+        "apiKey": "apiKey",
+        "api": "openai-completions",
+        "baseUrl": "https://api.siliconflow.cn/v1",
+        "discoverModels": true,
+        "media": {
+          "adapter": "./media.js",
+          "auth": { "header": "authorization", "scheme": "Bearer" },
+          "image": {
+            "models": [
+              {
+                "id": "Kwai-Kolors/Kolors",
+                "title": "Kolors",
+                "resolutions": ["1K"],
+                "aspectRatios": ["1:1", "16:9", "9:16"],
+                "maxReferenceImages": 1
+              }
+            ]
+          },
+          "video": {
+            "maxMinutes": 30,
+            "models": [
+              {
+                "id": "MiniMaxAI/MiniMax-H3",
+                "title": "MiniMax-H3",
+                "durations": [5, 10, 15],
+                "resolutions": ["768p", "480p"],
+                "aspectRatios": ["16:9", "9:16"],
+                "maxReferenceImages": 2,
+                "referenceModes": ["frame"]
+              }
+            ]
+          }
+        }
       }
-    }]
+    ]
   }
 }
 ```
@@ -264,26 +288,51 @@ one object with a section per kind:
 export default {
   image: {
     async start(input, host) {
-      const response = await host.fetch("https://api.siliconflow.cn/v1/images/generations", {
-        method: "POST", auth: true,
-        json: { model: input.model, prompt: input.prompt, image_size: size(input.aspectRatio) },
-      });
+      const response = await host.fetch(
+        "https://api.siliconflow.cn/v1/images/generations",
+        {
+          method: "POST",
+          auth: true,
+          json: {
+            model: input.model,
+            prompt: input.prompt,
+            image_size: size(input.aspectRatio),
+          },
+        },
+      );
       if (!response.ok) return { error: (await response.json()).message };
-      return { outputs: (await response.json()).images.map((image) => ({ url: image.url })) };
+      return {
+        outputs: (await response.json()).images.map((image) => ({
+          url: image.url,
+        })),
+      };
     },
   },
   video: {
     async start(input, host) {
-      const response = await host.fetch(".../video/submit", { method: "POST", auth: true, json: { /* … */ } });
+      const response = await host.fetch(".../video/submit", {
+        method: "POST",
+        auth: true,
+        json: {/* … */},
+      });
       return { task: { id: (await response.json()).requestId } };
     },
     async check(task, host) {
-      const status = await (await host.fetch(".../video/status", { method: "POST", auth: true, json: { requestId: task.id } })).json();
-      if (status.status === "Succeed") return { outputs: [{ url: status.results.videos[0].url }] };
+      const status = await (
+        await host.fetch(".../video/status", {
+          method: "POST",
+          auth: true,
+          json: { requestId: task.id },
+        })
+      ).json();
+      if (status.status === "Succeed")
+        return { outputs: [{ url: status.results.videos[0].url }] };
       if (status.status === "Failed") return { error: status.reason };
       return { progress: status.progress, retryAfter: 5 };
     },
-    async cancel(task, host) { /* optional */ },
+    async cancel(task, host) {
+      /* optional */
+    },
   },
 };
 ```
@@ -472,7 +521,8 @@ existing multipart interface:
 
 ```js
 const response = await host.fetch("https://api.example.com/transcribe", {
-  method: "POST", auth: true,
+  method: "POST",
+  auth: true,
   multipart: [
     { name: "model", value: input.model },
     { name: "file", file: input.audio.file },
@@ -516,7 +566,10 @@ For speech, music or sound endpoints that return audio bytes directly, require
 
 ```js
 const response = await host.submit("speech", "https://api.example.com/speech", {
-  method: "POST", auth: true, json: request, responseType: "file",
+  method: "POST",
+  auth: true,
+  json: request,
+  responseType: "file",
 });
 if (!response.ok) return { error: (await response.json()).message };
 return { outputs: [await response.file()] };
@@ -551,7 +604,6 @@ Existing JSON task receipts and URL/base64 outputs keep their format; binary
 responses add an opaque output reference and a task-owned `.files` directory.
 Older hosts cannot load plugins requiring API 2.19. No native audio service is
 switched by this API addition.
-
 
 ### Encoded audio receipts (API 2.23)
 
@@ -801,7 +853,11 @@ await host.submit("reference-upload", "https://api.vendor.example/upload", {
   method: "POST",
   auth: true,
   multipart: [
-    { name: "image", file: input.references[0].file, filename: "reference.png" },
+    {
+      name: "image",
+      file: input.references[0].file,
+      filename: "reference.png",
+    },
     { name: "prompt", value: "A chair" },
   ],
 });
@@ -1000,15 +1056,15 @@ can't promise what the plugin doesn't do.
 ## Order of work
 
 1. The sandbox, `host.fetch`, and image `start`. This includes the official
-   SiliconFlow plugin's images, end to end. *Done.*
+   SiliconFlow plugin's images, end to end. _Done._
 2. Video, with tasks, `check`, `cancel`, `retryAfter`, and durable task receipts.
-   *Done.*
+   _Done._
 3. The market's kinds: the index field, the chips under Model providers, and
-   the tags on cards. *Done.*
+   the tags on cards. _Done._
 4. Audio (speech, sound effects, music) and 3D from a prompt or pictures.
-   *Done.*
+   _Done._
 5. Listing the vendor's models (`discoverModels`, `models`, a model's `data`),
-   with switches in Settings. *Done.*
+   with switches in Settings. _Done._
 6. Vendor migration starts with an optional MiniMax video adapter and the
    reference-ratio contract above. Existing builtin keys and model references
    remain until a separate migration is verified against a published package.
@@ -1021,7 +1077,6 @@ can't promise what the plugin doesn't do.
    API 2.20. Vendor plugins and compatibility activation remain separate from
    host API support; see the migration sections below for saved settings,
    references and unfinished task ownership.
-
 
 ## Stored settings before vendor migration
 
@@ -1314,9 +1369,9 @@ copy: reading a live app's files does not provide a transactional snapshot.
 
 The JSON report separates China and Global mappings:
 
-| Built-in provider | Plugin provider | Key field |
-| --- | --- | --- |
-| `minimax-video-cn` | `plugin.ohmygame.minimax.cn` | `cnApiKey` |
+| Built-in provider      | Plugin provider                  | Key field      |
+| ---------------------- | -------------------------------- | -------------- |
+| `minimax-video-cn`     | `plugin.ohmygame.minimax.cn`     | `cnApiKey`     |
 | `minimax-video-global` | `plugin.ohmygame.minimax.global` | `globalApiKey` |
 
 Key decisions are `absent`, `copy`, `same`, `target-only`, `conflict`, `invalid`
@@ -1601,7 +1656,6 @@ history retains the original error. Check the task in MiniMax before starting
 a new generation with the plugin. The built-in integration did not retain a
 vendor task ID. Plugin jobs use their own recovery journal. Disabling or
 uninstalling the plugin does not reactivate the retired built-in provider.
-
 
 ### Seedance committed-profile cutover
 

@@ -20,11 +20,24 @@ export class RendererCloseRequest {
     const id = ++this.#nextId;
     let resolve!: () => void;
     let reject!: (error: Error) => void;
-    const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
-    const timer = setTimeout(() => this.complete(id, "Saving took too long. The workspace is still open; try closing again once saving finishes."), this.timeoutMs);
+    const promise = new Promise<void>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    const timer = setTimeout(
+      () =>
+        this.complete(
+          id,
+          "Saving took too long. The workspace is still open; try closing again once saving finishes.",
+        ),
+      this.timeoutMs,
+    );
     this.#pending = { id, promise, resolve, reject, timer };
-    try { this.send(id); }
-    catch (cause) { this.complete(id, cause instanceof Error ? cause.message : String(cause)); }
+    try {
+      this.send(id);
+    } catch (cause) {
+      this.complete(id, cause instanceof Error ? cause.message : String(cause));
+    }
     return promise;
   }
 

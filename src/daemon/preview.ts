@@ -29,7 +29,10 @@ import {
   registerProjectProcess,
   terminateProjectProcess,
 } from "./process-lifecycle.js";
-import { GAME_TUNING_FILES, type GameTuningScalar } from "../shared/game-tuning.js";
+import {
+  GAME_TUNING_FILES,
+  type GameTuningScalar,
+} from "../shared/game-tuning.js";
 import type { GamepadKeyMap } from "../shared/preview-input.js";
 import { PROJECT_FILE_NAME } from "../shared/project-file.js";
 import { createPreviewProxy, type PreviewProxy } from "./preview-proxy.js";
@@ -173,12 +176,18 @@ export class PreviewManager {
   }
 
   /** Gives the running game the values it should use, now and when pages connect. */
-  setTuning(project: Pick<ProjectState, "id">, values: Record<string, GameTuningScalar>): void {
+  setTuning(
+    project: Pick<ProjectState, "id">,
+    values: Record<string, GameTuningScalar>,
+  ): void {
     this.#proxies.get(project.id)?.setTuning(values);
   }
 
   /** The gamepad map the person chose for the project's game, now and for later starts; none turns it off. */
-  setInputMap(project: Pick<ProjectState, "id">, map: GamepadKeyMap | undefined): void {
+  setInputMap(
+    project: Pick<ProjectState, "id">,
+    map: GamepadKeyMap | undefined,
+  ): void {
     if (map) this.#inputMaps.set(project.id, map);
     else this.#inputMaps.delete(project.id);
     this.#proxies.get(project.id)?.setInputMap(map);
@@ -265,7 +274,11 @@ export class PreviewManager {
         .filter((session) => timeoutOf(session) > 0 && running(session))
         .sort((a, b) => (b.idleSince ?? 0) - (a.idleSince ?? 0));
       const oldest = waiting.at(-1);
-      if (waiting.length <= MAX_UNUSED_PREVIEWS || !oldest || stopped.has(oldest))
+      if (
+        waiting.length <= MAX_UNUSED_PREVIEWS ||
+        !oldest ||
+        stopped.has(oldest)
+      )
         return;
       stopped.add(oldest);
       await this.stop(oldest.project, "idle");
@@ -448,7 +461,10 @@ export class PreviewManager {
       };
       let served = workspace.absolutePath;
       if (built) {
-        this.#update(project, { phase: "building", command: WEB_BUILD_COMMAND });
+        this.#update(project, {
+          phase: "building",
+          command: WEB_BUILD_COMMAND,
+        });
         // A cancelled build may still be writing the build folder.
         await this.#settledBuild(project.id);
         assertCurrent();
@@ -472,7 +488,8 @@ export class PreviewManager {
         served = build.directory;
         entry = build.entry;
         this.#update(project, {
-          directory: path.relative(project.workspacePath, build.directory) || ".",
+          directory:
+            path.relative(project.workspacePath, build.directory) || ".",
         });
       }
       if (workspace.mode === "static") {
@@ -645,7 +662,10 @@ export class PreviewManager {
           },
           onPick: (client, pick) => {
             if (proxyHandle && this.#proxies.get(project.id) === proxyHandle)
-              this.events.publish(project.id, "preview.picked", { client, ...(pick ? { pick } : {}) });
+              this.events.publish(project.id, "preview.picked", {
+                client,
+                ...(pick ? { pick } : {}),
+              });
           },
           onNavigation: (client, source, pathname) => {
             if (
@@ -725,7 +745,8 @@ export class PreviewManager {
                 : cause instanceof Error
                   ? cause.message
                   : String(cause),
-            issue: cause instanceof ProjectWorkspaceError ? cause.issue : undefined,
+            issue:
+              cause instanceof ProjectWorkspaceError ? cause.issue : undefined,
           });
       } else if (
         operation.automatic &&
@@ -739,7 +760,8 @@ export class PreviewManager {
               : cause instanceof Error
                 ? cause.message
                 : String(cause),
-          issue: cause instanceof ProjectWorkspaceError ? cause.issue : undefined,
+          issue:
+            cause instanceof ProjectWorkspaceError ? cause.issue : undefined,
         });
       }
       if (this.#operations.get(project.id) === operation)
@@ -852,7 +874,9 @@ export class PreviewManager {
           if (isGameTuningFile(String(filename ?? ""))) {
             clearTimeout(session.tuningTimer);
             session.tuningTimer = setTimeout(() => {
-              void this.options.tuning?.refresh(session.project).catch(() => {});
+              void this.options.tuning
+                ?.refresh(session.project)
+                .catch(() => {});
             }, 100);
             session.tuningTimer.unref?.();
             return;
@@ -1057,7 +1081,10 @@ async function waitUntilReady(
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(
-    withOutput(`Preview did not become ready at ${url} within ${timeoutMs}ms`, output()),
+    withOutput(
+      `Preview did not become ready at ${url} within ${timeoutMs}ms`,
+      output(),
+    ),
   );
 }
 
@@ -1107,7 +1134,9 @@ async function waitForCommand(
  * it. Other files in `canvas/` may belong to the game and still count.
  */
 function isGameTuningFile(filename: string): boolean {
-  return (GAME_TUNING_FILES as readonly string[]).includes(filename.replaceAll("\\", "/"));
+  return (GAME_TUNING_FILES as readonly string[]).includes(
+    filename.replaceAll("\\", "/"),
+  );
 }
 
 export function isPreviewSourceChange(filename: string): boolean {
@@ -1117,7 +1146,11 @@ export function isPreviewSourceChange(filename: string): boolean {
   const name = parts.at(-1) ?? "";
   return !(
     isDesignCanvasFile(parts) ||
-    parts.some((part) => part.startsWith(".") || ["node_modules", "dist", "build"].includes(part)) ||
+    parts.some(
+      (part) =>
+        part.startsWith(".") ||
+        ["node_modules", "dist", "build"].includes(part),
+    ) ||
     !path.extname(name) ||
     /\.(?:pid|log|tmp|swp)$/i.test(name)
   );
@@ -1136,18 +1169,32 @@ async function hasProjectFiles(directory: string): Promise<boolean> {
     return false;
   }
   for (const name of names) {
-    if (name.startsWith(".") || ["node_modules", "dist", "build", PROJECT_FILE_NAME].includes(name)) continue;
-    if (name !== "canvas" || (await hasGameCanvasFiles(path.join(directory, name)))) return true;
+    if (
+      name.startsWith(".") ||
+      ["node_modules", "dist", "build", PROJECT_FILE_NAME].includes(name)
+    )
+      continue;
+    if (
+      name !== "canvas" ||
+      (await hasGameCanvasFiles(path.join(directory, name)))
+    )
+      return true;
   }
   return false;
 }
 
 async function hasGameCanvasFiles(canvas: string): Promise<boolean> {
   try {
-    const entries = await readdir(canvas, { recursive: true, withFileTypes: true });
+    const entries = await readdir(canvas, {
+      recursive: true,
+      withFileTypes: true,
+    });
     return entries.some((entry) => {
       if (entry.isDirectory()) return false;
-      const relative = path.relative(canvas, path.join(entry.parentPath, entry.name));
+      const relative = path.relative(
+        canvas,
+        path.join(entry.parentPath, entry.name),
+      );
       return !isDesignCanvasFile(["canvas", ...relative.split(path.sep)]);
     });
   } catch {

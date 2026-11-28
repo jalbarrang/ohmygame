@@ -109,7 +109,9 @@
   color: var(--color-text);
   cursor: pointer;
   pointer-events: auto;
-  transition: transform var(--duration-fast), background var(--duration-fast);
+  transition:
+    transform var(--duration-fast),
+    background var(--duration-fast);
 }
 
 .library-audio-play:hover {

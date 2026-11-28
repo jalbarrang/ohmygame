@@ -9,9 +9,7 @@
   "description": "%plugin.description%",
   "icon": "./assets/icon.svg",
   "capabilities": {
-    "processes": [
-      "node"
-    ]
+    "processes": ["node"]
   },
   "contributes": {
     "mcpServers": [
@@ -19,12 +17,8 @@
         "id": "server",
         "title": "%mcp.title%",
         "command": "node",
-        "args": [
-          "./mcp/server.mjs"
-        ],
-        "tools": [
-          "echo"
-        ]
+        "args": ["./mcp/server.mjs"],
+        "tools": ["echo"]
       }
     ]
   }

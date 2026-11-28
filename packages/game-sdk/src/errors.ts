@@ -52,6 +52,12 @@ export class OhMyGameError extends Error {
   }
 }
 
-export function isOhMyGameError(value: unknown, code?: OhMyGameErrorCode): value is OhMyGameError {
-  return value instanceof OhMyGameError && (code === undefined || value.code === code);
+export function isOhMyGameError(
+  value: unknown,
+  code?: OhMyGameErrorCode,
+): value is OhMyGameError {
+  return (
+    value instanceof OhMyGameError &&
+    (code === undefined || value.code === code)
+  );
 }

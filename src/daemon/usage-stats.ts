@@ -162,7 +162,9 @@ export class UsageIndex {
     // Bound the number of open files and chunk buffers. Consume results in directory order.
     for (let start = 0; start < files.length; start += FILES_PER_BATCH) {
       const batch = files.slice(start, start + FILES_PER_BATCH);
-      const results = await Promise.allSettled(batch.map((file) => this.#read(file)));
+      const results = await Promise.allSettled(
+        batch.map((file) => this.#read(file)),
+      );
       for (const result of results) {
         if (result.status === "rejected") throw result.reason;
         yield result.value;
@@ -249,7 +251,9 @@ export class UsageIndex {
             const headEnd = Math.min(start + HEAD_BYTES, newline);
             const head = bytes.toString("utf8", start, headEnd);
             const whole = mayHoldUsage(head)
-              ? headEnd === newline ? head : bytes.toString("utf8", start, newline)
+              ? headEnd === newline
+                ? head
+                : bytes.toString("utf8", start, newline)
               : undefined;
             readLine(usage, head, whole);
           }

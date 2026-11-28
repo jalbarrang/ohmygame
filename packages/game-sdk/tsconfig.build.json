@@ -9,11 +9,6 @@
     "types": [],
     "stripInternal": true
   },
-  "include": [
-    "src/**/*.ts"
-  ],
-  "exclude": [
-    "src/bundle.ts",
-    "src/bundle-script.ts"
-  ]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/bundle.ts", "src/bundle-script.ts"]
 }

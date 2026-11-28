@@ -14,15 +14,23 @@ const KEYS = {
 
 /** When a plugin's code runs for a hook, in the person's words; an unknown one shows as its name. */
 export function hookLabel(hook: string): string {
-  const key = (KEYS as Partial<Record<string, (typeof KEYS)[PluginHook]>>)[hook];
+  const key = (KEYS as Partial<Record<string, (typeof KEYS)[PluginHook]>>)[
+    hook
+  ];
   return key ? t(`pluginHooks.${key}`) : hook;
 }
 
 /** One line per plugin that changed an image's request: who, and what. */
-export function pluginChangeLines(changes: readonly ImageHookRecord[]): string[] {
-  return changes.map((change) => t("pluginHooks.changedFields", {
-    plugin: change.plugin,
-    version: change.version,
-    fields: change.fields.map((field) => t(`pluginHooks.field.${field}`)).join(t("pluginHooks.fieldSeparator")),
-  }));
+export function pluginChangeLines(
+  changes: readonly ImageHookRecord[],
+): string[] {
+  return changes.map((change) =>
+    t("pluginHooks.changedFields", {
+      plugin: change.plugin,
+      version: change.version,
+      fields: change.fields
+        .map((field) => t(`pluginHooks.field.${field}`))
+        .join(t("pluginHooks.fieldSeparator")),
+    }),
+  );
 }

@@ -10,15 +10,23 @@ import { t } from "./i18n.js";
 
 // Project navigation reports save failures on the current page. A creation
 // dialog awaits the same save and presents failures in its own retry flow.
-type LeaveGuard = { save: () => Promise<void> | undefined; onError: (cause: unknown) => void };
+type LeaveGuard = {
+  save: () => Promise<void> | undefined;
+  onError: (cause: unknown) => void;
+};
 let activeGuard: { current: LeaveGuard } | undefined;
 
-export function useLeaveGuard(save: LeaveGuard["save"], onError: LeaveGuard["onError"]): void {
+export function useLeaveGuard(
+  save: LeaveGuard["save"],
+  onError: LeaveGuard["onError"],
+): void {
   const guard = useRef({ save, onError });
   guard.current = { save, onError };
   useEffect(() => {
     activeGuard = guard;
-    return () => { if (activeGuard === guard) activeGuard = undefined; };
+    return () => {
+      if (activeGuard === guard) activeGuard = undefined;
+    };
   }, []);
 }
 
@@ -48,18 +56,21 @@ export function historyState(): Record<string, unknown> {
 function returnHash(hash: unknown): string | undefined {
   if (typeof hash !== "string" || !hash.startsWith("#/")) return;
   const route = parseAppRoute(hash);
-  if (
-    ["project", "plugin-builder"].includes(route.page)
-  )
-    return;
+  if (["project", "plugin-builder"].includes(route.page)) return;
   if (route.page === "home" && hash !== "#/" && hash !== "#/home") return;
   if (route.page === "plugins") return pluginsPageHash(route);
   return hash;
 }
 
 /** A Plugins page link without what it only says once, such as `adds`; its tab stays. */
-function pluginsPageHash(route: Extract<AppRoute, { page: "plugins" }>): string {
-  if (route.pluginId) return pluginHash(route.pluginId, route.tab === "installed" ? route.tab : undefined);
+function pluginsPageHash(
+  route: Extract<AppRoute, { page: "plugins" }>,
+): string {
+  if (route.pluginId)
+    return pluginHash(
+      route.pluginId,
+      route.tab === "installed" ? route.tab : undefined,
+    );
   return route.tab ? pluginsTabHash(route.tab) : pluginHash();
 }
 
@@ -77,10 +88,7 @@ function readLocation(previous: NavigationLocation): NavigationLocation {
   let hash = window.location.hash;
   const route = parseAppRoute(hash);
   let state = historyState();
-  if (
-    route.page === "plugins" &&
-    hash !== pluginsPageHash(route)
-  ) {
+  if (route.page === "plugins" && hash !== pluginsPageHash(route)) {
     hash = pluginsPageHash(route);
     window.history.replaceState(state, "", hash);
   }

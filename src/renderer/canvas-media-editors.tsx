@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ImgHTMLAttributes,
+  type ReactNode,
+} from "react";
 import { ChevronLeft, ChevronRight } from "./icons.js";
 import { t } from "./i18n.js";
 import { MAX_MEDIA_FRAMES } from "../shared/media-tools.js";

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import type { PluginConfigurationValues, PluginConfigurationView } from "../shared/plugins.js";
+import type {
+  PluginConfigurationValues,
+  PluginConfigurationView,
+} from "../shared/plugins.js";
 import { t } from "./i18n.js";
 import { Button } from "./ui/index.js";
 
@@ -14,7 +17,9 @@ export function PluginConfigurationPanel({
   owner: string;
   compact?: boolean;
   load: () => Promise<PluginConfigurationView>;
-  store: (values: PluginConfigurationValues) => Promise<PluginConfigurationView>;
+  store: (
+    values: PluginConfigurationValues,
+  ) => Promise<PluginConfigurationView>;
   onChanged: () => void;
 }) {
   const [config, setConfig] = useState<PluginConfigurationView>();
@@ -100,7 +105,9 @@ export function PluginConfigurationPanel({
                     }
                   />
                 )}
-                {!compact && field.description ? <small>{field.description}</small> : null}
+                {!compact && field.description ? (
+                  <small>{field.description}</small>
+                ) : null}
                 {field.type === "secret" &&
                 config.configuredSecrets.includes(key) ? (
                   <Button
@@ -144,9 +151,7 @@ export function PluginConfigurationPanel({
     try {
       setConfig(await store(values));
       setValues({});
-      setNotice(
-        compact ? t("common.saved") : t("pluginControls.savedActive"),
-      );
+      setNotice(compact ? t("common.saved") : t("pluginControls.savedActive"));
       onChanged();
     } catch (cause) {
       setError(message(cause));

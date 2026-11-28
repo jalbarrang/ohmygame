@@ -92,11 +92,16 @@ const pluginAgents = new Map<PluginAgentRuntimeId, AgentRuntimeDefinition>();
 
 /** Replaces the agents that installed plugins add; returns those added, changed or removed. */
 export function setPluginAgentDefinitions(
-  definitions: readonly (AgentRuntimeDefinition & { id: PluginAgentRuntimeId })[],
+  definitions: readonly (AgentRuntimeDefinition & {
+    id: PluginAgentRuntimeId;
+  })[],
 ): PluginAgentRuntimeId[] {
-  const next = new Map(definitions.map((definition) => [definition.id, definition]));
+  const next = new Map(
+    definitions.map((definition) => [definition.id, definition]),
+  );
   const changed = [...new Set([...pluginAgents.keys(), ...next.keys()])].filter(
-    (id) => JSON.stringify(pluginAgents.get(id)) !== JSON.stringify(next.get(id)),
+    (id) =>
+      JSON.stringify(pluginAgents.get(id)) !== JSON.stringify(next.get(id)),
   );
   pluginAgents.clear();
   for (const [id, definition] of next) pluginAgents.set(id, definition);

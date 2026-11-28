@@ -223,14 +223,17 @@ export class ProjectBrowserStore {
     await this.#file(storagePath).update((current) => {
       if (!current) return;
       const visits = current.visits.filter((visit) => visit.url !== url);
-      return visits.length === current.visits.length ? current : { ...current, visits };
+      return visits.length === current.visits.length
+        ? current
+        : { ...current, visits };
     });
   }
 }
 
 function parseSettings(value: unknown): BrowserSettings | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { shortcuts, searchEngine, hiddenPluginShortcuts } = value as Partial<BrowserSettings>;
+  const { shortcuts, searchEngine, hiddenPluginShortcuts } =
+    value as Partial<BrowserSettings>;
   const hidden = parseHiddenPluginShortcuts(hiddenPluginShortcuts);
   if (!hidden) return undefined;
   if (!Array.isArray(shortcuts) || shortcuts.length > BROWSER_MAX_SHORTCUTS)
@@ -263,11 +266,19 @@ function parseSettings(value: unknown): BrowserSettings | undefined {
 function parseHiddenPluginShortcuts(value: unknown): string[] | undefined {
   // The original version 1 format omitted this field.
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > BROWSER_MAX_HIDDEN_PLUGIN_SHORTCUTS) return undefined;
+  if (
+    !Array.isArray(value) ||
+    value.length > BROWSER_MAX_HIDDEN_PLUGIN_SHORTCUTS
+  )
+    return undefined;
   const keys = value.filter((key): key is string => {
     if (typeof key !== "string") return false;
     const separator = key.indexOf(" ");
-    return separator > 0 && isPluginId(key.slice(0, separator)) && isBrowserUrl(key.slice(separator + 1));
+    return (
+      separator > 0 &&
+      isPluginId(key.slice(0, separator)) &&
+      isBrowserUrl(key.slice(separator + 1))
+    );
   });
   return keys.length === value.length ? [...new Set(keys)] : undefined;
 }

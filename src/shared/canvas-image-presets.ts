@@ -2,8 +2,16 @@ import {
   characterAssetPrompt,
   continuousActionsPrompt,
 } from "./canvas-character-tools.js";
-import { consistentScenesPrompt, PIXEL_MATERIAL_PROMPTS } from "./canvas-pixel-prompts.js";
-import { pixelPromptWithRequest, withCharacterPixelArtStyle, withGlobalPixelStyle, withPixelArtStyle } from "./canvas-pixel-style.js";
+import {
+  consistentScenesPrompt,
+  PIXEL_MATERIAL_PROMPTS,
+} from "./canvas-pixel-prompts.js";
+import {
+  pixelPromptWithRequest,
+  withCharacterPixelArtStyle,
+  withGlobalPixelStyle,
+  withPixelArtStyle,
+} from "./canvas-pixel-style.js";
 
 export const CANVAS_IMAGE_PRESETS = [
   "free",
@@ -30,17 +38,38 @@ export type CanvasImagePreset = (typeof CANVAS_IMAGE_PRESETS)[number];
 export const CANVAS_MATERIAL_STYLES = ["pixel", "general"] as const;
 export type CanvasMaterialStyle = (typeof CANVAS_MATERIAL_STYLES)[number];
 
-export const QUICK_RESKIN_DEFAULT_PROMPT = withGlobalPixelStyle("Put the clothing from the clothing reference image on the person in the person image. Preserve the person's identity, proportions, pose, and composition. Adapt both references to the same selected pixel density and palette.");
+export const QUICK_RESKIN_DEFAULT_PROMPT = withGlobalPixelStyle(
+  "Put the clothing from the clothing reference image on the person in the person image. Preserve the person's identity, proportions, pose, and composition. Adapt both references to the same selected pixel density and palette.",
+);
 
 /** Preserve the pixel prompts used by saved material nodes without a style. */
-export function canvasMaterialStyle(preset?: CanvasImagePreset, style?: CanvasMaterialStyle): CanvasMaterialStyle {
-  return style ?? (preset && !["free", "character-sheet", "quick-reskin", "continuous-sequence", "consistent-sequence"].includes(preset) ? "pixel" : "general");
+export function canvasMaterialStyle(
+  preset?: CanvasImagePreset,
+  style?: CanvasMaterialStyle,
+): CanvasMaterialStyle {
+  return (
+    style ??
+    (preset &&
+    ![
+      "free",
+      "character-sheet",
+      "quick-reskin",
+      "continuous-sequence",
+      "consistent-sequence",
+    ].includes(preset)
+      ? "pixel"
+      : "general")
+  );
 }
 
 const instructions: Record<
   Exclude<
     CanvasImagePreset,
-    "free" | "character-sheet" | "quick-reskin" | "continuous-sequence" | "consistent-sequence"
+    | "free"
+    | "character-sheet"
+    | "quick-reskin"
+    | "continuous-sequence"
+    | "consistent-sequence"
   >,
   string
 > = {
@@ -76,35 +105,78 @@ export function canvasImagePresetPrompt(
 ): string {
   const subject = description.trim();
   if (!preset || preset === "free") return subject;
-  if (preset === "character-sheet") return withCharacterPixelArtStyle(characterAssetPrompt(subject));
+  if (preset === "character-sheet")
+    return withCharacterPixelArtStyle(characterAssetPrompt(subject));
   if (preset === "continuous-sequence") return continuousActionsPrompt(subject);
   if (preset === "consistent-sequence") return consistentScenesPrompt(subject);
   if (preset === "quick-reskin") {
-    const sourceInstructions = referenceCount >= 2
-      ? "Use the first reference image as the person and the second reference image as the clothing design. Transfer the clothing from the second image onto the person in the first image."
-      : "Use the supplied reference image as the source for one reskinned game asset.";
-    return withPixelArtStyle(pixelPromptWithRequest("Requested appearance changes", subject, `${sourceInstructions} Keep the same subject, silhouette, pose, proportions, camera angle, framing, and composition. Change only the requested appearance, such as costume, colors, surface materials, or small accessories. Preserve the original background or transparency. Output one finished image, not a comparison, sprite sheet, animation, or labeled diagram.`), "sprite", { assetType: "subject" });
+    const sourceInstructions =
+      referenceCount >= 2
+        ? "Use the first reference image as the person and the second reference image as the clothing design. Transfer the clothing from the second image onto the person in the first image."
+        : "Use the supplied reference image as the source for one reskinned game asset.";
+    return withPixelArtStyle(
+      pixelPromptWithRequest(
+        "Requested appearance changes",
+        subject,
+        `${sourceInstructions} Keep the same subject, silhouette, pose, proportions, camera angle, framing, and composition. Change only the requested appearance, such as costume, colors, surface materials, or small accessories. Preserve the original background or transparency. Output one finished image, not a comparison, sprite sheet, animation, or labeled diagram.`,
+      ),
+      "sprite",
+      { assetType: "subject" },
+    );
   }
-  if (preset in PIXEL_MATERIAL_PROMPTS && canvasMaterialStyle(preset, style) === "pixel") {
-    const template = PIXEL_MATERIAL_PROMPTS[preset as keyof typeof PIXEL_MATERIAL_PROMPTS];
-    const kind = preset === "scene" || preset === "terrain" ? "scene" : preset === "tileset" ? "tile" : "sprite";
-    const assetType = preset === "monster" || preset === "animal" ? "creature"
-      : preset === "terrain" || preset === "tileset" ? "terrain"
-      : preset === "scene" || preset === "building" ? "environment"
-      : preset === "prop" || preset === "icon" ? "object"
-      : preset === "multi-angle" ? "subject" : "character";
-    const grid = preset === "monster" || preset === "animal"
-      ? { columns: 4, rows: 4, unit: "sprite" as const }
-      : preset === "prop" ? { columns: 4, rows: 3, unit: "view" as const }
-        : preset === "multi-angle" ? { columns: 3, rows: 3, unit: "view" as const }
-        : preset === "tileset" ? { columns: 4, rows: 4, unit: "tile" as const } : undefined;
-    const fallback = preset === "terrain" || preset === "tileset"
-      ? "Derive the terrain biome, materials, and palette from the supplied reference, then build a new asset that follows the requirements below."
-      : undefined;
-    return withPixelArtStyle(pixelPromptWithRequest("USER REQUEST", subject, template.replace("\n\nUSER REQUEST: {user_prompt}", ""), fallback), kind, { assetType, grid });
+  if (
+    preset in PIXEL_MATERIAL_PROMPTS &&
+    canvasMaterialStyle(preset, style) === "pixel"
+  ) {
+    const template =
+      PIXEL_MATERIAL_PROMPTS[preset as keyof typeof PIXEL_MATERIAL_PROMPTS];
+    const kind =
+      preset === "scene" || preset === "terrain"
+        ? "scene"
+        : preset === "tileset"
+          ? "tile"
+          : "sprite";
+    const assetType =
+      preset === "monster" || preset === "animal"
+        ? "creature"
+        : preset === "terrain" || preset === "tileset"
+          ? "terrain"
+          : preset === "scene" || preset === "building"
+            ? "environment"
+            : preset === "prop" || preset === "icon"
+              ? "object"
+              : preset === "multi-angle"
+                ? "subject"
+                : "character";
+    const grid =
+      preset === "monster" || preset === "animal"
+        ? { columns: 4, rows: 4, unit: "sprite" as const }
+        : preset === "prop"
+          ? { columns: 4, rows: 3, unit: "view" as const }
+          : preset === "multi-angle"
+            ? { columns: 3, rows: 3, unit: "view" as const }
+            : preset === "tileset"
+              ? { columns: 4, rows: 4, unit: "tile" as const }
+              : undefined;
+    const fallback =
+      preset === "terrain" || preset === "tileset"
+        ? "Derive the terrain biome, materials, and palette from the supplied reference, then build a new asset that follows the requirements below."
+        : undefined;
+    return withPixelArtStyle(
+      pixelPromptWithRequest(
+        "USER REQUEST",
+        subject,
+        template.replace("\n\nUSER REQUEST: {user_prompt}", ""),
+        fallback,
+      ),
+      kind,
+      { assetType, grid },
+    );
   }
   const prompt = `${instructions[preset]}\n\nSubject and details: ${subject}`;
-  return `${prompt}\n\n${canvasMaterialStyle(preset, style) === "pixel"
-    ? "Render in pixel art with crisp pixel edges, a limited palette, and consistent pixel scale."
-    : "Follow the art style requested in the description or shown in the supplied reference images. If no style is specified, use a clean game-asset illustration style."}`;
+  return `${prompt}\n\n${
+    canvasMaterialStyle(preset, style) === "pixel"
+      ? "Render in pixel art with crisp pixel edges, a limited palette, and consistent pixel scale."
+      : "Follow the art style requested in the description or shown in the supplied reference images. If no style is specified, use a clean game-asset illustration style."
+  }`;
 }

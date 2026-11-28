@@ -58,10 +58,19 @@ export interface GameRecorderHostBridge {
 }
 
 /** The Library's name for a recording, safe on every platform. */
-export function gameRecordingFileName(title: string, at: Date, extension: GameRecorderStarted["extension"]): string {
+export function gameRecordingFileName(
+  title: string,
+  at: Date,
+  extension: GameRecorderStarted["extension"],
+): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   const stamp = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}-${pad(at.getMinutes())}-${pad(at.getSeconds())}`;
   // eslint-disable-next-line no-control-regex -- control characters are what this removes.
-  const name = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/^[.\s]+/, "").trim().slice(0, 120).trim();
+  const name = title
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-")
+    .replace(/^[.\s]+/, "")
+    .trim()
+    .slice(0, 120)
+    .trim();
   return `${name || "Game"} ${stamp}.${extension}`;
 }

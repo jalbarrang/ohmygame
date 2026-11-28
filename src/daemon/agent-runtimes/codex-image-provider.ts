@@ -210,66 +210,62 @@ export class CodexImageProvider {
     try {
       abort.throwIfAborted();
       // The macOS image sandbox may reject the Codex helper when the CLI starts through a symlink.
-      const executable = process.platform === "darwin" ? connection.realPath : connection.path;
-      server = new CodexAppServer(
-        executable,
-        folder.path,
-        connection.env,
-        {
-          processDirectory: path.join(this.root, "processes"),
-          exit: (failure) => reject(new ImageGenerationError(failure)),
-          notification: (method, params) => {
-            if (finished || params.threadId !== threadId || !threadId) return;
-            const item = record(params.item);
-            if (
-              method === "item/completed" &&
-              item?.type === "imageGeneration" &&
-              typeof item.id === "string" &&
-              !images.has(item.id)
-            ) {
-              const image =
-                item.status === "completed" && !item.failure
-                  ? readCodexImage(item, threadId, connection.env)
-                  : Promise.reject(
-                      new ImageGenerationError(
-                        "Codex image generation failed. Check account access and usage limits.",
-                      ),
-                    );
-              void image.catch(() => {});
-              images.set(item.id, image);
-              // The image is the whole result: the model's closing reply after it can wait
-              // minutes on a capacity retry, past the generation timeout, and add nothing.
-              // An image that can't be read leaves the turn's end to report the failure.
-              void image.then(resolve, () => {});
-            }
-            if (method === "turn/completed") {
-              finished = true;
-              const turn = record(params.turn);
-              if (turn?.status !== "completed") {
-                reject(
-                  new ImageGenerationError(
-                    String(
-                      record(turn?.error)?.message ??
-                        "Codex could not finish image generation",
-                    ),
-                  ),
-                );
-                return;
-              }
-              void Promise.all(images.values()).then((results) => {
-                if (abort.aborted) reject(abort.reason);
-                else if (!results.length)
-                  reject(
+      const executable =
+        process.platform === "darwin" ? connection.realPath : connection.path;
+      server = new CodexAppServer(executable, folder.path, connection.env, {
+        processDirectory: path.join(this.root, "processes"),
+        exit: (failure) => reject(new ImageGenerationError(failure)),
+        notification: (method, params) => {
+          if (finished || params.threadId !== threadId || !threadId) return;
+          const item = record(params.item);
+          if (
+            method === "item/completed" &&
+            item?.type === "imageGeneration" &&
+            typeof item.id === "string" &&
+            !images.has(item.id)
+          ) {
+            const image =
+              item.status === "completed" && !item.failure
+                ? readCodexImage(item, threadId, connection.env)
+                : Promise.reject(
                     new ImageGenerationError(
-                      "Codex returned no image. Built-in image generation may be unavailable for this account or model.",
+                      "Codex image generation failed. Check account access and usage limits.",
                     ),
                   );
-                else resolve(results[0]!);
-              }, reject);
+            void image.catch(() => {});
+            images.set(item.id, image);
+            // The image is the whole result: the model's closing reply after it can wait
+            // minutes on a capacity retry, past the generation timeout, and add nothing.
+            // An image that can't be read leaves the turn's end to report the failure.
+            void image.then(resolve, () => {});
+          }
+          if (method === "turn/completed") {
+            finished = true;
+            const turn = record(params.turn);
+            if (turn?.status !== "completed") {
+              reject(
+                new ImageGenerationError(
+                  String(
+                    record(turn?.error)?.message ??
+                      "Codex could not finish image generation",
+                  ),
+                ),
+              );
+              return;
             }
-          },
+            void Promise.all(images.values()).then((results) => {
+              if (abort.aborted) reject(abort.reason);
+              else if (!results.length)
+                reject(
+                  new ImageGenerationError(
+                    "Codex returned no image. Built-in image generation may be unavailable for this account or model.",
+                  ),
+                );
+              else resolve(results[0]!);
+            }, reject);
+          }
         },
-      );
+      });
       await server.initialize(REQUEST_TIMEOUT);
       abort.throwIfAborted();
       const read = await server.request<{ config?: Record<string, unknown> }>(

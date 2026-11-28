@@ -1,4 +1,11 @@
-import { MATCH_BOARD_PREFIX, type LeaderboardEntry, type LeaderboardOrder, type PlayerScore, type SaveRecord, type SaveSummary } from "@ohmygame/game-sdk/cloud-protocol";
+import {
+  MATCH_BOARD_PREFIX,
+  type LeaderboardEntry,
+  type LeaderboardOrder,
+  type PlayerScore,
+  type SaveRecord,
+  type SaveSummary,
+} from "@ohmygame/game-sdk/cloud-protocol";
 
 /**
  * Where the game service keeps cloud saves and leaderboards. Player IDs are the service's
@@ -6,7 +13,11 @@ import { MATCH_BOARD_PREFIX, type LeaderboardEntry, type LeaderboardOrder, type 
  * PostgresGameDataStore a hosted service; a self-hosted service may supply its own.
  */
 export interface ServerStore {
-  getSave(gameId: string, playerId: string, key: string): Promise<SaveRecord | undefined>;
+  getSave(
+    gameId: string,
+    playerId: string,
+    key: string,
+  ): Promise<SaveRecord | undefined>;
   listSaves(gameId: string, playerId: string): Promise<SaveSummary[]>;
   /**
    * Writes a save. value is its JSON. Throws QuotaError when the player already keeps
@@ -27,7 +38,14 @@ export interface ServerStore {
   submitScore(
     gameId: string,
     board: string,
-    score: { playerId: string; name: string; value: number; public: boolean; order?: LeaderboardOrder; now: number },
+    score: {
+      playerId: string;
+      name: string;
+      value: number;
+      public: boolean;
+      order?: LeaderboardOrder;
+      now: number;
+    },
   ): Promise<{ improved: boolean }>;
   /**
    * Adds delta to the player's score on a board that counts up, such as wins, which the
@@ -36,12 +54,27 @@ export interface ServerStore {
   addScore(
     gameId: string,
     board: string,
-    score: { playerId: string; name: string; delta: number; public: boolean; now: number },
+    score: {
+      playerId: string;
+      name: string;
+      delta: number;
+      public: boolean;
+      now: number;
+    },
   ): Promise<void>;
   /** Public entries from rank offset + 1, best first; ties go to the earlier score. */
-  topScores(gameId: string, board: string, limit: number, offset: number): Promise<LeaderboardEntry[]>;
+  topScores(
+    gameId: string,
+    board: string,
+    limit: number,
+    offset: number,
+  ): Promise<LeaderboardEntry[]>;
   /** The player's best, ranked among public entries. */
-  playerScore(gameId: string, board: string, playerId: string): Promise<PlayerScore | undefined>;
+  playerScore(
+    gameId: string,
+    board: string,
+    playerId: string,
+  ): Promise<PlayerScore | undefined>;
   /** Records that the player used the game, for pruning. */
   touch(gameId: string, playerId: string, now: number): Promise<void>;
   /**
@@ -77,7 +110,10 @@ export interface GuestMerge {
 export class QuotaError extends Error {}
 export class ConflictError extends Error {}
 
-const ORDERS: Record<LeaderboardOrder, string> = { desc: "higher scores first", asc: "lower scores first" };
+const ORDERS: Record<LeaderboardOrder, string> = {
+  desc: "higher scores first",
+  asc: "lower scores first",
+};
 export function orderConflict(order: LeaderboardOrder): ConflictError {
   return new ConflictError(`This leaderboard ranks ${ORDERS[order]}.`);
 }
@@ -92,8 +128,14 @@ interface MemoryScore {
 
 /** Kept in the process: for local development and tests. */
 export class MemoryGameDataStore implements ServerStore {
-  private readonly saves = new Map<string, Map<string, SaveRecord & { bytes: number }>>();
-  private readonly boards = new Map<string, { order: LeaderboardOrder; scores: Map<string, MemoryScore> }>();
+  private readonly saves = new Map<
+    string,
+    Map<string, SaveRecord & { bytes: number }>
+  >();
+  private readonly boards = new Map<
+    string,
+    { order: LeaderboardOrder; scores: Map<string, MemoryScore> }
+  >();
   private readonly seen = new Map<string, number>();
 
   async getSave(gameId: string, playerId: string, key: string) {
@@ -104,16 +146,41 @@ export class MemoryGameDataStore implements ServerStore {
   }
   async listSaves(gameId: string, playerId: string) {
     return [...(this.saves.get(slot(gameId, playerId))?.values() ?? [])]
-      .map(({ key, version, updatedAt, bytes }) => ({ key, version, updatedAt, bytes }))
+      .map(({ key, version, updatedAt, bytes }) => ({
+        key,
+        version,
+        updatedAt,
+        bytes,
+      }))
       .sort((left, right) => left.key.localeCompare(right.key));
   }
-  async putSave(gameId: string, playerId: string, key: string, value: string, options: { maxKeys: number; ifVersion?: number; now: number }) {
-    const saves = this.saves.get(slot(gameId, playerId)) ?? new Map<string, SaveRecord & { bytes: number }>();
+  async putSave(
+    gameId: string,
+    playerId: string,
+    key: string,
+    value: string,
+    options: { maxKeys: number; ifVersion?: number; now: number },
+  ) {
+    const saves =
+      this.saves.get(slot(gameId, playerId)) ??
+      new Map<string, SaveRecord & { bytes: number }>();
     const current = saves.get(key);
-    if (options.ifVersion !== undefined && options.ifVersion !== (current?.version ?? 0))
+    if (
+      options.ifVersion !== undefined &&
+      options.ifVersion !== (current?.version ?? 0)
+    )
       throw new ConflictError("The save changed since it was read.");
-    if (!current && saves.size >= options.maxKeys) throw new QuotaError(`A player keeps at most ${options.maxKeys} saves in a game.`);
-    const record = { key, value: JSON.parse(value) as unknown, version: (current?.version ?? 0) + 1, updatedAt: options.now, bytes: Buffer.byteLength(value) };
+    if (!current && saves.size >= options.maxKeys)
+      throw new QuotaError(
+        `A player keeps at most ${options.maxKeys} saves in a game.`,
+      );
+    const record = {
+      key,
+      value: JSON.parse(value) as unknown,
+      version: (current?.version ?? 0) + 1,
+      updatedAt: options.now,
+      bytes: Buffer.byteLength(value),
+    };
     saves.set(key, record);
     this.saves.set(slot(gameId, playerId), saves);
     const { bytes: _bytes, ...save } = record;
@@ -122,12 +189,28 @@ export class MemoryGameDataStore implements ServerStore {
   async deleteSave(gameId: string, playerId: string, key: string) {
     return this.saves.get(slot(gameId, playerId))?.delete(key) ?? false;
   }
-  async submitScore(gameId: string, board: string, score: { playerId: string; name: string; value: number; public: boolean; order?: LeaderboardOrder; now: number }) {
-    const entry = this.boards.get(slot(gameId, board)) ?? { order: score.order ?? "desc", scores: new Map<string, MemoryScore>() };
-    if (score.order && entry.order !== score.order) throw orderConflict(entry.order);
+  async submitScore(
+    gameId: string,
+    board: string,
+    score: {
+      playerId: string;
+      name: string;
+      value: number;
+      public: boolean;
+      order?: LeaderboardOrder;
+      now: number;
+    },
+  ) {
+    const entry = this.boards.get(slot(gameId, board)) ?? {
+      order: score.order ?? "desc",
+      scores: new Map<string, MemoryScore>(),
+    };
+    if (score.order && entry.order !== score.order)
+      throw orderConflict(entry.order);
     this.boards.set(slot(gameId, board), entry);
     const previous = entry.scores.get(score.playerId);
-    const improved = !previous || better(entry.order, score.value, previous.score);
+    const improved =
+      !previous || better(entry.order, score.value, previous.score);
     entry.scores.set(score.playerId, {
       playerId: score.playerId,
       name: score.name,
@@ -137,8 +220,21 @@ export class MemoryGameDataStore implements ServerStore {
     });
     return { improved };
   }
-  async addScore(gameId: string, board: string, score: { playerId: string; name: string; delta: number; public: boolean; now: number }) {
-    const entry = this.boards.get(slot(gameId, board)) ?? { order: "desc" as const, scores: new Map<string, MemoryScore>() };
+  async addScore(
+    gameId: string,
+    board: string,
+    score: {
+      playerId: string;
+      name: string;
+      delta: number;
+      public: boolean;
+      now: number;
+    },
+  ) {
+    const entry = this.boards.get(slot(gameId, board)) ?? {
+      order: "desc" as const,
+      scores: new Map<string, MemoryScore>(),
+    };
     if (entry.order !== "desc") throw orderConflict(entry.order);
     this.boards.set(slot(gameId, board), entry);
     const previous = entry.scores.get(score.playerId);
@@ -150,31 +246,61 @@ export class MemoryGameDataStore implements ServerStore {
       at: score.now,
     });
   }
-  async topScores(gameId: string, board: string, limit: number, offset: number) {
+  async topScores(
+    gameId: string,
+    board: string,
+    limit: number,
+    offset: number,
+  ) {
     const entry = this.boards.get(slot(gameId, board));
     if (!entry) return [];
     return [...entry.scores.values()]
       .filter((score) => score.public)
       .sort((left, right) => compare(entry.order, left, right))
       .slice(offset, offset + limit)
-      .map((score, index) => ({ rank: offset + index + 1, playerId: publicPlayerId(score.playerId), name: score.name, score: score.score, at: score.at }));
+      .map((score, index) => ({
+        rank: offset + index + 1,
+        playerId: publicPlayerId(score.playerId),
+        name: score.name,
+        score: score.score,
+        at: score.at,
+      }));
   }
   async playerScore(gameId: string, board: string, playerId: string) {
     const entry = this.boards.get(slot(gameId, board));
     const own = entry?.scores.get(playerId);
     if (!entry || !own) return undefined;
-    const ahead = [...entry.scores.values()].filter((score) => score.public && score.playerId !== playerId && compare(entry.order, score, own) < 0);
-    return { score: own.score, at: own.at, rank: ahead.length + 1, public: own.public };
+    const ahead = [...entry.scores.values()].filter(
+      (score) =>
+        score.public &&
+        score.playerId !== playerId &&
+        compare(entry.order, score, own) < 0,
+    );
+    return {
+      score: own.score,
+      at: own.at,
+      rank: ahead.length + 1,
+      public: own.public,
+    };
   }
   async touch(gameId: string, playerId: string, now: number) {
     this.seen.set(slot(gameId, playerId), now);
   }
-  async mergeGuest(gameId: string, guestId: string, account: { playerId: string; name: string }, options: { maxKeys: number; now: number }) {
+  async mergeGuest(
+    gameId: string,
+    guestId: string,
+    account: { playerId: string; name: string },
+    options: { maxKeys: number; now: number },
+  ) {
     const merged: GuestMerge = { saves: 0, scores: 0, kept: [] };
     const from = this.saves.get(slot(gameId, guestId));
     if (from) {
-      const to = this.saves.get(slot(gameId, account.playerId)) ?? new Map<string, SaveRecord & { bytes: number }>();
-      for (const [key, save] of [...from].sort(([left], [right]) => compareKeys(left, right))) {
+      const to =
+        this.saves.get(slot(gameId, account.playerId)) ??
+        new Map<string, SaveRecord & { bytes: number }>();
+      for (const [key, save] of [...from].sort(([left], [right]) =>
+        compareKeys(left, right),
+      )) {
         if (to.has(key) || to.size >= options.maxKeys) {
           merged.kept.push(key);
           continue;
@@ -191,12 +317,20 @@ export class MemoryGameDataStore implements ServerStore {
       const guest = scores.get(guestId);
       if (!guest) continue;
       const own = scores.get(account.playerId);
-      const kept =
-        !own ? guest
-        : boardKey.slice(gameId.length + 1).startsWith(MATCH_BOARD_PREFIX) ? { score: own.score + guest.score, at: Math.max(own.at, guest.at) }
-        : better(order, guest.score, own.score) ? guest
-        : own;
-      scores.set(account.playerId, { playerId: account.playerId, name: account.name, public: true, score: kept.score, at: kept.at });
+      const kept = !own
+        ? guest
+        : boardKey.slice(gameId.length + 1).startsWith(MATCH_BOARD_PREFIX)
+          ? { score: own.score + guest.score, at: Math.max(own.at, guest.at) }
+          : better(order, guest.score, own.score)
+            ? guest
+            : own;
+      scores.set(account.playerId, {
+        playerId: account.playerId,
+        name: account.name,
+        public: true,
+        score: kept.score,
+        at: kept.at,
+      });
       scores.delete(guestId);
       merged.scores++;
     }
@@ -205,24 +339,37 @@ export class MemoryGameDataStore implements ServerStore {
     return merged;
   }
   async deletePlayer(playerId: string) {
-    for (const [key] of this.saves) if (key.endsWith(`\u0000${playerId}`)) this.saves.delete(key);
+    for (const [key] of this.saves)
+      if (key.endsWith(`\u0000${playerId}`)) this.saves.delete(key);
     for (const { scores } of this.boards.values()) scores.delete(playerId);
-    for (const [key] of this.seen) if (key.endsWith(`\u0000${playerId}`)) this.seen.delete(key);
+    for (const [key] of this.seen)
+      if (key.endsWith(`\u0000${playerId}`)) this.seen.delete(key);
   }
   async prune(before: { guest: number; account: number }) {
     for (const [key, at] of this.seen) {
       const [gameId, playerId] = key.split("\u0000") as [string, string];
-      if (at >= (playerId.startsWith("guest:") ? before.guest : before.account)) continue;
+      if (at >= (playerId.startsWith("guest:") ? before.guest : before.account))
+        continue;
       this.seen.delete(key);
       this.saves.delete(key);
-      for (const [boardKey, { scores }] of this.boards) if (boardKey.startsWith(`${gameId}\u0000`)) scores.delete(playerId);
+      for (const [boardKey, { scores }] of this.boards)
+        if (boardKey.startsWith(`${gameId}\u0000`)) scores.delete(playerId);
     }
   }
   async close() {}
 
   /** Everything kept for a game, for the local viewer: boards best first, and who has saves. */
   describe(gameId: string): {
-    boards: { board: string; order: LeaderboardOrder; entries: { playerId: string; name: string; score: number; public: boolean }[] }[];
+    boards: {
+      board: string;
+      order: LeaderboardOrder;
+      entries: {
+        playerId: string;
+        name: string;
+        score: number;
+        public: boolean;
+      }[];
+    }[];
     saves: { playerId: string; keys: string[] }[];
   } {
     const prefix = `${gameId}\u0000`;
@@ -233,11 +380,19 @@ export class MemoryGameDataStore implements ServerStore {
         order,
         entries: [...scores.values()]
           .sort((left, right) => compare(order, left, right))
-          .map(({ playerId, name, score, public: shown }) => ({ playerId: publicPlayerId(playerId), name, score, public: shown })),
+          .map(({ playerId, name, score, public: shown }) => ({
+            playerId: publicPlayerId(playerId),
+            name,
+            score,
+            public: shown,
+          })),
       }));
     const saves = [...this.saves]
       .filter(([key, kept]) => key.startsWith(prefix) && kept.size)
-      .map(([key, kept]) => ({ playerId: publicPlayerId(key.slice(prefix.length)), keys: [...kept.keys()].sort() }));
+      .map(([key, kept]) => ({
+        playerId: publicPlayerId(key.slice(prefix.length)),
+        keys: [...kept.keys()].sort(),
+      }));
     return { boards, saves };
   }
 }
@@ -249,14 +404,25 @@ function compareKeys(left: string, right: string): number {
 function slot(gameId: string, name: string): string {
   return `${gameId}\u0000${name}`;
 }
-export function better(order: LeaderboardOrder, score: number, than: number): boolean {
+export function better(
+  order: LeaderboardOrder,
+  score: number,
+  than: number,
+): boolean {
   return order === "desc" ? score > than : score < than;
 }
-function compare(order: LeaderboardOrder, left: { score: number; at: number }, right: { score: number; at: number }): number {
-  if (left.score !== right.score) return better(order, left.score, right.score) ? -1 : 1;
+function compare(
+  order: LeaderboardOrder,
+  left: { score: number; at: number },
+  right: { score: number; at: number },
+): number {
+  if (left.score !== right.score)
+    return better(order, left.score, right.score) ? -1 : 1;
   return left.at - right.at;
 }
 /** Games see a player by their OhMyGame account ID. */
 export function publicPlayerId(playerId: string): string {
-  return playerId.startsWith("account:") ? playerId.slice("account:".length) : playerId;
+  return playerId.startsWith("account:")
+    ? playerId.slice("account:".length)
+    : playerId;
 }

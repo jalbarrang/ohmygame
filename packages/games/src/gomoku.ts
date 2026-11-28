@@ -44,10 +44,19 @@ export const gomokuRules = defineGame({
     else G.blackWins++;
   },
   endIf(G, ctx) {
-    if (G.forfeit) return { winners: [G.forfeit === 1 ? ctx.players[1]! : ctx.players[0]!] };
+    if (G.forfeit)
+      return { winners: [G.forfeit === 1 ? ctx.players[1]! : ctx.players[0]!] };
     const [first] = G.winningLine;
-    if (first) return { winners: [G.board[first.r * GOMOKU_SIZE + first.c] === 1 ? ctx.players[0]! : ctx.players[1]!] };
-    if (G.history.length === GOMOKU_SIZE ** 2) return { winners: [], draw: true };
+    if (first)
+      return {
+        winners: [
+          G.board[first.r * GOMOKU_SIZE + first.c] === 1
+            ? ctx.players[0]!
+            : ctx.players[1]!,
+        ],
+      };
+    if (G.history.length === GOMOKU_SIZE ** 2)
+      return { winners: [], draw: true };
     return undefined;
   },
 });
@@ -55,5 +64,12 @@ export const gomokuRules = defineGame({
 /** The board is empty in the lobby, so players see it before the owner starts. */
 export function createGomokuAdapter(): GameAdapter {
   const rules = compileGame(gomokuRules);
-  return { ...rules, matchBoard: MATCH_WINS, initialState: () => ({ ...rules.initialState(), game: initialGomokuState() }) };
+  return {
+    ...rules,
+    matchBoard: MATCH_WINS,
+    initialState: () => ({
+      ...rules.initialState(),
+      game: initialGomokuState(),
+    }),
+  };
 }

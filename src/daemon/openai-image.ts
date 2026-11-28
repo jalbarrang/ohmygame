@@ -1,10 +1,21 @@
-import type { ImageAspectRatio, ImageModelRef, ImageOutputFormat, ImageResolution, ImageSize, PromptImage } from "../shared/contracts.js";
+import type {
+  ImageAspectRatio,
+  ImageModelRef,
+  ImageOutputFormat,
+  ImageResolution,
+  ImageSize,
+  PromptImage,
+} from "../shared/contracts.js";
 import sharp from "sharp";
 import { sniffImageType } from "./image-format.js";
 import type { MediaTaskJournal } from "./media-task-journal.js";
 
 /** GIF only comes from plugin image providers (API 2.30), such as an animated sprite. */
-export type GeneratedImageMediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+export type GeneratedImageMediaType =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "image/gif";
 
 export interface GeneratedImage {
   bytes: Buffer;
@@ -31,15 +42,32 @@ export interface ImageGenerationRecovery {
 }
 
 export interface ImageGenerator {
-  backgroundRemovalModels?(): Promise<import("../shared/contracts.js").BackgroundRemovalModel[]>;
-  removeBackground?(model: ImageModelRef, bytes: Buffer, signal: AbortSignal | undefined, journal: MediaTaskJournal): Promise<GeneratedImage>;
-  generate(input: ImageGenerationInput, signal?: AbortSignal, recovery?: ImageGenerationRecovery): Promise<GeneratedImage>;
+  backgroundRemovalModels?(): Promise<
+    import("../shared/contracts.js").BackgroundRemovalModel[]
+  >;
+  removeBackground?(
+    model: ImageModelRef,
+    bytes: Buffer,
+    signal: AbortSignal | undefined,
+    journal: MediaTaskJournal,
+  ): Promise<GeneratedImage>;
+  generate(
+    input: ImageGenerationInput,
+    signal?: AbortSignal,
+    recovery?: ImageGenerationRecovery,
+  ): Promise<GeneratedImage>;
 }
 
-type Fetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+type Fetch = (
+  input: string | URL | Request,
+  init?: RequestInit,
+) => Promise<Response>;
 
 export class ImageGenerationError extends Error {
-  constructor(message: string, readonly statusCode = 502) {
+  constructor(
+    message: string,
+    readonly statusCode = 502,
+  ) {
     super(message);
   }
 }
@@ -54,8 +82,12 @@ export class OpenAIImageGenerator implements ImageGenerator {
     private readonly outputFormat: ImageOutputFormat = "webp",
   ) {}
 
-  async generate(input: ImageGenerationInput & { model?: string }, signal?: AbortSignal): Promise<GeneratedImage> {
-    if (!this.apiKey) throw new ImageGenerationError("Image generation is not configured", 503);
+  async generate(
+    input: ImageGenerationInput & { model?: string },
+    signal?: AbortSignal,
+  ): Promise<GeneratedImage> {
+    if (!this.apiKey)
+      throw new ImageGenerationError("Image generation is not configured", 503);
     const images = input.images ?? [];
     const endpoint = imageEndpoint(this.baseUrl, images.length > 0);
     const timeout = AbortSignal.timeout(130_000);
@@ -77,7 +109,9 @@ export class OpenAIImageGenerator implements ImageGenerator {
         method: "POST",
         headers: {
           ...this.headers,
-          ...(this.authentication === "none" ? {} : { authorization: `Bearer ${this.apiKey}` }),
+          ...(this.authentication === "none"
+            ? {}
+            : { authorization: `Bearer ${this.apiKey}` }),
           ...(!images.length ? { "content-type": "application/json" } : {}),
         },
         body,
@@ -85,13 +119,14 @@ export class OpenAIImageGenerator implements ImageGenerator {
       });
     } catch (cause) {
       if (signal?.aborted) throw signal.reason ?? cause;
-      const message = cause instanceof Error && cause.name === "TimeoutError"
-        ? "Image generation timed out"
-        : "Could not reach OpenAI image generation";
+      const message =
+        cause instanceof Error && cause.name === "TimeoutError"
+          ? "Image generation timed out"
+          : "Could not reach OpenAI image generation";
       throw new ImageGenerationError(message);
     }
 
-    const body = await response.json().catch(() => ({})) as {
+    const body = (await response.json().catch(() => ({}))) as {
       data?: Array<{ b64_json?: unknown; url?: unknown }>;
       error?: { code?: unknown; message?: unknown };
     };
@@ -100,36 +135,64 @@ export class OpenAIImageGenerator implements ImageGenerator {
     const encoded = result?.b64_json;
     if (typeof encoded === "string" && encoded) {
       const bytes = Buffer.from(encoded, "base64");
-      return this.finalize({
-        bytes,
-        // Some endpoints ignore or don't take output_format, so the bytes decide.
-        mediaType: sniffImageType(bytes) ?? (input.transparentBackground ? "image/png" : "image/webp"),
-        requestId: response.headers.get("x-request-id") ?? undefined,
-      }, input.transparentBackground);
+      return this.finalize(
+        {
+          bytes,
+          // Some endpoints ignore or don't take output_format, so the bytes decide.
+          mediaType:
+            sniffImageType(bytes) ??
+            (input.transparentBackground ? "image/png" : "image/webp"),
+          requestId: response.headers.get("x-request-id") ?? undefined,
+        },
+        input.transparentBackground,
+      );
     }
-    if (typeof result?.url === "string" && result.url) return this.downloadImage(result.url, signal, response.headers.get("x-request-id"), input.transparentBackground);
+    if (typeof result?.url === "string" && result.url)
+      return this.downloadImage(
+        result.url,
+        signal,
+        response.headers.get("x-request-id"),
+        input.transparentBackground,
+      );
     throw new ImageGenerationError("OpenAI returned no generated image");
   }
 
-  private async downloadImage(url: string, signal: AbortSignal | undefined, requestId: string | null, transparentBackground = false): Promise<GeneratedImage> {
+  private async downloadImage(
+    url: string,
+    signal: AbortSignal | undefined,
+    requestId: string | null,
+    transparentBackground = false,
+  ): Promise<GeneratedImage> {
     let imageResponse: Response;
     try {
       const timeout = AbortSignal.timeout(30_000);
-      imageResponse = await this.request(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+      imageResponse = await this.request(url, {
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
     } catch (cause) {
       if (signal?.aborted) throw signal.reason ?? cause;
       throw new ImageGenerationError("Could not download the generated image");
     }
-    if (!imageResponse.ok) throw new ImageGenerationError("Could not download the generated image");
+    if (!imageResponse.ok)
+      throw new ImageGenerationError("Could not download the generated image");
     const bytes = Buffer.from(await imageResponse.arrayBuffer());
-    return this.finalize({
-      bytes,
-      mediaType: sniffImageType(bytes) ?? contentType(imageResponse.headers.get("content-type")) ?? (transparentBackground ? "image/png" : "image/webp"),
-      requestId: requestId ?? undefined,
-    }, transparentBackground);
+    return this.finalize(
+      {
+        bytes,
+        mediaType:
+          sniffImageType(bytes) ??
+          contentType(imageResponse.headers.get("content-type")) ??
+          (transparentBackground ? "image/png" : "image/webp"),
+        requestId: requestId ?? undefined,
+      },
+      transparentBackground,
+    );
   }
 
-  private async finalize(image: GeneratedImage, transparentBackground = false): Promise<GeneratedImage> {
+  private async finalize(
+    image: GeneratedImage,
+    transparentBackground = false,
+  ): Promise<GeneratedImage> {
     if (!transparentBackground) return image;
     await assertTransparentImage(image.bytes);
     return image;
@@ -138,17 +201,33 @@ export class OpenAIImageGenerator implements ImageGenerator {
 
 /** Rejects generated assets that carry a painted background instead of real alpha. */
 export async function assertTransparentImage(bytes: Buffer): Promise<void> {
-  const metadata = await sharp(bytes).metadata().catch(() => undefined);
-  if (!metadata?.hasAlpha) throw new ImageGenerationError("The image model did not return a transparent image", 502);
-  const { data } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const metadata = await sharp(bytes)
+    .metadata()
+    .catch(() => undefined);
+  if (!metadata?.hasAlpha)
+    throw new ImageGenerationError(
+      "The image model did not return a transparent image",
+      502,
+    );
+  const { data } = await sharp(bytes)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   for (let index = 3; index < data.length; index += 4)
     if (data[index] !== 255) return;
-  throw new ImageGenerationError("The image model returned an opaque background instead of transparency", 502);
+  throw new ImageGenerationError(
+    "The image model returned an opaque background instead of transparency",
+    502,
+  );
 }
 
-function contentType(value: string | null): GeneratedImageMediaType | undefined {
+function contentType(
+  value: string | null,
+): GeneratedImageMediaType | undefined {
   const type = value?.split(";", 1)[0]?.trim();
-  return type === "image/png" || type === "image/jpeg" || type === "image/webp" ? type : undefined;
+  return type === "image/png" || type === "image/jpeg" || type === "image/webp"
+    ? type
+    : undefined;
 }
 
 function imageEndpoint(baseUrl: string, edit: boolean): string {
@@ -162,7 +241,10 @@ function imageEndpoint(baseUrl: string, edit: boolean): string {
   }
 }
 
-const OPENAI_IMAGE_SIZES: Record<Exclude<ImageResolution, "512">, Record<ImageAspectRatio, string>> = {
+const OPENAI_IMAGE_SIZES: Record<
+  Exclude<ImageResolution, "512">,
+  Record<ImageAspectRatio, string>
+> = {
   "1K": {
     "1:1": "1024x1024",
     "2:3": "1024x1536",
@@ -204,50 +286,85 @@ const OPENAI_IMAGE_SIZES: Record<Exclude<ImageResolution, "512">, Record<ImageAs
 export function openAIImageSize(input: ImageGenerationInput): string {
   if (input.size) return input.size;
   if (!input.resolution || input.resolution === "512" || !input.aspectRatio) {
-    throw new ImageGenerationError("Image resolution and aspect ratio are not supported by the selected model", 400);
+    throw new ImageGenerationError(
+      "Image resolution and aspect ratio are not supported by the selected model",
+      400,
+    );
   }
   return OPENAI_IMAGE_SIZES[input.resolution][input.aspectRatio];
 }
 
 /** `endpoint` leaves out output_format; a transparent background is still asked for. */
-function formatFields(transparentBackground: boolean | undefined, outputFormat: ImageOutputFormat): Record<string, string> {
+function formatFields(
+  transparentBackground: boolean | undefined,
+  outputFormat: ImageOutputFormat,
+): Record<string, string> {
   return {
     ...(transparentBackground ? { background: "transparent" } : {}),
-    ...(outputFormat === "endpoint" ? {} : { output_format: transparentBackground ? "png" : "webp" }),
+    ...(outputFormat === "endpoint"
+      ? {}
+      : { output_format: transparentBackground ? "png" : "webp" }),
   };
 }
 
-function editForm(input: ImageGenerationInput & { model?: string }, size: string, outputFormat: ImageOutputFormat): FormData {
+function editForm(
+  input: ImageGenerationInput & { model?: string },
+  size: string,
+  outputFormat: ImageOutputFormat,
+): FormData {
   const images = input.images;
-  if (!images?.length) throw new ImageGenerationError("A reference image is required", 400);
+  if (!images?.length)
+    throw new ImageGenerationError("A reference image is required", 400);
   const form = new FormData();
   form.set("model", input.model ?? "gpt-image-2.5-flare");
   form.set("prompt", input.prompt);
   form.set("size", size);
   form.set("quality", "medium");
-  for (const [name, value] of Object.entries(formatFields(input.transparentBackground, outputFormat))) form.set(name, value);
+  for (const [name, value] of Object.entries(
+    formatFields(input.transparentBackground, outputFormat),
+  ))
+    form.set(name, value);
   form.set("n", "1");
   images.forEach((image, index) => {
-    const extension = image.mediaType === "image/png" ? "png" : image.mediaType === "image/jpeg" ? "jpg" : "webp";
-    form.append("image[]", new Blob([Buffer.from(image.data, "base64")], { type: image.mediaType }), `reference-${index + 1}.${extension}`);
+    const extension =
+      image.mediaType === "image/png"
+        ? "png"
+        : image.mediaType === "image/jpeg"
+          ? "jpg"
+          : "webp";
+    form.append(
+      "image[]",
+      new Blob([Buffer.from(image.data, "base64")], { type: image.mediaType }),
+      `reference-${index + 1}.${extension}`,
+    );
   });
   return form;
 }
 
-function openAIError(status: number, error?: { code?: unknown; message?: unknown }): ImageGenerationError {
+function openAIError(
+  status: number,
+  error?: { code?: unknown; message?: unknown },
+): ImageGenerationError {
   if (status === 401 || status === 403) {
     return new ImageGenerationError("OpenAI API key was rejected", 503);
   }
   if (status === 429) {
-    return new ImageGenerationError("OpenAI image generation is temporarily rate limited", 429);
+    return new ImageGenerationError(
+      "OpenAI image generation is temporarily rate limited",
+      429,
+    );
   }
   if (error?.code === "moderation_blocked") {
-    return new ImageGenerationError("The image request did not meet safety requirements", 400);
+    return new ImageGenerationError(
+      "The image request did not meet safety requirements",
+      400,
+    );
   }
   if (status >= 400 && status < 500) {
-    const message = typeof error?.message === "string" && error.message
-      ? error.message
-      : "OpenAI rejected the image request";
+    const message =
+      typeof error?.message === "string" && error.message
+        ? error.message
+        : "OpenAI rejected the image request";
     return new ImageGenerationError(message, 400);
   }
   return new ImageGenerationError("OpenAI image generation failed");

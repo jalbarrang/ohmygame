@@ -1,10 +1,26 @@
-import type { ModelRuntime, ProviderModelConfig } from "@earendil-works/pi-coding-agent";
+import type {
+  ModelRuntime,
+  ProviderModelConfig,
+} from "@earendil-works/pi-coding-agent";
 import type { PluginProviderInfo } from "../shared/contracts.js";
-import { anthropicThinkingCompat, customModelCatalog, customThinkingLevelMap, knownCustomModel, type CustomModelCatalog } from "./custom-model-capabilities.js";
+import {
+  anthropicThinkingCompat,
+  customModelCatalog,
+  customThinkingLevelMap,
+  knownCustomModel,
+  type CustomModelCatalog,
+} from "./custom-model-capabilities.js";
 import { automaticThinkingLevelMap } from "../shared/reasoning.js";
-import { localizePluginString, type PluginIndexEntry, type PluginLocale } from "./plugin-index.js";
+import {
+  localizePluginString,
+  type PluginIndexEntry,
+  type PluginLocale,
+} from "./plugin-index.js";
 import type { PluginServices } from "./plugin-services.js";
-import { discoverProviderModels, namedNotForChat } from "./provider-model-discovery.js";
+import {
+  discoverProviderModels,
+  namedNotForChat,
+} from "./provider-model-discovery.js";
 
 // The model providers installed plugins add (`contributes.providers`). Each
 // joins the model runtime as a provider of its own, like one the person adds
@@ -14,9 +30,13 @@ import { discoverProviderModels, namedNotForChat } from "./provider-model-discov
 // A provider with a key field joins only once the key is set.
 
 type ProviderConfig = Parameters<ModelRuntime["registerProvider"]>[1];
-type RefreshContext = Parameters<NonNullable<ProviderConfig["refreshModels"]>>[0];
+type RefreshContext = Parameters<
+  NonNullable<ProviderConfig["refreshModels"]>
+>[0];
 type ProviderChatModel = Extract<ProviderModelConfig, { reasoning: boolean }>;
-type ManifestProvider = NonNullable<NonNullable<PluginIndexEntry["manifest"]["contributes"]>["providers"]>[number];
+type ManifestProvider = NonNullable<
+  NonNullable<PluginIndexEntry["manifest"]["contributes"]>["providers"]
+>[number];
 
 /** What a provider sends when it needs no key; compatible local services accept any. */
 const NO_KEY = "ohmygame-local";
@@ -32,7 +52,10 @@ export interface PluginModelProvider {
 }
 
 /** `plugin.<publisher>.<name>.<provider>`; none of those parts has a dot. */
-export function pluginModelProviderId(pluginId: string, providerId: string): string {
+export function pluginModelProviderId(
+  pluginId: string,
+  providerId: string,
+): string {
   return `plugin.${pluginId.replace("/", ".")}.${providerId}`;
 }
 
@@ -62,14 +85,28 @@ export class PluginModelProviders {
   info(id: string, locale: PluginLocale): PluginProviderInfo | undefined {
     const item = this.#providers.get(id);
     if (!item) return undefined;
-    const keyField = item.provider.apiKey ? item.entry.manifest.configuration?.[item.provider.apiKey] : undefined;
+    const keyField = item.provider.apiKey
+      ? item.entry.manifest.configuration?.[item.provider.apiKey]
+      : undefined;
     return {
       id: item.entry.id,
       ...(item.provider.media?.["3d"]?.balance ? { model3dBalance: true } : {}),
-      name: localizePluginString(item.entry, item.entry.manifest.displayName, locale),
+      name: localizePluginString(
+        item.entry,
+        item.entry.manifest.displayName,
+        locale,
+      ),
       ...(item.provider.baseUrl ? { baseUrl: item.provider.baseUrl } : {}),
       ...(item.provider.apiKey ? { keySetting: item.provider.apiKey } : {}),
-      ...(keyField?.description ? { keyHint: localizePluginString(item.entry, keyField.description, locale) } : {}),
+      ...(keyField?.description
+        ? {
+            keyHint: localizePluginString(
+              item.entry,
+              keyField.description,
+              locale,
+            ),
+          }
+        : {}),
       ...(item.provider.icon ? { icon: item.entry.digest } : {}),
     };
   }
@@ -77,11 +114,15 @@ export class PluginModelProviders {
   /** Where a provider's icon is in its plugin's package, when it has one. */
   iconFile(id: string): { root: string; path: string } | undefined {
     const item = this.#providers.get(id);
-    return item?.provider.icon ? { root: item.entry.root, path: item.provider.icon } : undefined;
+    return item?.provider.icon
+      ? { root: item.entry.root, path: item.provider.icon }
+      : undefined;
   }
 
   /** What a provider makes: chat, and the kinds of media its adapter makes. */
-  capabilities(id: string): Array<"language" | "image" | "video" | "audio" | "3d"> {
+  capabilities(
+    id: string,
+  ): Array<"language" | "image" | "video" | "audio" | "3d"> {
     const provider = this.#providers.get(id)?.provider;
     if (!provider) return [];
     return [
@@ -95,7 +136,9 @@ export class PluginModelProviders {
 
   title(id: string, locale: PluginLocale): string | undefined {
     const item = this.#providers.get(id);
-    return item ? localizePluginString(item.entry, item.provider.title, locale) : undefined;
+    return item
+      ? localizePluginString(item.entry, item.provider.title, locale)
+      : undefined;
   }
 
   /**
@@ -103,7 +146,9 @@ export class PluginModelProviders {
    * keys. Resolves to the ids it registered, changed or removed.
    */
   sync(runtime: ModelRuntime | Promise<ModelRuntime>): Promise<string[]> {
-    const next = this.#queue.catch(() => []).then(async () => this.#sync(await runtime));
+    const next = this.#queue
+      .catch(() => [])
+      .then(async () => this.#sync(await runtime));
     this.#queue = next;
     return next;
   }
@@ -115,19 +160,42 @@ export class PluginModelProviders {
 
   async #sync(runtime: ModelRuntime): Promise<string[]> {
     const providers = new Map<string, PluginModelProvider>();
-    const wanted = new Map<string, { signature: string; config: ProviderConfig }>();
+    const wanted = new Map<
+      string,
+      { signature: string; config: ProviderConfig }
+    >();
     const catalog = customModelCatalog(runtime.getModels());
     for (const entry of await this.services.installed()) {
       for (const provider of entry.manifest.contributes?.providers ?? []) {
         const id = pluginModelProviderId(entry.id, provider.id);
-        const key = provider.apiKey ? this.services.values.secret(entry, provider.apiKey) : NO_KEY;
-        providers.set(id, { id, entry, provider, configured: key !== undefined });
+        const key = provider.apiKey
+          ? this.services.values.secret(entry, provider.apiKey)
+          : NO_KEY;
+        providers.set(id, {
+          id,
+          entry,
+          provider,
+          configured: key !== undefined,
+        });
         // Only chat joins the model runtime; a provider that only makes media has none.
         if (key === undefined || !provider.api || !provider.baseUrl) continue;
         const { api, baseUrl } = provider;
-        const signature = JSON.stringify([entry.id, entry.version, provider, key]);
+        const signature = JSON.stringify([
+          entry.id,
+          entry.version,
+          provider,
+          key,
+        ]);
         const models = (provider.models ?? []).map((model) =>
-          chatModel(model.id, model.title ? localizePluginString(entry, model.title, "en") : model.id, api, catalog));
+          chatModel(
+            model.id,
+            model.title
+              ? localizePluginString(entry, model.title, "en")
+              : model.id,
+            api,
+            catalog,
+          ),
+        );
         wanted.set(id, {
           signature,
           config: {
@@ -137,7 +205,18 @@ export class PluginModelProviders {
             apiKey: literalConfigValue(key),
             models,
             ...(provider.discoverModels
-              ? { refreshModels: (context: RefreshContext) => this.#discover(runtime, id, signature, { ...provider, api, baseUrl }, key, models, context) }
+              ? {
+                  refreshModels: (context: RefreshContext) =>
+                    this.#discover(
+                      runtime,
+                      id,
+                      signature,
+                      { ...provider, api, baseUrl },
+                      key,
+                      models,
+                      context,
+                    ),
+                }
               : {}),
           },
         });
@@ -168,63 +247,112 @@ export class PluginModelProviders {
   }
 
   /** The models a discovering provider lists, or the last list when it can't look. */
-  async #discover(runtime: ModelRuntime, id: string, signature: string, provider: ManifestProvider & Required<Pick<ManifestProvider, "api" | "baseUrl">>, key: string, listed: ProviderModelConfig[], context: RefreshContext): Promise<ProviderModelConfig[]> {
+  async #discover(
+    runtime: ModelRuntime,
+    id: string,
+    signature: string,
+    provider: ManifestProvider &
+      Required<Pick<ManifestProvider, "api" | "baseUrl">>,
+    key: string,
+    listed: ProviderModelConfig[],
+    context: RefreshContext,
+  ): Promise<ProviderModelConfig[]> {
     if (!context.allowNetwork) return this.#discovered.get(id) ?? listed;
     const catalog = customModelCatalog(runtime.getModels());
-    const result = await discoverProviderModels({
-      api: provider.api,
-      baseUrl: provider.baseUrl,
-      authentication: provider.apiKey ? "api_key" : "none",
-      ...(provider.apiKey ? { apiKey: key } : {}),
-    }, this.request, catalog);
+    const result = await discoverProviderModels(
+      {
+        api: provider.api,
+        baseUrl: provider.baseUrl,
+        authentication: provider.apiKey ? "api_key" : "none",
+        ...(provider.apiKey ? { apiKey: key } : {}),
+      },
+      this.request,
+      catalog,
+    );
     const models = new Map(listed.map((model) => [model.id, model]));
     for (const model of result.models) {
       // A plugin's provider is a chat provider: skip what only makes media,
       // and Google models it doesn't list as generating content.
       const usages = model.usages;
-      if (provider.api === "google-generative-ai" ? !usages?.language : usages && !usages.language && Object.keys(usages).length) continue;
+      if (
+        provider.api === "google-generative-ai"
+          ? !usages?.language
+          : usages && !usages.language && Object.keys(usages).length
+      )
+        continue;
       // A list of ids alone, such as SiliconFlow's, also holds embedding, speech and image models.
       if (!usages?.language && namedNotForChat(model.id)) continue;
       // What the endpoint reports replaces a listed model's defaults; the plugin's title stays.
       models.set(model.id, {
-        id: model.id, name: models.get(model.id)?.name ?? model.name, api: provider.api,
-        reasoning: model.reasoning, input: model.supportsImages ? ["text", "image"] : ["text"],
-        cost: ZERO_COST, contextWindow: model.contextWindow, maxTokens: model.maxTokens,
-        ...thinkingLevels(automaticThinkingLevelMap(model.reasoningCapabilities)),
-        ...chatCompatibility(provider.api, knownCustomModel(model.id, provider.api, catalog), model.reportedAdaptiveThinking),
+        id: model.id,
+        name: models.get(model.id)?.name ?? model.name,
+        api: provider.api,
+        reasoning: model.reasoning,
+        input: model.supportsImages ? ["text", "image"] : ["text"],
+        cost: ZERO_COST,
+        contextWindow: model.contextWindow,
+        maxTokens: model.maxTokens,
+        ...thinkingLevels(
+          automaticThinkingLevelMap(model.reasoningCapabilities),
+        ),
+        ...chatCompatibility(
+          provider.api,
+          knownCustomModel(model.id, provider.api, catalog),
+          model.reportedAdaptiveThinking,
+        ),
       });
     }
     const list = [...models.values()];
     // A list fetched with a key or package since replaced stays out of the cache.
-    if (!context.signal.aborted && this.#registered.get(id) === signature) this.#discovered.set(id, list);
+    if (!context.signal.aborted && this.#registered.get(id) === signature)
+      this.#discovered.set(id, list);
     return list;
   }
 }
 
-function chatModel(id: string, name: string, api: string, catalog: CustomModelCatalog): ProviderModelConfig {
+function chatModel(
+  id: string,
+  name: string,
+  api: string,
+  catalog: CustomModelCatalog,
+): ProviderModelConfig {
   const known = knownCustomModel(id, api, catalog);
   return {
-    id, name, api: api as ProviderConfig["api"],
+    id,
+    name,
+    api: api as ProviderConfig["api"],
     reasoning: known?.reasoning ?? false,
     input: known?.input.includes("image") ? ["text", "image"] : ["text"],
     cost: ZERO_COST,
     contextWindow: known?.contextWindow ?? 128_000,
-    maxTokens: Math.min(known?.contextWindow ?? 128_000, known?.maxTokens ?? 16_384),
+    maxTokens: Math.min(
+      known?.contextWindow ?? 128_000,
+      known?.maxTokens ?? 16_384,
+    ),
     ...thinkingLevels(customThinkingLevelMap(known, api)),
     ...chatCompatibility(api, known),
   };
 }
 
 /** A Chat Completions endpoint can support reasoning without accepting OpenAI's developer role. */
-function chatCompatibility(api: string, known: ReturnType<typeof knownCustomModel>, reported?: boolean): Pick<ProviderChatModel, "compat"> {
-  if (api === "openai-completions") return { compat: { supportsDeveloperRole: false } };
+function chatCompatibility(
+  api: string,
+  known: ReturnType<typeof knownCustomModel>,
+  reported?: boolean,
+): Pick<ProviderChatModel, "compat"> {
+  if (api === "openai-completions")
+    return { compat: { supportsDeveloperRole: false } };
   const compat = anthropicThinkingCompat(api, known, reported);
   return compat ? { compat } : {};
 }
 
 /** Keeps the reasoning levels a known model allows, so none it refuses is offered. */
-function thinkingLevels(map: unknown): { thinkingLevelMap?: ProviderChatModel["thinkingLevelMap"] } {
-  return map && typeof map === "object" ? { thinkingLevelMap: map as ProviderChatModel["thinkingLevelMap"] } : {};
+function thinkingLevels(map: unknown): {
+  thinkingLevelMap?: ProviderChatModel["thinkingLevelMap"];
+} {
+  return map && typeof map === "object"
+    ? { thinkingLevelMap: map as ProviderChatModel["thinkingLevelMap"] }
+    : {};
 }
 
 /**

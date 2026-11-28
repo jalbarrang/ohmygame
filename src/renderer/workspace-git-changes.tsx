@@ -164,7 +164,13 @@ export function WorkspaceGitDiff({
     };
   }, [projectId, path, changes]);
   if (!path)
-    return <Empty fill icon={<CircleCheck size="md" />} title={t("workspace.gitClean")} />;
+    return (
+      <Empty
+        fill
+        icon={<CircleCheck size="md" />}
+        title={t("workspace.gitClean")}
+      />
+    );
   const { view, error } = state;
   const item = changes?.changes.find((item) => item.path === path);
   return (
@@ -184,7 +190,11 @@ export function WorkspaceGitDiff({
             {error}
           </p>
         ) : !view ? (
-          <Empty fill icon={<Spinner size="md" />} title={t("workspace.loadingFile")} />
+          <Empty
+            fill
+            icon={<Spinner size="md" />}
+            title={t("workspace.loadingFile")}
+          />
         ) : view.unsupported ? (
           <p className="git-changes-note">{t("workspace.gitUnsupported")}</p>
         ) : view.before?.truncated || view.after?.truncated ? (

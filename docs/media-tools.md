@@ -50,10 +50,10 @@ rows and columns; choosing a cell runs the split immediately.
 
 The agent exposes these processing functions:
 
-| Group | Agent tools | Behavior |
-| --- | --- | --- |
-| Image processing | `crop_image`, `image_grid_split` | Rectangular crop and row-major grid splitting. |
-| GIF processing | `extract_gif_frames`, `compose_gif` | GIF to numbered PNG frames and ordered frames to GIF. |
+| Group            | Agent tools                                 | Behavior                                                                    |
+| ---------------- | ------------------------------------------- | --------------------------------------------------------------------------- |
+| Image processing | `crop_image`, `image_grid_split`            | Rectangular crop and row-major grid splitting.                              |
+| GIF processing   | `extract_gif_frames`, `compose_gif`         | GIF to numbered PNG frames and ordered frames to GIF.                       |
 | Video processing | `video_frame_strip`, `video_compose_frames` | Extract selected video frames and encode ordered image frames into a video. |
 
 The old aggregate `image_edit` and `image_transform` tools and Canvas operations

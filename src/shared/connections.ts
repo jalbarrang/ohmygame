@@ -1,5 +1,8 @@
 import type { ProjectType } from "./contracts.js";
-import type { McpServerDefinition, PluginConfigurationField } from "./plugins.js";
+import type {
+  McpServerDefinition,
+  PluginConfigurationField,
+} from "./plugins.js";
 
 /**
  * An MCP server the person added themselves, available to every project's
@@ -11,7 +14,13 @@ export interface ConnectionSummary {
   displayName: string;
   transport: "stdio" | "http";
   enabled: boolean;
-  status: "enabled" | "disabled" | "not-configured" | "connected" | "failed" | "needs-auth";
+  status:
+    | "enabled"
+    | "disabled"
+    | "not-configured"
+    | "connected"
+    | "failed"
+    | "needs-auth";
   toolCount?: number;
   /** Only these project types use it; absent for every project. */
   projectTypes?: ProjectType[];

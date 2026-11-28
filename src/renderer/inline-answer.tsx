@@ -8,16 +8,20 @@ interface InlineAnswerBaseProps {
   placeholder?: string;
 }
 
-type InlineAnswerProps = InlineAnswerBaseProps & ({
-  editing: false;
-  onEdit: () => void;
-} | {
-  editing: true;
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: () => void;
-  onCancel?: () => void;
-});
+type InlineAnswerProps = InlineAnswerBaseProps &
+  (
+    | {
+        editing: false;
+        onEdit: () => void;
+      }
+    | {
+        editing: true;
+        value: string;
+        onChange: (value: string) => void;
+        onSubmit: () => void;
+        onCancel?: () => void;
+      }
+  );
 
 export function InlineAnswer(props: InlineAnswerProps) {
   function keyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -34,8 +38,15 @@ export function InlineAnswer(props: InlineAnswerProps) {
 
   if (!props.editing) {
     return (
-      <button className="inline-answer" type="button" disabled={props.disabled} onClick={props.onEdit}>
-        <span className="inline-answer-icon"><Pencil size="sm" /></span>
+      <button
+        className="inline-answer"
+        type="button"
+        disabled={props.disabled}
+        onClick={props.onEdit}
+      >
+        <span className="inline-answer-icon">
+          <Pencil size="sm" />
+        </span>
         <span>{props.label}</span>
       </button>
     );
@@ -43,7 +54,9 @@ export function InlineAnswer(props: InlineAnswerProps) {
 
   return (
     <div className="inline-answer inline-answer-editing">
-      <span className="inline-answer-icon"><Pencil size="sm" /></span>
+      <span className="inline-answer-icon">
+        <Pencil size="sm" />
+      </span>
       <input
         autoFocus
         className="inline-answer-input"

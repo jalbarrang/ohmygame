@@ -1,6 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { ProjectAppearance, ProjectCoverMode, ProjectState } from "../shared/contracts.js";
-import { PROJECT_ICONS, PROJECT_TONES, projectSymbol, type ProjectIcon } from "../shared/project-appearance.js";
+import type {
+  ProjectAppearance,
+  ProjectCoverMode,
+  ProjectState,
+} from "../shared/contracts.js";
+import {
+  PROJECT_ICONS,
+  PROJECT_TONES,
+  projectSymbol,
+  type ProjectIcon,
+} from "../shared/project-appearance.js";
 import {
   getProjectCover,
   getProjectCoverState,
@@ -13,7 +22,10 @@ import {
 import { refreshSidebarProject } from "./sidebar-projects.js";
 import { ChevronDown, Spinner, Upload } from "./icons.js";
 import { imageToLogo, imageToWebP } from "./image.js";
-import { PROJECT_ICON_SYMBOLS, ProjectPlaceholder } from "./project-placeholder.js";
+import {
+  PROJECT_ICON_SYMBOLS,
+  ProjectPlaceholder,
+} from "./project-placeholder.js";
 import { ProjectFileHistory } from "./project-file-history.js";
 import { Button, Field, Input, SegmentedControl } from "./ui/index.js";
 import { t } from "./i18n.js";
@@ -39,18 +51,39 @@ function ProjectAppearanceSettings({ project }: { project: ProjectState }) {
   const [error, setError] = useState<string>();
   const appearance = current.appearance ?? {};
   const symbol = projectSymbol(current.id, appearance);
-  const cover: CoverChoice | undefined = appearance.cover === "template" ? "template" : coverMode;
+  const cover: CoverChoice | undefined =
+    appearance.cover === "template" ? "template" : coverMode;
 
   useEffect(() => {
     let disposed = false;
-    void getProjectCoverState(current.id).then((state) => {
-      if (!disposed) setCoverMode(state.mode);
-    }).catch(() => {});
-    return () => { disposed = true; };
+    void getProjectCoverState(current.id)
+      .then((state) => {
+        if (!disposed) setCoverMode(state.mode);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+    };
   }, [current.id]);
 
-  useEffect(() => objectUrl(appearance.cover === "template" ? undefined : () => getProjectCover(current.id), setCoverUrl), [current.id, current.updatedAt, appearance.cover]);
-  useEffect(() => objectUrl(appearance.logo ? () => getProjectLogo(current.id) : undefined, setLogoUrl), [current.id, current.updatedAt, appearance.logo]);
+  useEffect(
+    () =>
+      objectUrl(
+        appearance.cover === "template"
+          ? undefined
+          : () => getProjectCover(current.id),
+        setCoverUrl,
+      ),
+    [current.id, current.updatedAt, appearance.cover],
+  );
+  useEffect(
+    () =>
+      objectUrl(
+        appearance.logo ? () => getProjectLogo(current.id) : undefined,
+        setLogoUrl,
+      ),
+    [current.id, current.updatedAt, appearance.logo],
+  );
 
   async function apply(change: () => Promise<ProjectState>): Promise<void> {
     if (busy) return;
@@ -69,11 +102,12 @@ function ProjectAppearanceSettings({ project }: { project: ProjectState }) {
 
   // The logo follows its own upload; every other change saves the icon, tone
   // and template together, which also tells the lists to reload the images.
-  const save = (next: Omit<ProjectAppearance, "logo">) => setProjectAppearance(current.id, {
-    ...(next.icon ? { icon: next.icon } : {}),
-    ...(next.tone !== undefined ? { tone: next.tone } : {}),
-    ...(next.cover ? { cover: next.cover } : {}),
-  });
+  const save = (next: Omit<ProjectAppearance, "logo">) =>
+    setProjectAppearance(current.id, {
+      ...(next.icon ? { icon: next.icon } : {}),
+      ...(next.tone !== undefined ? { tone: next.tone } : {}),
+      ...(next.cover ? { cover: next.cover } : {}),
+    });
   const { logo: _logo, ...saved } = appearance;
 
   function chooseIcon(icon: ProjectIcon): void {
@@ -110,7 +144,10 @@ function ProjectAppearanceSettings({ project }: { project: ProjectState }) {
         await setProjectCoverMode(current.id, choice);
         setCoverMode(choice);
       }
-      return save({ ...saved, cover: choice === "template" ? "template" : undefined });
+      return save({
+        ...saved,
+        cover: choice === "template" ? "template" : undefined,
+      });
     });
   }
 
@@ -124,54 +161,124 @@ function ProjectAppearanceSettings({ project }: { project: ProjectState }) {
   }
 
   return (
-    <section className="project-appearance" aria-label={t("projectAppearance.title")}>
+    <section
+      className="project-appearance"
+      aria-label={t("projectAppearance.title")}
+    >
       <fieldset className="project-settings-section" disabled={busy}>
         <div className="project-appearance-row">
           <span className="project-appearance-logo" aria-hidden="true">
-            {logoUrl ? <img src={logoUrl} alt="" /> : <ProjectPlaceholder projectId={current.id} appearance={appearance} size={26} />}
+            {logoUrl ? (
+              <img src={logoUrl} alt="" />
+            ) : (
+              <ProjectPlaceholder
+                projectId={current.id}
+                appearance={appearance}
+                size={26}
+              />
+            )}
           </span>
           <div className="project-appearance-copy">
             <strong>{t("projectAppearance.icon")}</strong>
             <span>{t("projectAppearance.iconHint")}</span>
           </div>
           <div className="project-appearance-actions">
-            <Button size="sm" variant="ghost" className={`project-appearance-library-toggle${libraryOpen ? " is-open" : ""}`} aria-expanded={libraryOpen} aria-controls={libraryId}
-              icon={<ChevronDown size="sm" />} onClick={() => setLibraryOpen((open) => !open)}>{t("projectAppearance.library")}</Button>
-            <Button size="sm" icon={<Upload size="sm" />} onClick={() => logoInput.current?.click()}>{t("projectAppearance.upload")}</Button>
-            {appearance.logo || appearance.icon || appearance.tone !== undefined
-              ? <Button size="sm" variant="ghost" onClick={resetIcon}>{t("projectAppearance.reset")}</Button>
-              : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              className={`project-appearance-library-toggle${libraryOpen ? " is-open" : ""}`}
+              aria-expanded={libraryOpen}
+              aria-controls={libraryId}
+              icon={<ChevronDown size="sm" />}
+              onClick={() => setLibraryOpen((open) => !open)}
+            >
+              {t("projectAppearance.library")}
+            </Button>
+            <Button
+              size="sm"
+              icon={<Upload size="sm" />}
+              onClick={() => logoInput.current?.click()}
+            >
+              {t("projectAppearance.upload")}
+            </Button>
+            {appearance.logo ||
+            appearance.icon ||
+            appearance.tone !== undefined ? (
+              <Button size="sm" variant="ghost" onClick={resetIcon}>
+                {t("projectAppearance.reset")}
+              </Button>
+            ) : null}
           </div>
-          <input ref={logoInput} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-            uploadLogo(event.target.files?.[0]);
-            event.target.value = "";
-          }} />
+          <input
+            ref={logoInput}
+            hidden
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(event) => {
+              uploadLogo(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
         </div>
-        {libraryOpen ? <div id={libraryId} className="project-appearance-library">
-        <div className="project-appearance-icons" role="radiogroup" aria-label={t("projectAppearance.library")}>
-          {PROJECT_ICONS.map((icon) => {
-            const Symbol = PROJECT_ICON_SYMBOLS[icon];
-            const checked = !appearance.logo && symbol.icon === icon;
-            return (
-              <button key={icon} type="button" role="radio" aria-checked={checked} aria-label={t(`projectAppearance.icons.${icon}`)} title={t(`projectAppearance.icons.${icon}`)}
-                className="project-appearance-icon" onClick={() => chooseIcon(icon)}>
-                <Symbol size={18} aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-        <div className="project-appearance-tones" role="radiogroup" aria-label={t("projectAppearance.tone")}>
-          {Array.from({ length: PROJECT_TONES }, (_, tone) => (
-            <button key={tone} type="button" role="radio" aria-checked={symbol.tone === tone}
-              aria-label={t("projectAppearance.toneOption", { number: tone + 1 })}
-              className="project-appearance-tone" style={{ background: `var(--project-cover-bg-${tone})` }}
-              onClick={() => chooseTone(tone)} />
-          ))}
-        </div>
-        </div> : null}
+        {libraryOpen ? (
+          <div id={libraryId} className="project-appearance-library">
+            <div
+              className="project-appearance-icons"
+              role="radiogroup"
+              aria-label={t("projectAppearance.library")}
+            >
+              {PROJECT_ICONS.map((icon) => {
+                const Symbol = PROJECT_ICON_SYMBOLS[icon];
+                const checked = !appearance.logo && symbol.icon === icon;
+                return (
+                  <button
+                    key={icon}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    aria-label={t(`projectAppearance.icons.${icon}`)}
+                    title={t(`projectAppearance.icons.${icon}`)}
+                    className="project-appearance-icon"
+                    onClick={() => chooseIcon(icon)}
+                  >
+                    <Symbol size={18} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              className="project-appearance-tones"
+              role="radiogroup"
+              aria-label={t("projectAppearance.tone")}
+            >
+              {Array.from({ length: PROJECT_TONES }, (_, tone) => (
+                <button
+                  key={tone}
+                  type="button"
+                  role="radio"
+                  aria-checked={symbol.tone === tone}
+                  aria-label={t("projectAppearance.toneOption", {
+                    number: tone + 1,
+                  })}
+                  className="project-appearance-tone"
+                  style={{ background: `var(--project-cover-bg-${tone})` }}
+                  onClick={() => chooseTone(tone)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div className="project-appearance-row project-appearance-cover-row">
           <span className="project-appearance-cover" aria-hidden="true">
-            {coverUrl ? <img src={coverUrl} alt="" /> : <ProjectPlaceholder projectId={current.id} appearance={appearance} size={26} />}
+            {coverUrl ? (
+              <img src={coverUrl} alt="" />
+            ) : (
+              <ProjectPlaceholder
+                projectId={current.id}
+                appearance={appearance}
+                size={26}
+              />
+            )}
           </span>
           <div className="project-appearance-copy">
             <strong>{t("projectAppearance.cover")}</strong>
@@ -182,38 +289,67 @@ function ProjectAppearanceSettings({ project }: { project: ProjectState }) {
               value={cover ?? "auto"}
               options={[
                 { value: "auto", label: t("projectAppearance.coverAuto") },
-                { value: "template", label: t("projectAppearance.coverTemplate") },
+                {
+                  value: "template",
+                  label: t("projectAppearance.coverTemplate"),
+                },
                 { value: "custom", label: t("projectAppearance.coverCustom") },
               ]}
               onChange={chooseCover}
             />
           </div>
-          {cover === "custom"
-            ? <Button size="sm" icon={<Upload size="sm" />} onClick={() => coverInput.current?.click()}>{t("projectAppearance.replace")}</Button>
-            : null}
-          <input ref={coverInput} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => {
-            uploadCover(event.target.files?.[0]);
-            event.target.value = "";
-          }} />
+          {cover === "custom" ? (
+            <Button
+              size="sm"
+              icon={<Upload size="sm" />}
+              onClick={() => coverInput.current?.click()}
+            >
+              {t("projectAppearance.replace")}
+            </Button>
+          ) : null}
+          <input
+            ref={coverInput}
+            hidden
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={(event) => {
+              uploadCover(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
         </div>
-        {busy ? <p className="project-settings-hint" role="status"><Spinner size="sm" />{t("common.saving")}</p> : null}
-        {error ? <p className="project-settings-error" role="alert">{error}</p> : null}
+        {busy ? (
+          <p className="project-settings-hint" role="status">
+            <Spinner size="sm" />
+            {t("common.saving")}
+          </p>
+        ) : null}
+        {error ? (
+          <p className="project-settings-error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </fieldset>
     </section>
   );
 }
 
 /** Loads an image as an object URL, revoked when it changes or unmounts. */
-function objectUrl(load: (() => Promise<Blob | undefined>) | undefined, set: (url: string | undefined) => void): () => void {
+function objectUrl(
+  load: (() => Promise<Blob | undefined>) | undefined,
+  set: (url: string | undefined) => void,
+): () => void {
   set(undefined);
   if (!load) return () => {};
   let disposed = false;
   let url: string | undefined;
-  void load().then((blob) => {
-    if (disposed || !blob) return;
-    url = URL.createObjectURL(blob);
-    set(url);
-  }).catch(() => {});
+  void load()
+    .then((blob) => {
+      if (disposed || !blob) return;
+      url = URL.createObjectURL(blob);
+      set(url);
+    })
+    .catch(() => {});
   return () => {
     disposed = true;
     if (url) URL.revokeObjectURL(url);
@@ -226,7 +362,10 @@ function objectUrl(load: (() => Promise<Blob | undefined>) | undefined, set: (ur
  * name edited here is saved, so one the project got meanwhile, such as its
  * first title, stays.
  */
-export function ProjectGeneralSettings({ project, onRename }: {
+export function ProjectGeneralSettings({
+  project,
+  onRename,
+}: {
   project: ProjectState;
   /** Saves a name edited here; it may match the project's current name. */
   onRename: (name: string) => void;
@@ -235,13 +374,26 @@ export function ProjectGeneralSettings({ project, onRename }: {
   const [opened] = useState(project.name);
   const latest = useRef({ name, onRename });
   latest.current = { name, onRename };
-  useEffect(() => () => {
-    const next = latest.current.name.trim();
-    if (next && next !== opened.trim()) latest.current.onRename(next);
-  }, [opened]);
-  return <>
-    <Field label={t("common.name")}>{(props) => <Input {...props} value={name} onChange={(event) => setName(event.target.value)} />}</Field>
-    <ProjectAppearanceSettings key={project.id} project={project} />
-    <ProjectFileHistory key={`history:${project.id}`} project={project} />
-  </>;
+  useEffect(
+    () => () => {
+      const next = latest.current.name.trim();
+      if (next && next !== opened.trim()) latest.current.onRename(next);
+    },
+    [opened],
+  );
+  return (
+    <>
+      <Field label={t("common.name")}>
+        {(props) => (
+          <Input
+            {...props}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        )}
+      </Field>
+      <ProjectAppearanceSettings key={project.id} project={project} />
+      <ProjectFileHistory key={`history:${project.id}`} project={project} />
+    </>
+  );
 }

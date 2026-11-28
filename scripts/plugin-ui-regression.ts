@@ -11,17 +11,39 @@
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdir, mkdtemp, readFile, rm, appendFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  appendFile,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PluginIndex, type PluginIndexEntry } from "../src/daemon/plugin-index.js";
+import {
+  PluginIndex,
+  type PluginIndexEntry,
+} from "../src/daemon/plugin-index.js";
 import { startPluginUiServer } from "../src/daemon/plugin-ui-server.js";
-import { accentTokens, PAGE_TOKENS, PLUGIN_UI_HANDSHAKE, PLUGIN_UI_PROTOCOL_VERSION, pluginUiRefusal, readPluginUiRequest, type PluginAccent, type PluginUiCapabilities } from "../src/shared/plugin-ui-protocol.js";
+import {
+  accentTokens,
+  PAGE_TOKENS,
+  PLUGIN_UI_HANDSHAKE,
+  PLUGIN_UI_PROTOCOL_VERSION,
+  pluginUiRefusal,
+  readPluginUiRequest,
+  type PluginAccent,
+  type PluginUiCapabilities,
+} from "../src/shared/plugin-ui-protocol.js";
 
-const DEFAULT_PLUGINS = ["packages/plugin-ui/gallery", ".runtime/preinstalled-plugin-sources/taptap-maker"];
+const DEFAULT_PLUGINS = [
+  "packages/plugin-ui/gallery",
+  ".runtime/preinstalled-plugin-sources/taptap-maker",
+];
 const APPEARANCES = ["dark", "light"] as const;
 
 /** One panel in one appearance, as the browser found it. */
@@ -41,14 +63,21 @@ export interface PanelRun {
 }
 
 /** What makes `head` worse than `base`, and which pictures differ. */
-export function compareRuns(base: readonly PanelRun[] | undefined, head: readonly PanelRun[]): { failures: string[]; changed: string[] } {
-  const name = (run: PanelRun) => `${run.plugin} ${run.panel}${run.scenario ? ` ${run.scenario}` : ""} (${run.appearance})`;
+export function compareRuns(
+  base: readonly PanelRun[] | undefined,
+  head: readonly PanelRun[],
+): { failures: string[]; changed: string[] } {
+  const name = (run: PanelRun) =>
+    `${run.plugin} ${run.panel}${run.scenario ? ` ${run.scenario}` : ""} (${run.appearance})`;
   const failures: string[] = [];
   const changed: string[] = [];
   for (const run of head) {
     const before = base?.find((other) => name(other) === name(run));
-    for (const issue of run.issues) if (!before?.issues.includes(issue)) failures.push(`${name(run)}: ${issue}`);
-    if (before?.connected && !run.connected) failures.push(`${name(run)}: the page no longer connects to the app`);
+    for (const issue of run.issues)
+      if (!before?.issues.includes(issue))
+        failures.push(`${name(run)}: ${issue}`);
+    if (before?.connected && !run.connected)
+      failures.push(`${name(run)}: the page no longer connects to the app`);
     if (before && before.picture !== run.picture) changed.push(name(run));
   }
   return { failures, changed };
@@ -60,7 +89,9 @@ function capabilitiesOf(entry: PluginIndexEntry): PluginUiCapabilities {
   return {
     "project.selection": asked?.["project.selection"] === true,
     composer: asked?.composer === true,
-    ...(asked?.["project.files"] ? { "project.files": asked["project.files"] } : {}),
+    ...(asked?.["project.files"]
+      ? { "project.files": asked["project.files"] }
+      : {}),
   };
 }
 
@@ -141,12 +172,26 @@ frame.src = query.get("src");
 
 /** Copies a ref's components, the package's only part a run on it changes. */
 function componentsAt(ref: string, directory: string): Promise<unknown[]> {
-  const files = execFileSync("git", ["ls-tree", "-r", "--name-only", ref, "packages/plugin-ui"], { encoding: "utf8" }).split("\n").filter(Boolean);
+  const files = execFileSync(
+    "git",
+    ["ls-tree", "-r", "--name-only", ref, "packages/plugin-ui"],
+    { encoding: "utf8" },
+  )
+    .split("\n")
+    .filter(Boolean);
   return Promise.all(
     files.map(async (file) => {
-      const target = path.join(directory, path.relative("packages/plugin-ui", file));
+      const target = path.join(
+        directory,
+        path.relative("packages/plugin-ui", file),
+      );
       await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, execFileSync("git", ["show", `${ref}:${file}`], { maxBuffer: 64 * 1024 * 1024 }));
+      await writeFile(
+        target,
+        execFileSync("git", ["show", `${ref}:${file}`], {
+          maxBuffer: 64 * 1024 * 1024,
+        }),
+      );
     }),
   );
 }
@@ -158,34 +203,61 @@ async function main(): Promise<void> {
     return at === -1 ? undefined : args.splice(at, 2)[1];
   };
   const base = option("--base");
-  const scenariosFile = option("--scenarios") ?? path.join(import.meta.dirname, "plugin-ui-regression-scenarios.json");
-  const out = path.resolve(option("--out") ?? path.join(".runtime", "plugin-ui-regression"));
+  const scenariosFile =
+    option("--scenarios") ??
+    path.join(import.meta.dirname, "plugin-ui-regression-scenarios.json");
+  const out = path.resolve(
+    option("--out") ?? path.join(".runtime", "plugin-ui-regression"),
+  );
   const folders = args.length ? args : DEFAULT_PLUGINS;
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
-  const work = await mkdtemp(path.join(tmpdir(), "ohmygame-plugin-ui-regression-"));
+  const work = await mkdtemp(
+    path.join(tmpdir(), "ohmygame-plugin-ui-regression-"),
+  );
   const index = new PluginIndex(path.join(work, "index.json"));
   await index.load();
   const entries: PluginIndexEntry[] = [];
   for (const folder of folders) {
     const added = await index.add(path.resolve(folder));
-    if (!added.ok) throw new Error(`${folder}: ${added.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+    if (!added.ok)
+      throw new Error(
+        `${folder}: ${added.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`,
+      );
     entries.push(added.entry);
   }
 
-  const scenarios = JSON.parse(await readFile(scenariosFile, "utf8")) as Record<string, Record<string, Record<string, unknown>>>;
+  const scenarios = JSON.parse(await readFile(scenariosFile, "utf8")) as Record<
+    string,
+    Record<string, Record<string, unknown>>
+  >;
   const tokensCss = await readFile("src/renderer/ui/tokens.css");
   const host = createServer((request, response) => {
-    if (request.url?.startsWith("/harness.html")) return void response.writeHead(200, { "content-type": "text/html" }).end(harness);
-    if (request.url === "/tokens.css") return void response.writeHead(200, { "content-type": "text/css" }).end(tokensCss);
+    if (request.url?.startsWith("/harness.html"))
+      return void response
+        .writeHead(200, { "content-type": "text/html" })
+        .end(harness);
+    if (request.url === "/tokens.css")
+      return void response
+        .writeHead(200, { "content-type": "text/css" })
+        .end(tokensCss);
     if (request.url === "/check" && request.method === "POST") {
       const parts: Buffer[] = [];
       request.on("data", (part: Buffer) => parts.push(part));
       request.on("end", () => {
-        const { data, capabilities } = JSON.parse(Buffer.concat(parts).toString()) as { data: unknown; capabilities: PluginUiCapabilities };
+        const { data, capabilities } = JSON.parse(
+          Buffer.concat(parts).toString(),
+        ) as { data: unknown; capabilities: PluginUiCapabilities };
         const read = readPluginUiRequest(data);
-        const answer = read.ok ? { error: pluginUiRefusal(read.request.method, capabilities), id: read.request.id } : { error: read.error, id: read.id };
-        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(answer));
+        const answer = read.ok
+          ? {
+              error: pluginUiRefusal(read.request.method, capabilities),
+              id: read.request.id,
+            }
+          : { error: read.error, id: read.id };
+        response
+          .writeHead(200, { "content-type": "application/json" })
+          .end(JSON.stringify(answer));
       });
       return;
     }
@@ -193,8 +265,24 @@ async function main(): Promise<void> {
       const parts: Buffer[] = [];
       request.on("data", (part: Buffer) => parts.push(part));
       request.on("end", () => {
-        const { tokens, appearance, accent } = JSON.parse(Buffer.concat(parts).toString()) as { tokens: Record<string, string>; appearance: "dark" | "light"; accent?: PluginAccent };
-        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ tokens: { ...tokens, ...accentTokens(accent ?? undefined, appearance, tokens) }, appearance }));
+        const { tokens, appearance, accent } = JSON.parse(
+          Buffer.concat(parts).toString(),
+        ) as {
+          tokens: Record<string, string>;
+          appearance: "dark" | "light";
+          accent?: PluginAccent;
+        };
+        response
+          .writeHead(200, { "content-type": "application/json" })
+          .end(
+            JSON.stringify({
+              tokens: {
+                ...tokens,
+                ...accentTokens(accent ?? undefined, appearance, tokens),
+              },
+              appearance,
+            }),
+          );
       });
       return;
     }
@@ -205,33 +293,95 @@ async function main(): Promise<void> {
 
   /** Runs every panel on the components in `sdkDirectory`. */
   async function run(label: string, sdkDirectory: string): Promise<PanelRun[]> {
-    const server = await startPluginUiServer({ index, sdkDirectory, frameAncestors: [hostOrigin] });
+    const server = await startPluginUiServer({
+      index,
+      sdkDirectory,
+      frameAncestors: [hostOrigin],
+    });
     try {
       const jobs = entries.flatMap((entry) =>
         (entry.manifest.contributes?.panels ?? []).flatMap((panel) =>
-          [undefined, ...Object.keys(scenarios[entry.id] ?? {})].flatMap((scenario) =>
-            APPEARANCES.map((appearance) => {
-              const query = new URLSearchParams({ src: server.panelUrl(entry.id, entry.version, panel.id)!, plugin: entry.id, version: entry.version, panel: panel.id, appearance, accent: JSON.stringify(entry.manifest.ui?.accent ?? null), commands: JSON.stringify(entry.manifest.contributes?.commands?.map((command) => command.id) ?? []), capabilities: JSON.stringify(capabilitiesOf(entry)), results: JSON.stringify(scenario ? scenarios[entry.id]![scenario] : null) });
-              const view = [entry.id.replace("/", "-"), panel.id, scenario, appearance].filter(Boolean).join("-");
-              return { plugin: entry.id, panel: panel.id, ...(scenario ? { scenario } : {}), appearance, url: `${hostOrigin}/harness.html?${query}`, file: path.join(out, `${view}.${label}.png`) };
-            }),
+          [undefined, ...Object.keys(scenarios[entry.id] ?? {})].flatMap(
+            (scenario) =>
+              APPEARANCES.map((appearance) => {
+                const query = new URLSearchParams({
+                  src: server.panelUrl(entry.id, entry.version, panel.id)!,
+                  plugin: entry.id,
+                  version: entry.version,
+                  panel: panel.id,
+                  appearance,
+                  accent: JSON.stringify(entry.manifest.ui?.accent ?? null),
+                  commands: JSON.stringify(
+                    entry.manifest.contributes?.commands?.map(
+                      (command) => command.id,
+                    ) ?? [],
+                  ),
+                  capabilities: JSON.stringify(capabilitiesOf(entry)),
+                  results: JSON.stringify(
+                    scenario ? scenarios[entry.id]![scenario] : null,
+                  ),
+                });
+                const view = [
+                  entry.id.replace("/", "-"),
+                  panel.id,
+                  scenario,
+                  appearance,
+                ]
+                  .filter(Boolean)
+                  .join("-");
+                return {
+                  plugin: entry.id,
+                  panel: panel.id,
+                  ...(scenario ? { scenario } : {}),
+                  appearance,
+                  url: `${hostOrigin}/harness.html?${query}`,
+                  file: path.join(out, `${view}.${label}.png`),
+                };
+              }),
           ),
         ),
       );
       const jobFile = path.join(work, `${label}.json`);
       const resultFile = path.join(work, `${label}-results.json`);
-      await writeFile(jobFile, JSON.stringify({ jobs, origins: [hostOrigin, server.url], profile: path.join(work, `profile-${label}`) }));
+      await writeFile(
+        jobFile,
+        JSON.stringify({
+          jobs,
+          origins: [hostOrigin, server.url],
+          profile: path.join(work, `profile-${label}`),
+        }),
+      );
       const environment = { ...process.env };
       delete environment.ELECTRON_RUN_AS_NODE;
-      const electron = createRequire(import.meta.url)("electron") as unknown as string;
-      const child = spawn(electron, [path.join(import.meta.dirname, "plugin-ui-regression-browser.cjs"), jobFile, resultFile], { stdio: "inherit", env: environment });
+      const electron = createRequire(import.meta.url)(
+        "electron",
+      ) as unknown as string;
+      const child = spawn(
+        electron,
+        [
+          path.join(import.meta.dirname, "plugin-ui-regression-browser.cjs"),
+          jobFile,
+          resultFile,
+        ],
+        { stdio: "inherit", env: environment },
+      );
       const code = await new Promise((resolve, reject) => {
         child.once("error", reject);
         child.once("exit", (exit, signal) => resolve(exit ?? (signal ? 1 : 0)));
       });
-      if (code !== 0) throw new Error(`The browser exited with ${String(code)}`);
+      if (code !== 0)
+        throw new Error(`The browser exited with ${String(code)}`);
       const runs = JSON.parse(await readFile(resultFile, "utf8")) as PanelRun[];
-      return await Promise.all(runs.map(async (panelRun) => ({ ...panelRun, picture: panelRun.file ? createHash("sha256").update(await readFile(panelRun.file)).digest("hex") : undefined })));
+      return await Promise.all(
+        runs.map(async (panelRun) => ({
+          ...panelRun,
+          picture: panelRun.file
+            ? createHash("sha256")
+                .update(await readFile(panelRun.file))
+                .digest("hex")
+            : undefined,
+        })),
+      );
     } finally {
       await server.close();
     }
@@ -248,10 +398,21 @@ async function main(): Promise<void> {
     const { failures, changed } = compareRuns(baseRuns, headRuns);
     const lines = [
       `Checked ${headRuns.length} panel views from ${entries.length} plugins${base ? `, against the components at ${base}` : ""}. Pictures are in ${out}.`,
-      ...(base ? [changed.length ? `These look different from ${base}, which doesn't fail the check:` : `Nothing looks different from ${base}.`, ...changed.map((name) => `- ${name}`)] : []),
+      ...(base
+        ? [
+            changed.length
+              ? `These look different from ${base}, which doesn't fail the check:`
+              : `Nothing looks different from ${base}.`,
+            ...changed.map((name) => `- ${name}`),
+          ]
+        : []),
     ];
     console.log(lines.join("\n"));
-    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Page components on plugins' panels\n\n${[...lines, ...failures.map((failure) => `- ${failure}`)].join("\n")}\n`);
+    if (process.env.GITHUB_STEP_SUMMARY)
+      await appendFile(
+        process.env.GITHUB_STEP_SUMMARY,
+        `### Page components on plugins' panels\n\n${[...lines, ...failures.map((failure) => `- ${failure}`)].join("\n")}\n`,
+      );
     for (const failure of failures) console.error(failure);
     if (failures.length) process.exitCode = 1;
   } finally {

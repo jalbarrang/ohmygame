@@ -20,7 +20,15 @@ export interface ProjectSettingsSlot {
  * and a tab of the workspace's own where it has one. The tabs stay mounted, so
  * an unsaved form survives moving between them.
  */
-export function ProjectSettings({ project, initialTab, workspaceTab, workspaceRef, busy, onRename, onClose }: {
+export function ProjectSettings({
+  project,
+  initialTab,
+  workspaceTab,
+  workspaceRef,
+  busy,
+  onRename,
+  onClose,
+}: {
   project: ProjectState;
   initialTab: ProjectSettingsTab;
   /** The name of the workspace's tab; without one, it has none. */
@@ -36,23 +44,66 @@ export function ProjectSettings({ project, initialTab, workspaceTab, workspaceRe
   const [chosen, setTab] = useState(initialTab);
   // A workspace can lose its tab while the settings are open, when its project changes.
   const tab = chosen === "workspace" && !workspaceTab ? "general" : chosen;
-  const close = () => { if (!busy) onClose(); };
+  const close = () => {
+    if (!busy) onClose();
+  };
   const panel = useModal(true, close);
   return createPortal(
-    <div className="ui-backdrop" onPointerDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div ref={panel} className="ui-dialog ui-dialog-md project-settings" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+    <div
+      className="ui-backdrop"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div
+        ref={panel}
+        className="ui-dialog ui-dialog-md project-settings"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
         <div className="ui-dialog-head">
-          <h2 id={titleId} className="ui-dialog-title">{t("projectSettings.title")}</h2>
-          <IconButton size="sm" label={t("common.close")} className="ui-dialog-close" disabled={busy} onClick={close}><X size="md" /></IconButton>
+          <h2 id={titleId} className="ui-dialog-title">
+            {t("projectSettings.title")}
+          </h2>
+          <IconButton
+            size="sm"
+            label={t("common.close")}
+            className="ui-dialog-close"
+            disabled={busy}
+            onClick={close}
+          >
+            <X size="md" />
+          </IconButton>
         </div>
-        {workspaceTab ? <div className="project-settings-tabs">
-          <Tabs<ProjectSettingsTab> variant="pills" label={t("projectSettings.title")} value={tab} onChange={setTab} tabs={[
-            { value: "general", label: t("projectSettings.tab.general") },
-            { value: "workspace", label: workspaceTab },
-          ]} />
-        </div> : null}
-        <div className="project-settings-tab ui-dialog-body" hidden={tab !== "general"}><ProjectGeneralSettings project={project} onRename={onRename} /></div>
-        {workspaceTab ? <div className="project-settings-tab" ref={workspaceRef} hidden={tab !== "workspace"} /> : null}
+        {workspaceTab ? (
+          <div className="project-settings-tabs">
+            <Tabs<ProjectSettingsTab>
+              variant="pills"
+              label={t("projectSettings.title")}
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { value: "general", label: t("projectSettings.tab.general") },
+                { value: "workspace", label: workspaceTab },
+              ]}
+            />
+          </div>
+        ) : null}
+        <div
+          className="project-settings-tab ui-dialog-body"
+          hidden={tab !== "general"}
+        >
+          <ProjectGeneralSettings project={project} onRename={onRename} />
+        </div>
+        {workspaceTab ? (
+          <div
+            className="project-settings-tab"
+            ref={workspaceRef}
+            hidden={tab !== "workspace"}
+          />
+        ) : null}
       </div>
     </div>,
     document.body,

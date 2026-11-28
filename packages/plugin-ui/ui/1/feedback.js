@@ -14,7 +14,10 @@ const TONES = css(`
 
 /** Gives an element a live-region role unless the page chose one. */
 function announce(element, role) {
-  if (!element.hasAttribute("role") || element.dataset.omgRole === element.getAttribute("role")) {
+  if (
+    !element.hasAttribute("role") ||
+    element.dataset.omgRole === element.getAttribute("role")
+  ) {
     element.setAttribute("role", role);
     element.dataset.omgRole = role;
   }
@@ -93,7 +96,9 @@ class OmgBanner extends OmgElement {
   update() {
     announce(this, this.getAttribute("tone") === "bad" ? "alert" : "status");
     text(this.part("heading"), this.getAttribute("heading"));
-    this.part("actions").hidden = !filled(this.shadowRoot.querySelector('slot[name="actions"]'));
+    this.part("actions").hidden = !filled(
+      this.shadowRoot.querySelector('slot[name="actions"]'),
+    );
   }
 }
 
@@ -146,7 +151,11 @@ class OmgLog extends OmgElement {
   }
 
   connectedCallback() {
-    this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
+    this.#observer.observe(this, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
     super.connectedCallback();
   }
 
@@ -186,8 +195,12 @@ class OmgSteps extends OmgElement {
 
   update() {
     this.setAttribute("role", "list");
-    const steps = [...this.children].filter((child) => child.localName === "omg-step");
-    steps.forEach((step, index) => step.setAttribute("number", String(index + 1)));
+    const steps = [...this.children].filter(
+      (child) => child.localName === "omg-step",
+    );
+    steps.forEach((step, index) =>
+      step.setAttribute("number", String(index + 1)),
+    );
   }
 }
 
@@ -253,10 +266,18 @@ class OmgStep extends OmgElement {
     else this.removeAttribute("aria-current");
     const badge = this.part("marker");
     if (state === "done") badge.innerHTML = CHECK;
-    else badge.textContent = state === "error" ? "!" : (this.getAttribute("number") ?? "");
+    else
+      badge.textContent =
+        state === "error" ? "!" : (this.getAttribute("number") ?? "");
     text(this.part("heading"), this.getAttribute("heading"));
-    this.part("summary").hidden = !filled(this.shadowRoot.querySelector('slot[name="summary"]'));
-    this.part("body").hidden = !(state === "current" || state === "error" || this.hasAttribute("open"));
+    this.part("summary").hidden = !filled(
+      this.shadowRoot.querySelector('slot[name="summary"]'),
+    );
+    this.part("body").hidden = !(
+      state === "current" ||
+      state === "error" ||
+      this.hasAttribute("open")
+    );
   }
 }
 

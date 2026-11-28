@@ -12,19 +12,41 @@ interface MessageQueueProps {
   onEdit: (item: PendingPrompt) => void;
 }
 
-export function MessageQueue({ items, disabled, prioritizeOnly = false, onRemove, onSteer, onEdit }: MessageQueueProps) {
+export function MessageQueue({
+  items,
+  disabled,
+  prioritizeOnly = false,
+  onRemove,
+  onSteer,
+  onEdit,
+}: MessageQueueProps) {
   if (items.length === 0) return null;
 
   return (
     <div className="message-queue" aria-label={t("queue.label")}>
       {items.map((item) => (
-        <QueueRow key={item.turnId} item={item} disabled={disabled} prioritizeOnly={prioritizeOnly} onEdit={onEdit} onSteer={onSteer} onRemove={onRemove} />
+        <QueueRow
+          key={item.turnId}
+          item={item}
+          disabled={disabled}
+          prioritizeOnly={prioritizeOnly}
+          onEdit={onEdit}
+          onSteer={onSteer}
+          onRemove={onRemove}
+        />
       ))}
     </div>
   );
 }
 
-function QueueRow({ item, disabled, prioritizeOnly, onEdit, onSteer, onRemove }: {
+function QueueRow({
+  item,
+  disabled,
+  prioritizeOnly,
+  onEdit,
+  onSteer,
+  onRemove,
+}: {
   item: PendingPrompt;
   disabled: boolean;
   prioritizeOnly: boolean;
@@ -35,9 +57,14 @@ function QueueRow({ item, disabled, prioritizeOnly, onEdit, onSteer, onRemove }:
   const canEdit = editable(item);
   return (
     <div className="message-queue-row">
-      <CornerDownRight className="message-queue-marker" size="xs" aria-hidden="true" />
+      <CornerDownRight
+        className="message-queue-marker"
+        size="xs"
+        aria-hidden="true"
+      />
       <span className="message-queue-text" title={item.prompt}>
-        {item.prompt || `${item.images.length} image${item.images.length === 1 ? "" : "s"}`}
+        {item.prompt ||
+          `${item.images.length} image${item.images.length === 1 ? "" : "s"}`}
       </span>
       <div className="message-queue-actions">
         <button
@@ -49,11 +76,24 @@ function QueueRow({ item, disabled, prioritizeOnly, onEdit, onSteer, onRemove }:
         >
           <Pencil size="xs" />
         </button>
-        <button type="button" disabled={disabled} onClick={() => onSteer(item.turnId)} title={t(prioritizeOnly ? "queue.prioritizeTitle" : "queue.steerTitle")}>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onSteer(item.turnId)}
+          title={t(
+            prioritizeOnly ? "queue.prioritizeTitle" : "queue.steerTitle",
+          )}
+        >
           <CornerDownRight size="xs" />
           <span>{t(prioritizeOnly ? "queue.prioritize" : "queue.steer")}</span>
         </button>
-        <button type="button" disabled={disabled} onClick={() => onRemove(item.turnId)} title={t("queue.remove")} aria-label={t("queue.remove")}>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onRemove(item.turnId)}
+          title={t("queue.remove")}
+          aria-label={t("queue.remove")}
+        >
           <Trash2 size="xs" />
         </button>
       </div>
@@ -61,7 +101,13 @@ function QueueRow({ item, disabled, prioritizeOnly, onEdit, onSteer, onRemove }:
   );
 }
 
-export function ScheduledMessages({ items, disabled, editDisabled, onEdit, onRemove }: {
+export function ScheduledMessages({
+  items,
+  disabled,
+  editDisabled,
+  onEdit,
+  onRemove,
+}: {
   items: ScheduledMessage[];
   disabled: boolean;
   editDisabled: boolean;
@@ -73,16 +119,38 @@ export function ScheduledMessages({ items, disabled, editDisabled, onEdit, onRem
     <div className="message-queue" aria-label={t("later.label")}>
       {items.map((item) => (
         <div className="message-queue-row" key={item.id}>
-          <Clock className="message-queue-marker" size="xs" aria-hidden="true" />
-          <span className={`message-queue-time${item.missed ? " is-missed" : ""}`}>
-            {item.missed ? t("later.missed", { time: scheduleTime(item.at) }) : scheduleTime(item.at)}
+          <Clock
+            className="message-queue-marker"
+            size="xs"
+            aria-hidden="true"
+          />
+          <span
+            className={`message-queue-time${item.missed ? " is-missed" : ""}`}
+          >
+            {item.missed
+              ? t("later.missed", { time: scheduleTime(item.at) })
+              : scheduleTime(item.at)}
           </span>
-          <span className="message-queue-text" title={item.prompt}>{item.prompt}</span>
+          <span className="message-queue-text" title={item.prompt}>
+            {item.prompt}
+          </span>
           <div className="message-queue-actions">
-            <button type="button" disabled={editDisabled} onClick={() => onEdit(item)} title={t("later.edit")} aria-label={t("later.edit")}>
+            <button
+              type="button"
+              disabled={editDisabled}
+              onClick={() => onEdit(item)}
+              title={t("later.edit")}
+              aria-label={t("later.edit")}
+            >
               <Pencil size="xs" />
             </button>
-            <button type="button" disabled={disabled} onClick={() => onRemove(item.id)} title={t("later.remove")} aria-label={t("later.remove")}>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => onRemove(item.id)}
+              title={t("later.remove")}
+              aria-label={t("later.remove")}
+            >
               <Trash2 size="xs" />
             </button>
           </div>
@@ -93,5 +161,9 @@ export function ScheduledMessages({ items, disabled, editDisabled, onEdit, onRem
 }
 
 function editable(item: PendingPrompt): boolean {
-  return item.references.length === 0 && item.images.length === 0 && item.attachments.length === 0;
+  return (
+    item.references.length === 0 &&
+    item.images.length === 0 &&
+    item.attachments.length === 0
+  );
 }

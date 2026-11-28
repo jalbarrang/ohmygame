@@ -9,7 +9,13 @@ import type { GamepadKeyMap } from "./preview-input.js";
  * What a plugin's model providers can make, as Settings → Providers names
  * them: chat (`language`), and the media kinds their adapters make.
  */
-export const PROVIDER_KINDS = ["language", "image", "video", "audio", "3d"] as const satisfies readonly ProviderCapability[];
+export const PROVIDER_KINDS = [
+  "language",
+  "image",
+  "video",
+  "audio",
+  "3d",
+] as const satisfies readonly ProviderCapability[];
 
 export type PluginOrigin =
   /**
@@ -17,21 +23,37 @@ export type PluginOrigin =
    * `release`: the tag of a release from the market, or one the app brought
    * along, which updates from the market rather than from a branch.
    */
-  | { type: "github"; repository: string; commit: string; ref?: string; release?: string }
+  | {
+      type: "github";
+      repository: string;
+      commit: string;
+      ref?: string;
+      release?: string;
+    }
   /** No longer added or updated, but what was added from npm before keeps working. */
-  | { type: "npm"; package: string; version: string; registry: PluginNpmRegistry }
+  | {
+      type: "npm";
+      package: string;
+      version: string;
+      registry: PluginNpmRegistry;
+    }
   /** A folder on this computer being developed: it's added again whenever its files change. */
   | { type: "development"; folder: string };
 
 export const PLUGIN_NPM_REGISTRIES = ["npmjs", "npmmirror"] as const;
 /** A registry the app knew by name, or another npm registry by its address. */
-export type PluginNpmRegistry = (typeof PLUGIN_NPM_REGISTRIES)[number] | `https://${string}`;
+export type PluginNpmRegistry =
+  | (typeof PLUGIN_NPM_REGISTRIES)[number]
+  | `https://${string}`;
 
 /** The GitHub owner whose releases OhMyGame's own plugins come from. */
 export const OHMYGAME_GITHUB_OWNER = "WhiteTowerAI";
 
 /** A repository (`owner/repo`) of OhMyGame's own, where only it releases. */
-export const isOfficialRepository = (repository: string) => repository.toLowerCase().startsWith(`${OHMYGAME_GITHUB_OWNER.toLowerCase()}/`);
+export const isOfficialRepository = (repository: string) =>
+  repository
+    .toLowerCase()
+    .startsWith(`${OHMYGAME_GITHUB_OWNER.toLowerCase()}/`);
 
 /**
  * Whether a release on the market, from this GitHub repository (`owner/repo`),
@@ -39,11 +61,19 @@ export const isOfficialRepository = (repository: string) => repository.toLowerCa
  * OhMyGame's own from its npm scope, which it now releases on GitHub. Its
  * settings and grants carry over, as from the same source.
  */
-export function releaseJoins(origin: PluginOrigin | undefined, repository: string): boolean {
-  if (origin?.type === "github") return origin.repository.toLowerCase() === repository.toLowerCase();
+export function releaseJoins(
+  origin: PluginOrigin | undefined,
+  repository: string,
+): boolean {
+  if (origin?.type === "github")
+    return origin.repository.toLowerCase() === repository.toLowerCase();
   // compat: since beta.5.11, remove from beta.7 and 2026-12-30. OhMyGame's plugins installed from @ohmygame npm packages move to its GitHub releases.
-  return origin?.type === "npm" && origin.package.startsWith("@ohmygame/") && (PLUGIN_NPM_REGISTRIES as readonly string[]).includes(origin.registry)
-    && isOfficialRepository(repository);
+  return (
+    origin?.type === "npm" &&
+    origin.package.startsWith("@ohmygame/") &&
+    (PLUGIN_NPM_REGISTRIES as readonly string[]).includes(origin.registry) &&
+    isOfficialRepository(repository)
+  );
 }
 
 /** Where the Add plugin dialog gets a package. A `.tgz` file is uploaded, so it isn't one of these. */
@@ -123,7 +153,12 @@ export interface PluginMarketListing {
  * Chinese or in mainland China, GitHub first elsewhere, then the other.
  * `proxy`: the person's prefix before the GitHub address.
  */
-export const PLUGIN_DOWNLOAD_SOURCES = ["auto", "github", "mirror", "proxy"] as const;
+export const PLUGIN_DOWNLOAD_SOURCES = [
+  "auto",
+  "github",
+  "mirror",
+  "proxy",
+] as const;
 export type PluginDownloadSource = (typeof PLUGIN_DOWNLOAD_SOURCES)[number];
 
 /** Where the market reads from, and its plugins download from, as Discover's settings show it. */
@@ -165,13 +200,19 @@ export const PLUGIN_MANIFEST_PATH = ".ohmygame-plugin/plugin.json";
 export const PLUGIN_ARCHIVE_MAX_ENTRIES = 5_000;
 export const PLUGIN_ARCHIVE_MAX_BYTES = 50 * 1024 * 1024;
 export const PLUGIN_SKILL_CONTENT_MAX_BYTES = 512 * 1024;
-const PLUGIN_MENTION_PATTERN = /\[(@[^\]]+)\]\(plugin:\/\/([^@\s)]+)@([^\s)]+)\)/g;
+const PLUGIN_MENTION_PATTERN =
+  /\[(@[^\]]+)\]\(plugin:\/\/([^@\s)]+)@([^\s)]+)\)/g;
 
-export function pluginMentionToken(mention: Pick<PluginMention, "displayName">): string {
+export function pluginMentionToken(
+  mention: Pick<PluginMention, "displayName">,
+): string {
   return `@${mention.displayName.replace(/^@/, "")}`;
 }
 
-export function serializePluginMentions(prompt: string, mentions: readonly PluginMention[]): string {
+export function serializePluginMentions(
+  prompt: string,
+  mentions: readonly PluginMention[],
+): string {
   const tokens = pluginMentionTokens(mentions);
   if (!tokens) return prompt;
   return prompt.replace(tokens.pattern, (token) => {
@@ -181,7 +222,10 @@ export function serializePluginMentions(prompt: string, mentions: readonly Plugi
 }
 
 /** Where each plugin mention sits in the prompt, `end` exclusive. */
-export function pluginMentionRanges(prompt: string, mentions: readonly PluginMention[]): Array<{ start: number; end: number; mention: PluginMention }> {
+export function pluginMentionRanges(
+  prompt: string,
+  mentions: readonly PluginMention[],
+): Array<{ start: number; end: number; mention: PluginMention }> {
   const tokens = pluginMentionTokens(mentions);
   if (!tokens) return [];
   return [...prompt.matchAll(tokens.pattern)].map((match) => ({
@@ -192,7 +236,10 @@ export function pluginMentionRanges(prompt: string, mentions: readonly PluginMen
 }
 
 /** The prompt cut at its plugin mentions, for showing each as itself. */
-export function splitPluginMentions(prompt: string, mentions: readonly PluginMention[]): Array<string | PluginMention> {
+export function splitPluginMentions(
+  prompt: string,
+  mentions: readonly PluginMention[],
+): Array<string | PluginMention> {
   const parts: Array<string | PluginMention> = [];
   let end = 0;
   for (const range of pluginMentionRanges(prompt, mentions)) {
@@ -205,35 +252,74 @@ export function splitPluginMentions(prompt: string, mentions: readonly PluginMen
 }
 
 /** Longer names match first, so `@Foo Bar` is not read as `@Foo`. */
-function pluginMentionTokens(mentions: readonly PluginMention[]): { pattern: RegExp; byToken: Map<string, PluginMention> } | undefined {
-  const ordered = uniquePluginMentions(mentions)
-    .sort((left, right) => pluginMentionToken(right).length - pluginMentionToken(left).length);
+function pluginMentionTokens(
+  mentions: readonly PluginMention[],
+): { pattern: RegExp; byToken: Map<string, PluginMention> } | undefined {
+  const ordered = uniquePluginMentions(mentions).sort(
+    (left, right) =>
+      pluginMentionToken(right).length - pluginMentionToken(left).length,
+  );
   if (ordered.length === 0) return undefined;
-  const byToken = new Map(ordered.map((mention) => [pluginMentionToken(mention), mention]));
-  return { pattern: new RegExp(`(?:${[...byToken.keys()].map(escapeRegExp).join("|")})(?=$|[\\s.,!?;:)}\\]])`, "g"), byToken };
+  const byToken = new Map(
+    ordered.map((mention) => [pluginMentionToken(mention), mention]),
+  );
+  return {
+    pattern: new RegExp(
+      `(?:${[...byToken.keys()].map(escapeRegExp).join("|")})(?=$|[\\s.,!?;:)}\\]])`,
+      "g",
+    ),
+    byToken,
+  };
 }
 
-export function hasPluginMentionToken(prompt: string, mention: Pick<PluginMention, "displayName">): boolean {
+export function hasPluginMentionToken(
+  prompt: string,
+  mention: Pick<PluginMention, "displayName">,
+): boolean {
   return pluginTokenPattern(pluginMentionToken(mention)).test(prompt);
 }
 
-export function parsePluginMentions(prompt: string): { text: string; mentions: PluginMention[] } {
+export function parsePluginMentions(prompt: string): {
+  text: string;
+  mentions: PluginMention[];
+} {
   const mentions: PluginMention[] = [];
-  const text = prompt.replace(PLUGIN_MENTION_PATTERN, (match, label: string, encodedName: string, encodedMarketplaceId: string) => {
-    try {
-      const name = decodeURIComponent(encodedName);
-      const marketplaceId = decodeURIComponent(encodedMarketplaceId);
-      mentions.push({ name, marketplaceId, displayName: label.replace(/^@/, "") });
-      return label;
-    } catch {
-      return match;
-    }
-  });
+  const text = prompt.replace(
+    PLUGIN_MENTION_PATTERN,
+    (
+      match,
+      label: string,
+      encodedName: string,
+      encodedMarketplaceId: string,
+    ) => {
+      try {
+        const name = decodeURIComponent(encodedName);
+        const marketplaceId = decodeURIComponent(encodedMarketplaceId);
+        mentions.push({
+          name,
+          marketplaceId,
+          displayName: label.replace(/^@/, ""),
+        });
+        return label;
+      } catch {
+        return match;
+      }
+    },
+  );
   return { text, mentions: uniquePluginMentions(mentions) };
 }
 
-function uniquePluginMentions(mentions: readonly PluginMention[]): PluginMention[] {
-  return [...new Map(mentions.map((mention) => [`${mention.marketplaceId}:${mention.name}`, mention])).values()];
+function uniquePluginMentions(
+  mentions: readonly PluginMention[],
+): PluginMention[] {
+  return [
+    ...new Map(
+      mentions.map((mention) => [
+        `${mention.marketplaceId}:${mention.name}`,
+        mention,
+      ]),
+    ).values(),
+  ];
 }
 
 function pluginTokenPattern(token: string): RegExp {
@@ -246,7 +332,12 @@ function escapeRegExp(value: string): string {
 
 /** What a plugin adds, for its card's tags and the browse page's category filter. */
 export type PluginContribution = "projectType" | "skills" | "mcp" | "service";
-export const PLUGIN_CONTRIBUTIONS: readonly PluginContribution[] = ["projectType", "skills", "mcp", "service"];
+export const PLUGIN_CONTRIBUTIONS: readonly PluginContribution[] = [
+  "projectType",
+  "skills",
+  "mcp",
+  "service",
+];
 
 export interface PluginSkillContent {
   id: string;
@@ -254,14 +345,22 @@ export interface PluginSkillContent {
 }
 
 const SemVerSchema = Type.String({
-  pattern: "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
+  pattern:
+    "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
   maxLength: 256,
 });
 
-export const PluginIconSchema = Type.Object({
-  type: Type.Literal("asset"),
-  path: Type.String({ pattern: "^\\./(?!\\.\\.(?:/|$))(?!.*\\/\\.\\.(?:/|$))[^\\\\]+\\.(?:png|webp|svg)$", maxLength: 1000 }),
-}, { additionalProperties: false });
+export const PluginIconSchema = Type.Object(
+  {
+    type: Type.Literal("asset"),
+    path: Type.String({
+      pattern:
+        "^\\./(?!\\.\\.(?:/|$))(?!.*\\/\\.\\.(?:/|$))[^\\\\]+\\.(?:png|webp|svg)$",
+      maxLength: 1000,
+    }),
+  },
+  { additionalProperties: false },
+);
 export type PluginIcon = { type: "asset"; path: string };
 
 export function isPluginIcon(value: unknown): value is PluginIcon {
@@ -283,7 +382,11 @@ export interface PluginConfigurationView {
   configuredSecrets: string[];
   missing: string[];
 }
-export type McpServerDefinition = Record<string, unknown> & { command?: string; url?: string; disabled?: boolean };
+export type McpServerDefinition = Record<string, unknown> & {
+  command?: string;
+  url?: string;
+  disabled?: boolean;
+};
 export interface PluginMcpResult {
   status: "connected" | "failed" | "needs-auth";
   toolCount: number;
@@ -305,21 +408,29 @@ export function npmPackagePluginIds(packageName: string): string[] | undefined {
   const match = NPM_PLUGIN_PACKAGE.exec(packageName);
   if (!match) return undefined;
   const [, scope, name] = match as unknown as [string, string, string];
-  return [`${scope}/${name}`, `${scope}/${name.replace(/^ohmygame-plugin-/, "")}`];
+  return [
+    `${scope}/${name}`,
+    `${scope}/${name.replace(/^ohmygame-plugin-/, "")}`,
+  ];
 }
 
 export function isPluginVersion(value: unknown): value is string {
   return Check(SemVerSchema, value);
 }
 
-export function isNewerPluginVersion(candidate: string, current: string): boolean {
+export function isNewerPluginVersion(
+  candidate: string,
+  current: string,
+): boolean {
   const left = parsedVersion(candidate);
   const right = parsedVersion(current);
   if (!left || !right) return false;
   for (let index = 0; index < 3; index += 1) {
-    if (left.core[index] !== right.core[index]) return left.core[index]! > right.core[index]!;
+    if (left.core[index] !== right.core[index])
+      return left.core[index]! > right.core[index]!;
   }
-  if (!left.prerelease || !right.prerelease) return !left.prerelease && Boolean(right.prerelease);
+  if (!left.prerelease || !right.prerelease)
+    return !left.prerelease && Boolean(right.prerelease);
   const length = Math.max(left.prerelease.length, right.prerelease.length);
   for (let index = 0; index < length; index += 1) {
     const a = left.prerelease[index];
@@ -328,19 +439,28 @@ export function isNewerPluginVersion(candidate: string, current: string): boolea
     if (a === undefined || b === undefined) return b === undefined;
     const aNumber = /^\d+$/.test(a) ? Number(a) : undefined;
     const bNumber = /^\d+$/.test(b) ? Number(b) : undefined;
-    if (aNumber !== undefined && bNumber !== undefined) return aNumber > bNumber;
-    if (aNumber !== undefined || bNumber !== undefined) return bNumber !== undefined;
+    if (aNumber !== undefined && bNumber !== undefined)
+      return aNumber > bNumber;
+    if (aNumber !== undefined || bNumber !== undefined)
+      return bNumber !== undefined;
     return a > b;
   }
   return false;
 }
 
-function parsedVersion(value: string): { core: number[]; prerelease?: string[] } | undefined {
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);
-  return match ? {
-    core: [Number(match[1]), Number(match[2]), Number(match[3])],
-    ...(match[4] ? { prerelease: match[4].split(".") } : {}),
-  } : undefined;
+function parsedVersion(
+  value: string,
+): { core: number[]; prerelease?: string[] } | undefined {
+  const match =
+    /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(
+      value,
+    );
+  return match
+    ? {
+        core: [Number(match[1]), Number(match[2]), Number(match[3])],
+        ...(match[4] ? { prerelease: match[4].split(".") } : {}),
+      }
+    : undefined;
 }
 
 /** A setting a plugin asks for, as its settings page shows it. */
@@ -365,7 +485,11 @@ export interface StorePlugin {
   /** What it asks to be allowed, such as `network:api.example.com`. */
   capabilities: string[];
   /** The person's decisions; `null` before any. `enabled` false stops it everywhere. */
-  grants: { enabled: boolean; allowed: string[]; everyProject?: boolean } | null;
+  grants: {
+    enabled: boolean;
+    allowed: string[];
+    everyProject?: boolean;
+  } | null;
   /** Ships with the app, so it can't be uninstalled. */
   bundled: boolean;
   /** Installed with the app from another repository; it can be uninstalled. */
@@ -398,19 +522,40 @@ export interface StorePlugin {
   /** Its checks may run now, outside projects: on, and allowed what it asks for (`PluginServices.settingsPlugin`). */
   runnable?: true;
   /** Its MCP servers, to test from its Settings: an HTTP server's URL with the saved settings, and how to get each running. */
-  mcpServers?: Array<{ id: string; title: string; url?: string; setup?: string; docs?: string }>;
+  mcpServers?: Array<{
+    id: string;
+    title: string;
+    url?: string;
+    setup?: string;
+    docs?: string;
+  }>;
   /** Its Skills; each `id` reads its content from `/plugins/:id/skill-content`. */
   skills: Array<{ id: string; name: string; description: string }>;
   /** It adds only model providers and agents, which join the app itself whatever projects turn on. */
   appOnly?: true;
   /** What it adds, by title; tools and skills are counted. */
-  adds: { projectTypes: string[]; templates?: string[]; panels: string[]; commands: string[]; mcpServers: string[]; modelProviders: string[]; agents: string[]; tools: number; skills: number; hooks?: string[]; instructions?: string };
+  adds: {
+    projectTypes: string[];
+    templates?: string[];
+    panels: string[];
+    commands: string[];
+    mcpServers: string[];
+    modelProviders: string[];
+    agents: string[];
+    tools: number;
+    skills: number;
+    hooks?: string[];
+    instructions?: string;
+  };
 }
 
 /** What a plugin's settings page shows; secrets only say whether they are set. */
 export type StorePluginConfiguration = Record<
   string,
-  | { type: Exclude<StorePluginSetting["type"], "secret">; value: string | boolean | null }
+  | {
+      type: Exclude<StorePluginSetting["type"], "secret">;
+      value: string | boolean | null;
+    }
   | { type: "secret"; configured: boolean }
 >;
 
@@ -451,7 +596,13 @@ export interface ProjectCanvasNode {
   pluginName: string;
   title: string;
   description?: string;
-  inputs: Array<{ id: string; title: string; accepts: CanvasNodeMedia; multiple?: boolean; optional?: boolean }>;
+  inputs: Array<{
+    id: string;
+    title: string;
+    accepts: CanvasNodeMedia;
+    multiple?: boolean;
+    optional?: boolean;
+  }>;
   params: PluginParamView[];
   output: CanvasNodeMedia;
 }
@@ -609,7 +760,15 @@ export interface ProjectPluginItem {
   /** An installed version can be copied into the project, or over its copy. */
   canCopy?: true;
   /** Why a plugin on here is not running. `invalid` is a copy the app can't use; see `issues`. */
-  status?: "active" | "not-installed" | "version-not-installed" | "incompatible" | "disabled" | "not-applicable" | "needs-consent" | "invalid";
+  status?:
+    | "active"
+    | "not-installed"
+    | "version-not-installed"
+    | "incompatible"
+    | "disabled"
+    | "not-applicable"
+    | "needs-consent"
+    | "invalid";
   /** What is wrong with an `invalid` copy. */
   issues?: string[];
   /** What it asks to be allowed, such as `network:api.example.com`. */

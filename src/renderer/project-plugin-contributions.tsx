@@ -1,8 +1,29 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ProjectState } from "../shared/contracts.js";
 import { matchesWhen, type WhenContext } from "../shared/plugin-when.js";
-import type { ProjectInputMap, ProjectPluginChange, ProjectPluginCommand, ProjectPluginPreview, ProjectPreviewDevice, ProjectPreviewFilter } from "../shared/plugins.js";
-import { getPluginPanels, getProjectPluginPreview, getProjectPlugins, listProjectPluginChanges, listProjectPluginCommands, undoProjectPluginChange, type PluginPanel } from "./api.js";
+import type {
+  ProjectInputMap,
+  ProjectPluginChange,
+  ProjectPluginCommand,
+  ProjectPluginPreview,
+  ProjectPreviewDevice,
+  ProjectPreviewFilter,
+} from "../shared/plugins.js";
+import {
+  getPluginPanels,
+  getProjectPluginPreview,
+  getProjectPlugins,
+  listProjectPluginChanges,
+  listProjectPluginCommands,
+  undoProjectPluginChange,
+  type PluginPanel,
+} from "./api.js";
 import { language, t } from "./i18n.js";
 import { Spinner, MoreHorizontal } from "./icons.js";
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
@@ -16,15 +37,27 @@ import "./plugin-frame.css";
 // devices, filters and gamepad maps. The project
 // shell reads them again whenever its plugins may have changed.
 
-export const pluginPanelId = (panel: Pick<PluginPanel, "plugin" | "id">): PanelId => `plugin:${panel.plugin}:${panel.id}`;
+export const pluginPanelId = (
+  panel: Pick<PluginPanel, "plugin" | "id">,
+): PanelId => `plugin:${panel.plugin}:${panel.id}`;
 
 /** What `when` sees in a project; names nothing here knows stay undefined. */
-export function projectWhenContext(project: Pick<ProjectState, "type" | "pluginType"> & { preview?: Pick<ProjectState["preview"], "status"> }, plugins: Iterable<string>): WhenContext {
+export function projectWhenContext(
+  project: Pick<ProjectState, "type" | "pluginType"> & {
+    preview?: Pick<ProjectState["preview"], "status">;
+  },
+  plugins: Iterable<string>,
+): WhenContext {
   return {
     values: {
       "project.type": project.pluginType?.id ?? project.type,
-      ...(project.preview?.status ? { "preview.status": project.preview.status } : {}),
-      platform: typeof window === "undefined" ? undefined : window.ohMyGameDesktop?.platform ?? "web",
+      ...(project.preview?.status
+        ? { "preview.status": project.preview.status }
+        : {}),
+      platform:
+        typeof window === "undefined"
+          ? undefined
+          : (window.ohMyGameDesktop?.platform ?? "web"),
     },
     plugins: new Set(plugins),
   };
@@ -32,7 +65,9 @@ export function projectWhenContext(project: Pick<ProjectState, "type" | "pluginT
 
 /** What a prompt command sends, naming its skill first when it has one. */
 export function commandPrompt(run: { prompt: string; skill?: string }): string {
-  return run.skill ? `Use the ${run.skill} skill.\n\n${run.prompt}` : run.prompt;
+  return run.skill
+    ? `Use the ${run.skill} skill.\n\n${run.prompt}`
+    : run.prompt;
 }
 
 /**
@@ -40,19 +75,32 @@ export function commandPrompt(run: { prompt: string; skill?: string }): string {
  * run in the plugin. A page never sends a message: a prompt only fills the
  * composer, and only for a page allowed to; other app commands run as from a menu.
  */
-export function pageCommand(panel: Pick<PluginPanel, "plugin" | "capabilities">, command: ProjectPluginCommand | undefined):
+export function pageCommand(
+  panel: Pick<PluginPanel, "plugin" | "capabilities">,
+  command: ProjectPluginCommand | undefined,
+):
   | { kind: "plugin" }
   | { kind: "fill"; text: string }
   | { kind: "app"; command: ProjectPluginCommand } {
-  if (!command || "tool" in command.run || "native" in command.run) return { kind: "plugin" };
+  if (!command || "tool" in command.run || "native" in command.run)
+    return { kind: "plugin" };
   if (!("prompt" in command.run)) return { kind: "app", command };
-  if (!panel.capabilities.composer) throw new Error(`${panel.plugin} can't use the composer`);
+  if (!panel.capabilities.composer)
+    throw new Error(`${panel.plugin} can't use the composer`);
   return { kind: "fill", text: commandPrompt(command.run) };
 }
 
 /** The commands a slot shows, in manifest order. */
-export function commandsForSlot(commands: readonly ProjectPluginCommand[], slot: string, context: WhenContext): ProjectPluginCommand[] {
-  return commands.filter((command) => command.slots.some((entry) => entry.slot === slot && matchesWhen(entry.when, context)));
+export function commandsForSlot(
+  commands: readonly ProjectPluginCommand[],
+  slot: string,
+  context: WhenContext,
+): ProjectPluginCommand[] {
+  return commands.filter((command) =>
+    command.slots.some(
+      (entry) => entry.slot === slot && matchesWhen(entry.when, context),
+    ),
+  );
 }
 
 /**
@@ -72,7 +120,10 @@ export interface PluginCommandTarget {
 export interface PluginSlots {
   commands: readonly ProjectPluginCommand[];
   when: WhenContext;
-  run: (command: ProjectPluginCommand, target?: PluginCommandTarget) => Promise<unknown>;
+  run: (
+    command: ProjectPluginCommand,
+    target?: PluginCommandTarget,
+  ) => Promise<unknown>;
   /** Plugins the folder's files turned on here that wait to be allowed, such as an engine's. */
   waiting?: readonly WaitingPlugin[];
   /** Allows one of `waiting` in this project. */
@@ -85,10 +136,17 @@ export interface WaitingPlugin {
   displayName: string;
 }
 
-export const PluginSlotsContext = createContext<PluginSlots | undefined>(undefined);
+export const PluginSlotsContext = createContext<PluginSlots | undefined>(
+  undefined,
+);
 
 /** A slot's commands in this project, and how to run one; with the plugins that wait to be allowed, which may add some. */
-export function usePluginSlot(slot: string): { commands: ProjectPluginCommand[]; run: PluginSlots["run"]; waiting: readonly WaitingPlugin[]; allow: (id: string) => Promise<void> } {
+export function usePluginSlot(slot: string): {
+  commands: ProjectPluginCommand[];
+  run: PluginSlots["run"];
+  waiting: readonly WaitingPlugin[];
+  allow: (id: string) => Promise<void>;
+} {
   const slots = useContext(PluginSlotsContext);
   return {
     commands: slots ? commandsForSlot(slots.commands, slot, slots.when) : [],
@@ -99,9 +157,17 @@ export function usePluginSlot(slot: string): { commands: ProjectPluginCommand[];
 }
 
 /** The "/" list: commands with a `slash` name, and those in the `composer.slash` slot. */
-export function slashCommands(commands: readonly ProjectPluginCommand[], context: WhenContext): ProjectPluginCommand[] {
+export function slashCommands(
+  commands: readonly ProjectPluginCommand[],
+  context: WhenContext,
+): ProjectPluginCommand[] {
   const slotted = new Set(commandsForSlot(commands, "composer.slash", context));
-  return commands.filter((command) => slotted.has(command) || (command.slash && !command.slots.some((entry) => entry.slot === "composer.slash")));
+  return commands.filter(
+    (command) =>
+      slotted.has(command) ||
+      (command.slash &&
+        !command.slots.some((entry) => entry.slot === "composer.slash")),
+  );
 }
 
 // Bumped when the open project's plugins change, so views outside the shell, like the canvas, read them again.
@@ -112,14 +178,28 @@ export function announceProjectPluginsChanged(): void {
   for (const listener of pluginsListeners) listener();
 }
 export function useProjectPluginsRevision(): number {
-  return useSyncExternalStore((listener) => { pluginsListeners.add(listener); return () => pluginsListeners.delete(listener); }, () => pluginsRevision);
+  return useSyncExternalStore(
+    (listener) => {
+      pluginsListeners.add(listener);
+      return () => pluginsListeners.delete(listener);
+    },
+    () => pluginsRevision,
+  );
 }
 
 /**
  * `filesRevision` reads only the panels again: a project's own plugins
  * are files in it, which the agent can add, change or remove in any turn.
  */
-export function useProjectPluginContributions(project: Pick<ProjectState, "id" | "type" | "pluginType"> & { preview?: Pick<ProjectState["preview"], "status"> } | undefined, revision: number, filesRevision = 0): {
+export function useProjectPluginContributions(
+  project:
+    | (Pick<ProjectState, "id" | "type" | "pluginType"> & {
+        preview?: Pick<ProjectState["preview"], "status">;
+      })
+    | undefined,
+  revision: number,
+  filesRevision = 0,
+): {
   panels: PluginPanel[];
   commands: ProjectPluginCommand[];
   previewDevices: ProjectPreviewDevice[];
@@ -129,40 +209,89 @@ export function useProjectPluginContributions(project: Pick<ProjectState, "id" |
   waiting: WaitingPlugin[];
 } {
   const generation = useReadyRuntimeGeneration();
-  const [loaded, setLoaded] = useState<{ projectId: string; commands: ProjectPluginCommand[]; preview: ProjectPluginPreview; active: string[]; waiting: WaitingPlugin[] }>();
-  const [panels, setPanels] = useState<{ projectId: string; panels: PluginPanel[] }>();
+  const [loaded, setLoaded] = useState<{
+    projectId: string;
+    commands: ProjectPluginCommand[];
+    preview: ProjectPluginPreview;
+    active: string[];
+    waiting: WaitingPlugin[];
+  }>();
+  const [panels, setPanels] = useState<{
+    projectId: string;
+    panels: PluginPanel[];
+  }>();
   const projectId = project?.id;
   useEffect(() => {
     if (!projectId) return;
     let disposed = false;
     // A project whose plugins can't be read shows only the built-in panels.
-    void getPluginPanels(projectId, language).catch((): PluginPanel[] => []).then((next) => {
-      if (!disposed) setPanels({ projectId, panels: next });
-    });
-    return () => { disposed = true; };
+    void getPluginPanels(projectId, language)
+      .catch((): PluginPanel[] => [])
+      .then((next) => {
+        if (!disposed) setPanels({ projectId, panels: next });
+      });
+    return () => {
+      disposed = true;
+    };
   }, [projectId, revision, generation, filesRevision]);
   useEffect(() => {
     if (!projectId) return;
     let disposed = false;
     void Promise.all([
-      listProjectPluginCommands(projectId).catch((): ProjectPluginCommand[] => []),
-      getProjectPluginPreview(projectId).catch((): ProjectPluginPreview => ({ devices: [], filters: [], inputMaps: [] })),
+      listProjectPluginCommands(projectId).catch(
+        (): ProjectPluginCommand[] => [],
+      ),
+      getProjectPluginPreview(projectId).catch((): ProjectPluginPreview => ({
+        devices: [],
+        filters: [],
+        inputMaps: [],
+      })),
       // `project.plugin('<id>')` asks about every active plugin, with or without panels.
-      getProjectPlugins(projectId).then((view) => Array.isArray(view?.plugins) ? view.plugins : []).catch(() => []),
+      getProjectPlugins(projectId)
+        .then((view) => (Array.isArray(view?.plugins) ? view.plugins : []))
+        .catch(() => []),
     ]).then(([commands, preview, plugins]) => {
-      const active = plugins.flatMap((plugin) => plugin.status === "active" ? [plugin.id] : []);
+      const active = plugins.flatMap((plugin) =>
+        plugin.status === "active" ? [plugin.id] : [],
+      );
       // Only one that would start the game, as an engine's does, is offered in the Game panel.
-      const waiting = plugins.flatMap((plugin) => plugin.detected && plugin.startsGame && plugin.status === "needs-consent"
-        ? [{ id: plugin.id, displayName: plugin.displayName }] : []);
-      if (!disposed) setLoaded({ projectId, commands, preview, active, waiting });
+      const waiting = plugins.flatMap((plugin) =>
+        plugin.detected &&
+        plugin.startsGame &&
+        plugin.status === "needs-consent"
+          ? [{ id: plugin.id, displayName: plugin.displayName }]
+          : [],
+      );
+      if (!disposed)
+        setLoaded({ projectId, commands, preview, active, waiting });
     });
-    return () => { disposed = true; };
+    return () => {
+      disposed = true;
+    };
   }, [projectId, revision, generation]);
-  if (!project || loaded?.projectId !== project.id || panels?.projectId !== project.id) return { panels: [], commands: [], previewDevices: [], previewFilters: [], inputMaps: [], when: { values: {}, plugins: new Set() }, waiting: [] };
-  const when = projectWhenContext(project, [...loaded.active, ...[...panels.panels, ...loaded.commands].map((item) => item.plugin)]);
+  if (
+    !project ||
+    loaded?.projectId !== project.id ||
+    panels?.projectId !== project.id
+  )
+    return {
+      panels: [],
+      commands: [],
+      previewDevices: [],
+      previewFilters: [],
+      inputMaps: [],
+      when: { values: {}, plugins: new Set() },
+      waiting: [],
+    };
+  const when = projectWhenContext(project, [
+    ...loaded.active,
+    ...[...panels.panels, ...loaded.commands].map((item) => item.plugin),
+  ]);
   return {
     // A page needs its address; one without it can't be shown.
-    panels: panels.panels.filter((panel) => panel.url && matchesWhen(panel.when, when)),
+    panels: panels.panels.filter(
+      (panel) => panel.url && matchesWhen(panel.when, when),
+    ),
     commands: loaded.commands,
     previewDevices: loaded.preview.devices,
     previewFilters: loaded.preview.filters,
@@ -180,7 +309,10 @@ export const PLUGIN_TOOLBAR_BUTTONS = 3;
  * them beside its own controls, which a plugin can't hide or move. A command
  * runs once at a time.
  */
-export function PluginPanelToolbar({ commands, onRun }: {
+export function PluginPanelToolbar({
+  commands,
+  onRun,
+}: {
   commands: readonly ProjectPluginCommand[];
   onRun: (command: ProjectPluginCommand) => Promise<unknown>;
 }) {
@@ -188,32 +320,72 @@ export function PluginPanelToolbar({ commands, onRun }: {
   const run = (command: ProjectPluginCommand) => {
     if (running.has(command.id)) return;
     setRunning((current) => new Set(current).add(command.id));
-    void onRun(command).finally(() => setRunning((current) => {
-      const next = new Set(current);
-      next.delete(command.id);
-      return next;
-    }));
+    void onRun(command).finally(() =>
+      setRunning((current) => {
+        const next = new Set(current);
+        next.delete(command.id);
+        return next;
+      }),
+    );
   };
   if (!commands.length) return null;
   const rest = commands.slice(PLUGIN_TOOLBAR_BUTTONS);
-  return <div className="plugin-toolbar">
-    {/* In a narrow area, the buttons fold into ··· from the last. */}
-    {commands.slice(0, PLUGIN_TOOLBAR_BUTTONS).map((command) => {
-      const busy = running.has(command.id);
-      return <PanelTool key={command.id} id={`command:${command.id}`} menu={[{ label: command.title, disabled: busy, onSelect: () => run(command) }]}>
-        <Button variant="ghost" size="sm" title={command.title} aria-busy={busy} disabled={busy}
-          icon={busy ? <Spinner size="sm" /> : undefined} onClick={() => run(command)}>
-          <span className="plugin-toolbar-label">{command.title}</span>
-        </Button>
-      </PanelTool>;
-    })}
-    {rest.length ? <PanelToolsMenu placement="bottom-end" items={rest.map((command) => ({ label: command.title, disabled: running.has(command.id), onSelect: () => run(command) }))}
-      trigger={(props) => <IconButton {...props} size="sm" label={t("pluginCommands.more")}><MoreHorizontal size="sm" /></IconButton>} /> : null}
-  </div>;
+  return (
+    <div className="plugin-toolbar">
+      {/* In a narrow area, the buttons fold into ··· from the last. */}
+      {commands.slice(0, PLUGIN_TOOLBAR_BUTTONS).map((command) => {
+        const busy = running.has(command.id);
+        return (
+          <PanelTool
+            key={command.id}
+            id={`command:${command.id}`}
+            menu={[
+              {
+                label: command.title,
+                disabled: busy,
+                onSelect: () => run(command),
+              },
+            ]}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              title={command.title}
+              aria-busy={busy}
+              disabled={busy}
+              icon={busy ? <Spinner size="sm" /> : undefined}
+              onClick={() => run(command)}
+            >
+              <span className="plugin-toolbar-label">{command.title}</span>
+            </Button>
+          </PanelTool>
+        );
+      })}
+      {rest.length ? (
+        <PanelToolsMenu
+          placement="bottom-end"
+          items={rest.map((command) => ({
+            label: command.title,
+            disabled: running.has(command.id),
+            onSelect: () => run(command),
+          }))}
+          trigger={(props) => (
+            <IconButton {...props} size="sm" label={t("pluginCommands.more")}>
+              <MoreHorizontal size="sm" />
+            </IconButton>
+          )}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 /** What the project's plugins changed outside a turn, each with its own Undo. A tab of the project's Plugins. */
-export function PluginChanges({ projectId, busy, onUndone }: {
+export function PluginChanges({
+  projectId,
+  busy,
+  onUndone,
+}: {
   projectId: string;
   /** An agent is working; an undo waits until it is done. */
   busy: boolean;
@@ -222,7 +394,11 @@ export function PluginChanges({ projectId, busy, onUndone }: {
   const [changes, setChanges] = useState<ProjectPluginChange[]>();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState<string>();
-  const load = () => listProjectPluginChanges(projectId).then((next) => { setChanges(next); setError(undefined); });
+  const load = () =>
+    listProjectPluginChanges(projectId).then((next) => {
+      setChanges(next);
+      setError(undefined);
+    });
   useEffect(() => {
     setChanges(undefined);
     void load().catch((cause: unknown) => setError(message(cause)));
@@ -242,29 +418,66 @@ export function PluginChanges({ projectId, busy, onUndone }: {
     }
   }
 
-  return <>
-    <p className="project-plugins-intro">{t("pluginChanges.hint")}</p>
-    {error ? <Alert tone="danger" title={error} /> : null}
-    {busy ? <Alert title={t("pluginChanges.busy")} /> : null}
-    {!changes && !error ? <Skeleton height={120} /> : null}
-    {changes && !changes.length ? <Empty title={t("pluginChanges.empty")} /> : null}
-    {changes?.map((change) => <div className="project-plugin" key={change.id}>
-      <span className="project-plugin-text">
-        <strong>{change.title}</strong>
-        <small>
-          {change.plugin} · {new Date(change.at).toLocaleString(language)}
-          {change.unrecorded ? null : <>{" · "}{t("pluginChanges.files", { count: change.changed.length })}</>}
-        </small>
-        {change.failed ? <small className="project-plugin-note">{t("pluginChanges.failed", { error: change.failed })}</small> : null}
-        {change.unrecorded ? <small className="project-plugin-note">{t("pluginChanges.unrecorded")}</small> : null}
-        {change.late ? <small className="project-plugin-note">{t("pluginChanges.late")}</small> : null}
-        {change.cleared ? <small className="project-plugin-note">{t("pluginChanges.cleared")}</small> : null}
-      </span>
-      {change.undone ? <span className="project-plugins-count">{t("pluginChanges.undone")}</span>
-        : change.cleared ? null
-        : change.changed.length ? <Button size="sm" disabled={busy || pending !== undefined} onClick={() => void undo(change)}>{t("pluginChanges.undo")}</Button> : null}
-    </div>)}
-  </>;
+  return (
+    <>
+      <p className="project-plugins-intro">{t("pluginChanges.hint")}</p>
+      {error ? <Alert tone="danger" title={error} /> : null}
+      {busy ? <Alert title={t("pluginChanges.busy")} /> : null}
+      {!changes && !error ? <Skeleton height={120} /> : null}
+      {changes && !changes.length ? (
+        <Empty title={t("pluginChanges.empty")} />
+      ) : null}
+      {changes?.map((change) => (
+        <div className="project-plugin" key={change.id}>
+          <span className="project-plugin-text">
+            <strong>{change.title}</strong>
+            <small>
+              {change.plugin} · {new Date(change.at).toLocaleString(language)}
+              {change.unrecorded ? null : (
+                <>
+                  {" · "}
+                  {t("pluginChanges.files", { count: change.changed.length })}
+                </>
+              )}
+            </small>
+            {change.failed ? (
+              <small className="project-plugin-note">
+                {t("pluginChanges.failed", { error: change.failed })}
+              </small>
+            ) : null}
+            {change.unrecorded ? (
+              <small className="project-plugin-note">
+                {t("pluginChanges.unrecorded")}
+              </small>
+            ) : null}
+            {change.late ? (
+              <small className="project-plugin-note">
+                {t("pluginChanges.late")}
+              </small>
+            ) : null}
+            {change.cleared ? (
+              <small className="project-plugin-note">
+                {t("pluginChanges.cleared")}
+              </small>
+            ) : null}
+          </span>
+          {change.undone ? (
+            <span className="project-plugins-count">
+              {t("pluginChanges.undone")}
+            </span>
+          ) : change.cleared ? null : change.changed.length ? (
+            <Button
+              size="sm"
+              disabled={busy || pending !== undefined}
+              onClick={() => void undo(change)}
+            >
+              {t("pluginChanges.undo")}
+            </Button>
+          ) : null}
+        </div>
+      ))}
+    </>
+  );
 }
 
 function message(cause: unknown): string {

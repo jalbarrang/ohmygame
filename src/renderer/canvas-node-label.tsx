@@ -12,7 +12,14 @@ export interface CanvasNodeDetails {
   stale?: { regenerate?: () => void };
 }
 
-export function CanvasNodeLabel({ icon: Icon, label, details, titleEditor, trailing, className = "" }: {
+export function CanvasNodeLabel({
+  icon: Icon,
+  label,
+  details,
+  titleEditor,
+  trailing,
+  className = "",
+}: {
   icon: IconComponent;
   label: string;
   details?: CanvasNodeDetails;
@@ -21,11 +28,41 @@ export function CanvasNodeLabel({ icon: Icon, label, details, titleEditor, trail
   className?: string;
 }) {
   const title = localizedTemplateText(details?.title);
-  return <header className={`canvas-media-node-label canvas-node-label ${className}`} title={localizedTemplateText(details?.description)}>
-    <Icon size={14} />
-    {title ? <span title={title}>{title}</span> : titleEditor ?? <span title={label}>{label}</span>}
-    {trailing ? <div className="canvas-node-meta">{trailing}</div> : null}
-    {details?.stale ? <button className="canvas-node-stale nodrag" type="button" disabled={!details.stale.regenerate} title={t("assetCanvas.staleHint")} onClick={details.stale.regenerate}><RefreshCw size="xs" /><span>{t("assetCanvas.stale")}</span></button> : null}
-    {details ? <button className="canvas-node-details nodrag" type="button" title={t("assetCanvas.nodeDetails")} aria-label={t("canvasNode.detailsFor", { label: details.label })} onClick={details.edit}><Pencil size="xs" /></button> : null}
-  </header>;
+  return (
+    <header
+      className={`canvas-media-node-label canvas-node-label ${className}`}
+      title={localizedTemplateText(details?.description)}
+    >
+      <Icon size={14} />
+      {title ? (
+        <span title={title}>{title}</span>
+      ) : (
+        (titleEditor ?? <span title={label}>{label}</span>)
+      )}
+      {trailing ? <div className="canvas-node-meta">{trailing}</div> : null}
+      {details?.stale ? (
+        <button
+          className="canvas-node-stale nodrag"
+          type="button"
+          disabled={!details.stale.regenerate}
+          title={t("assetCanvas.staleHint")}
+          onClick={details.stale.regenerate}
+        >
+          <RefreshCw size="xs" />
+          <span>{t("assetCanvas.stale")}</span>
+        </button>
+      ) : null}
+      {details ? (
+        <button
+          className="canvas-node-details nodrag"
+          type="button"
+          title={t("assetCanvas.nodeDetails")}
+          aria-label={t("canvasNode.detailsFor", { label: details.label })}
+          onClick={details.edit}
+        >
+          <Pencil size="xs" />
+        </button>
+      ) : null}
+    </header>
+  );
 }

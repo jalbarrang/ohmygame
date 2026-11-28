@@ -1,14 +1,44 @@
 import { useNearViewport } from "./asset-gallery.js";
-import { Check, Download, FolderOpen, Spinner, MoreHorizontal, Pencil, Play, Trash2, Duplicate } from "./icons.js";
+import {
+  Check,
+  Download,
+  FolderOpen,
+  Spinner,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Trash2,
+  Duplicate,
+} from "./icons.js";
 import { useState, type MouseEvent, type ReactNode } from "react";
-import type { ProjectAgentActivity, ProjectState } from "../shared/contracts.js";
-import { deleteProject, duplicateProject, exportProject, renameProject } from "./api.js";
+import type {
+  ProjectAgentActivity,
+  ProjectState,
+} from "../shared/contracts.js";
+import {
+  deleteProject,
+  duplicateProject,
+  exportProject,
+  renameProject,
+} from "./api.js";
 import { ProjectTypeIcon, projectTypeLabel } from "./project-types.js";
 import { projectRemoval } from "./project-deletion.js";
 import { ProjectRenameDialog } from "./project-rename-dialog.js";
-import { Button, ContextMenu, Dialog, DropdownMenu, IconButton, Tooltip, type MenuEntry } from "./ui/index.js";
+import {
+  Button,
+  ContextMenu,
+  Dialog,
+  DropdownMenu,
+  IconButton,
+  Tooltip,
+  type MenuEntry,
+} from "./ui/index.js";
 import { language, t } from "./i18n.js";
-import { attentionLabel, ProjectAttentionMark, useProjectAttention } from "./project-attention.js";
+import {
+  attentionLabel,
+  ProjectAttentionMark,
+  useProjectAttention,
+} from "./project-attention.js";
 import { ProjectPlaceholder } from "./project-placeholder.js";
 import { useProjectImagePreview } from "./use-project-image-preview.js";
 import "./project-card.css";
@@ -39,8 +69,15 @@ interface ProjectCardProps {
 }
 
 /** A click opens the project, or selects it while selecting or with ⌘/Ctrl or Shift held. */
-function openOrToggle(event: MouseEvent, onOpen: () => void, selection?: ProjectSelection): void {
-  if (selection && (selection.selecting || event.metaKey || event.ctrlKey || event.shiftKey)) {
+function openOrToggle(
+  event: MouseEvent,
+  onOpen: () => void,
+  selection?: ProjectSelection,
+): void {
+  if (
+    selection &&
+    (selection.selecting || event.metaKey || event.ctrlKey || event.shiftKey)
+  ) {
     event.preventDefault();
     selection.onToggle(event.shiftKey);
     return;
@@ -49,12 +86,25 @@ function openOrToggle(event: MouseEvent, onOpen: () => void, selection?: Project
 }
 
 /** The checkbox on a project's cover: shown on hover, and always while selecting. */
-function SelectMark({ project, selection }: { project: ProjectState; selection: ProjectSelection }) {
+function SelectMark({
+  project,
+  selection,
+}: {
+  project: ProjectState;
+  selection: ProjectSelection;
+}) {
   return (
-    <button type="button" role="checkbox" aria-checked={selection.selected}
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={selection.selected}
       className={`project-select-mark${selection.selected ? " is-selected" : ""}`}
       aria-label={t("projects.selectProject", { name: project.name })}
-      onClick={(event) => { event.stopPropagation(); selection.onToggle(event.shiftKey); }}>
+      onClick={(event) => {
+        event.stopPropagation();
+        selection.onToggle(event.shiftKey);
+      }}
+    >
       {selection.selected ? <Check size="xs" /> : null}
     </button>
   );
@@ -65,10 +115,17 @@ function SelectMark({ project, selection }: { project: ProjectState; selection: 
  * the folder, export and delete. `error` is the last failure from an item
  * that runs here (open folder, export).
  */
-function useProjectMenu(project: ProjectState, onOpen: () => void, actions?: ProjectCardActions): { menu?: MenuEntry[]; error?: string } {
+function useProjectMenu(
+  project: ProjectState,
+  onOpen: () => void,
+  actions?: ProjectCardActions,
+): { menu?: MenuEntry[]; error?: string } {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string>();
-  const openProjectFile = typeof window !== "undefined" ? window.ohMyGameDesktop?.openProjectFile : undefined;
+  const openProjectFile =
+    typeof window !== "undefined"
+      ? window.ohMyGameDesktop?.openProjectFile
+      : undefined;
 
   async function openFolder(): Promise<void> {
     if (!openProjectFile) return;
@@ -93,47 +150,111 @@ function useProjectMenu(project: ProjectState, onOpen: () => void, actions?: Pro
     }
   }
 
-  const menu: MenuEntry[] | undefined = actions ? [
-    { label: t("projectCard.openItem"), icon: <Play size="sm" />, onSelect: onOpen },
-    { label: t("common.rename"), icon: <Pencil size="sm" />, onSelect: actions.onRename },
-    { label: t("common.duplicate"), icon: <Duplicate size="sm" />, onSelect: actions.onDuplicate },
-    ...(openProjectFile ? [{ label: t("projectCard.openFolder"), icon: <FolderOpen size="sm" />, onSelect: () => void openFolder() }] : []),
-    { label: exporting ? t("projectCard.exporting") : t("projectCard.export"), icon: <Download size="sm" />, disabled: exporting, onSelect: () => void exportArchive() },
-    "separator",
-    {
-      label: t("projectCard.remove"),
-      icon: <Trash2 size="sm" />,
-      danger: true,
-      onSelect: actions.onDelete,
-    },
-  ] : undefined;
+  const menu: MenuEntry[] | undefined = actions
+    ? [
+        {
+          label: t("projectCard.openItem"),
+          icon: <Play size="sm" />,
+          onSelect: onOpen,
+        },
+        {
+          label: t("common.rename"),
+          icon: <Pencil size="sm" />,
+          onSelect: actions.onRename,
+        },
+        {
+          label: t("common.duplicate"),
+          icon: <Duplicate size="sm" />,
+          onSelect: actions.onDuplicate,
+        },
+        ...(openProjectFile
+          ? [
+              {
+                label: t("projectCard.openFolder"),
+                icon: <FolderOpen size="sm" />,
+                onSelect: () => void openFolder(),
+              },
+            ]
+          : []),
+        {
+          label: exporting
+            ? t("projectCard.exporting")
+            : t("projectCard.export"),
+          icon: <Download size="sm" />,
+          disabled: exporting,
+          onSelect: () => void exportArchive(),
+        },
+        "separator",
+        {
+          label: t("projectCard.remove"),
+          icon: <Trash2 size="sm" />,
+          danger: true,
+          onSelect: actions.onDelete,
+        },
+      ]
+    : undefined;
   return { menu, error };
 }
 
-function ProjectMenuButton({ project, menu }: { project: ProjectState; menu: MenuEntry[] }) {
+function ProjectMenuButton({
+  project,
+  menu,
+}: {
+  project: ProjectState;
+  menu: MenuEntry[];
+}) {
   return (
-    <DropdownMenu placement="bottom-end" items={menu} trigger={(props) => (
-      <IconButton {...props} size="sm" className="project-card-menu" label={t("projectCard.actions", { name: project.name })}>
-        <MoreHorizontal size="md" />
-      </IconButton>
-    )} />
+    <DropdownMenu
+      placement="bottom-end"
+      items={menu}
+      trigger={(props) => (
+        <IconButton
+          {...props}
+          size="sm"
+          className="project-card-menu"
+          label={t("projectCard.actions", { name: project.name })}
+        >
+          <MoreHorizontal size="md" />
+        </IconButton>
+      )}
+    />
   );
 }
 
 /** When the project was edited, or that its agent is working right now. */
-function ProjectStatus({ project, agentStatus }: { project: ProjectState; agentStatus?: ProjectAgentActivity["status"] }) {
-  if (!agentStatus) return <span className="project-card-time">{projectTime(project.updatedAt)}</span>;
+function ProjectStatus({
+  project,
+  agentStatus,
+}: {
+  project: ProjectState;
+  agentStatus?: ProjectAgentActivity["status"];
+}) {
+  if (!agentStatus)
+    return (
+      <span className="project-card-time">
+        {projectTime(project.updatedAt)}
+      </span>
+    );
   return (
     <span className="project-card-activity" role="status">
       <Spinner size="xs" aria-hidden="true" />
-      {agentStatus === "cancelling" ? t("projectCard.stopping") : t("projectCard.working")}
+      {agentStatus === "cancelling"
+        ? t("projectCard.stopping")
+        : t("projectCard.working")}
     </span>
   );
 }
 
 // The cover is the card and the text sits under it. One menu, from the "…"
 // that shows on hover and from a right-click.
-export function ProjectCard({ project, onOpen, actions, agentStatus, selection, showType = true }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  onOpen,
+  actions,
+  agentStatus,
+  selection,
+  showType = true,
+}: ProjectCardProps) {
   const { menu, error } = useProjectMenu(project, onOpen, actions);
   const attention = useProjectAttention(project.id);
   // While selecting, a project's own menu would act on one project out of several.
@@ -141,59 +262,117 @@ export function ProjectCard({ project, onOpen, actions, agentStatus, selection, 
   const card = (
     <article className={`project-card${selectionClass(selection)}`}>
       <div className="project-card-body">
-      <button className="project-card-open" type="button" onClick={(event) => openOrToggle(event, onOpen, selection)}
-        aria-label={t("projectCard.open", { name: project.name })} aria-description={attentionLabel(attention)}>
-        <ProjectCover project={project} />
-        <span className="project-card-meta">
-          {showType ? <ProjectTypeMark type={project.type} /> : null}
-          <span className="project-card-copy">
-            <span className="project-card-title">
-              <span className="project-card-name" title={project.name}>{project.name}</span>
-              <ProjectAttentionMark attention={attention} />
-            </span>
-            <span className="project-card-details" title={projectTimestamp(project.updatedAt)}>
-              <ProjectStatus project={project} agentStatus={agentStatus} />
+        <button
+          className="project-card-open"
+          type="button"
+          onClick={(event) => openOrToggle(event, onOpen, selection)}
+          aria-label={t("projectCard.open", { name: project.name })}
+          aria-description={attentionLabel(attention)}
+        >
+          <ProjectCover project={project} />
+          <span className="project-card-meta">
+            {showType ? <ProjectTypeMark type={project.type} /> : null}
+            <span className="project-card-copy">
+              <span className="project-card-title">
+                <span className="project-card-name" title={project.name}>
+                  {project.name}
+                </span>
+                <ProjectAttentionMark attention={attention} />
+              </span>
+              <span
+                className="project-card-details"
+                title={projectTimestamp(project.updatedAt)}
+              >
+                <ProjectStatus project={project} agentStatus={agentStatus} />
+              </span>
             </span>
           </span>
-        </span>
-      </button>
-      {selection ? <SelectMark project={project} selection={selection} /> : null}
-      {menu && !selecting ? <span className="project-card-actions"><ProjectMenuButton project={project} menu={menu} /></span> : null}
+        </button>
+        {selection ? (
+          <SelectMark project={project} selection={selection} />
+        ) : null}
+        {menu && !selecting ? (
+          <span className="project-card-actions">
+            <ProjectMenuButton project={project} menu={menu} />
+          </span>
+        ) : null}
       </div>
-      {error ? <p className="project-card-error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="project-card-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </article>
   );
-  return menu ? <ContextMenu items={menu} disabled={selecting}>{card}</ContextMenu> : card;
+  return menu ? (
+    <ContextMenu items={menu} disabled={selecting}>
+      {card}
+    </ContextMenu>
+  ) : (
+    card
+  );
 }
 
 /** A project as a row of the Projects list: cover, name, type and when it was edited, with the same menu as its card. */
-export function ProjectRow({ project, onOpen, actions, agentStatus, selection }: ProjectCardProps) {
+export function ProjectRow({
+  project,
+  onOpen,
+  actions,
+  agentStatus,
+  selection,
+}: ProjectCardProps) {
   const { menu, error } = useProjectMenu(project, onOpen, actions);
   const attention = useProjectAttention(project.id);
   const selecting = !!selection?.selecting;
   const row = (
     <div className={`project-row${selectionClass(selection)}`}>
-      <button className="project-row-open" type="button" onClick={(event) => openOrToggle(event, onOpen, selection)}
-        aria-label={t("projectCard.open", { name: project.name })} aria-description={attentionLabel(attention)}>
+      <button
+        className="project-row-open"
+        type="button"
+        onClick={(event) => openOrToggle(event, onOpen, selection)}
+        aria-label={t("projectCard.open", { name: project.name })}
+        aria-description={attentionLabel(attention)}
+      >
         <ProjectCover project={project} />
         <span className="project-card-title">
-          <span className="project-card-name" title={project.name}>{project.name}</span>
+          <span className="project-card-name" title={project.name}>
+            {project.name}
+          </span>
           <ProjectAttentionMark attention={attention} />
         </span>
         <span className="project-row-type">
           <ProjectTypeIcon type={project.type} size={14} />
           {projectTypeLabel(project.type)}
         </span>
-        <span className="project-row-time" title={projectTimestamp(project.updatedAt)}>
+        <span
+          className="project-row-time"
+          title={projectTimestamp(project.updatedAt)}
+        >
           <ProjectStatus project={project} agentStatus={agentStatus} />
         </span>
       </button>
-      {selection ? <SelectMark project={project} selection={selection} /> : null}
-      {menu && !selecting ? <span className="project-row-actions"><ProjectMenuButton project={project} menu={menu} /></span> : null}
-      {error ? <p className="project-card-error" role="alert">{error}</p> : null}
+      {selection ? (
+        <SelectMark project={project} selection={selection} />
+      ) : null}
+      {menu && !selecting ? (
+        <span className="project-row-actions">
+          <ProjectMenuButton project={project} menu={menu} />
+        </span>
+      ) : null}
+      {error ? (
+        <p className="project-card-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
-  return menu ? <ContextMenu items={menu} disabled={selecting}>{row}</ContextMenu> : row;
+  return menu ? (
+    <ContextMenu items={menu} disabled={selecting}>
+      {row}
+    </ContextMenu>
+  ) : (
+    row
+  );
 }
 
 function selectionClass(selection?: ProjectSelection): string {
@@ -202,7 +381,9 @@ function selectionClass(selection?: ProjectSelection): string {
 }
 
 /** Exports a project and saves it as `<name>.zip`. */
-export async function downloadProjectArchive(project: ProjectState): Promise<void> {
+export async function downloadProjectArchive(
+  project: ProjectState,
+): Promise<void> {
   const archive = await exportProject(project.id);
   const url = URL.createObjectURL(archive);
   const link = document.createElement("a");
@@ -256,22 +437,45 @@ export function useProjectActions(reload: () => Promise<unknown>): {
   const removal = removing ? projectRemoval(removing) : undefined;
   const dialogs = (
     <>
-      {renaming ? <ProjectRenameDialog name={renaming.name} onClose={() => setRenaming(undefined)} onConfirm={(input) => {
-        const project = renaming;
-        setRenaming(undefined);
-        const name = input.trim();
-        if (name && name !== project.name) void run(() => renameProject(project.id, name));
-      }} /> : null}
-      <Dialog open={!!removing} onClose={() => setRemoving(undefined)} size="sm"
-        title={removal?.title ?? ""} description={removal?.description}
-        footer={<>
-          <Button onClick={() => setRemoving(undefined)}>{t("common.cancel")}</Button>
-          <Button variant={removal?.deletes ? "danger" : "primary"} onClick={() => {
-            const project = removing!;
-            setRemoving(undefined);
-            void run(() => deleteProject(project.id));
-          }}>{removal?.deletes ? t("common.delete") : t("projectCard.removeConfirm")}</Button>
-        </>} />
+      {renaming ? (
+        <ProjectRenameDialog
+          name={renaming.name}
+          onClose={() => setRenaming(undefined)}
+          onConfirm={(input) => {
+            const project = renaming;
+            setRenaming(undefined);
+            const name = input.trim();
+            if (name && name !== project.name)
+              void run(() => renameProject(project.id, name));
+          }}
+        />
+      ) : null}
+      <Dialog
+        open={!!removing}
+        onClose={() => setRemoving(undefined)}
+        size="sm"
+        title={removal?.title ?? ""}
+        description={removal?.description}
+        footer={
+          <>
+            <Button onClick={() => setRemoving(undefined)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant={removal?.deletes ? "danger" : "primary"}
+              onClick={() => {
+                const project = removing!;
+                setRemoving(undefined);
+                void run(() => deleteProject(project.id));
+              }}
+            >
+              {removal?.deletes
+                ? t("common.delete")
+                : t("projectCard.removeConfirm")}
+            </Button>
+          </>
+        }
+      />
     </>
   );
   return { actionsFor, dialogs, error };
@@ -282,11 +486,21 @@ export function ProjectCover({ project }: { project: ProjectState }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const [cover, near] = useNearViewport<HTMLSpanElement>();
   const template = project.appearance?.cover === "template";
-  const { url } = useProjectImagePreview(project, !template && near ? "cover" : undefined);
+  const { url } = useProjectImagePreview(
+    project,
+    !template && near ? "cover" : undefined,
+  );
 
   return (
     <span ref={cover} className="project-card-preview" aria-hidden="true">
-      {url && url !== failedUrl ? <img src={url} alt="" onError={() => setFailedUrl(url)} /> : <ProjectPlaceholder projectId={project.id} appearance={project.appearance} />}
+      {url && url !== failedUrl ? (
+        <img src={url} alt="" onError={() => setFailedUrl(url)} />
+      ) : (
+        <ProjectPlaceholder
+          projectId={project.id}
+          appearance={project.appearance}
+        />
+      )}
     </span>
   );
 }
@@ -294,7 +508,8 @@ export function ProjectCover({ project }: { project: ProjectState }) {
 export function projectTime(value: string, now = new Date()): string {
   const updatedAt = new Date(value);
   const elapsed = now.getTime() - updatedAt.getTime();
-  if (!Number.isFinite(elapsed) || elapsed < 60_000) return t("projectCard.editedJustNow");
+  if (!Number.isFinite(elapsed) || elapsed < 60_000)
+    return t("projectCard.editedJustNow");
   const minutes = Math.floor(elapsed / 60_000);
   if (minutes < 60) return t("projectCard.editedMinutes", { count: minutes });
   const hours = Math.floor(minutes / 60);

@@ -1,5 +1,13 @@
 import { createReadStream, createWriteStream } from "node:fs";
-import { lstat, mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -32,7 +40,10 @@ import {
 } from "./archive-extraction.js";
 import { compressArchiveFile } from "./archive-compression.js";
 import { sniffImageType } from "./image-format.js";
-import { MAX_PROJECT_COVER_BYTES, MAX_PROJECT_LOGO_BYTES } from "./project-covers.js";
+import {
+  MAX_PROJECT_COVER_BYTES,
+  MAX_PROJECT_LOGO_BYTES,
+} from "./project-covers.js";
 import { realFolders } from "./project-layout.js";
 import type { ProjectManager } from "./projects.js";
 import { refreshStoryGuides } from "./story-guides.js";
@@ -79,7 +90,10 @@ const ARCHIVE_IMAGES: ReadonlyArray<readonly [string, number]> = [
 ];
 
 /** What an import found: the first version's manifest, or one made from the folder's settings or an old story. */
-type ArchiveManifest = Omit<ProjectArchiveManifest, "project"> & { project: ProjectSettings | ProjectArchiveSettings; rootIsWorkspace: boolean };
+type ArchiveManifest = Omit<ProjectArchiveManifest, "project"> & {
+  project: ProjectSettings | ProjectArchiveSettings;
+  rootIsWorkspace: boolean;
+};
 
 const EXTRACTION_ERRORS: Record<ArchiveExtractionFailure, string> = {
   "invalid-zip": "The file is not a valid ZIP archive.",
@@ -169,7 +183,10 @@ export async function exportProjectArchive(
   const entries: ArchiveFile[] = [
     {
       path: PROJECT_SETTINGS_FILE,
-      source: Buffer.from(projectSettingsFileText(projectSettings(project)), "utf8"),
+      source: Buffer.from(
+        projectSettingsFileText(projectSettings(project)),
+        "utf8",
+      ),
     },
   ];
   for (const file of files) {
@@ -180,10 +197,19 @@ export async function exportProjectArchive(
     });
   }
   // Like every other file, it goes only when it and the folders it is in are no symbolic links.
-  const automaticCover = path.join(project.workspacePath, ...AUTOMATIC_COVER_FILE.split("/"));
+  const automaticCover = path.join(
+    project.workspacePath,
+    ...AUTOMATIC_COVER_FILE.split("/"),
+  );
   if (
-    (await realFolders(project.workspacePath, path.posix.dirname(AUTOMATIC_COVER_FILE))) &&
-    (await lstat(automaticCover).then((stats) => stats.isFile(), () => false))
+    (await realFolders(
+      project.workspacePath,
+      path.posix.dirname(AUTOMATIC_COVER_FILE),
+    )) &&
+    (await lstat(automaticCover).then(
+      (stats) => stats.isFile(),
+      () => false,
+    ))
   ) {
     entries.push({ path: AUTOMATIC_COVER_FILE, source: automaticCover });
   }
@@ -330,10 +356,15 @@ export async function importProjectArchive(
       ...limits,
       include: (relative) => {
         if (relative === PROJECT_ARCHIVE_MANIFEST) return true;
-        if (relative === PROJECT_ARCHIVE_COVER || relative === PROJECT_ARCHIVE_LOGO) return true;
+        if (
+          relative === PROJECT_ARCHIVE_COVER ||
+          relative === PROJECT_ARCHIVE_LOGO
+        )
+          return true;
         const [top, ...rest] = relative.split("/");
         // An archive of the first version holds the workspace below `workspace/`; in others the root is the workspace.
-        const file = top === PROJECT_ARCHIVE_WORKSPACE ? rest.join("/") : relative;
+        const file =
+          top === PROJECT_ARCHIVE_WORKSPACE ? rest.join("/") : relative;
         return file === AUTOMATIC_COVER_FILE || !skippedOnImport(file);
       },
       error: (reason) =>
@@ -354,7 +385,8 @@ export async function importProjectArchive(
     await mkdir(workspace, { recursive: true });
     for (const [image, maxBytes] of ARCHIVE_IMAGES) {
       const file = path.join(workspace, ...image.split("/"));
-      if (!(await readArchiveImage(file, maxBytes))) await rm(file, { force: true });
+      if (!(await readArchiveImage(file, maxBytes)))
+        await rm(file, { force: true });
     }
     if (manifest.cover) {
       // A missing, oversized or damaged cover is replaced by the next automatic capture.
@@ -370,7 +402,10 @@ export async function importProjectArchive(
       }
     }
     if (manifest.project.appearance?.logo && !manifest.rootIsWorkspace) {
-      logo = await readArchiveImage(path.join(root, PROJECT_ARCHIVE_LOGO), MAX_PROJECT_LOGO_BYTES);
+      logo = await readArchiveImage(
+        path.join(root, PROJECT_ARCHIVE_LOGO),
+        MAX_PROJECT_LOGO_BYTES,
+      );
     }
     // compat: since beta.5.12, remove from beta.7 and 2026-12-27. A story's guides stop describing the Story editor.
     await refreshStoryGuides(workspace);
@@ -383,7 +418,11 @@ export async function importProjectArchive(
   try {
     if (cover) await projects.setCover(project.id, cover.contents, cover.mode);
     // A logo the archive names but does not hold falls back to the default icon.
-    if (project.appearance?.logo && (logo || !(await projects.logo(project.id)))) await projects.setLogo(project.id, logo);
+    if (
+      project.appearance?.logo &&
+      (logo || !(await projects.logo(project.id)))
+    )
+      await projects.setLogo(project.id, logo);
     return await projects.refreshPreviewReadiness(project.id);
   } catch (error) {
     await projects.delete(project.id);
@@ -419,10 +458,15 @@ async function legacyStoryManifest(
 }
 
 /** The settings of an archive of the project folder, from its `.ohmygame/settings.json`. */
-async function readFolderManifest(root: string): Promise<ArchiveManifest | undefined> {
+async function readFolderManifest(
+  root: string,
+): Promise<ArchiveManifest | undefined> {
   let text: string;
   try {
-    text = await readFile(path.join(root, ...PROJECT_SETTINGS_FILE.split("/")), "utf8");
+    text = await readFile(
+      path.join(root, ...PROJECT_SETTINGS_FILE.split("/")),
+      "utf8",
+    );
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw cause;
@@ -433,7 +477,11 @@ async function readFolderManifest(root: string): Promise<ArchiveManifest | undef
   } catch {
     throw new ProjectArchiveError("The project settings are not valid JSON.");
   }
-  if (isRecord(value) && typeof value.version === "number" && value.version > PROJECT_SETTINGS_VERSION) {
+  if (
+    isRecord(value) &&
+    typeof value.version === "number" &&
+    value.version > PROJECT_SETTINGS_VERSION
+  ) {
     throw new ProjectArchiveError(
       "This project was exported by a newer version of OhMyGame. Update OhMyGame to import it.",
     );
@@ -441,20 +489,33 @@ async function readFolderManifest(root: string): Promise<ArchiveManifest | undef
   if (!isRecord(value) || value.version !== PROJECT_SETTINGS_VERSION) {
     throw new ProjectArchiveError("The project settings are invalid.");
   }
-  if (value.kind !== undefined && !(PROJECT_SETTING_KINDS as readonly unknown[]).includes(value.kind)) {
+  if (
+    value.kind !== undefined &&
+    !(PROJECT_SETTING_KINDS as readonly unknown[]).includes(value.kind)
+  ) {
     throw new ProjectArchiveError("The project settings are invalid.");
   }
   // The type is the one the folder's `ohmygame.json` names, read when the project is created.
   const project = Object.fromEntries(
-    [...PROJECT_SETTING_KEYS, "kind"].filter((key) => value[key] !== undefined).map((key) => [key, value[key]]),
+    [...PROJECT_SETTING_KEYS, "kind"]
+      .filter((key) => value[key] !== undefined)
+      .map((key) => [key, value[key]]),
   ) as unknown as ProjectSettings;
-  return { format: PROJECT_ARCHIVE_FORMAT, version: PROJECT_ARCHIVE_VERSION, project, rootIsWorkspace: true };
+  return {
+    format: PROJECT_ARCHIVE_FORMAT,
+    version: PROJECT_ARCHIVE_VERSION,
+    project,
+    rootIsWorkspace: true,
+  };
 }
 
 /** The settings an archive names, checked like saved project settings when the project is created. */
-function archiveSettings(settings: Record<string, unknown>): ProjectArchiveSettings {
+function archiveSettings(
+  settings: Record<string, unknown>,
+): ProjectArchiveSettings {
   // compat: since beta.5.12, kept for archives until a major version (docs/compatibility.md). An Interactive Story is a web game now.
-  if (settings.type === "interactive-story") settings = { ...settings, type: "web-game" };
+  if (settings.type === "interactive-story")
+    settings = { ...settings, type: "web-game" };
   if (!isProjectType(settings.type)) {
     throw new ProjectArchiveError("The project type is not supported.");
   }
@@ -552,8 +613,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** A WebP image packed with the project, or undefined when it is missing, too large or damaged. */
-async function readArchiveImage(file: string, maxBytes: number): Promise<Buffer | undefined> {
-  const size = await stat(file).then((stats) => (stats.isFile() ? stats.size : Infinity), () => Infinity);
+async function readArchiveImage(
+  file: string,
+  maxBytes: number,
+): Promise<Buffer | undefined> {
+  const size = await stat(file).then(
+    (stats) => (stats.isFile() ? stats.size : Infinity),
+    () => Infinity,
+  );
   if (size > maxBytes) return undefined;
   const contents = await readFile(file);
   return sniffImageType(contents) === "image/webp" ? contents : undefined;

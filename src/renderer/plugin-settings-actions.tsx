@@ -111,15 +111,18 @@ export function PluginSettingsActions({
   }
 
   const connection = plugin.settingsView?.connection !== false;
-  const heading = connection ? t("pluginControls.connection") : t("pluginControls.status");
+  const heading = connection
+    ? t("pluginControls.connection")
+    : t("pluginControls.status");
   return (
-    <section
-      className="plugin-connection"
-      aria-label={heading}
-    >
+    <section className="plugin-connection" aria-label={heading}>
       <h2>{heading}</h2>
       {!enabled ? (
-        <p>{connection ? t("pluginControls.enableConnection") : t("pluginControls.enableStatus")}</p>
+        <p>
+          {connection
+            ? t("pluginControls.enableConnection")
+            : t("pluginControls.enableStatus")}
+        </p>
       ) : (
         <>
           <p role="status">

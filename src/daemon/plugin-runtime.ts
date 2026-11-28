@@ -13,7 +13,10 @@ export class PluginSkillContentError extends Error {
 }
 
 /** A plugin as reading its Skills needs it. */
-export type PluginWithSkills = { id: string; skills: ReadonlyArray<{ id: string }> };
+export type PluginWithSkills = {
+  id: string;
+  skills: ReadonlyArray<{ id: string }>;
+};
 
 export async function readPluginSkillContent(
   plugin: PluginWithSkills,
@@ -27,7 +30,8 @@ export async function readPluginSkillContent(
     throw cause;
   });
   if (!details?.isFile()) return undefined;
-  if (details.size > PLUGIN_SKILL_CONTENT_MAX_BYTES) throw new PluginSkillContentError("Skill content is larger than 512 KB");
+  if (details.size > PLUGIN_SKILL_CONTENT_MAX_BYTES)
+    throw new PluginSkillContentError("Skill content is larger than 512 KB");
   return readFile(target, "utf8").catch((cause) => {
     if ((cause as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw cause;
@@ -39,10 +43,15 @@ export async function resolvePluginSkillFile(
   skillId: string,
   root: string,
 ): Promise<string | undefined> {
-  if (path.basename(skillId) !== "SKILL.md" || !plugin.skills.some((skill) => skill.id === skillId)) return undefined;
+  if (
+    path.basename(skillId) !== "SKILL.md" ||
+    !plugin.skills.some((skill) => skill.id === skillId)
+  )
+    return undefined;
   const target = path.resolve(root, skillId);
   const relative = path.relative(root, target);
-  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative))
+    return undefined;
   const details = await lstat(target).catch((cause) => {
     if ((cause as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw cause;
@@ -51,6 +60,8 @@ export async function resolvePluginSkillFile(
 }
 
 /** Coding agent CLIs stage a Skill's folder; Pi reads its SKILL.md path. */
-export function pluginSkillFolders(skills: readonly PluginSkillRegistration[]): string[] {
+export function pluginSkillFolders(
+  skills: readonly PluginSkillRegistration[],
+): string[] {
   return skills.map((skill) => path.dirname(skill.path));
 }

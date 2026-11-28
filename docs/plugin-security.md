@@ -7,11 +7,11 @@ a plugin.
 
 ## Two kinds of code
 
-| | Panels and pages | Native code |
-| --- | --- | --- |
-| Where it runs | A frame in the app, served by its own server, never the daemon's | An extension host: a Node child process per project (`src/daemon/extension-hosts.ts`) |
-| What limits it | The frame's sandbox and CSP | Nothing: it is fully trusted |
-| What it reaches | Only what the bridge (`@ohmygame/plugin-ui`) offers and the manifest allows | Everything the person's account can: files, network, processes |
+|                 | Panels and pages                                                            | Native code                                                                           |
+| --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Where it runs   | A frame in the app, served by its own server, never the daemon's            | An extension host: a Node child process per project (`src/daemon/extension-hosts.ts`) |
+| What limits it  | The frame's sandbox and CSP                                                 | Nothing: it is fully trusted                                                          |
+| What it reaches | Only what the bridge (`@ohmygame/plugin-ui`) offers and the manifest allows | Everything the person's account can: files, network, processes                        |
 
 **Panels.** The frame has only `allow-scripts`, so its origin is opaque. The
 page's CSP allows no inline scripts, no forms, no other frame ancestors and
@@ -73,16 +73,16 @@ allowed holds in every project: a project's file, even from someone else,
 runs a plugin the person allowed with nothing more to ask. One that asks for
 something not yet allowed waits for **Allow** in the project's Plugins sheet:
 
-| Grant | Allows |
-| --- | --- |
-| `native` | Running its native entry in the extension host, with no limits |
-| `project.files:read`, `project.files:write` | Its pages reading, or also changing, the project's files |
-| `project.selection` | Its pages seeing what is selected in the project |
-| `composer` | Its pages filling the message box |
-| `agent` | Reserved for plugins that work with the agent |
-| `secrets` | Its native code and MCP servers getting the secret settings the person saves |
-| `network:<host>` | Its HTTP MCP servers and its pages (`net.fetch`) reaching that host |
-| `process:<command>` | Its local MCP servers starting that command |
+| Grant                                       | Allows                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `native`                                    | Running its native entry in the extension host, with no limits               |
+| `project.files:read`, `project.files:write` | Its pages reading, or also changing, the project's files                     |
+| `project.selection`                         | Its pages seeing what is selected in the project                             |
+| `composer`                                  | Its pages filling the message box                                            |
+| `agent`                                     | Reserved for plugins that work with the agent                                |
+| `secrets`                                   | Its native code and MCP servers getting the secret settings the person saves |
+| `network:<host>`                            | Its HTTP MCP servers and its pages (`net.fetch`) reaching that host          |
+| `process:<command>`                         | Its local MCP servers starting that command                                  |
 
 A plugin a project carries in `.ohmygame/plugins/`
 ([plugins a project carries](plugins.md#plugins-a-project-carries)) asks for
@@ -94,6 +94,7 @@ message.
 A plugin that only adds Skills asks for nothing, so it applies once added.
 An update the person adds allows what the new version adds (`newAsks`), shown
 in its review. At startup, a plugin from the market updates by itself only when all of these hold:
+
 - freshly read market indexes list the new version with the market's signature, and none turned it away;
 - the person didn't remove that version or a newer one;
 - it runs no code outside the app's sandboxes (no native code or processes);

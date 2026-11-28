@@ -1,4 +1,7 @@
-import { assertWorkspaceVersion, workspaceVersion } from "./workspace-version.js";
+import {
+  assertWorkspaceVersion,
+  workspaceVersion,
+} from "./workspace-version.js";
 import {
   isCanvasTable,
   mergeCanvasTable,
@@ -132,12 +135,8 @@ export class CanvasTableStorage {
     assertWorkspaceVersion(this.projectId, this.#version);
     const session = this.sessions.get(id);
     if (!session) throw new Error(t("canvasTable.notFound"));
-    if (session.conflict)
-      throw new Error(t("canvasTable.resolveFirst"));
-    if (session.issue)
-      throw new Error(
-        t("canvasTable.restoreFirst"),
-      );
+    if (session.conflict) throw new Error(t("canvasTable.resolveFirst"));
+    if (session.issue) throw new Error(t("canvasTable.restoreFirst"));
     return session;
   }
   async applyGeneration(id: string) {
@@ -175,12 +174,17 @@ export class CanvasTableStorage {
       this.#writableSession(id);
       await this.flush(id);
       const base = this.#writableSession(id).base;
-      const result = await this.api.generate(this.projectId, id, {
-        instruction,
-        model,
-        reasoningLevel,
-        revision: base.revision,
-      }, this.#version);
+      const result = await this.api.generate(
+        this.projectId,
+        id,
+        {
+          instruction,
+          model,
+          reasoningLevel,
+          revision: base.revision,
+        },
+        this.#version,
+      );
       if (result.status !== "complete") {
         this.changeGeneration(id, { error: result.error });
         return;
@@ -204,8 +208,7 @@ export class CanvasTableStorage {
         equal(now.local, base.table);
       if (!autoApply)
         this.changeGeneration(id, {
-          error:
-            t("canvasTable.reviewDraft"),
+          error: t("canvasTable.reviewDraft"),
         });
     } catch (cause) {
       this.changeGeneration(id, { error: message(cause) });
@@ -338,7 +341,11 @@ export class CanvasTableStorage {
   }
   async create() {
     assertWorkspaceVersion(this.projectId, this.#version);
-    const detail = await this.api.create(this.projectId, t("canvasTable.untitled"), this.#version);
+    const detail = await this.api.create(
+      this.projectId,
+      t("canvasTable.untitled"),
+      this.#version,
+    );
     this.sessions.set(detail.table.id, {
       base: detail,
       local: detail.table,
@@ -361,20 +368,26 @@ export class CanvasTableStorage {
         saved: CanvasTableDetail | undefined;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          saved = await this.api.save(this.projectId, {
-            table: outgoing,
-            revision: base.revision,
-          }, this.#version);
+          saved = await this.api.save(
+            this.projectId,
+            {
+              table: outgoing,
+              revision: base.revision,
+            },
+            this.#version,
+          );
           break;
         } catch (cause) {
-          if ((cause as { status?: number }).status !== 409 || (cause as { code?: string }).code === "workspace_stale") throw cause;
+          if (
+            (cause as { status?: number }).status !== 409 ||
+            (cause as { code?: string }).code === "workspace_stale"
+          )
+            throw cause;
           const remote = await this.api.get(this.projectId, outgoing.id);
           const merged = mergeCanvasTable(base.table, outgoing, remote.table);
           if (!merged) {
             session.conflict = { local: session.local, remote };
-            throw new Error(
-              t("canvasTable.cellConflict"),
-            );
+            throw new Error(t("canvasTable.cellConflict"));
           }
           base = remote;
           outgoing = merged;

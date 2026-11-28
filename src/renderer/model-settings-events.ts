@@ -4,7 +4,8 @@ export const MODELS_CHANGED_EVENT = "ohmygame-models-changed";
 let channel: BroadcastChannel | undefined;
 let subscribers = 0;
 function modelChannel() {
-  if (window.BroadcastChannel) channel ??= new window.BroadcastChannel(MODELS_CHANGED_EVENT);
+  if (window.BroadcastChannel)
+    channel ??= new window.BroadcastChannel(MODELS_CHANGED_EVENT);
   return channel;
 }
 function closeUnusedChannel() {
@@ -34,7 +35,9 @@ export function subscribeAgentModelsChanged(listener: () => void): () => void {
 /** Cloud quotas and CLI credentials can change outside this app. Check them while the settings page is visible. */
 export function followProviderSettings(load: () => Promise<void>) {
   let timer: number | undefined;
-  let active = true, running = false, dirty = false;
+  let active = true,
+    running = false,
+    dirty = false;
   const refresh = async () => {
     dirty = true;
     if (running) return;
@@ -44,7 +47,9 @@ export function followProviderSettings(load: () => Promise<void>) {
         dirty = false;
         await load();
       }
-    } finally { running = false; }
+    } finally {
+      running = false;
+    }
   };
   const visibility = () => {
     window.clearInterval(timer);

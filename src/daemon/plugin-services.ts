@@ -2,10 +2,23 @@ import type { SettingsWrites } from "./settings-writes.js";
 import type { PluginConfigurationValues } from "../shared/extension-host-protocol.js";
 import { isPluginSettingsCommand } from "../shared/plugin-settings.js";
 import { createHash, randomUUID } from "node:crypto";
-import { CANVAS_PRESET_MAX_BYTES, canvasPresetIssue, pluginParamViews, type CanvasPresetBoard } from "../shared/canvas-plugin-nodes.js";
+import {
+  CANVAS_PRESET_MAX_BYTES,
+  canvasPresetIssue,
+  pluginParamViews,
+  type CanvasPresetBoard,
+} from "../shared/canvas-plugin-nodes.js";
 import { migrateLegacyAudioNodes } from "../shared/audio-legacy.js";
 import { watch, type FSWatcher } from "node:fs";
-import { cp, lstat, mkdir, readFile, readdir, rename, rm } from "node:fs/promises";
+import {
+  cp,
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+} from "node:fs/promises";
 import path from "node:path";
 import { readPluginPresetPreview } from "./plugin-icons.js";
 import type {
@@ -14,15 +27,47 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { TSchema } from "typebox";
 import { Check, Errors } from "typebox/value";
-import { agentToolName, configReferences, fillConfigReferences, isAppWidePlugin, isPluginId, mcpServerSyntaxIssue, PERSONAL_PUBLISHER, mcpUrlIssue, OHMYGAME_PUBLISHER, RESERVED_PUBLISHERS, PLUGIN_DATA_ENV, pluginApiIssue, type PluginManifestV2 } from "../shared/plugin-manifest.js";
-import { isNewerPluginVersion, isOfficialRepository, type McpServerDefinition, type PluginLogView, type PluginOrigin, type PluginUninstallPreview, type ProjectPluginCanvas, type ProjectPluginPreview, type PluginMcpResult, type ProjectPreviewDevice, type StorePlugin } from "../shared/plugins.js";
+import {
+  agentToolName,
+  configReferences,
+  fillConfigReferences,
+  isAppWidePlugin,
+  isPluginId,
+  mcpServerSyntaxIssue,
+  PERSONAL_PUBLISHER,
+  mcpUrlIssue,
+  OHMYGAME_PUBLISHER,
+  RESERVED_PUBLISHERS,
+  PLUGIN_DATA_ENV,
+  pluginApiIssue,
+  type PluginManifestV2,
+} from "../shared/plugin-manifest.js";
+import {
+  isNewerPluginVersion,
+  isOfficialRepository,
+  type McpServerDefinition,
+  type PluginLogView,
+  type PluginOrigin,
+  type PluginUninstallPreview,
+  type ProjectPluginCanvas,
+  type ProjectPluginPreview,
+  type PluginMcpResult,
+  type ProjectPreviewDevice,
+  type StorePlugin,
+} from "../shared/plugins.js";
 import { compileInputMap } from "../shared/preview-input.js";
 import type { PluginUiCapabilities } from "../shared/plugin-ui-protocol.js";
 import type { LibrarySource } from "../shared/contracts.js";
 import type { PluginBrowserShortcut } from "../shared/browser.js";
-import { PROJECT_FILE_NAME, projectTypePlugin } from "../shared/project-file.js";
+import {
+  PROJECT_FILE_NAME,
+  projectTypePlugin,
+} from "../shared/project-file.js";
 import { PROJECT_PLUGINS_DIRECTORY } from "../shared/project-layout.js";
-import { readProjectPlugins, type ProjectPluginPackages } from "./project-plugin-index.js";
+import {
+  readProjectPlugins,
+  type ProjectPluginPackages,
+} from "./project-plugin-index.js";
 import { appWidePluginSuits } from "../shared/project-runtime.js";
 import {
   ExtensionHosts,
@@ -74,7 +119,12 @@ const TOOL_TEXT_MAX_CHARS = 100_000;
 export class PluginToolSchemaError extends Error {
   /** Bad input is the caller's to fix; a bad result is the plugin's. */
   readonly statusCode: 400 | 502;
-  constructor(id: string, side: "input" | "output", schema: TSchema, value: unknown) {
+  constructor(
+    id: string,
+    side: "input" | "output",
+    schema: TSchema,
+    value: unknown,
+  ) {
     const problems = [...Errors(schema, value)]
       .slice(0, 3)
       .map((error) => `${error.instancePath || "/"} ${error.message}`)
@@ -110,7 +160,10 @@ export interface ProjectCommand {
 }
 
 /** What a Plugin Builder draft runs: a tool, a command by its id, or a hook with a made-up event. */
-export type DraftRunTarget = { tool: string } | { command: string } | { hook: string };
+export type DraftRunTarget =
+  | { tool: string }
+  | { command: string }
+  | { hook: string };
 
 export interface ProjectPanel {
   id: string;
@@ -134,15 +187,25 @@ export interface ProjectPanel {
  * A package's commands as a project lists them, without the one that opens
  * its connection settings. `plugin` is the id they go by, as for `entryPanels`.
  */
-export function entryCommands(entry: PluginIndexEntry, locale: PluginLocale, plugin = entry.id): ProjectCommand[] {
-  return (entry.manifest.contributes?.commands ?? []).flatMap((command) => isPluginSettingsCommand(entry.manifest, command.id) ? [] : [{
-    id: `${plugin}:${command.id}`,
-    plugin,
-    title: localizePluginString(entry, command.title, locale),
-    ...(command.slash ? { slash: command.slash } : {}),
-    slots: command.slots ?? [],
-    run: command.run,
-  }]);
+export function entryCommands(
+  entry: PluginIndexEntry,
+  locale: PluginLocale,
+  plugin = entry.id,
+): ProjectCommand[] {
+  return (entry.manifest.contributes?.commands ?? []).flatMap((command) =>
+    isPluginSettingsCommand(entry.manifest, command.id)
+      ? []
+      : [
+          {
+            id: `${plugin}:${command.id}`,
+            plugin,
+            title: localizePluginString(entry, command.title, locale),
+            ...(command.slash ? { slash: command.slash } : {}),
+            slots: command.slots ?? [],
+            run: command.run,
+          },
+        ],
+  );
 }
 
 /**
@@ -150,7 +213,11 @@ export function entryCommands(entry: PluginIndexEntry, locale: PluginLocale, plu
  * the id they go by, the package's own unless it runs as something else, as a
  * draft does in its workspace.
  */
-export function entryPanels(entry: PluginIndexEntry, locale: PluginLocale, plugin = entry.id): ProjectPanel[] {
+export function entryPanels(
+  entry: PluginIndexEntry,
+  locale: PluginLocale,
+  plugin = entry.id,
+): ProjectPanel[] {
   const capabilities = entry.manifest.capabilities ?? {};
   return (entry.manifest.contributes?.panels ?? []).map((panel) => ({
     id: panel.id,
@@ -162,17 +229,25 @@ export function entryPanels(entry: PluginIndexEntry, locale: PluginLocale, plugi
     ...(panel.when ? { when: panel.when } : {}),
     ...(panel.opens ? { opens: panel.opens } : {}),
     capabilities: {
-      ...(capabilities["project.selection"] ? { "project.selection": true } : {}),
+      ...(capabilities["project.selection"]
+        ? { "project.selection": true }
+        : {}),
       ...(capabilities.composer ? { composer: true } : {}),
-      ...(capabilities["project.files"] ? { "project.files": capabilities["project.files"] } : {}),
+      ...(capabilities["project.files"]
+        ? { "project.files": capabilities["project.files"] }
+        : {}),
       ...(capabilities["project.history"] ? { "project.history": true } : {}),
       ...(capabilities["project.usage"] ? { "project.usage": true } : {}),
       ...(capabilities.models ? { models: true } : {}),
       ...(capabilities.media ? { media: true } : {}),
       ...(capabilities.library ? { library: true } : {}),
-      ...(capabilities.network?.length ? { net: [...capabilities.network] } : {}),
+      ...(capabilities.network?.length
+        ? { net: [...capabilities.network] }
+        : {}),
     },
-    commands: (entry.manifest.contributes?.commands ?? []).map((command) => command.id),
+    commands: (entry.manifest.contributes?.commands ?? []).map(
+      (command) => command.id,
+    ),
     ...(entry.manifest.ui?.accent ? { accent: entry.manifest.ui.accent } : {}),
   }));
 }
@@ -186,10 +261,15 @@ export function entryPanels(entry: PluginIndexEntry, locale: PluginLocale, plugi
  * compat: since beta.5.9, remove from beta.7 and 2027-01-12, once such copies
  * have had a release to update (#968).
  */
-const ENGINE_FILES_BEFORE_ACTIVATION: Readonly<Record<string, readonly string[]>> = {
+const ENGINE_FILES_BEFORE_ACTIVATION: Readonly<
+  Record<string, readonly string[]>
+> = {
   "ohmygame/unity": ["ProjectSettings/ProjectVersion.txt"],
   "ohmygame/unreal-engine": ["*.uproject"],
-  "ohmygame/cocos-creator": ["settings/v2/packages/project.json", "settings/v2/packages/engine.json"],
+  "ohmygame/cocos-creator": [
+    "settings/v2/packages/project.json",
+    "settings/v2/packages/engine.json",
+  ],
   "ohmygame/godot": ["project.godot"],
 };
 
@@ -257,17 +337,33 @@ export function pluginMcpServerName(id: string, server: string): string {
 
 /** The bytes of the files under a folder, not following links; 0 when it doesn't exist. */
 async function folderBytes(folder: string): Promise<number> {
-  const entries = await readdir(folder, { withFileTypes: true, recursive: true }).catch(() => []);
+  const entries = await readdir(folder, {
+    withFileTypes: true,
+    recursive: true,
+  }).catch(() => []);
   let bytes = 0;
   for (const entry of entries)
-    if (entry.isFile()) bytes += (await lstat(path.join(entry.parentPath, entry.name)).catch(() => undefined))?.size ?? 0;
+    if (entry.isFile())
+      bytes +=
+        (
+          await lstat(path.join(entry.parentPath, entry.name)).catch(
+            () => undefined,
+          )
+        )?.size ?? 0;
   return bytes;
 }
 
-function skillRegistration(entry: PluginIndexEntry, file: string): PluginSkillRegistration {
+function skillRegistration(
+  entry: PluginIndexEntry,
+  file: string,
+): PluginSkillRegistration {
   return {
     path: file,
-    pluginDisplayName: localizePluginString(entry, entry.manifest.displayName, "en"),
+    pluginDisplayName: localizePluginString(
+      entry,
+      entry.manifest.displayName,
+      "en",
+    ),
     marketplaceDisplayName: entry.id.split("/")[0]!,
   };
 }
@@ -281,13 +377,26 @@ function skillRegistration(entry: PluginIndexEntry, file: string): PluginSkillRe
  */
 export function assertAddablePlugin(id: string, origin?: PluginOrigin): void {
   const publisher = id.slice(0, id.indexOf("/"));
-  if (publisher === OHMYGAME_PUBLISHER && (origin?.type === "development" || (origin?.type === "github" && origin.release !== undefined && isOfficialRepository(origin.repository)))) return;
+  if (
+    publisher === OHMYGAME_PUBLISHER &&
+    (origin?.type === "development" ||
+      (origin?.type === "github" &&
+        origin.release !== undefined &&
+        isOfficialRepository(origin.repository)))
+  )
+    return;
   if (RESERVED_PUBLISHERS.has(publisher))
-    throw new Error(`Plugins added from outside the app can't use the publisher "${publisher}"${publisher === OHMYGAME_PUBLISHER ? " unless they come from the plugin market" : ""}: ${id}`);
+    throw new Error(
+      `Plugins added from outside the app can't use the publisher "${publisher}"${publisher === OHMYGAME_PUBLISHER ? " unless they come from the plugin market" : ""}: ${id}`,
+    );
 }
 
 /** What a project folder carries, being read or read, and the watcher that reads it again. */
-type CarriedCopies = { read: Promise<ProjectPluginPackages>; watcher?: FSWatcher; timer?: ReturnType<typeof setTimeout> };
+type CarriedCopies = {
+  read: Promise<ProjectPluginPackages>;
+  watcher?: FSWatcher;
+  timer?: ReturnType<typeof setTimeout>;
+};
 
 export class PluginServices {
   readonly index: PluginIndex;
@@ -317,7 +426,10 @@ export class PluginServices {
   readonly #copies = new Map<string, CarriedCopies>();
   /** Holds each plugin's data folder, `<publisher>/<name>`. */
   readonly dataDirectory: string;
-  readonly #bundled: Pick<PluginServicesOptions, "bundled" | "onBundledError" | "bundledReplacements">;
+  readonly #bundled: Pick<
+    PluginServicesOptions,
+    "bundled" | "onBundledError" | "bundledReplacements"
+  >;
   #files: Promise<void> | undefined;
   #loaded: Promise<void> | undefined;
   readonly #listeners = new Set<(folder?: string) => void>();
@@ -338,8 +450,14 @@ export class PluginServices {
   constructor(options: PluginServicesOptions) {
     this.index = new PluginIndex(path.join(options.directory, "index.json"));
     this.safeMode = options.safeMode ?? false;
-    this.grants = new PluginGrants(path.join(options.directory, "grants.json"), { safeMode: this.safeMode });
-    this.hosts = new ExtensionHosts({ ...options.hosts, onLog: (plugin, entry) => this.logs.add(plugin, entry) });
+    this.grants = new PluginGrants(
+      path.join(options.directory, "grants.json"),
+      { safeMode: this.safeMode },
+    );
+    this.hosts = new ExtensionHosts({
+      ...options.hosts,
+      onLog: (plugin, entry) => this.logs.add(plugin, entry),
+    });
     this.values = new PluginValues(
       path.join(options.directory, "configuration.json"),
       options.settingsWrites,
@@ -358,7 +476,8 @@ export class PluginServices {
       settingsPlugin: (id) => this.settingsPlugin(id),
       hosts: this.hosts,
       configuration: (entry) => this.values.forNative(entry),
-      configure: (id, changes, expected) => this.configure(id, changes, expected),
+      configure: (id, changes, expected) =>
+        this.configure(id, changes, expected),
       dataFolder: (id) => this.dataFolder(id),
     });
   }
@@ -371,7 +490,10 @@ export class PluginServices {
   ready(): Promise<void> {
     const { bundled, onBundledError } = this.#bundled;
     this.#loaded ??= this.#load().then(async () => {
-      if (bundled) await this.addBundled(bundled).catch((error: unknown) => onBundledError?.(error));
+      if (bundled)
+        await this.addBundled(bundled).catch((error: unknown) =>
+          onBundledError?.(error),
+        );
     });
     this.#loaded.catch(() => (this.#loaded = undefined));
     return this.#loaded;
@@ -388,7 +510,10 @@ export class PluginServices {
       const installed = new Map<string, string[]>();
       for (const entry of this.index.entries())
         if (!entry.id.startsWith(`${PERSONAL_PUBLISHER}/`))
-          installed.set(entry.id, [...installed.get(entry.id) ?? [], ...capabilityGrants(entry.manifest)]);
+          installed.set(entry.id, [
+            ...(installed.get(entry.id) ?? []),
+            ...capabilityGrants(entry.manifest),
+          ]);
       return this.grants.upgrade(installed);
     });
     this.#files.catch(() => (this.#files = undefined));
@@ -417,12 +542,18 @@ export class PluginServices {
   }
 
   /** Builds the tools of an already resolved plugin. Its own assistant uses their manifest names. */
-  entryTools(entry: PluginIndexEntry, folder: string, options: { turn?: () => string | undefined; localNames?: boolean } = {}): ToolDefinition[] {
+  entryTools(
+    entry: PluginIndexEntry,
+    folder: string,
+    options: { turn?: () => string | undefined; localNames?: boolean } = {},
+  ): ToolDefinition[] {
     const native = Boolean(entry.manifest.entrypoints?.native);
     const tools: ToolDefinition[] = [];
     for (const tool of entry.manifest.contributes?.tools ?? []) {
       if (!native && !tool.panel) continue;
-      const name = options.localNames ? tool.name : agentToolName(entry.id, tool.name);
+      const name = options.localNames
+        ? tool.name
+        : agentToolName(entry.id, tool.name);
       try {
         tools.push(this.#tool(entry, tool, name, folder, options.turn));
       } catch (error) {
@@ -435,7 +566,10 @@ export class PluginServices {
   /** What deciding which plugins are on in a project needs. */
   get scope(): PluginScope {
     return {
-      index: this.index, grants: this.grants, startsOff: this.#bundledOff, kind: this.#projectKind,
+      index: this.index,
+      grants: this.grants,
+      startsOff: this.#bundledOff,
+      kind: this.#projectKind,
       folderHas: (folder, files) => this.#folderHas(folder, files),
       copies: (folder) => this.#carried(folder),
     };
@@ -446,27 +580,46 @@ export class PluginServices {
    * from elsewhere carries none until the person starts it, and safe mode runs none.
    */
   async #carried(folder: string): Promise<ProjectPluginPackages> {
-    if (this.safeMode || await this.#projectEngaged?.(folder) === false) return { entries: [], problems: [] };
+    if (this.safeMode || (await this.#projectEngaged?.(folder)) === false)
+      return { entries: [], problems: [] };
     const cached = this.#copies.get(folder);
     if (cached) return cached.read;
-    const directory = path.join(folder, ...PROJECT_PLUGINS_DIRECTORY.split("/"));
+    const directory = path.join(
+      folder,
+      ...PROJECT_PLUGINS_DIRECTORY.split("/"),
+    );
     // Kept before anything is awaited, so callers at once share one read and one watcher.
     const copies: CarriedCopies = {
-      read: lstat(directory).then((stats) => stats.isDirectory(), () => false).then(async (has) => {
-        if (!has) {
-          this.#forgetCopies(folder, copies);
-          return { entries: [], problems: [] };
-        }
-        this.#watchCopies(folder, directory, copies);
-        const read = await readProjectPlugins(folder);
-        // What joins the app itself comes only from installed plugins.
-        for (const entry of read.entries) {
-          const { providers, agents, templates } = entry.manifest.contributes ?? {};
-          if (providers?.length || agents?.length || templates?.length || entry.manifest.capabilities?.sessions)
-            this.logs.add(entry.id, { level: "warn", source: "host", text: `The copy in ${folder} adds model providers, agents, templates or app sessions, which only an installed plugin can; they are left out.` });
-        }
-        return read;
-      }),
+      read: lstat(directory)
+        .then(
+          (stats) => stats.isDirectory(),
+          () => false,
+        )
+        .then(async (has) => {
+          if (!has) {
+            this.#forgetCopies(folder, copies);
+            return { entries: [], problems: [] };
+          }
+          this.#watchCopies(folder, directory, copies);
+          const read = await readProjectPlugins(folder);
+          // What joins the app itself comes only from installed plugins.
+          for (const entry of read.entries) {
+            const { providers, agents, templates } =
+              entry.manifest.contributes ?? {};
+            if (
+              providers?.length ||
+              agents?.length ||
+              templates?.length ||
+              entry.manifest.capabilities?.sessions
+            )
+              this.logs.add(entry.id, {
+                level: "warn",
+                source: "host",
+                text: `The copy in ${folder} adds model providers, agents, templates or app sessions, which only an installed plugin can; they are left out.`,
+              });
+          }
+          return read;
+        }),
     };
     this.#copies.set(folder, copies);
     copies.read.catch(() => this.#forgetCopies(folder, copies));
@@ -477,13 +630,20 @@ export class PluginServices {
   #watchCopies(folder: string, directory: string, copies: CarriedCopies) {
     if (this.#copies.get(folder) !== copies) return;
     try {
-      copies.watcher = watch(directory, { persistent: false, recursive: true }, () => {
-        clearTimeout(copies.timer);
-        copies.timer = setTimeout(() => {
-          if (!this.#forgetCopies(folder, copies)) return;
-          void this.native.closeProject(folder).then(() => this.changed(folder)).catch(() => {});
-        }, 300);
-      }).on("error", () => this.#forgetCopies(folder, copies));
+      copies.watcher = watch(
+        directory,
+        { persistent: false, recursive: true },
+        () => {
+          clearTimeout(copies.timer);
+          copies.timer = setTimeout(() => {
+            if (!this.#forgetCopies(folder, copies)) return;
+            void this.native
+              .closeProject(folder)
+              .then(() => this.changed(folder))
+              .catch(() => {});
+          }, 300);
+        },
+      ).on("error", () => this.#forgetCopies(folder, copies));
     } catch {
       // Unwatched, they are read once; edits show after a restart.
     }
@@ -496,7 +656,13 @@ export class PluginServices {
   async copiesMayHaveAppeared(folder: string): Promise<void> {
     const key = await projectFolderKey(folder).catch(() => undefined);
     if (!key || this.#copies.has(key)) return;
-    if ((await lstat(path.join(key, ...PROJECT_PLUGINS_DIRECTORY.split("/"))).catch(() => undefined))?.isDirectory())
+    if (
+      (
+        await lstat(
+          path.join(key, ...PROJECT_PLUGINS_DIRECTORY.split("/")),
+        ).catch(() => undefined)
+      )?.isDirectory()
+    )
       await this.changed(folder);
   }
 
@@ -510,9 +676,14 @@ export class PluginServices {
   }
 
   /** The copy of a plugin the project in a folder carries, which it uses in place of the installed one. */
-  async carried(folder: string, id: string): Promise<PluginIndexEntry | undefined> {
+  async carried(
+    folder: string,
+    id: string,
+  ): Promise<PluginIndexEntry | undefined> {
     const key = await projectFolderKey(folder).catch(() => undefined);
-    return key ? (await this.#carried(key)).entries.find((entry) => entry.id === id) : undefined;
+    return key
+      ? (await this.#carried(key)).entries.find((entry) => entry.id === id)
+      : undefined;
   }
 
   /**
@@ -522,19 +693,36 @@ export class PluginServices {
    * project then runs the copy, which can be changed for it alone. Nothing
    * follows the installed plugin afterwards.
    */
-  async forkPlugin(folder: string, id: string): Promise<{ path: string; version: string }> {
+  async forkPlugin(
+    folder: string,
+    id: string,
+  ): Promise<{ path: string; version: string }> {
     await this.ready();
     if (!isPluginId(id)) throw new Error(`Not a plugin id: ${id}`);
     const resolved = await this.resolve(folder).catch(() => undefined);
-    const state = resolved?.ok ? resolved.plugins.find((plugin) => plugin.id === id) : undefined;
-    const used = resolved?.ok && state ? installedVersionUsed(resolved, state) : undefined;
-    const entry = (used ? this.index.get(id, used) : undefined) ?? this.index.get(id);
+    const state = resolved?.ok
+      ? resolved.plugins.find((plugin) => plugin.id === id)
+      : undefined;
+    const used =
+      resolved?.ok && state ? installedVersionUsed(resolved, state) : undefined;
+    const entry =
+      (used ? this.index.get(id, used) : undefined) ?? this.index.get(id);
     if (!entry) throw new Error(`${id} is not installed`);
     if (pluginAppOnly(entry.manifest))
-      throw new Error(`${id} only adds model providers, agents or templates to the app, which a project's copy can't`);
+      throw new Error(
+        `${id} only adds model providers, agents or templates to the app, which a project's copy can't`,
+      );
     // Undo and checkpoints leave node_modules and .git out wherever they are, so they couldn't bring a copy's back.
-    if ((await readdir(entry.root, { recursive: true })).some((file) => file.split(path.sep).some((part) => part === "node_modules" || part === ".git")))
-      throw new Error(`${id} bundles npm packages, which a project's copy can't keep`);
+    if (
+      (await readdir(entry.root, { recursive: true })).some((file) =>
+        file
+          .split(path.sep)
+          .some((part) => part === "node_modules" || part === ".git"),
+      )
+    )
+      throw new Error(
+        `${id} bundles npm packages, which a project's copy can't keep`,
+      );
     const relative = `${PROJECT_PLUGINS_DIRECTORY}/${id}`;
     const target = await copyFolder(folder, id);
     await rm(target, { recursive: true, force: true });
@@ -549,7 +737,8 @@ export class PluginServices {
     await this.ready();
     if (!isPluginId(id)) throw new Error(`Not a plugin id: ${id}`);
     const target = await copyFolder(folder, id);
-    if (!(await lstat(target).catch(() => undefined))) throw new Error(`The project has no copy of ${id}`);
+    if (!(await lstat(target).catch(() => undefined)))
+      throw new Error(`The project has no copy of ${id}`);
     await rm(target, { recursive: true, force: true });
     await this.#copiesChanged(folder);
   }
@@ -579,11 +768,16 @@ export class PluginServices {
    */
   async everyProject(kind?: ProjectKind): Promise<PluginIndexEntry[]> {
     await this.ready();
-    return [...new Set(this.index.entries().map((entry) => entry.id))].sort().flatMap((id) => {
-      const entry = this.index.get(id);
-      if (!entry || !this.#mayRun(entry) || !this.onInEveryProject(id)) return [];
-      return !kind || appWidePluginSuits(entry.manifest.appliesTo, kind) ? [entry] : [];
-    });
+    return [...new Set(this.index.entries().map((entry) => entry.id))]
+      .sort()
+      .flatMap((id) => {
+        const entry = this.index.get(id);
+        if (!entry || !this.#mayRun(entry) || !this.onInEveryProject(id))
+          return [];
+        return !kind || appWidePluginSuits(entry.manifest.appliesTo, kind)
+          ? [entry]
+          : [];
+      });
   }
 
   /**
@@ -597,10 +791,20 @@ export class PluginServices {
     if (!key) return false;
     for (const id of new Set(this.index.entries().map((entry) => entry.id))) {
       const entry = this.index.get(id);
-      if (!entry || pluginApiIssue(entry.manifest) || this.grants.plugin(id)?.enabled === false) continue;
+      if (
+        !entry ||
+        pluginApiIssue(entry.manifest) ||
+        this.grants.plugin(id)?.enabled === false
+      )
+        continue;
       const activation = entry.manifest.activation;
-      const files = typeof activation === "object" ? activation.files : activation ? undefined : ENGINE_FILES_BEFORE_ACTIVATION[id];
-      if (files && await this.#folderHas(key, files)) return true;
+      const files =
+        typeof activation === "object"
+          ? activation.files
+          : activation
+            ? undefined
+            : ENGINE_FILES_BEFORE_ACTIVATION[id];
+      if (files && (await this.#folderHas(key, files))) return true;
     }
     return false;
   }
@@ -612,10 +816,17 @@ export class PluginServices {
    */
   async installed(): Promise<PluginIndexEntry[]> {
     await this.ready();
-    return [...new Set(this.index.entries().map((entry) => entry.id))].sort().flatMap((id) => {
-      const entry = this.index.get(id);
-      return entry && !pluginApiIssue(entry.manifest) && this.grants.plugin(id)?.enabled !== false && this.onInEveryProject(id) ? [entry] : [];
-    });
+    return [...new Set(this.index.entries().map((entry) => entry.id))]
+      .sort()
+      .flatMap((id) => {
+        const entry = this.index.get(id);
+        return entry &&
+          !pluginApiIssue(entry.manifest) &&
+          this.grants.plugin(id)?.enabled !== false &&
+          this.onInEveryProject(id)
+          ? [entry]
+          : [];
+      });
   }
 
   /**
@@ -641,10 +852,19 @@ export class PluginServices {
     for (const file of files) {
       if (file.startsWith("*.")) {
         // Files only, as for a path, and in any case, as Windows tools may name `Game.UPROJECT`.
-        names ??= (await readdir(folder, { withFileTypes: true }).catch(() => [])).flatMap((item) => item.isFile() ? [item.name.toLowerCase()] : []);
+        names ??= (
+          await readdir(folder, { withFileTypes: true }).catch(() => [])
+        ).flatMap((item) => (item.isFile() ? [item.name.toLowerCase()] : []));
         const extension = file.slice(1).toLowerCase();
-        has = names.some((name) => name.endsWith(extension) && name.length > extension.length);
-      } else has = Boolean((await lstat(path.join(folder, file)).catch(() => undefined))?.isFile());
+        has = names.some(
+          (name) => name.endsWith(extension) && name.length > extension.length,
+        );
+      } else
+        has = Boolean(
+          (
+            await lstat(path.join(folder, file)).catch(() => undefined)
+          )?.isFile(),
+        );
       if (has) break;
     }
     if (this.#folderMatches.size > 500) this.#folderMatches.clear();
@@ -662,7 +882,9 @@ export class PluginServices {
     await this.ready();
     const entry = this.index.get(id);
     if (!entry || !this.#mayRun(entry)) return undefined;
-    return entry.manifest.capabilities?.sessions && !this.onInEveryProject(id) ? undefined : entry;
+    return entry.manifest.capabilities?.sessions && !this.onInEveryProject(id)
+      ? undefined
+      : entry;
   }
 
   /** The plugins whose `settingsPlugin` is their newest version, for listing them all at once. */
@@ -677,7 +899,12 @@ export class PluginServices {
   /** Whether this app can run a version, the plugin isn't turned off, and the person allowed all it asks for. */
   #mayRun(entry: PluginIndexEntry): boolean {
     const grant = this.grants.plugin(entry.id);
-    return !pluginApiIssue(entry.manifest) && grant?.enabled !== false && !missingGrants(capabilityGrants(entry.manifest), grant?.allowed ?? []).length;
+    return (
+      !pluginApiIssue(entry.manifest) &&
+      grant?.enabled !== false &&
+      !missingGrants(capabilityGrants(entry.manifest), grant?.allowed ?? [])
+        .length
+    );
   }
 
   /**
@@ -685,14 +912,24 @@ export class PluginServices {
    * new project starts with, in `locale`, which only fill the prompt box; and
    * those plugins, for `project.plugin()` in a starter's `when`.
    */
-  async starters(locale: PluginLocale = "en"): Promise<{ plugins: string[]; commands: ProjectCommand[] }> {
+  async starters(
+    locale: PluginLocale = "en",
+  ): Promise<{ plugins: string[]; commands: ProjectCommand[] }> {
     const commands: ProjectCommand[] = [];
     const entries = await this.everyProject();
     for (const entry of entries)
       for (const command of entry.manifest.contributes?.commands ?? []) {
-        const slots = (command.slots ?? []).filter((slot) => slot.slot === "home.starters");
+        const slots = (command.slots ?? []).filter(
+          (slot) => slot.slot === "home.starters",
+        );
         if (!slots.length || !("prompt" in command.run)) continue;
-        commands.push({ id: `${entry.id}:${command.id}`, plugin: entry.id, title: localizePluginString(entry, command.title, locale), slots, run: command.run });
+        commands.push({
+          id: `${entry.id}:${command.id}`,
+          plugin: entry.id,
+          title: localizePluginString(entry, command.title, locale),
+          slots,
+          run: command.run,
+        });
       }
     return { plugins: entries.map((entry) => entry.id), commands };
   }
@@ -701,18 +938,32 @@ export class PluginServices {
   async assetSources(locale: PluginLocale = "en"): Promise<LibrarySource[]> {
     const sources: LibrarySource[] = [];
     for (const entry of await this.everyProject()) {
-      const text = (value: string) => localizePluginString(entry, value, locale);
-      const embedHosts = libraryEmbedHosts(entry.manifest.capabilities?.network);
+      const text = (value: string) =>
+        localizePluginString(entry, value, locale);
+      const embedHosts = libraryEmbedHosts(
+        entry.manifest.capabilities?.network,
+      );
       for (const source of entry.manifest.contributes?.assetSources ?? [])
         sources.push({
           id: `${entry.id}:${source.id}`,
           plugin: entry.id,
           pluginName: text(entry.manifest.displayName),
           title: text(source.title),
-          ...(source.description ? { description: text(source.description) } : {}),
+          ...(source.description
+            ? { description: text(source.description) }
+            : {}),
           media: [...source.media],
-          ...(source.cacheSeconds !== undefined ? { cacheSeconds: source.cacheSeconds } : {}),
-          ...(source.collections ? { collections: source.collections.map((collection) => ({ id: collection.id, title: text(collection.title) })) } : {}),
+          ...(source.cacheSeconds !== undefined
+            ? { cacheSeconds: source.cacheSeconds }
+            : {}),
+          ...(source.collections
+            ? {
+                collections: source.collections.map((collection) => ({
+                  id: collection.id,
+                  title: text(collection.title),
+                })),
+              }
+            : {}),
           ...(embedHosts.length ? { embedHosts } : {}),
         });
     }
@@ -720,25 +971,44 @@ export class PluginServices {
   }
 
   /** Runs an asset source's `search` or `fetch`; secrets are taken out of what it says went wrong. */
-  runAssetSource(source: string, handler: "search" | "fetch", options: Omit<PluginCallOptions, "folder" | "version">): Promise<unknown> {
+  runAssetSource(
+    source: string,
+    handler: "search" | "fetch",
+    options: Omit<PluginCallOptions, "folder" | "version">,
+  ): Promise<unknown> {
     const plugin = source.slice(0, Math.max(0, source.lastIndexOf(":")));
-    return this.#redacting(plugin, this.native.runAssetSource(source, handler, options));
+    return this.#redacting(
+      plugin,
+      this.native.runAssetSource(source, handler, options),
+    );
   }
 
   /** The Skills of `everyProject`, as a new project's agent would load them. */
-  async everyProjectSkills(kind?: ProjectKind): Promise<PluginSkillRegistration[]> {
-    return (await this.everyProject(kind)).flatMap((entry) => entry.skills.map((skill) => skillRegistration(entry, path.join(entry.root, skill.path))));
+  async everyProjectSkills(
+    kind?: ProjectKind,
+  ): Promise<PluginSkillRegistration[]> {
+    return (await this.everyProject(kind)).flatMap((entry) =>
+      entry.skills.map((skill) =>
+        skillRegistration(entry, path.join(entry.root, skill.path)),
+      ),
+    );
   }
 
   /**
    * The Skills of a project's active plugins, for agent sessions to load.
    */
   /** Static manifest text, exactly as reviewed; never evaluated or localized. */
-  async instructions(folder: string): Promise<Array<{ plugin: string; text: string }>> {
+  async instructions(
+    folder: string,
+  ): Promise<Array<{ plugin: string; text: string }>> {
     const resolved = await this.resolve(folder);
-    if (!resolved.ok) throw new Error("Cannot read the project's plugin instructions");
+    if (!resolved.ok)
+      throw new Error("Cannot read the project's plugin instructions");
     return resolved.plugins.flatMap((plugin) => {
-      const text = plugin.status === "active" ? plugin.entry?.manifest.contributes?.instructions : undefined;
+      const text =
+        plugin.status === "active"
+          ? plugin.entry?.manifest.contributes?.instructions
+          : undefined;
       return text ? [{ plugin: plugin.id, text }] : [];
     });
   }
@@ -748,8 +1018,17 @@ export class PluginServices {
     this.#watch(folder);
     const resolved = await this.resolve(folder).catch(() => undefined);
     if (!resolved?.ok) return [];
-    const entries = new Map(resolved.plugins.flatMap((plugin) => plugin.entry ? [[plugin.id, plugin.entry] as const] : []));
-    return projectSkills(resolved).map((skill) => skillRegistration(entries.get(skill.plugin)!, path.join(skill.root, skill.path)));
+    const entries = new Map(
+      resolved.plugins.flatMap((plugin) =>
+        plugin.entry ? [[plugin.id, plugin.entry] as const] : [],
+      ),
+    );
+    return projectSkills(resolved).map((skill) =>
+      skillRegistration(
+        entries.get(skill.plugin)!,
+        path.join(skill.root, skill.path),
+      ),
+    );
   }
 
   /** A plugin's data folder; ids are `publisher/name`, so it stays under `dataDirectory`. */
@@ -765,7 +1044,9 @@ export class PluginServices {
    * are filled in, and an HTTP server while its URL is outside
    * `capabilities.network`.
    */
-  async mcpServers(folder: string): Promise<Record<string, McpServerDefinition>> {
+  async mcpServers(
+    folder: string,
+  ): Promise<Record<string, McpServerDefinition>> {
     await this.ready();
     this.#watch(folder);
     const resolved = await this.resolve(folder).catch(() => undefined);
@@ -776,7 +1057,8 @@ export class PluginServices {
       if (plugin.status !== "active" || !entry) continue;
       for (const server of entry.manifest.contributes?.mcpServers ?? []) {
         const definition = await this.#mcpDefinition(entry, server);
-        if (definition) servers[pluginMcpServerName(entry.id, server.id)] = definition;
+        if (definition)
+          servers[pluginMcpServerName(entry.id, server.id)] = definition;
       }
     }
     return servers;
@@ -786,14 +1068,20 @@ export class PluginServices {
   mcpServerPlugin(name: string): string | undefined {
     const prefix = /^plugin-[0-9a-f]{12}-v2-/.exec(name)?.[0];
     if (!prefix) return undefined;
-    return this.index.entries().find((entry) => pluginMcpServerName(entry.id, "") === prefix)?.id;
+    return this.index
+      .entries()
+      .find((entry) => pluginMcpServerName(entry.id, "") === prefix)?.id;
   }
 
   /** How to start one of a plugin's MCP servers, unless a setting is missing or a value breaks a rule. */
   async #mcpDefinition(
     entry: PluginIndexEntry,
-    server: NonNullable<NonNullable<PluginManifestV2["contributes"]>["mcpServers"]>[number],
-    values: ReturnType<PluginValues["forNative"]> = this.values.forNative(entry),
+    server: NonNullable<
+      NonNullable<PluginManifestV2["contributes"]>["mcpServers"]
+    >[number],
+    values: ReturnType<PluginValues["forNative"]> = this.values.forNative(
+      entry,
+    ),
   ): Promise<McpServerDefinition | undefined> {
     const made = await this.#mcpLaunch(entry, server, values);
     return "definition" in made ? made.definition : undefined;
@@ -802,52 +1090,93 @@ export class PluginServices {
   /** How to start one of a plugin's MCP servers, or why it can't start. */
   async #mcpLaunch(
     entry: PluginIndexEntry,
-    { setup: _setup, docs: _docs, ...server }: NonNullable<NonNullable<PluginManifestV2["contributes"]>["mcpServers"]>[number],
-    values: ReturnType<PluginValues["forNative"]> = this.values.forNative(entry),
-  ): Promise<{ definition: McpServerDefinition } | { problem: string; missing?: string[] }> {
-    const unset = configReferences(server).filter((name) => values[name] === undefined);
-    if (unset.length) return { problem: `Fill in ${unset.map((name) => localizePluginString(entry, entry.manifest.configuration?.[name]?.title ?? name, "en")).join(", ")} in the plugin's settings`, missing: unset };
+    {
+      setup: _setup,
+      docs: _docs,
+      ...server
+    }: NonNullable<
+      NonNullable<PluginManifestV2["contributes"]>["mcpServers"]
+    >[number],
+    values: ReturnType<PluginValues["forNative"]> = this.values.forNative(
+      entry,
+    ),
+  ): Promise<
+    | { definition: McpServerDefinition }
+    | { problem: string; missing?: string[] }
+  > {
+    const unset = configReferences(server).filter(
+      (name) => values[name] === undefined,
+    );
+    if (unset.length)
+      return {
+        problem: `Fill in ${unset.map((name) => localizePluginString(entry, entry.manifest.configuration?.[name]?.title ?? name, "en")).join(", ")} in the plugin's settings`,
+        missing: unset,
+      };
     const filled = fillConfigReferences(server, values);
-    const timeout = filled.timeoutSeconds ? { requestTimeoutMs: filled.timeoutSeconds * 1000 } : {};
+    const timeout = filled.timeoutSeconds
+      ? { requestTimeoutMs: filled.timeoutSeconds * 1000 }
+      : {};
     if ("url" in filled) {
       // A setting can move the endpoint, but not past what the person allowed.
-      const issue = mcpUrlIssue(filled.url, entry.manifest.capabilities?.network);
+      const issue = mcpUrlIssue(
+        filled.url,
+        entry.manifest.capabilities?.network,
+      );
       if (issue) return { problem: `${filled.url}: ${issue}` };
-      return { definition: {
-        url: filled.url,
-        ...(filled.headers ? { headers: filled.headers } : {}),
-        // The adapter keeps every request on this origin, uses the URL and
-        // headers as written, and turns off OAuth and redirects.
-        allowedOrigins: [new URL(filled.url).origin],
-        includeTools: filled.tools,
-        ...timeout,
-        disabled: false,
-      } };
+      return {
+        definition: {
+          url: filled.url,
+          ...(filled.headers ? { headers: filled.headers } : {}),
+          // The adapter keeps every request on this origin, uses the URL and
+          // headers as written, and turns off OAuth and redirects.
+          allowedOrigins: [new URL(filled.url).origin],
+          includeTools: filled.tools,
+          ...timeout,
+          disabled: false,
+        },
+      };
     }
-    const { id: _id, title: _title, tools, cwd, timeoutSeconds: _timeout, ...launch } = filled;
+    const {
+      id: _id,
+      title: _title,
+      tools,
+      cwd,
+      timeoutSeconds: _timeout,
+      ...launch
+    } = filled;
     const definition = { ...launch, cwd: path.resolve(entry.root, cwd ?? ".") };
     // A setting's value is checked as the manifest's own values were.
     const issue = mcpServerSyntaxIssue(definition);
     if (issue) return { problem: issue };
     const dataFolder = this.dataFolder(entry.id);
     await mkdir(dataFolder, { recursive: true, mode: 0o700 });
-    return { definition: {
-      ...definition,
-      env: { ...definition.env, [PLUGIN_DATA_ENV]: dataFolder },
-      literalEnv: true,
-      includeTools: tools,
-      ...timeout,
-      disabled: false,
-    } };
+    return {
+      definition: {
+        ...definition,
+        env: { ...definition.env, [PLUGIN_DATA_ENV]: dataFolder },
+        literalEnv: true,
+        includeTools: tools,
+        ...timeout,
+        disabled: false,
+      },
+    };
   }
 
   /** A plugin's MCP servers for its Settings: an HTTP server's URL with the saved settings (never a secret), and how to get each running. */
-  mcpServerViews(entry: PluginIndexEntry, text: (value: string) => string): NonNullable<StorePlugin["mcpServers"]> {
+  mcpServerViews(
+    entry: PluginIndexEntry,
+    text: (value: string) => string,
+  ): NonNullable<StorePlugin["mcpServers"]> {
     const values = this.values.forNative(entry);
     return (entry.manifest.contributes?.mcpServers ?? []).map((server) => ({
       id: server.id,
       title: text(server.title),
-      ...("url" in server && configReferences({ url: server.url }).every((name) => values[name] !== undefined) ? { url: fillConfigReferences({ url: server.url }, values).url } : {}),
+      ...("url" in server &&
+      configReferences({ url: server.url }).every(
+        (name) => values[name] !== undefined,
+      )
+        ? { url: fillConfigReferences({ url: server.url }, values).url }
+        : {}),
       ...(server.setup ? { setup: text(server.setup) } : {}),
       ...(server.docs ? { docs: server.docs } : {}),
     }));
@@ -862,26 +1191,69 @@ export class PluginServices {
    * that can't start lists the settings to fill in (`missingSettings`, in
    * `locale`); and the plugin's secrets are redacted, from failures too.
    */
-  async testMcpServer(id: string, serverId: string, locale: PluginLocale, probe: (name: string, definition: McpServerDefinition) => Promise<PluginMcpResult>): Promise<PluginMcpResult> {
-    if (this.safeMode) throw new Error("Plugins stay off in safe mode. Restart OhMyGame normally to test this.");
+  async testMcpServer(
+    id: string,
+    serverId: string,
+    locale: PluginLocale,
+    probe: (
+      name: string,
+      definition: McpServerDefinition,
+    ) => Promise<PluginMcpResult>,
+  ): Promise<PluginMcpResult> {
+    if (this.safeMode)
+      throw new Error(
+        "Plugins stay off in safe mode. Restart OhMyGame normally to test this.",
+      );
     const entry = await this.settingsPlugin(id);
-    if (!entry) throw new Error("Turn this plugin on in a project and allow what it asks for, then test it");
-    const server = entry.manifest.contributes?.mcpServers?.find((item) => item.id === serverId);
+    if (!entry)
+      throw new Error(
+        "Turn this plugin on in a project and allow what it asks for, then test it",
+      );
+    const server = entry.manifest.contributes?.mcpServers?.find(
+      (item) => item.id === serverId,
+    );
     if (!server) throw new Error("This plugin has no such MCP server");
     const made = await this.#mcpLaunch(entry, server);
-    if ("problem" in made) return {
-      status: "failed", toolCount: 0, message: made.problem,
-      ...(made.missing ? { missingSettings: made.missing.map((name) => localizePluginString(entry, entry.manifest.configuration?.[name]?.title ?? name, locale)) } : {}),
-    };
+    if ("problem" in made)
+      return {
+        status: "failed",
+        toolCount: 0,
+        message: made.problem,
+        ...(made.missing
+          ? {
+              missingSettings: made.missing.map((name) =>
+                localizePluginString(
+                  entry,
+                  entry.manifest.configuration?.[name]?.title ?? name,
+                  locale,
+                ),
+              ),
+            }
+          : {}),
+      };
     // Its own name, so a test never stands in for a session's server.
     const name = `${pluginMcpServerName(id, serverId)}-test`;
     const shown = `"${localizePluginString(entry, server.title, locale)}"${"url" in made.definition ? ` (${made.definition.url})` : ""}`;
-    const clean = (text: string) => redactCredentials(text.split(`${name}_`).join("").split(`"${name}"`).join(shown).split(name).join(shown), this.values.secrets(id));
+    const clean = (text: string) =>
+      redactCredentials(
+        text
+          .split(`${name}_`)
+          .join("")
+          .split(`"${name}"`)
+          .join(shown)
+          .split(name)
+          .join(shown),
+        this.values.secrets(id),
+      );
     try {
       const result = await probe(name, made.definition);
-      return result.message ? { ...result, message: clean(result.message) } : result;
+      return result.message
+        ? { ...result, message: clean(result.message) }
+        : result;
     } catch (cause) {
-      throw new Error(clean(cause instanceof Error ? cause.message : String(cause)));
+      throw new Error(
+        clean(cause instanceof Error ? cause.message : String(cause)),
+      );
     }
   }
 
@@ -891,21 +1263,47 @@ export class PluginServices {
    * other draft could name an installed plugin to send them somewhere else, so
    * it gets the manifest's defaults.
    */
-  async draftMcpServer(root: string, serverId: string, { withSaved }: { withSaved: boolean }): Promise<{ definition?: McpServerDefinition; problem?: string; secrets: string[] }> {
+  async draftMcpServer(
+    root: string,
+    serverId: string,
+    { withSaved }: { withSaved: boolean },
+  ): Promise<{
+    definition?: McpServerDefinition;
+    problem?: string;
+    secrets: string[];
+  }> {
     await this.ready();
     // Trying it starts the server's command, which safe mode doesn't run.
-    if (this.safeMode) throw new Error("Plugins stay off in safe mode. Restart OhMyGame normally to test this.");
+    if (this.safeMode)
+      throw new Error(
+        "Plugins stay off in safe mode. Restart OhMyGame normally to test this.",
+      );
     const checked = await indexPluginPackage(root);
     if (!checked.ok) throw new Error("Prepare a valid draft before testing");
-    const server = checked.entry.manifest.contributes?.mcpServers?.find((item) => item.id === serverId);
+    const server = checked.entry.manifest.contributes?.mcpServers?.find(
+      (item) => item.id === serverId,
+    );
     if (!server) throw new Error("MCP server not found in this draft");
     const fields = Object.entries(checked.entry.manifest.configuration ?? {});
     const values = withSaved
       ? this.values.forNative(checked.entry)
-      : Object.fromEntries(fields.flatMap(([name, field]) => field.default === undefined ? [] : [[name, field.default]]));
-    const secrets = fields.flatMap(([name, field]) => field.type === "secret" && typeof values[name] === "string" ? [values[name] as string] : []);
+      : Object.fromEntries(
+          fields.flatMap(([name, field]) =>
+            field.default === undefined ? [] : [[name, field.default]],
+          ),
+        );
+    const secrets = fields.flatMap(([name, field]) =>
+      field.type === "secret" && typeof values[name] === "string"
+        ? [values[name] as string]
+        : [],
+    );
     const made = await this.#mcpLaunch(checked.entry, server, values);
-    return { ...("definition" in made ? { definition: made.definition } : { problem: made.problem }), secrets };
+    return {
+      ...("definition" in made
+        ? { definition: made.definition }
+        : { problem: made.problem }),
+      secrets,
+    };
   }
 
   /**
@@ -922,7 +1320,10 @@ export class PluginServices {
     const resolved = await this.resolve(folder).catch(() => undefined);
     if (!resolved?.ok) return [];
     return resolved.plugins.flatMap((plugin) =>
-      plugin.status === "active" && plugin.entry ? entryCommands(plugin.entry, locale) : []);
+      plugin.status === "active" && plugin.entry
+        ? entryCommands(plugin.entry, locale)
+        : [],
+    );
   }
 
   /** What a project's active plugins add to its preview. */
@@ -932,7 +1333,11 @@ export class PluginServices {
   ): Promise<ProjectPluginPreview> {
     await this.ready();
     const resolved = await this.resolve(folder).catch(() => undefined);
-    const preview: ProjectPluginPreview = { devices: [], filters: [], inputMaps: [] };
+    const preview: ProjectPluginPreview = {
+      devices: [],
+      filters: [],
+      inputMaps: [],
+    };
     if (!resolved?.ok) return preview;
     for (const plugin of resolved.plugins) {
       const entry = plugin.entry;
@@ -978,9 +1383,18 @@ export class PluginServices {
     for (const plugin of resolved.plugins) {
       const entry = plugin.entry;
       if (plugin.status !== "active" || !entry) continue;
-      const pluginTitle = localizePluginString(entry, entry.manifest.displayName, locale);
+      const pluginTitle = localizePluginString(
+        entry,
+        entry.manifest.displayName,
+        locale,
+      );
       for (const shortcut of entry.manifest.contributes?.browserShortcuts ?? [])
-        shortcuts.push({ plugin: entry.id, pluginTitle, title: localizePluginString(entry, shortcut.title, locale), url: shortcut.url });
+        shortcuts.push({
+          plugin: entry.id,
+          pluginTitle,
+          title: localizePluginString(entry, shortcut.title, locale),
+          url: shortcut.url,
+        });
     }
     return shortcuts;
   }
@@ -997,7 +1411,8 @@ export class PluginServices {
     for (const plugin of resolved.plugins) {
       const entry = plugin.entry;
       if (plugin.status !== "active" || !entry) continue;
-      const text = (value: string) => localizePluginString(entry, value, locale);
+      const text = (value: string) =>
+        localizePluginString(entry, value, locale);
       const pluginName = text(entry.manifest.displayName);
       for (const node of entry.manifest.contributes?.canvasNodes ?? [])
         canvas.nodes.push({
@@ -1006,7 +1421,10 @@ export class PluginServices {
           pluginName,
           title: text(node.title),
           ...(node.description ? { description: text(node.description) } : {}),
-          inputs: (node.inputs ?? []).map((input) => ({ ...input, title: text(input.title) })),
+          inputs: (node.inputs ?? []).map((input) => ({
+            ...input,
+            title: text(input.title),
+          })),
           params: pluginParamViews(node.params, text),
           output: node.output,
         });
@@ -1016,7 +1434,9 @@ export class PluginServices {
           plugin: entry.id,
           pluginName,
           title: text(preset.title),
-          ...(preset.description ? { description: text(preset.description) } : {}),
+          ...(preset.description
+            ? { description: text(preset.description) }
+            : {}),
           ...(preset.preview ? { preview: true as const } : {}),
         });
     }
@@ -1025,29 +1445,44 @@ export class PluginServices {
 
   async #activeCanvasPreset(folder: string, plugin: string, id: string) {
     const resolved = await this.resolve(folder).catch(() => undefined);
-    const entry = resolved?.ok ? resolved.plugins.find((candidate) => candidate.status === "active" && candidate.entry?.id === plugin)?.entry : undefined;
-    const preset = entry?.manifest.contributes?.canvasPresets?.find((candidate) => candidate.id === id);
+    const entry = resolved?.ok
+      ? resolved.plugins.find(
+          (candidate) =>
+            candidate.status === "active" && candidate.entry?.id === plugin,
+        )?.entry
+      : undefined;
+    const preset = entry?.manifest.contributes?.canvasPresets?.find(
+      (candidate) => candidate.id === id,
+    );
     return entry && preset ? { entry, preset } : undefined;
   }
 
   /** A preset's preview picture, from an active plugin's package. */
   async canvasPresetPreview(folder: string, plugin: string, id: string) {
     const active = await this.#activeCanvasPreset(folder, plugin, id);
-    return active?.preset.preview ? readPluginPresetPreview(active.entry.root, active.preset.preview) : undefined;
+    return active?.preset.preview
+      ? readPluginPresetPreview(active.entry.root, active.preset.preview)
+      : undefined;
   }
 
   /** A preset's nodes and edges, from an active plugin's package, checked again as it is read. */
-  async canvasPreset(folder: string, plugin: string, id: string): Promise<CanvasPresetBoard | undefined> {
+  async canvasPreset(
+    folder: string,
+    plugin: string,
+    id: string,
+  ): Promise<CanvasPresetBoard | undefined> {
     const active = await this.#activeCanvasPreset(folder, plugin, id);
     if (!active) return undefined;
     const { entry, preset } = active;
     const file = path.join(entry.root, preset.board);
     const bytes = await readFile(file);
-    if (bytes.length > CANVAS_PRESET_MAX_BYTES) throw new Error(`${preset.board} is too large`);
+    if (bytes.length > CANVAS_PRESET_MAX_BYTES)
+      throw new Error(`${preset.board} is too large`);
     const value: unknown = JSON.parse(bytes.toString("utf8"));
     const problem = canvasPresetIssue(value);
     if (problem) throw new Error(`${preset.board} ${problem}`);
-    const board = migrateLegacyAudioNodes(value).value as Partial<CanvasPresetBoard>;
+    const board = migrateLegacyAudioNodes(value)
+      .value as Partial<CanvasPresetBoard>;
     return { nodes: board.nodes!, edges: board.edges ?? [] };
   }
 
@@ -1060,13 +1495,21 @@ export class PluginServices {
     const resolved = await this.resolve(folder).catch(() => undefined);
     if (!resolved?.ok) return [];
     return resolved.plugins.flatMap((plugin) =>
-      plugin.status === "active" && plugin.entry ? entryPanels(plugin.entry, locale) : []);
+      plugin.status === "active" && plugin.entry
+        ? entryPanels(plugin.entry, locale)
+        : [],
+    );
   }
 
   /** The active entry for a plugin, at the version the project uses. */
-  async projectPlugin(folder: string, id: string): Promise<PluginIndexEntry | undefined> {
+  async projectPlugin(
+    folder: string,
+    id: string,
+  ): Promise<PluginIndexEntry | undefined> {
     const resolved = await this.resolve(folder);
-    const plugin = resolved.ok ? resolved.plugins.find((item) => item.id === id) : undefined;
+    const plugin = resolved.ok
+      ? resolved.plugins.find((item) => item.id === id)
+      : undefined;
     return plugin?.status === "active" ? plugin.entry : undefined;
   }
 
@@ -1074,7 +1517,9 @@ export class PluginServices {
   async projectCommand(folder: string, id: string) {
     const at = id.lastIndexOf(":");
     const entry = await this.projectPlugin(folder, id.slice(0, at));
-    const command = entry?.manifest.contributes?.commands?.find((item) => item.id === id.slice(at + 1));
+    const command = entry?.manifest.contributes?.commands?.find(
+      (item) => item.id === id.slice(at + 1),
+    );
     return entry && command ? { entry, command } : undefined;
   }
 
@@ -1087,14 +1532,20 @@ export class PluginServices {
     folder: string,
     type: string,
     locale: PluginLocale = "en",
-  ): Promise<{ ready: true } | { ready: false; message?: string; panel: string }> {
+  ): Promise<
+    { ready: true } | { ready: false; message?: string; panel: string }
+  > {
     const owner = projectTypePlugin(type);
     if (!owner) return { ready: true };
     await this.ready();
     const resolved = await this.resolve(folder).catch(() => undefined);
-    const plugin = resolved?.ok ? resolved.plugins.find((item) => item.id === owner) : undefined;
+    const plugin = resolved?.ok
+      ? resolved.plugins.find((item) => item.id === owner)
+      : undefined;
     const entry = plugin?.status === "active" ? plugin.entry : undefined;
-    const check = entry?.manifest.contributes?.projectTypes?.find((item) => `${owner}:${item.id}` === type)?.ready;
+    const check = entry?.manifest.contributes?.projectTypes?.find(
+      (item) => `${owner}:${item.id}` === type,
+    )?.ready;
     if (!entry || !check) return { ready: true };
     let answer: unknown;
     try {
@@ -1106,12 +1557,21 @@ export class PluginServices {
     } catch {
       return { ready: true };
     }
-    if (!answer || typeof answer !== "object" || (answer as { ready?: unknown }).ready !== false) return { ready: true };
+    if (
+      !answer ||
+      typeof answer !== "object" ||
+      (answer as { ready?: unknown }).ready !== false
+    )
+      return { ready: true };
     const message = (answer as { message?: unknown }).message;
     return {
       ready: false,
       // A `%key%` message comes from the plugin's locale files, in the person's language.
-      ...(typeof message === "string" && message.trim() ? { message: localizePluginString(entry, message, locale).slice(0, 500) } : {}),
+      ...(typeof message === "string" && message.trim()
+        ? {
+            message: localizePluginString(entry, message, locale).slice(0, 500),
+          }
+        : {}),
       panel: `${owner}:${check.panel}`,
     };
   }
@@ -1194,21 +1654,32 @@ export class PluginServices {
       // A version this folder used to hold, or a folder the app no longer has,
       // goes; a version installed apart stays.
       for (const other of this.index.versions(result.entry.id))
-        if (other.version !== result.entry.version) await this.index.verify(other.id, other.version);
+        if (other.version !== result.entry.version)
+          await this.index.verify(other.id, other.version);
       await this.grants.consent(
         result.entry.id,
         // Cross-project session access always needs a person's explicit consent, even for bundled updates.
-        capabilityGrants(result.entry.manifest).filter((grant) => grant !== "sessions"),
+        capabilityGrants(result.entry.manifest).filter(
+          (grant) => grant !== "sessions",
+        ),
       );
     }
     // A plugin the app no longer brings goes too, not only an older version of
     // one it does, wherever an earlier install of the app kept it. Outside the
     // store only the app publishes as ohmygame/: one added from OhMyGame's npm
     // scope is installed in the store.
-    const current = new Set(results.flatMap((result) => result.ok ? [`${result.entry.id}@${result.entry.version}`] : []));
+    const current = new Set(
+      results.flatMap((result) =>
+        result.ok ? [`${result.entry.id}@${result.entry.version}`] : [],
+      ),
+    );
     const store = path.resolve(this.packagesDirectory) + path.sep;
     for (const entry of this.index.entries())
-      if (entry.id.startsWith("ohmygame/") && !entry.root.startsWith(store) && !current.has(`${entry.id}@${entry.version}`))
+      if (
+        entry.id.startsWith("ohmygame/") &&
+        !entry.root.startsWith(store) &&
+        !current.has(`${entry.id}@${entry.version}`)
+      )
         await this.index.verify(entry.id, entry.version);
     await this.#notify();
     return results;
@@ -1219,21 +1690,42 @@ export class PluginServices {
    * asks for; the caller vouches for it. The same version replaces its older
    * copy, and a choice to turn the plugin off stays.
    */
-  installManaged(source: string, { consent = true, before }: { consent?: boolean; before?: () => Promise<void> } = {}): Promise<PluginIndexEntry> {
+  installManaged(
+    source: string,
+    {
+      consent = true,
+      before,
+    }: { consent?: boolean; before?: () => Promise<void> } = {},
+  ): Promise<PluginIndexEntry> {
     return this.#onePackageChangeAtATime(async () => {
       await before?.();
       return this.#installManaged(source, consent);
     });
   }
 
-  async #installManaged(source: string, consent: boolean): Promise<PluginIndexEntry> {
+  async #installManaged(
+    source: string,
+    consent: boolean,
+  ): Promise<PluginIndexEntry> {
     await this.ready();
     const checked = await indexPluginPackage(source);
-    if (!checked.ok) throw new Error(`Not a valid plugin: ${checked.issues.slice(0, 3).map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+    if (!checked.ok)
+      throw new Error(
+        `Not a valid plugin: ${checked.issues
+          .slice(0, 3)
+          .map((issue) => `${issue.path} ${issue.message}`)
+          .join("; ")}`,
+      );
     const { id, version } = checked.entry;
     const target = path.join(this.packagesDirectory, ...id.split("/"), version);
-    const staging = path.join(this.packagesDirectory, `.staging-${randomUUID()}`);
-    const previous = path.join(this.packagesDirectory, `.replaced-${randomUUID()}`);
+    const staging = path.join(
+      this.packagesDirectory,
+      `.staging-${randomUUID()}`,
+    );
+    const previous = path.join(
+      this.packagesDirectory,
+      `.replaced-${randomUUID()}`,
+    );
     await mkdir(this.packagesDirectory, { recursive: true });
     let movedAside = false;
     let placed = false;
@@ -1241,14 +1733,23 @@ export class PluginServices {
     try {
       await cp(source, staging, { recursive: true, verbatimSymlinks: true });
       await mkdir(path.dirname(target), { recursive: true });
-      movedAside = await rename(target, previous).then(() => true, (cause: NodeJS.ErrnoException) => {
-        if (cause.code === "ENOENT") return false;
-        throw cause;
-      });
+      movedAside = await rename(target, previous).then(
+        () => true,
+        (cause: NodeJS.ErrnoException) => {
+          if (cause.code === "ENOENT") return false;
+          throw cause;
+        },
+      );
       await rename(staging, target);
       placed = true;
       const result = await this.index.add(target);
-      if (!result.ok) throw new Error(`Not a valid plugin: ${result.issues.slice(0, 3).map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+      if (!result.ok)
+        throw new Error(
+          `Not a valid plugin: ${result.issues
+            .slice(0, 3)
+            .map((issue) => `${issue.path} ${issue.message}`)
+            .join("; ")}`,
+        );
       entry = result.entry;
     } catch (cause) {
       // The copy it was replacing is still in use, so it goes back.
@@ -1259,7 +1760,8 @@ export class PluginServices {
       await rm(staging, { recursive: true, force: true });
       await rm(previous, { recursive: true, force: true });
     }
-    if (consent) await this.grants.consent(id, capabilityGrants(entry.manifest));
+    if (consent)
+      await this.grants.consent(id, capabilityGrants(entry.manifest));
     await this.changed();
     return entry;
   }
@@ -1268,10 +1770,15 @@ export class PluginServices {
    * Installs a package the person made. These are all `personal/<name>`, so
    * one can't replace what the app or a publisher ships.
    */
-  async installPersonal(source: string, options: { consent: boolean }): Promise<PluginIndexEntry> {
+  async installPersonal(
+    source: string,
+    options: { consent: boolean },
+  ): Promise<PluginIndexEntry> {
     const checked = await indexPluginPackage(source);
     if (checked.ok && !checked.entry.id.startsWith(`${PERSONAL_PUBLISHER}/`))
-      throw new Error(`The plugin's id must be ${PERSONAL_PUBLISHER}/<name>, not ${checked.entry.id}`);
+      throw new Error(
+        `The plugin's id must be ${PERSONAL_PUBLISHER}/<name>, not ${checked.entry.id}`,
+      );
     return this.#replacingOlder(await this.installManaged(source, options));
   }
 
@@ -1283,12 +1790,19 @@ export class PluginServices {
    * `origin` vouches for it (`assertAddablePlugin`). `before` runs first, with
    * no other package changing, to call the install off.
    */
-  async installAdded(source: string, before?: () => Promise<void>, origin?: PluginOrigin): Promise<PluginIndexEntry> {
+  async installAdded(
+    source: string,
+    before?: () => Promise<void>,
+    origin?: PluginOrigin,
+  ): Promise<PluginIndexEntry> {
     const checked = await indexPluginPackage(source);
     if (checked.ok) assertAddablePlugin(checked.entry.id, origin);
     const entry = await this.installManaged(source, { consent: true, before });
     // One that says where it's on (`activation`) is left to that, as an engine's plugin is on only in its projects.
-    if (!entry.manifest.activation && this.grants.plugin(entry.id)?.everyProject === undefined) {
+    if (
+      !entry.manifest.activation &&
+      this.grants.plugin(entry.id)?.everyProject === undefined
+    ) {
       await this.grants.setEveryProject(entry.id, true);
       await this.changed();
     }
@@ -1299,7 +1813,10 @@ export class PluginServices {
    * Installs a newer version the app brought along, as the person's own update
    * would, without changing switches or grants: what's allowed already covers it.
    */
-  async installUpdate(source: string, before?: () => Promise<void>): Promise<PluginIndexEntry> {
+  async installUpdate(
+    source: string,
+    before?: () => Promise<void>,
+  ): Promise<PluginIndexEntry> {
     const entry = await this.installManaged(source, { consent: false, before });
     // Installed is installed: an older version that can't be removed now stays until a later update.
     return this.#replacingOlder(entry).catch(() => entry);
@@ -1313,9 +1830,13 @@ export class PluginServices {
    */
   async #replacingOlder(entry: PluginIndexEntry): Promise<PluginIndexEntry> {
     const skillsOnly = isAppWidePlugin(entry.manifest);
-    const others = this.index.versions(entry.id).filter((item) => skillsOnly
-      ? item.version !== entry.version && isAppWidePlugin(item.manifest)
-      : isNewerPluginVersion(entry.version, item.version));
+    const others = this.index
+      .versions(entry.id)
+      .filter((item) =>
+        skillsOnly
+          ? item.version !== entry.version && isAppWidePlugin(item.manifest)
+          : isNewerPluginVersion(entry.version, item.version),
+      );
     const used = new Set<string>();
     let known = true;
     if (!skillsOnly && others.length) {
@@ -1323,7 +1844,10 @@ export class PluginServices {
       known = Boolean(folders);
       for (const folder of folders ?? []) {
         const resolved = await this.resolve(folder).catch(() => undefined);
-        if (!resolved?.ok) { known = false; break; }
+        if (!resolved?.ok) {
+          known = false;
+          break;
+        }
         const state = resolved.plugins.find((item) => item.id === entry.id);
         const version = state && installedVersionUsed(resolved, state);
         if (version) used.add(version);
@@ -1332,7 +1856,8 @@ export class PluginServices {
     for (const item of others) {
       // Never the last one: something else may have removed the new version meanwhile.
       if (!this.index.get(entry.id, entry.version)) break;
-      if (skillsOnly || (known && !used.has(item.version))) await this.uninstall(entry.id, item.version);
+      if (skillsOnly || (known && !used.has(item.version)))
+        await this.uninstall(entry.id, item.version);
     }
     return entry;
   }
@@ -1342,32 +1867,52 @@ export class PluginServices {
    * grants with it and, unless `keepData`, its settings and data folder;
    * kept, a later install finds them again.
    */
-  uninstall(id: string, version?: string, options: { keepData?: boolean; beforeLast?: () => Promise<void> } = {}): Promise<void> {
+  uninstall(
+    id: string,
+    version?: string,
+    options: { keepData?: boolean; beforeLast?: () => Promise<void> } = {},
+  ): Promise<void> {
     return this.#onePackageChangeAtATime(async () => {
       await this.ready();
       const versions = this.index.versions(id);
-      if (versions.length && (version === undefined || (versions.length === 1 && versions[0]!.version === version))) await options.beforeLast?.();
+      if (
+        versions.length &&
+        (version === undefined ||
+          (versions.length === 1 && versions[0]!.version === version))
+      )
+        await options.beforeLast?.();
       await this.#uninstall(id, version, options.keepData ?? false);
     });
   }
 
   /** A plugin's log, its saved secrets and anything shaped like a credential redacted. */
   log(id: string): PluginLogView {
-    return { entries: this.logs.read(id), quarantined: this.native.quarantined(id) };
+    return {
+      entries: this.logs.read(id),
+      quarantined: this.native.quarantined(id),
+    };
   }
 
   /** What uninstalling a version, or every version, removes and leaves. */
-  async uninstallPreview(id: string, version?: string): Promise<Omit<PluginUninstallPreview, "projects">> {
+  async uninstallPreview(
+    id: string,
+    version?: string,
+  ): Promise<Omit<PluginUninstallPreview, "projects">> {
     await this.ready();
     const removed = version
       ? [this.index.get(id, version)].filter((entry) => entry !== undefined)
       : this.index.versions(id);
-    const last = removed.length > 0 && removed.length === this.index.versions(id).length;
+    const last =
+      removed.length > 0 && removed.length === this.index.versions(id).length;
     return {
       last,
       settings: last ? this.values.count(id) : 0,
       dataBytes: last ? await folderBytes(this.dataFolder(id)) : 0,
-      projectFiles: [...new Set(removed.flatMap((entry) => entry.manifest.projectFiles ?? []))].sort(),
+      projectFiles: [
+        ...new Set(
+          removed.flatMap((entry) => entry.manifest.projectFiles ?? []),
+        ),
+      ].sort(),
     };
   }
 
@@ -1378,7 +1923,11 @@ export class PluginServices {
     return run;
   }
 
-  async #uninstall(id: string, version: string | undefined, keepData: boolean): Promise<void> {
+  async #uninstall(
+    id: string,
+    version: string | undefined,
+    keepData: boolean,
+  ): Promise<void> {
     await this.ready();
     const removed = version
       ? [this.index.get(id, version)].filter((entry) => entry !== undefined)
@@ -1437,7 +1986,10 @@ export class PluginServices {
   /** Starts a plugin again after it stopped from crashing too often. */
   async restart(id: string): Promise<void> {
     await this.ready();
-    if (this.safeMode) throw new Error("Plugins stay off in safe mode. Restart OhMyGame normally to turn one on.");
+    if (this.safeMode)
+      throw new Error(
+        "Plugins stay off in safe mode. Restart OhMyGame normally to turn one on.",
+      );
     this.native.release(id);
     await this.changed();
   }
@@ -1547,8 +2099,15 @@ export class PluginServices {
           signal,
           onProgress: (message, url) =>
             onUpdate?.({
-              content: [{ type: "text", text: url ? `${message}\n${url}` : message }],
-              details: { plugin: entry.id, tool: tool.name, progress: message, ...(url ? { url } : {}) },
+              content: [
+                { type: "text", text: url ? `${message}\n${url}` : message },
+              ],
+              details: {
+                plugin: entry.id,
+                tool: tool.name,
+                progress: message,
+                ...(url ? { url } : {}),
+              },
             }),
           turn: turn?.() ?? toolCallId,
         });
@@ -1583,14 +2142,44 @@ export class PluginServices {
     options: Omit<PluginCallOptions, "version">,
   ): Promise<unknown> {
     // A session made before a version change must not run the new code with this version's schemas.
-    return this.#checkedTool(entry, entry.id, name, options.input, (tool, input) => {
-      const declared = entry.manifest.contributes?.tools?.find((item) => item.name === tool);
-      if (declared?.panel) {
-        if (!this.#pageTools) return Promise.reject(new Error(`${entry.id}'s ${tool} runs in its panel, which only the app's window can show`));
-        return this.#pageTools(entry, { name: tool, panel: declared.panel, ...(declared.timeoutSeconds ? { timeoutSeconds: declared.timeoutSeconds } : {}) }, { ...options, input });
-      }
-      return this.#redacting(entry.id, this.native.callTool(`${entry.id}:${tool}`, { ...options, input, version: entry.version }));
-    });
+    return this.#checkedTool(
+      entry,
+      entry.id,
+      name,
+      options.input,
+      (tool, input) => {
+        const declared = entry.manifest.contributes?.tools?.find(
+          (item) => item.name === tool,
+        );
+        if (declared?.panel) {
+          if (!this.#pageTools)
+            return Promise.reject(
+              new Error(
+                `${entry.id}'s ${tool} runs in its panel, which only the app's window can show`,
+              ),
+            );
+          return this.#pageTools(
+            entry,
+            {
+              name: tool,
+              panel: declared.panel,
+              ...(declared.timeoutSeconds
+                ? { timeoutSeconds: declared.timeoutSeconds }
+                : {}),
+            },
+            { ...options, input },
+          );
+        }
+        return this.#redacting(
+          entry.id,
+          this.native.callTool(`${entry.id}:${tool}`, {
+            ...options,
+            input,
+            version: entry.version,
+          }),
+        );
+      },
+    );
   }
 
   #pageTools: PageToolRunner | undefined;
@@ -1608,12 +2197,23 @@ export class PluginServices {
   async runCommand(
     entry: PluginIndexEntry,
     command: PluginCommand,
-    options: Pick<PluginCallOptions, "folder" | "input" | "onProgress" | "build">,
+    options: Pick<
+      PluginCallOptions,
+      "folder" | "input" | "onProgress" | "build"
+    >,
   ): Promise<unknown> {
     const id = `${entry.id}:${command.id}`;
     return this.#checkedCommand(entry, entry.id, command, options.input, {
       tool: (tool, input) => this.callTool(entry, tool, { ...options, input }),
-      native: (input) => this.#redacting(entry.id, this.native.runCommand(id, { ...options, version: entry.version, ...(input === undefined ? {} : { input }) })),
+      native: (input) =>
+        this.#redacting(
+          entry.id,
+          this.native.runCommand(id, {
+            ...options,
+            version: entry.version,
+            ...(input === undefined ? {} : { input }),
+          }),
+        ),
     });
   }
 
@@ -1622,61 +2222,112 @@ export class PluginServices {
    * as `callTool` and `runCommand` check an installed plugin's, but under its
    * draft id, in a host scope of its own (`NativePlugins.callDraft`).
    */
-  async runDraft(entry: PluginIndexEntry, target: DraftRunTarget, options: {
-    id: string;
-    scope: string;
-    folder: string;
-    dataFolder: string;
-    input?: unknown;
-    signal?: AbortSignal;
-  }): Promise<unknown> {
-    const tool = (name: string, given: unknown) => this.#checkedTool(entry, options.id, name, given, (name, input) =>
-      entry.manifest.contributes?.tools?.find((item) => item.name === name)?.panel
-        ? Promise.reject(new PluginCommandInputError(`${name} is answered by the draft's panel, not its native code; try it from the panel's preview`))
-        : this.native.callDraft(entry, { ...options, input, tool: name }));
+  async runDraft(
+    entry: PluginIndexEntry,
+    target: DraftRunTarget,
+    options: {
+      id: string;
+      scope: string;
+      folder: string;
+      dataFolder: string;
+      input?: unknown;
+      signal?: AbortSignal;
+    },
+  ): Promise<unknown> {
+    const tool = (name: string, given: unknown) =>
+      this.#checkedTool(entry, options.id, name, given, (name, input) =>
+        entry.manifest.contributes?.tools?.find((item) => item.name === name)
+          ?.panel
+          ? Promise.reject(
+              new PluginCommandInputError(
+                `${name} is answered by the draft's panel, not its native code; try it from the panel's preview`,
+              ),
+            )
+          : this.native.callDraft(entry, { ...options, input, tool: name }),
+      );
     if ("tool" in target) return tool(target.tool, options.input);
     if ("command" in target) {
-      const command = entry.manifest.contributes?.commands?.find((item) => item.id === target.command);
-      if (!command) throw new PluginCommandInputError(`${options.id} does not declare a command named ${target.command}`);
+      const command = entry.manifest.contributes?.commands?.find(
+        (item) => item.id === target.command,
+      );
+      if (!command)
+        throw new PluginCommandInputError(
+          `${options.id} does not declare a command named ${target.command}`,
+        );
       return this.#checkedCommand(entry, options.id, command, options.input, {
         tool,
-        native: (input) => this.native.callDraft(entry, { ...options, input, command: (command.run as { native: string }).native }),
+        native: (input) =>
+          this.native.callDraft(entry, {
+            ...options,
+            input,
+            command: (command.run as { native: string }).native,
+          }),
       });
     }
-    if (!(manifestHooks(entry.manifest) as readonly string[]).includes(target.hook))
-      throw new PluginCommandInputError(`${options.id} doesn't hear ${target.hook}`);
-    return this.native.callDraft(entry, { ...options, input: options.input ?? {}, hook: target.hook });
+    if (
+      !(manifestHooks(entry.manifest) as readonly string[]).includes(
+        target.hook,
+      )
+    )
+      throw new PluginCommandInputError(
+        `${options.id} doesn't hear ${target.hook}`,
+      );
+    return this.native.callDraft(entry, {
+      ...options,
+      input: options.input ?? {},
+      hook: target.hook,
+    });
   }
 
   /** A tool's input and result checked against its schemas around `call`; `plugin` names it in errors. */
-  async #checkedTool(entry: PluginIndexEntry, plugin: string, name: string, given: unknown,
-    call: (tool: string, input: unknown) => Promise<unknown>): Promise<unknown> {
-    const tool = entry.manifest.contributes?.tools?.find((item) => item.name === name);
-    if (!tool) throw new Error(`${plugin} does not declare a tool named ${name}`);
+  async #checkedTool(
+    entry: PluginIndexEntry,
+    plugin: string,
+    name: string,
+    given: unknown,
+    call: (tool: string, input: unknown) => Promise<unknown>,
+  ): Promise<unknown> {
+    const tool = entry.manifest.contributes?.tools?.find(
+      (item) => item.name === name,
+    );
+    if (!tool)
+      throw new Error(`${plugin} does not declare a tool named ${name}`);
     const id = `${plugin}:${name}`;
     const input = this.#schema(entry, tool.input);
-    if (!Check(input, given ?? {})) throw new PluginToolSchemaError(id, "input", input, given ?? {});
+    if (!Check(input, given ?? {}))
+      throw new PluginToolSchemaError(id, "input", input, given ?? {});
     const value = await call(tool.name, given ?? {});
     const output = tool.output ? this.#schema(entry, tool.output) : undefined;
-    if (output && !Check(output, value)) throw new PluginToolSchemaError(id, "output", output, value);
+    if (output && !Check(output, value))
+      throw new PluginToolSchemaError(id, "output", output, value);
     return value;
   }
 
   /** A command's input checked as its `run` says, then given to the tool or native code it runs. */
-  async #checkedCommand(entry: PluginIndexEntry, plugin: string, command: PluginCommand, given: unknown, run: {
-    tool: (tool: string, input: unknown) => Promise<unknown>;
-    native: (input: unknown) => Promise<unknown>;
-  }): Promise<unknown> {
+  async #checkedCommand(
+    entry: PluginIndexEntry,
+    plugin: string,
+    command: PluginCommand,
+    given: unknown,
+    run: {
+      tool: (tool: string, input: unknown) => Promise<unknown>;
+      native: (input: unknown) => Promise<unknown>;
+    },
+  ): Promise<unknown> {
     const id = `${plugin}:${command.id}`;
-    if ("tool" in command.run) return run.tool(command.run.tool, given ?? command.run.input ?? {});
-    if (!("native" in command.run)) throw new PluginCommandInputError(`${id} runs in the app`);
+    if ("tool" in command.run)
+      return run.tool(command.run.tool, given ?? command.run.input ?? {});
+    if (!("native" in command.run))
+      throw new PluginCommandInputError(`${id} runs in the app`);
     if (!command.run.input) {
-      if (given !== undefined) throw new PluginCommandInputError(`${id} takes no input`);
+      if (given !== undefined)
+        throw new PluginCommandInputError(`${id} takes no input`);
       return run.native(undefined);
     }
     const schema = this.#schema(entry, command.run.input);
     const input = given ?? {};
-    if (!Check(schema, input)) throw new PluginToolSchemaError(id, "input", schema, input);
+    if (!Check(schema, input))
+      throw new PluginToolSchemaError(id, "input", schema, input);
     return run.native(input);
   }
 
@@ -1685,7 +2336,11 @@ export class PluginServices {
     try {
       return await call;
     } catch (cause) {
-      if (cause instanceof Error) cause.message = redactCredentials(cause.message, this.values.secrets(plugin));
+      if (cause instanceof Error)
+        cause.message = redactCredentials(
+          cause.message,
+          this.values.secrets(plugin),
+        );
       throw cause;
     }
   }
@@ -1720,11 +2375,21 @@ export class PluginServices {
 /** Where a project keeps its copy of a plugin, refused when a folder on the way is a link, which would lead out of the project. */
 async function copyFolder(folder: string, id: string): Promise<string> {
   let current = folder;
-  for (const part of [...PROJECT_PLUGINS_DIRECTORY.split("/"), id.split("/")[0]!]) {
+  for (const part of [
+    ...PROJECT_PLUGINS_DIRECTORY.split("/"),
+    id.split("/")[0]!,
+  ]) {
     current = path.join(current, part);
     const info = await lstat(current).catch(() => undefined);
     if (!info) break;
-    if (!info.isDirectory()) throw new Error(`${path.relative(folder, current).split(path.sep).join("/")} isn't a folder in the project`);
+    if (!info.isDirectory())
+      throw new Error(
+        `${path.relative(folder, current).split(path.sep).join("/")} isn't a folder in the project`,
+      );
   }
-  return path.join(folder, ...PROJECT_PLUGINS_DIRECTORY.split("/"), ...id.split("/"));
+  return path.join(
+    folder,
+    ...PROJECT_PLUGINS_DIRECTORY.split("/"),
+    ...id.split("/"),
+  );
 }

@@ -185,25 +185,72 @@ export interface VolcengineTtsVoice {
 }
 
 export { VOLCENGINE_TTS_VOICES };
-export function findVolcengineTtsVoice(id: string | undefined): VolcengineTtsVoice | undefined {
-  return id ? VOLCENGINE_TTS_VOICES.find((voice) => voice.id === id) : undefined;
+export function findVolcengineTtsVoice(
+  id: string | undefined,
+): VolcengineTtsVoice | undefined {
+  return id
+    ? VOLCENGINE_TTS_VOICES.find((voice) => voice.id === id)
+    : undefined;
 }
 
 /** explicit_dialect values for voices marked with `dialects`. */
-export const DOUBAO_TTS_DIALECTS = ["beijing", "dongbei", "henan", "shaanxi", "shanghai", "sichuan", "tianjin", "yue"] as const;
+export const DOUBAO_TTS_DIALECTS = [
+  "beijing",
+  "dongbei",
+  "henan",
+  "shaanxi",
+  "shanghai",
+  "sichuan",
+  "tianjin",
+  "yue",
+] as const;
 
 export function audioExtension(mediaType: string): "mp3" | "wav" | "ogg" {
-  return mediaType === "audio/wav" ? "wav" : mediaType === "audio/ogg" ? "ogg" : "mp3";
+  return mediaType === "audio/wav"
+    ? "wav"
+    : mediaType === "audio/ogg"
+      ? "ogg"
+      : "mp3";
 }
 
-export const AUDIO_SETTING_KEYS = ["voiceId", "voiceKind", "voiceModel", "language", "autoLanguage", "dialect", "style", "speed", "pitch", "volume", "ssml", "pronunciation", "silenceMs", "sectionId", "output"] as const;
+export const AUDIO_SETTING_KEYS = [
+  "voiceId",
+  "voiceKind",
+  "voiceModel",
+  "language",
+  "autoLanguage",
+  "dialect",
+  "style",
+  "speed",
+  "pitch",
+  "volume",
+  "ssml",
+  "pronunciation",
+  "silenceMs",
+  "sectionId",
+  "output",
+] as const;
 export function audioSettings(data: AudioSettings): AudioSettings {
-  return Object.fromEntries(AUDIO_SETTING_KEYS.flatMap((key) => data[key] !== undefined ? [[key, data[key]]] : [])) as AudioSettings;
+  return Object.fromEntries(
+    AUDIO_SETTING_KEYS.flatMap((key) =>
+      data[key] !== undefined ? [[key, data[key]]] : [],
+    ),
+  ) as AudioSettings;
 }
-export function audioCompanionFiles(name: string, data: AudioAssetData): Array<{ name: string; mediaType: string; role: "metadata"; text: string }> {
+export function audioCompanionFiles(
+  name: string,
+  data: AudioAssetData,
+): Array<{ name: string; mediaType: string; role: "metadata"; text: string }> {
   const metadata = {
     ...(data.metadata ? { metadata: data.metadata } : {}),
     ...(data.request ? { request: data.request } : {}),
   };
-  return [{ name: `${name}.audio.json`, mediaType: "application/json", role: "metadata", text: `${JSON.stringify(metadata, null, 2)}\n` }];
+  return [
+    {
+      name: `${name}.audio.json`,
+      mediaType: "application/json",
+      role: "metadata",
+      text: `${JSON.stringify(metadata, null, 2)}\n`,
+    },
+  ];
 }

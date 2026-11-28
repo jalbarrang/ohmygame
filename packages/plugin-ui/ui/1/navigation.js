@@ -36,7 +36,14 @@ class OmgTabs extends OmgElement {
 
   // Tabs added or removed, or a heading changed; not what this component sets on them.
   #observer = new MutationObserver((records) => {
-    if (records.some((record) => (record.type === "childList" ? record.target === this : record.target.parentElement === this))) this.update();
+    if (
+      records.some((record) =>
+        record.type === "childList"
+          ? record.target === this
+          : record.target.parentElement === this,
+      )
+    )
+      this.update();
   });
 
   constructor() {
@@ -50,7 +57,12 @@ class OmgTabs extends OmgElement {
       const enabled = [...list.querySelectorAll("button:not(:disabled)")];
       const at = enabled.indexOf(/** @type {Element} */ (event.target));
       if (at < 0) return;
-      const next = { ArrowRight: enabled[(at + 1) % enabled.length], ArrowLeft: enabled.at(at - 1), Home: enabled[0], End: enabled.at(-1) }[event.key];
+      const next = {
+        ArrowRight: enabled[(at + 1) % enabled.length],
+        ArrowLeft: enabled.at(at - 1),
+        Home: enabled[0],
+        End: enabled.at(-1),
+      }[event.key];
       if (!next) return;
       event.preventDefault();
       const name = /** @type {HTMLElement} */ (next).dataset.name;
@@ -69,7 +81,12 @@ class OmgTabs extends OmgElement {
   }
 
   connectedCallback() {
-    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ["name", "heading", "disabled"] });
+    this.#observer.observe(this, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["name", "heading", "disabled"],
+    });
     super.connectedCallback();
   }
 
@@ -85,18 +102,27 @@ class OmgTabs extends OmgElement {
   #current() {
     const tabs = this.#tabs;
     const value = this.getAttribute("value");
-    return tabs.find((tab) => tab.getAttribute("name") === value && !tab.hasAttribute("disabled")) ?? tabs.find((tab) => !tab.hasAttribute("disabled"));
+    return (
+      tabs.find(
+        (tab) =>
+          tab.getAttribute("name") === value && !tab.hasAttribute("disabled"),
+      ) ?? tabs.find((tab) => !tab.hasAttribute("disabled"))
+    );
   }
 
   #button(name) {
-    return [...this.part("list").children].find((button) => /** @type {HTMLElement} */ (button).dataset.name === name);
+    return [...this.part("list").children].find(
+      (button) => /** @type {HTMLElement} */ (button).dataset.name === name,
+    );
   }
 
   #open(button) {
     if (button.getAttribute("aria-selected") === "true") return;
     const value = button.dataset.name;
     this.setAttribute("value", value);
-    this.dispatchEvent(new CustomEvent("omg-tab-change", { bubbles: true, detail: { value } }));
+    this.dispatchEvent(
+      new CustomEvent("omg-tab-change", { bubbles: true, detail: { value } }),
+    );
   }
 
   update() {
@@ -105,7 +131,9 @@ class OmgTabs extends OmgElement {
     if (label) list.setAttribute("aria-label", label);
     else list.removeAttribute("aria-label");
     const current = this.#current();
-    const focused = /** @type {HTMLElement | null} */ (this.shadowRoot.activeElement)?.dataset.name;
+    const focused = /** @type {HTMLElement | null} */ (
+      this.shadowRoot.activeElement
+    )?.dataset.name;
     list.replaceChildren(
       ...this.#tabs.map((tab) => {
         const button = document.createElement("button");
@@ -123,8 +151,13 @@ class OmgTabs extends OmgElement {
     );
     // A focused tab may have gone or been disabled; focus stays in the row.
     if (focused !== undefined) {
-      const button = /** @type {HTMLButtonElement | undefined} */ (this.#button(focused));
-      (button && !button.disabled ? button : list.querySelector('[aria-selected="true"]'))?.focus();
+      const button = /** @type {HTMLButtonElement | undefined} */ (
+        this.#button(focused)
+      );
+      (button && !button.disabled
+        ? button
+        : list.querySelector('[aria-selected="true"]')
+      )?.focus();
     }
     for (const tab of this.#tabs) tab.hidden = tab !== current;
   }

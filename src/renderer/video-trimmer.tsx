@@ -207,7 +207,9 @@ export async function saveTrimmedVideo(
     type.mediaType,
     {
       duration: roundMilliseconds(kept.end - kept.start),
-      ...(original.libraryAssetId ? { derivedFrom: { assetId: original.libraryAssetId, trim: kept } } : {}),
+      ...(original.libraryAssetId
+        ? { derivedFrom: { assetId: original.libraryAssetId, trim: kept } }
+        : {}),
       saved,
     },
   );

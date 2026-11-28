@@ -1,4 +1,8 @@
-import type { PluginSessionRequest, PluginSessionResults, PluginSessions } from "../shared/plugin-sessions.js";
+import type {
+  PluginSessionRequest,
+  PluginSessionResults,
+  PluginSessions,
+} from "../shared/plugin-sessions.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,7 +28,11 @@ import {
   type PluginModelsHostRequest,
   type ToolHandler,
 } from "../shared/extension-host-protocol.js";
-import type { PluginModelInfo, PluginModelRequest, PluginModelResult } from "../shared/plugin-models.js";
+import type {
+  PluginModelInfo,
+  PluginModelRequest,
+  PluginModelResult,
+} from "../shared/plugin-models.js";
 import { panelStateIssue } from "../shared/plugin-panel-state.js";
 import { errorMessageWithCause } from "../shared/network-errors.js";
 import type { GameUseSnapshot, PlaytestAction } from "../shared/playtest.js";
@@ -71,9 +79,12 @@ function send(message: HostMessage) {
 const engineCalls = new Map<number, (error?: string) => void>();
 let nextEngineCall = 1;
 
-function requestEngine(message: Extract<HostMessage, { type: "engine-start" | "engine-stop" }>) {
+function requestEngine(
+  message: Extract<HostMessage, { type: "engine-start" | "engine-stop" }>,
+) {
   return new Promise<void>((resolve, reject) => {
-    if (!process.connected) return reject(new Error("Extension host disconnected"));
+    if (!process.connected)
+      return reject(new Error("Extension host disconnected"));
     engineCalls.set(message.id, (error) => {
       engineCalls.delete(message.id);
       if (error !== undefined) reject(new Error(error));
@@ -85,38 +96,90 @@ function requestEngine(message: Extract<HostMessage, { type: "engine-start" | "e
   });
 }
 
-async function startEngine(plugin: string, options: NativeEngineStart, lifetime: AbortSignal): Promise<NativeEngineSession> {
+async function startEngine(
+  plugin: string,
+  options: NativeEngineStart,
+  lifetime: AbortSignal,
+): Promise<NativeEngineSession> {
   if (leaving || lifetime.aborted) throw new Error("The plugin is stopping");
-  if (!validEngineStart(options)) throw new Error("Invalid native engine start options");
+  if (!validEngineStart(options))
+    throw new Error("Invalid native engine start options");
   const session = nextEngineCall++;
   const { executable, args, cwd, label } = options;
-  await requestEngine({ type: "engine-start", id: session, plugin, options: { executable, args, cwd, label } });
-  return { stop: () => requestEngine({ type: "engine-stop", id: nextEngineCall++, plugin, session }) };
+  await requestEngine({
+    type: "engine-start",
+    id: session,
+    plugin,
+    options: { executable, args, cwd, label },
+  });
+  return {
+    stop: () =>
+      requestEngine({
+        type: "engine-stop",
+        id: nextEngineCall++,
+        plugin,
+        session,
+      }),
+  };
 }
 
 const browserCalls = new Map<number, { finish(error?: Error): void }>();
 let nextBrowserCall = 1;
 
-function openBrowser(plugin: string, url: string, lifetime: AbortSignal): Promise<void> {
-  if (typeof url !== "string") return Promise.reject(new Error("A page needs a web address"));
+function openBrowser(
+  plugin: string,
+  url: string,
+  lifetime: AbortSignal,
+): Promise<void> {
+  if (typeof url !== "string")
+    return Promise.reject(new Error("A page needs a web address"));
   return showInWindow(plugin, { operation: "open", url }, lifetime, "Browser");
 }
 
 /** One of the plugin's panels, as `context.panels.open` shows it; the daemon checks it is the plugin's. */
-function openPanel(plugin: string, panel: string, options: { state?: unknown } | undefined, lifetime: AbortSignal): Promise<void> {
-  if (typeof panel !== "string") return Promise.reject(new Error("panels.open needs the id of one of the plugin's panels"));
+function openPanel(
+  plugin: string,
+  panel: string,
+  options: { state?: unknown } | undefined,
+  lifetime: AbortSignal,
+): Promise<void> {
+  if (typeof panel !== "string")
+    return Promise.reject(
+      new Error("panels.open needs the id of one of the plugin's panels"),
+    );
   // Checked here, before it is sent, so a state that isn't JSON fails as such.
-  const issue = options?.state === undefined ? undefined : panelStateIssue(options.state);
+  const issue =
+    options?.state === undefined ? undefined : panelStateIssue(options.state);
   if (issue) return Promise.reject(new Error(issue));
-  return showInWindow(plugin, { operation: "panel", panel, ...(options?.state !== undefined ? { state: options.state } : {}) }, lifetime, "Panel");
+  return showInWindow(
+    plugin,
+    {
+      operation: "panel",
+      panel,
+      ...(options?.state !== undefined ? { state: options.state } : {}),
+    },
+    lifetime,
+    "Panel",
+  );
 }
 
 /** Shows something in the project's window, a Browser page or a panel, which the daemon checks and answers. */
-function showInWindow(plugin: string, request: PluginBrowserRequest, lifetime: AbortSignal, kind: "Browser" | "Panel"): Promise<void> {
+function showInWindow(
+  plugin: string,
+  request: PluginBrowserRequest,
+  lifetime: AbortSignal,
+  kind: "Browser" | "Panel",
+): Promise<void> {
   const invocation = runningPlugin.getStore()?.signal;
-  const signal = AbortSignal.any([lifetime, ...(invocation ? [invocation] : []), AbortSignal.timeout(30_000)]);
-  if (signal.aborted || leaving) return Promise.reject(new Error(`${kind} request cancelled`));
-  if (browserCalls.size >= 64) return Promise.reject(new Error(`Too many ${kind.toLowerCase()} requests`));
+  const signal = AbortSignal.any([
+    lifetime,
+    ...(invocation ? [invocation] : []),
+    AbortSignal.timeout(30_000),
+  ]);
+  if (signal.aborted || leaving)
+    return Promise.reject(new Error(`${kind} request cancelled`));
+  if (browserCalls.size >= 64)
+    return Promise.reject(new Error(`Too many ${kind.toLowerCase()} requests`));
   const id = nextBrowserCall++;
   return new Promise((resolve, reject) => {
     const finish = (error?: Error) => {
@@ -135,14 +198,26 @@ function showInWindow(plugin: string, request: PluginBrowserRequest, lifetime: A
   });
 }
 
-const sessionCalls = new Map<number, { resolve(value: unknown): void; reject(error: unknown): void }>();
+const sessionCalls = new Map<
+  number,
+  { resolve(value: unknown): void; reject(error: unknown): void }
+>();
 let nextSessionCall = 1;
 function pluginSessions(plugin: string, lifetime: AbortSignal): PluginSessions {
   return {
-    request<R extends PluginSessionRequest>(request: R, options?: { signal?: AbortSignal }): Promise<PluginSessionResults[R["operation"]]> {
-      const signal = AbortSignal.any([lifetime, AbortSignal.timeout(30_000), ...(options?.signal ? [options.signal] : [])]);
-      if (signal.aborted || leaving) return Promise.reject(new Error("Session request cancelled"));
-      if (sessionCalls.size >= 64) return Promise.reject(new Error("Too many session requests"));
+    request<R extends PluginSessionRequest>(
+      request: R,
+      options?: { signal?: AbortSignal },
+    ): Promise<PluginSessionResults[R["operation"]]> {
+      const signal = AbortSignal.any([
+        lifetime,
+        AbortSignal.timeout(30_000),
+        ...(options?.signal ? [options.signal] : []),
+      ]);
+      if (signal.aborted || leaving)
+        return Promise.reject(new Error("Session request cancelled"));
+      if (sessionCalls.size >= 64)
+        return Promise.reject(new Error("Too many session requests"));
       const id = nextSessionCall++;
       return new Promise((resolve, reject) => {
         const abort = () => {
@@ -152,8 +227,14 @@ function pluginSessions(plugin: string, lifetime: AbortSignal): PluginSessions {
         };
         const cleanup = () => signal.removeEventListener("abort", abort);
         sessionCalls.set(id, {
-          resolve: (value) => { cleanup(); resolve(value as PluginSessionResults[R["operation"]]); },
-          reject: (error) => { cleanup(); reject(error); },
+          resolve: (value) => {
+            cleanup();
+            resolve(value as PluginSessionResults[R["operation"]]);
+          },
+          reject: (error) => {
+            cleanup();
+            reject(error);
+          },
         });
         signal.addEventListener("abort", abort, { once: true });
         send({ type: "sessions", id, plugin, request });
@@ -163,12 +244,21 @@ function pluginSessions(plugin: string, lifetime: AbortSignal): PluginSessions {
 }
 
 /** `context.models` requests waiting for the daemon's `models-reply`. */
-const modelCalls = new Map<number, { resolve(value: unknown): void; reject(error: unknown): void }>();
+const modelCalls = new Map<
+  number,
+  { resolve(value: unknown): void; reject(error: unknown): void }
+>();
 let nextModelCall = 1;
 
-function askModels(plugin: string, request: PluginModelsHostRequest, lifetime: AbortSignal, signal?: AbortSignal): Promise<unknown> {
+function askModels(
+  plugin: string,
+  request: PluginModelsHostRequest,
+  lifetime: AbortSignal,
+  signal?: AbortSignal,
+): Promise<unknown> {
   const stop = signal ? AbortSignal.any([lifetime, signal]) : lifetime;
-  if (stop.aborted) return Promise.reject(stop.reason ?? new Error("Model request cancelled"));
+  if (stop.aborted)
+    return Promise.reject(stop.reason ?? new Error("Model request cancelled"));
   if (leaving) return Promise.reject(new Error("Extension host stopping"));
   const id = nextModelCall++;
   return new Promise((resolve, reject) => {
@@ -179,8 +269,14 @@ function askModels(plugin: string, request: PluginModelsHostRequest, lifetime: A
     };
     const settled = () => stop.removeEventListener("abort", abort);
     modelCalls.set(id, {
-      resolve: (value) => { settled(); resolve(value); },
-      reject: (error) => { settled(); reject(error); },
+      resolve: (value) => {
+        settled();
+        resolve(value);
+      },
+      reject: (error) => {
+        settled();
+        reject(error);
+      },
     });
     stop.addEventListener("abort", abort, { once: true });
     send({ type: "models", id, plugin, request });
@@ -188,24 +284,49 @@ function askModels(plugin: string, request: PluginModelsHostRequest, lifetime: A
 }
 
 /** A plugin's `context.models`; the daemon checks each request and that the plugin may ask. */
-function pluginModels(plugin: string, lifetime: AbortSignal): NonNullable<PluginContext["models"]> {
+function pluginModels(
+  plugin: string,
+  lifetime: AbortSignal,
+): NonNullable<PluginContext["models"]> {
   return Object.freeze({
-    list: () => askModels(plugin, { operation: "list" }, lifetime) as Promise<PluginModelInfo[]>,
-    complete: (request: PluginModelRequest, options: { signal?: AbortSignal } = {}) => {
+    list: () =>
+      askModels(plugin, { operation: "list" }, lifetime) as Promise<
+        PluginModelInfo[]
+      >,
+    complete: (
+      request: PluginModelRequest,
+      options: { signal?: AbortSignal } = {},
+    ) => {
       // A request made while a call runs stops with it, as well as on its own signal.
       const call = runningPlugin.getStore()?.signal;
-      const signal = call && options.signal ? AbortSignal.any([call, options.signal]) : call ?? options.signal;
-      return askModels(plugin, { operation: "complete", request }, lifetime, signal) as Promise<PluginModelResult>;
+      const signal =
+        call && options.signal
+          ? AbortSignal.any([call, options.signal])
+          : (call ?? options.signal);
+      return askModels(
+        plugin,
+        { operation: "complete", request },
+        lifetime,
+        signal,
+      ) as Promise<PluginModelResult>;
     },
   });
 }
 
 /** `context.game` requests waiting for the daemon's `game-reply`. */
-const gameCalls = new Map<number, { resolve(value: unknown): void; reject(error: unknown): void }>();
+const gameCalls = new Map<
+  number,
+  { resolve(value: unknown): void; reject(error: unknown): void }
+>();
 let nextGameCall = 1;
 
-function askGame(plugin: string, request: PluginGameRequest, signal?: AbortSignal): Promise<unknown> {
-  if (signal?.aborted) return Promise.reject(signal.reason ?? new Error("Game request cancelled"));
+function askGame(
+  plugin: string,
+  request: PluginGameRequest,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  if (signal?.aborted)
+    return Promise.reject(signal.reason ?? new Error("Game request cancelled"));
   if (leaving) return Promise.reject(new Error("Extension host stopping"));
   const id = nextGameCall++;
   return new Promise((resolve, reject) => {
@@ -215,9 +336,12 @@ function askGame(plugin: string, request: PluginGameRequest, signal?: AbortSigna
       if (request.operation === "open")
         gameCalls.set(id, {
           resolve: (value) => {
-            const session = (value as { sessionId?: unknown } | null)?.sessionId;
+            const session = (value as { sessionId?: unknown } | null)
+              ?.sessionId;
             if (typeof session === "string")
-              void askGame(plugin, { operation: "close", session }).catch(() => {});
+              void askGame(plugin, { operation: "close", session }).catch(
+                () => {},
+              );
           },
           reject: () => {},
         });
@@ -227,8 +351,14 @@ function askGame(plugin: string, request: PluginGameRequest, signal?: AbortSigna
     };
     const settled = () => signal?.removeEventListener("abort", abort);
     gameCalls.set(id, {
-      resolve: (value) => { settled(); resolve(value); },
-      reject: (error) => { settled(); reject(error); },
+      resolve: (value) => {
+        settled();
+        resolve(value);
+      },
+      reject: (error) => {
+        settled();
+        reject(error);
+      },
     });
     signal?.addEventListener("abort", abort, { once: true });
     send({ type: "game", id, plugin, request });
@@ -237,10 +367,18 @@ function askGame(plugin: string, request: PluginGameRequest, signal?: AbortSigna
 
 /** A plugin's `context.game`: each method one request to the daemon. */
 function pluginGame(plugin: string): PluginGame {
-  const ask = <T>(request: PluginGameRequest, options?: PluginGameCallOptions) =>
-    askGame(plugin, request, options?.signal) as Promise<T>;
+  const ask = <T>(
+    request: PluginGameRequest,
+    options?: PluginGameCallOptions,
+  ) => askGame(plugin, request, options?.signal) as Promise<T>;
   return Object.freeze({
-    open: async (options: PluginGameCallOptions & { viewport?: { width: number; height: number }; path?: string; networkControl?: boolean } = {}) => {
+    open: async (
+      options: PluginGameCallOptions & {
+        viewport?: { width: number; height: number };
+        path?: string;
+        networkControl?: boolean;
+      } = {},
+    ) => {
       const snapshot = await ask<GameUseSnapshot>(
         {
           operation: "open",
@@ -255,19 +393,41 @@ function pluginGame(plugin: string): PluginGame {
         id: session,
         capabilities: snapshot.capabilities,
         snapshot,
-        inspect: (call?: PluginGameCallOptions) => ask({ operation: "inspect", session }, call),
-        act: (actions: never[], call?: PluginGameCallOptions) => ask({ operation: "act", session, actions }, call),
-        capture: (call?: PluginGameCallOptions) => ask({ operation: "capture", session }, call),
-        captureFrame: (frame: number, call?: PluginGameCallOptions) => ask({ operation: "captureFrame", session, frame }, call),
-        recordStart: (call?: PluginGameCallOptions) => ask({ operation: "recordStart", session }, call),
-        recordStop: (call?: PluginGameCallOptions) => ask({ operation: "recordStop", session }, call),
-        reload: (call?: PluginGameCallOptions) => ask({ operation: "reload", session }, call),
-        setOnline: (online: boolean, call?: PluginGameCallOptions) => ask({ operation: "network", session, online }, call),
-        close: async (call?: PluginGameCallOptions) => { await ask({ operation: "close", session }, call); },
+        inspect: (call?: PluginGameCallOptions) =>
+          ask({ operation: "inspect", session }, call),
+        act: (actions: never[], call?: PluginGameCallOptions) =>
+          ask({ operation: "act", session, actions }, call),
+        capture: (call?: PluginGameCallOptions) =>
+          ask({ operation: "capture", session }, call),
+        captureFrame: (frame: number, call?: PluginGameCallOptions) =>
+          ask({ operation: "captureFrame", session, frame }, call),
+        recordStart: (call?: PluginGameCallOptions) =>
+          ask({ operation: "recordStart", session }, call),
+        recordStop: (call?: PluginGameCallOptions) =>
+          ask({ operation: "recordStop", session }, call),
+        reload: (call?: PluginGameCallOptions) =>
+          ask({ operation: "reload", session }, call),
+        setOnline: (online: boolean, call?: PluginGameCallOptions) =>
+          ask({ operation: "network", session, online }, call),
+        close: async (call?: PluginGameCallOptions) => {
+          await ask({ operation: "close", session }, call);
+        },
       });
     },
-    actTogether: (players: { session: { id: string }; actions: PlaytestAction[] }[], call?: PluginGameCallOptions) =>
-      ask({ operation: "actTogether", players: players.map((player) => ({ session: player.session.id, actions: player.actions })) }, call),
+    actTogether: (
+      players: { session: { id: string }; actions: PlaytestAction[] }[],
+      call?: PluginGameCallOptions,
+    ) =>
+      ask(
+        {
+          operation: "actTogether",
+          players: players.map((player) => ({
+            session: player.session.id,
+            actions: player.actions,
+          })),
+        },
+        call,
+      ),
   }) as PluginGame;
 }
 
@@ -279,8 +439,17 @@ const cut = (text: string) =>
 // What a plugin prints through `console` while its code runs (activating, a
 // call, or what those started) goes to the daemon under its id, for its log.
 // Anything else, such as a child process's output, stays the host's.
-const runningPlugin = new AsyncLocalStorage<{ plugin: string; signal?: AbortSignal }>();
-for (const [method, level] of [["log", "info"], ["info", "info"], ["debug", "info"], ["warn", "warn"], ["error", "error"]] as const) {
+const runningPlugin = new AsyncLocalStorage<{
+  plugin: string;
+  signal?: AbortSignal;
+}>();
+for (const [method, level] of [
+  ["log", "info"],
+  ["info", "info"],
+  ["debug", "info"],
+  ["warn", "warn"],
+  ["error", "error"],
+] as const) {
   const original = console[method].bind(console);
   console[method] = (...args: unknown[]) => {
     const plugin = runningPlugin.getStore()?.plugin;
@@ -350,16 +519,34 @@ async function activate(id: number, plugin: ExtensionHostPlugin) {
   const context: PluginContext = {
     pluginId: plugin.id,
     version: plugin.version,
-    ...(project ? {
-      project,
-      browser: { open: (url: string) => openBrowser(plugin.id, url, lifetime.signal) },
-      nativeSessions: { start: (options: NativeEngineStart) => startEngine(plugin.id, options, lifetime.signal) },
-    } : {}),
-    ...(project && plugin.panels ? { panels: { open: (panel: string, options?: { state?: unknown }) => openPanel(plugin.id, panel, options, lifetime.signal) } } : {}),
+    ...(project
+      ? {
+          project,
+          browser: {
+            open: (url: string) => openBrowser(plugin.id, url, lifetime.signal),
+          },
+          nativeSessions: {
+            start: (options: NativeEngineStart) =>
+              startEngine(plugin.id, options, lifetime.signal),
+          },
+        }
+      : {}),
+    ...(project && plugin.panels
+      ? {
+          panels: {
+            open: (panel: string, options?: { state?: unknown }) =>
+              openPanel(plugin.id, panel, options, lifetime.signal),
+          },
+        }
+      : {}),
     dataFolder: plugin.dataFolder,
     configuration: Object.freeze(plugin.configuration ?? {}),
-    ...(plugin.sessions && !project ? { sessions: pluginSessions(plugin.id, lifetime.signal) } : {}),
-    ...(plugin.models ? { models: pluginModels(plugin.id, lifetime.signal) } : {}),
+    ...(plugin.sessions && !project
+      ? { sessions: pluginSessions(plugin.id, lifetime.signal) }
+      : {}),
+    ...(plugin.models
+      ? { models: pluginModels(plugin.id, lifetime.signal) }
+      : {}),
     registerTool: (name, handler) =>
       register("tool", plugin.tools, loaded.tools, name, handler),
     registerCommand: (name, handler) =>
@@ -465,7 +652,12 @@ async function invoke(
       const now = performance.now();
       if (!url && now - lastProgress < HOST_PROGRESS_INTERVAL_MS) return;
       lastProgress = now;
-      send({ type: "progress", id: request.id, message: cut(String(message)), ...(url ? { url } : {}) });
+      send({
+        type: "progress",
+        id: request.id,
+        message: cut(String(message)),
+        ...(url ? { url } : {}),
+      });
     },
     ...(request.turn ? { turn: request.turn } : {}),
     ...(request.build ? { build: Object.freeze({ ...request.build }) } : {}),
@@ -502,14 +694,21 @@ process.on("message", (message: HostRequest) => {
         });
         return;
       }
-      track(runningPlugin.run({ plugin: message.plugin.id }, () => activate(message.id, message.plugin))).catch((error) =>
+      track(
+        runningPlugin.run({ plugin: message.plugin.id }, () =>
+          activate(message.id, message.plugin),
+        ),
+      ).catch((error) =>
         send({ type: "error", id: message.id, message: errorMessage(error) }),
       );
       return;
     case "invoke": {
       const controller = new AbortController();
       calls.set(message.id, controller);
-      runningPlugin.run({ plugin: message.plugin, signal: controller.signal }, () => invoke(message, controller))
+      runningPlugin
+        .run({ plugin: message.plugin, signal: controller.signal }, () =>
+          invoke(message, controller),
+        )
         .catch((error) =>
           send({
             type: "error",
@@ -525,7 +724,11 @@ process.on("message", (message: HostRequest) => {
       calls.get(message.id)?.abort(new Error("Plugin call cancelled"));
       return;
     case "browser-reply":
-      browserCalls.get(message.id)?.finish(message.error === undefined ? undefined : new Error(message.error));
+      browserCalls
+        .get(message.id)
+        ?.finish(
+          message.error === undefined ? undefined : new Error(message.error),
+        );
       return;
     case "sessions-reply": {
       const call = sessionCalls.get(message.id);
@@ -549,7 +752,11 @@ process.on("message", (message: HostRequest) => {
       return;
     }
     case "deactivate":
-      track(runningPlugin.run({ plugin: message.plugin }, () => deactivate(message.plugin))).then(
+      track(
+        runningPlugin.run({ plugin: message.plugin }, () =>
+          deactivate(message.plugin),
+        ),
+      ).then(
         () => send({ type: "result", id: message.id, value: null }),
         (error) =>
           send({ type: "error", id: message.id, message: errorMessage(error) }),
@@ -581,9 +788,11 @@ async function leave() {
   leaving = true;
   for (const controller of calls.values())
     controller.abort(new Error("Extension host stopping"));
-  for (const call of gameCalls.values()) call.reject(new Error("Extension host stopping"));
+  for (const call of gameCalls.values())
+    call.reject(new Error("Extension host stopping"));
   gameCalls.clear();
-  for (const call of sessionCalls.values()) call.reject(new Error("Extension host stopping"));
+  for (const call of sessionCalls.values())
+    call.reject(new Error("Extension host stopping"));
   sessionCalls.clear();
   for (const [id, call] of browserCalls) {
     send({ type: "browser-cancel", id });
@@ -595,9 +804,9 @@ async function leave() {
   process.exit(0);
 }
 process.on("disconnect", () => {
-  for (const finish of engineCalls.values()) finish("Extension host disconnected");
+  for (const finish of engineCalls.values())
+    finish("Extension host disconnected");
   void leave();
 });
 
 send({ type: "ready", protocol: EXTENSION_HOST_PROTOCOL_VERSION });
-

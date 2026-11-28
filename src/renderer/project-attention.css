@@ -15,7 +15,9 @@
   background: var(--color-accent);
 }
 
-.sidebar-app:has(> .project-attention-mark) { position: relative; }
+.sidebar-app:has(> .project-attention-mark) {
+  position: relative;
+}
 .sidebar-app > .project-attention-mark {
   position: absolute;
   top: 1px;

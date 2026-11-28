@@ -1,6 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { PROJECT_TYPE_IDS, type ProjectType } from "../shared/contracts.js";
-import { OHMYGAME_PUBLISHER, PLUGIN_CATEGORIES, type PluginCategory } from "../shared/plugin-manifest.js";
+import {
+  OHMYGAME_PUBLISHER,
+  PLUGIN_CATEGORIES,
+  type PluginCategory,
+} from "../shared/plugin-manifest.js";
 import { PROVIDER_KINDS, type MarketPlugin } from "../shared/plugins.js";
 import { PLUGIN_PROJECT_KINDS } from "../shared/project-runtime.js";
 import type { ProviderCapability } from "../shared/contracts.js";
@@ -11,10 +15,22 @@ import { PluginMonogram } from "./plugin-icons.js";
 import { formatBytes } from "./format-bytes.js";
 import { PluginMarks } from "./plugin-marks.js";
 import { PluginCapabilityList } from "./plugin-consent-dialog.js";
-import { PluginAddsList, PluginHead, type PluginAddRow } from "./plugin-summary.js";
+import {
+  PluginAddsList,
+  PluginHead,
+  type PluginAddRow,
+} from "./plugin-summary.js";
 import { projectTypeLabel } from "./project-types.js";
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
-import { Button, Chip, Dialog, FilterChips, IconButton, Select, Tooltip } from "./ui/index.js";
+import {
+  Button,
+  Chip,
+  Dialog,
+  FilterChips,
+  IconButton,
+  Select,
+  Tooltip,
+} from "./ui/index.js";
 
 // What the Plugins page browses by: the categories plugins name, how the
 // market is sorted, and the market's cards and pages. A plugin may name up to
@@ -22,62 +38,142 @@ import { Button, Chip, Dialog, FilterChips, IconButton, Select, Tooltip } from "
 
 /** A plugin's categories that this app knows, and `other` for one that names none of them. */
 export type CatalogCategory = PluginCategory | "other";
-export const CATALOG_CATEGORIES: readonly CatalogCategory[] = [...PLUGIN_CATEGORIES, "other"];
+export const CATALOG_CATEGORIES: readonly CatalogCategory[] = [
+  ...PLUGIN_CATEGORIES,
+  "other",
+];
 export type CatalogFilter = CatalogCategory | "all";
 
 const known = (categories: readonly string[] | undefined) =>
-  (categories ?? []).filter((category): category is PluginCategory => (PLUGIN_CATEGORIES as readonly string[]).includes(category));
+  (categories ?? []).filter((category): category is PluginCategory =>
+    (PLUGIN_CATEGORIES as readonly string[]).includes(category),
+  );
 
-export function inCatalogCategory(categories: readonly string[] | undefined, filter: CatalogFilter): boolean {
+export function inCatalogCategory(
+  categories: readonly string[] | undefined,
+  filter: CatalogFilter,
+): boolean {
   if (filter === "all") return true;
   const named = known(categories);
   return filter === "other" ? !named.length : named.includes(filter);
 }
 
-export const categoryLabel = (category: CatalogCategory) => t(`pluginCatalog.categories.${category}`);
+export const categoryLabel = (category: CatalogCategory) =>
+  t(`pluginCatalog.categories.${category}`);
 
 /** What search reads of a market plugin: its name, description, ids, keywords and what it adds by name. */
 export function marketSearchText(plugin: MarketPlugin): string {
-  return [plugin.displayName, plugin.description, plugin.id, ...(plugin.keywords ?? []), ...(plugin.names ?? [])].join(" ").toLowerCase();
+  return [
+    plugin.displayName,
+    plugin.description,
+    plugin.id,
+    ...(plugin.keywords ?? []),
+    ...(plugin.names ?? []),
+  ]
+    .join(" ")
+    .toLowerCase();
 }
 
 /** A plugin's keywords; each searches for itself when the page can search. */
-export function PluginKeywords({ keywords, onSearch }: { keywords: readonly string[]; onSearch?: ((keyword: string) => void) | undefined }): ReactNode {
-  return <span className="plugin-keywords">
-    {keywords.map((keyword) => onSearch
-      ? <button key={keyword} type="button" className="ui-chip ui-chip-outline plugin-keyword" title={t("pluginCatalog.searchKeyword", { keyword })}
-        onClick={() => onSearch(keyword)}><span className="ui-chip-label">{keyword}</span></button>
-      : <Chip key={keyword} outline>{keyword}</Chip>)}
-  </span>;
+export function PluginKeywords({
+  keywords,
+  onSearch,
+}: {
+  keywords: readonly string[];
+  onSearch?: ((keyword: string) => void) | undefined;
+}): ReactNode {
+  return (
+    <span className="plugin-keywords">
+      {keywords.map((keyword) =>
+        onSearch ? (
+          <button
+            key={keyword}
+            type="button"
+            className="ui-chip ui-chip-outline plugin-keyword"
+            title={t("pluginCatalog.searchKeyword", { keyword })}
+            onClick={() => onSearch(keyword)}
+          >
+            <span className="ui-chip-label">{keyword}</span>
+          </button>
+        ) : (
+          <Chip key={keyword} outline>
+            {keyword}
+          </Chip>
+        ),
+      )}
+    </span>
+  );
 }
 
 export type ProviderKindFilter = ProviderCapability | "all";
 
-export const inProviderKind = (plugin: MarketPlugin, kind: ProviderKindFilter) => kind === "all" || Boolean(plugin.providerKinds?.includes(kind));
+export const inProviderKind = (
+  plugin: MarketPlugin,
+  kind: ProviderKindFilter,
+) => kind === "all" || Boolean(plugin.providerKinds?.includes(kind));
 
 /** Under Model providers: what the providers here make, to narrow them by; none when there's nothing to pick between. */
-export function ProviderKindChips({ plugins, value, onChange }: {
+export function ProviderKindChips({
+  plugins,
+  value,
+  onChange,
+}: {
   plugins: readonly MarketPlugin[];
   value: ProviderKindFilter;
   onChange: (value: ProviderKindFilter) => void;
 }): ReactNode {
-  const kinds = PROVIDER_KINDS.filter((kind) => kind === value || plugins.some((plugin) => plugin.providerKinds?.includes(kind)));
-  if (!kinds.length || kinds.length === 1 && value === "all" && plugins.every((plugin) => plugin.providerKinds?.includes(kinds[0]!))) return null;
-  return <FilterChips<ProviderKindFilter> label={t("pluginCatalog.providerKindsLabel")}
-    options={[{ value: "all", label: t("pluginCatalog.all") }, ...kinds.map((kind) => ({ value: kind as ProviderKindFilter, label: t(`capability.${kind}`) }))]}
-    value={[value]}
-    onChange={(next) => onChange(next.find((item) => item !== value) ?? "all")} />;
+  const kinds = PROVIDER_KINDS.filter(
+    (kind) =>
+      kind === value ||
+      plugins.some((plugin) => plugin.providerKinds?.includes(kind)),
+  );
+  if (
+    !kinds.length ||
+    (kinds.length === 1 &&
+      value === "all" &&
+      plugins.every((plugin) => plugin.providerKinds?.includes(kinds[0]!)))
+  )
+    return null;
+  return (
+    <FilterChips<ProviderKindFilter>
+      label={t("pluginCatalog.providerKindsLabel")}
+      options={[
+        { value: "all", label: t("pluginCatalog.all") },
+        ...kinds.map((kind) => ({
+          value: kind as ProviderKindFilter,
+          label: t(`capability.${kind}`),
+        })),
+      ]}
+      value={[value]}
+      onChange={(next) =>
+        onChange(next.find((item) => item !== value) ?? "all")
+      }
+    />
+  );
 }
 
 export type MarketSort = "recommended" | "new" | "updated" | "name";
-const MARKET_SORTS: readonly MarketSort[] = ["recommended", "new", "updated", "name"];
+const MARKET_SORTS: readonly MarketSort[] = [
+  "recommended",
+  "new",
+  "updated",
+  "name",
+];
 
 /** The market in an order; `recommended` keeps the daemon's: featured first, then by its score (`marketScore`). */
-export function sortMarket(plugins: readonly MarketPlugin[], sort: MarketSort): MarketPlugin[] {
+export function sortMarket(
+  plugins: readonly MarketPlugin[],
+  sort: MarketSort,
+): MarketPlugin[] {
   const sorted = [...plugins];
-  if (sort === "new") sorted.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-  if (sort === "updated") sorted.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
-  if (sort === "name") sorted.sort((a, b) => a.displayName.localeCompare(b.displayName, language));
+  if (sort === "new")
+    sorted.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  if (sort === "updated")
+    sorted.sort((a, b) =>
+      (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
+    );
+  if (sort === "name")
+    sorted.sort((a, b) => a.displayName.localeCompare(b.displayName, language));
   return sorted;
 }
 
@@ -100,20 +196,45 @@ export interface MarketFront {
  * what was updated last. Each plugin shows once, in the first row that takes
  * it. Categories are in the side list, not here.
  */
-export function marketFront(plugins: readonly MarketPlugin[], now = Date.now()): MarketFront {
+export function marketFront(
+  plugins: readonly MarketPlugin[],
+  now = Date.now(),
+): MarketFront {
   const shown = new Set<string>();
   const take = (list: readonly MarketPlugin[], count: number) => {
-    const picked = list.filter((plugin) => !shown.has(plugin.id)).slice(0, count);
+    const picked = list
+      .filter((plugin) => !shown.has(plugin.id))
+      .slice(0, count);
     for (const plugin of picked) shown.add(plugin.id);
     return picked;
   };
   const since = new Date(now - NEW_DAYS * 24 * 60 * 60_000).toISOString();
   return {
-    featured: take(plugins.filter((plugin) => plugin.featured), FRONT_ROW),
+    featured: take(
+      plugins.filter((plugin) => plugin.featured),
+      FRONT_ROW,
+    ),
     // By the market's score: featured ones that didn't fit above are still featured, not recommended.
-    recommended: take(widest(plugins.filter((plugin) => !plugin.featured)), FRONT_RECOMMENDED),
-    new: take(sortMarket(plugins.filter((plugin) => plugin.createdAt && plugin.createdAt >= since), "new"), FRONT_ROW),
-    updated: take(sortMarket(plugins.filter((plugin) => plugin.publishedAt), "updated"), FRONT_ROW),
+    recommended: take(
+      widest(plugins.filter((plugin) => !plugin.featured)),
+      FRONT_RECOMMENDED,
+    ),
+    new: take(
+      sortMarket(
+        plugins.filter(
+          (plugin) => plugin.createdAt && plugin.createdAt >= since,
+        ),
+        "new",
+      ),
+      FRONT_ROW,
+    ),
+    updated: take(
+      sortMarket(
+        plugins.filter((plugin) => plugin.publishedAt),
+        "updated",
+      ),
+      FRONT_ROW,
+    ),
   };
 }
 
@@ -133,13 +254,30 @@ function widest(plugins: readonly MarketPlugin[]): MarketPlugin[] {
   return [...firsts, ...plugins.filter((plugin) => !firsts.includes(plugin))];
 }
 
-export function MarketSortSelect({ value, onChange }: { value: MarketSort; onChange: (value: MarketSort) => void }): ReactNode {
-  return <Select<MarketSort> size="sm" label={t("pluginCatalog.sortLabel")} value={value} onChange={onChange}
-    options={MARKET_SORTS.map((sort) => ({ value: sort, label: t(`pluginCatalog.sort.${sort}`) }))} />;
+export function MarketSortSelect({
+  value,
+  onChange,
+}: {
+  value: MarketSort;
+  onChange: (value: MarketSort) => void;
+}): ReactNode {
+  return (
+    <Select<MarketSort>
+      size="sm"
+      label={t("pluginCatalog.sortLabel")}
+      value={value}
+      onChange={onChange}
+      options={MARKET_SORTS.map((sort) => ({
+        value: sort,
+        label: t(`pluginCatalog.sort.${sort}`),
+      }))}
+    />
+  );
 }
 
 /** Published by OhMyGame: the market takes the publisher only from its own GitHub releases. */
-export const isOfficialPlugin = (id: string) => id.startsWith(`${OHMYGAME_PUBLISHER}/`);
+export const isOfficialPlugin = (id: string) =>
+  id.startsWith(`${OHMYGAME_PUBLISHER}/`);
 
 export function pluginPublisherName(id: string): string {
   return `@${id.split("/")[0]}`;
@@ -150,7 +288,11 @@ export function pluginPublisherName(id: string): string {
  * through the daemon from beside the index, as addresses an `img` can show:
  * undefined while reading, null for one that can't be read.
  */
-function useMarketImages(role: "icon" | "screenshot", source: string | undefined, paths: readonly (string | undefined)[]): (string | null | undefined)[] {
+function useMarketImages(
+  role: "icon" | "screenshot",
+  source: string | undefined,
+  paths: readonly (string | undefined)[],
+): (string | null | undefined)[] {
   const generation = useReadyRuntimeGeneration();
   const [urls, setUrls] = useState<(string | null | undefined)[]>([]);
   const key = [role, source ?? "", ...paths].join("\n");
@@ -158,14 +300,22 @@ function useMarketImages(role: "icon" | "screenshot", source: string | undefined
     setUrls([]);
     const controller = new AbortController();
     const made: string[] = [];
-    void Promise.all(paths.map((path) => path
-      ? readPluginMarketImage(path, role, source, controller.signal).then((blob) => {
-        const url = URL.createObjectURL(blob);
-        made.push(url);
-        return url;
-      }, () => null)
-      : null))
-      .then((next) => { if (!controller.signal.aborted) setUrls(next); });
+    void Promise.all(
+      paths.map((path) =>
+        path
+          ? readPluginMarketImage(path, role, source, controller.signal).then(
+              (blob) => {
+                const url = URL.createObjectURL(blob);
+                made.push(url);
+                return url;
+              },
+              () => null,
+            )
+          : null,
+      ),
+    ).then((next) => {
+      if (!controller.signal.aborted) setUrls(next);
+    });
     return () => {
       controller.abort();
       for (const url of made) URL.revokeObjectURL(url);
@@ -182,30 +332,39 @@ const AVATAR_CACHE_LIMIT = 200;
 
 function useMarketAvatar(id: string | undefined): string | null | undefined {
   const generation = useReadyRuntimeGeneration();
-  const [url, setUrl] = useState<string | null | undefined>(id ? undefined : null);
+  const [url, setUrl] = useState<string | null | undefined>(
+    id ? undefined : null,
+  );
   useEffect(() => {
     if (!id) return setUrl(null);
     // Not the last publisher's face while this one's loads.
     setUrl(undefined);
     let read = avatars.get(id);
     if (!read) {
-      read = readPluginMarketAvatar(id).then((blob) => URL.createObjectURL(blob), () => {
-        // Tried again the next time a card shows it.
-        avatars.delete(id);
-        return null;
-      });
+      read = readPluginMarketAvatar(id).then(
+        (blob) => URL.createObjectURL(blob),
+        () => {
+          // Tried again the next time a card shows it.
+          avatars.delete(id);
+          return null;
+        },
+      );
       avatars.set(id, read);
       if (avatars.size > AVATAR_CACHE_LIMIT)
         for (const [oldest, old] of avatars) {
           if (oldest === id || avatarUsers.get(oldest)) continue;
           avatars.delete(oldest);
-          void old.then((made) => { if (made) URL.revokeObjectURL(made); });
+          void old.then((made) => {
+            if (made) URL.revokeObjectURL(made);
+          });
           break;
         }
     }
     avatarUsers.set(id, (avatarUsers.get(id) ?? 0) + 1);
     let live = true;
-    void read.then((next) => { if (live) setUrl(next); });
+    void read.then((next) => {
+      if (live) setUrl(next);
+    });
     return () => {
       live = false;
       const users = (avatarUsers.get(id) ?? 1) - 1;
@@ -217,28 +376,61 @@ function useMarketAvatar(id: string | undefined): string | null | undefined {
 }
 
 /** A market plugin's own icon, as an installed one's tile shows it, or its first letter. */
-function MarketTile({ plugin, large = false }: { plugin: MarketPlugin; large?: boolean }): ReactNode {
+function MarketTile({
+  plugin,
+  large = false,
+}: {
+  plugin: MarketPlugin;
+  large?: boolean;
+}): ReactNode {
   const [icon] = useMarketImages("icon", plugin.source, [plugin.icon]);
   const size = large ? 40 : 24;
-  return <span className={`plugin-tile${large ? " plugin-tile-large" : ""}`}>
-    {icon ? <img className="plugin-icon-image" src={icon} width={size} height={size} alt="" aria-hidden="true" />
-      // While the icon loads the tile stays empty, rather than flashing a letter.
-      : plugin.icon && icon === undefined ? null : <PluginMonogram id={plugin.id} name={plugin.displayName} size={size} />}
-  </span>;
+  return (
+    <span className={`plugin-tile${large ? " plugin-tile-large" : ""}`}>
+      {icon ? (
+        <img
+          className="plugin-icon-image"
+          src={icon}
+          width={size}
+          height={size}
+          alt=""
+          aria-hidden="true"
+        />
+      ) : // While the icon loads the tile stays empty, rather than flashing a letter.
+      plugin.icon && icon === undefined ? null : (
+        <PluginMonogram id={plugin.id} name={plugin.displayName} size={size} />
+      )}
+    </span>
+  );
 }
 
 /** Who publishes a market plugin, after their GitHub avatar when the index has one and it can be read. */
 function Publisher({ plugin }: { plugin: MarketPlugin }): ReactNode {
   const avatar = useMarketAvatar(plugin.avatar);
-  return <span className="plugin-publisher">
-    {avatar ? <img src={avatar} alt="" aria-hidden="true" /> : null}
-    {pluginPublisherName(plugin.id)}
-  </span>;
+  return (
+    <span className="plugin-publisher">
+      {avatar ? <img src={avatar} alt="" aria-hidden="true" /> : null}
+      {pluginPublisherName(plugin.id)}
+    </span>
+  );
 }
 
 /** Official and Beta are on its page; a card only says it's installed. */
-function MarketBadges({ plugin, installed = false, card = false }: { plugin: MarketPlugin; installed?: boolean; card?: boolean }): ReactNode {
-  return <PluginMarks official={!card && isOfficialPlugin(plugin.id)} marks={[!card && plugin.beta && "beta", installed && "installed"]} />;
+function MarketBadges({
+  plugin,
+  installed = false,
+  card = false,
+}: {
+  plugin: MarketPlugin;
+  installed?: boolean;
+  card?: boolean;
+}): ReactNode {
+  return (
+    <PluginMarks
+      official={!card && isOfficialPlugin(plugin.id)}
+      marks={[!card && plugin.beta && "beta", installed && "installed"]}
+    />
+  );
 }
 
 /**
@@ -246,32 +438,49 @@ function MarketBadges({ plugin, installed = false, card = false }: { plugin: Mar
  * is added. Its last line has the publisher at the left, cut short when the
  * name is long, and the version at the right.
  */
-export function MarketPluginCard({ plugin, installed = false, onOpen }: {
+export function MarketPluginCard({
+  plugin,
+  installed = false,
+  onOpen,
+}: {
   plugin: MarketPlugin;
   installed?: boolean;
   onOpen: () => void;
 }): ReactNode {
-  return <article className="plugin-card">
-    <button className="plugin-card-link" type="button" onClick={onOpen}>
-      <MarketTile plugin={plugin} />
-      <span className="plugin-card-text">
-        <strong>
-          <span className="plugin-card-name">{plugin.displayName}</span>
-          <MarketBadges plugin={plugin} installed={installed} card />
-        </strong>
-        <small>{plugin.description}</small>
-        {plugin.providerKinds?.length ? <span className="plugin-card-kinds" aria-label={t("pluginCatalog.providerKindsLabel")}>
-          {plugin.providerKinds.map((kind) => <span key={kind} className="plugin-card-kind">{t(`capability.${kind}`)}</span>)}
-        </span> : null}
-        <span className="plugins-meta plugin-card-foot">
-          <span className="plugin-card-author">{pluginPublisherName(plugin.id)}</span>
-          <span className="plugin-card-numbers">
-            <span className="plugin-card-version">v{plugin.version}</span>
+  return (
+    <article className="plugin-card">
+      <button className="plugin-card-link" type="button" onClick={onOpen}>
+        <MarketTile plugin={plugin} />
+        <span className="plugin-card-text">
+          <strong>
+            <span className="plugin-card-name">{plugin.displayName}</span>
+            <MarketBadges plugin={plugin} installed={installed} card />
+          </strong>
+          <small>{plugin.description}</small>
+          {plugin.providerKinds?.length ? (
+            <span
+              className="plugin-card-kinds"
+              aria-label={t("pluginCatalog.providerKindsLabel")}
+            >
+              {plugin.providerKinds.map((kind) => (
+                <span key={kind} className="plugin-card-kind">
+                  {t(`capability.${kind}`)}
+                </span>
+              ))}
+            </span>
+          ) : null}
+          <span className="plugins-meta plugin-card-foot">
+            <span className="plugin-card-author">
+              {pluginPublisherName(plugin.id)}
+            </span>
+            <span className="plugin-card-numbers">
+              <span className="plugin-card-version">v{plugin.version}</span>
+            </span>
           </span>
         </span>
-      </span>
-    </button>
-  </article>;
+      </button>
+    </article>
+  );
 }
 
 /**
@@ -282,9 +491,18 @@ export function MarketPluginCard({ plugin, installed = false, onOpen }: {
 export type MarketSection = "home" | CatalogFilter;
 export type MarketOnly = "official" | "verified";
 export const marketOnly = (plugin: MarketPlugin, only: readonly MarketOnly[]) =>
-  (!only.includes("official") || isOfficialPlugin(plugin.id)) && (!only.includes("verified") || plugin.sourceVerified);
+  (!only.includes("official") || isOfficialPlugin(plugin.id)) &&
+  (!only.includes("verified") || plugin.sourceVerified);
 
-export function MarketRail({ plugins, section, onSection, only, onOnly, settingsDisabled, onSettings }: {
+export function MarketRail({
+  plugins,
+  section,
+  onSection,
+  only,
+  onOnly,
+  settingsDisabled,
+  onSettings,
+}: {
   /** What the search and filters leave, to count. */
   plugins: readonly MarketPlugin[];
   section: MarketSection;
@@ -295,56 +513,135 @@ export function MarketRail({ plugins, section, onSection, only, onOnly, settings
   /** Opens where the market is listed from, from the foot of the list. */
   onSettings: () => void;
 }): ReactNode {
-  const counts = new Map(CATALOG_CATEGORIES.map((category) => [category, plugins.filter((plugin) => inCatalogCategory(plugin.categories, category)).length]));
-  const item = (value: MarketSection, label: string, count?: number) =>
-    <button key={value} type="button" className="plugins-rail-item" aria-current={section === value ? "true" : undefined} onClick={() => onSection(value)}>
-      <span>{label}</span>{count !== undefined ? <span className="plugins-rail-count">{count}</span> : null}
-    </button>;
+  const counts = new Map(
+    CATALOG_CATEGORIES.map((category) => [
+      category,
+      plugins.filter((plugin) => inCatalogCategory(plugin.categories, category))
+        .length,
+    ]),
+  );
+  const item = (value: MarketSection, label: string, count?: number) => (
+    <button
+      key={value}
+      type="button"
+      className="plugins-rail-item"
+      aria-current={section === value ? "true" : undefined}
+      onClick={() => onSection(value)}
+    >
+      <span>{label}</span>
+      {count !== undefined ? (
+        <span className="plugins-rail-count">{count}</span>
+      ) : null}
+    </button>
+  );
   const filter = (value: MarketOnly, label: string) => {
     const on = only.includes(value);
-    return <button key={value} type="button" className="plugins-rail-item" aria-pressed={on}
-      onClick={() => onOnly(on ? only.filter((item) => item !== value) : [...only, value])}>
-      <span className="plugins-rail-check" aria-hidden="true">{on ? <Check size="xs" /> : null}</span>
-      <span>{label}</span>
-    </button>;
+    return (
+      <button
+        key={value}
+        type="button"
+        className="plugins-rail-item"
+        aria-pressed={on}
+        onClick={() =>
+          onOnly(on ? only.filter((item) => item !== value) : [...only, value])
+        }
+      >
+        <span className="plugins-rail-check" aria-hidden="true">
+          {on ? <Check size="xs" /> : null}
+        </span>
+        <span>{label}</span>
+      </button>
+    );
   };
-  return <nav className="plugins-rail" aria-label={t("pluginCatalog.categoriesLabel")}>
-    {item("home", t("pluginCatalog.home"))}
-    {item("all", t("pluginCatalog.allPlugins"), plugins.length)}
-    <h3>{t("pluginCatalog.categoriesLabel")}</h3>
-    {/* Only categories something is in, so none leads to an empty list. */}
-    {CATALOG_CATEGORIES.filter((category) => category === section || counts.get(category)).map((category) => item(category, categoryLabel(category), counts.get(category)))}
-    <h3>{t("pluginCatalog.showOnly")}</h3>
-    {filter("official", t("plugins.official"))}
-    {filter("verified", t("plugins.sourceVerified"))}
-    <div className="plugins-rail-foot">
-      <IconButton size="sm" label={t("pluginMarketSettings.open")} disabled={settingsDisabled} onClick={onSettings}><SlidersHorizontal size="sm" /></IconButton>
-      <Tooltip content={t("pluginMarketSettings.updates")} placement="top-start">
-        <button type="button" className="plugins-rail-help" aria-label={t("pluginMarketSettings.updates")}><CircleHelp size="sm" /></button>
-      </Tooltip>
-    </div>
-  </nav>;
+  return (
+    <nav
+      className="plugins-rail"
+      aria-label={t("pluginCatalog.categoriesLabel")}
+    >
+      {item("home", t("pluginCatalog.home"))}
+      {item("all", t("pluginCatalog.allPlugins"), plugins.length)}
+      <h3>{t("pluginCatalog.categoriesLabel")}</h3>
+      {/* Only categories something is in, so none leads to an empty list. */}
+      {CATALOG_CATEGORIES.filter(
+        (category) => category === section || counts.get(category),
+      ).map((category) =>
+        item(category, categoryLabel(category), counts.get(category)),
+      )}
+      <h3>{t("pluginCatalog.showOnly")}</h3>
+      {filter("official", t("plugins.official"))}
+      {filter("verified", t("plugins.sourceVerified"))}
+      <div className="plugins-rail-foot">
+        <IconButton
+          size="sm"
+          label={t("pluginMarketSettings.open")}
+          disabled={settingsDisabled}
+          onClick={onSettings}
+        >
+          <SlidersHorizontal size="sm" />
+        </IconButton>
+        <Tooltip
+          content={t("pluginMarketSettings.updates")}
+          placement="top-start"
+        >
+          <button
+            type="button"
+            className="plugins-rail-help"
+            aria-label={t("pluginMarketSettings.updates")}
+          >
+            <CircleHelp size="sm" />
+          </button>
+        </Tooltip>
+      </div>
+    </nav>
+  );
 }
 
 /** Screenshots in a row that scrolls; one opens larger. */
-export function PluginScreenshots({ shots }: { shots: readonly { src: string; caption?: string }[] }): ReactNode {
+export function PluginScreenshots({
+  shots,
+}: {
+  shots: readonly { src: string; caption?: string }[];
+}): ReactNode {
   const [open, setOpen] = useState<number>();
   const shown = open === undefined ? undefined : shots[open];
   if (!shots.length) return null;
-  return <section className="plugin-shots" aria-label={t("pluginCatalog.screenshots")}>
-    <div className="plugin-shots-row">
-      {shots.map((shot, index) => <figure key={`${index}:${shot.src}`} className="plugin-shot">
-        <button type="button" onClick={() => setOpen(index)} aria-label={shot.caption ?? t("pluginCatalog.screenshotNumber", { number: index + 1 })}>
-          <img src={shot.src} alt="" loading="lazy" />
-        </button>
-        {shot.caption ? <figcaption>{shot.caption}</figcaption> : null}
-      </figure>)}
-    </div>
-    <Dialog open={Boolean(shown)} size="lg" onClose={() => setOpen(undefined)}
-      title={shown?.caption ?? t("pluginCatalog.screenshotNumber", { number: (open ?? 0) + 1 })}>
-      {shown ? <img className="plugin-shot-large" src={shown.src} alt="" /> : null}
-    </Dialog>
-  </section>;
+  return (
+    <section
+      className="plugin-shots"
+      aria-label={t("pluginCatalog.screenshots")}
+    >
+      <div className="plugin-shots-row">
+        {shots.map((shot, index) => (
+          <figure key={`${index}:${shot.src}`} className="plugin-shot">
+            <button
+              type="button"
+              onClick={() => setOpen(index)}
+              aria-label={
+                shot.caption ??
+                t("pluginCatalog.screenshotNumber", { number: index + 1 })
+              }
+            >
+              <img src={shot.src} alt="" loading="lazy" />
+            </button>
+            {shot.caption ? <figcaption>{shot.caption}</figcaption> : null}
+          </figure>
+        ))}
+      </div>
+      <Dialog
+        open={Boolean(shown)}
+        size="lg"
+        onClose={() => setOpen(undefined)}
+        title={
+          shown?.caption ??
+          t("pluginCatalog.screenshotNumber", { number: (open ?? 0) + 1 })
+        }
+      >
+        {shown ? (
+          <img className="plugin-shot-large" src={shown.src} alt="" />
+        ) : null}
+      </Dialog>
+    </section>
+  );
 }
 
 /**
@@ -352,11 +649,21 @@ export function PluginScreenshots({ shots }: { shots: readonly { src: string; ca
  * type that the app had as its own (Godot) goes by that name; another
  * plugin's type by its id after the plugin's.
  */
-export function appliesToLabels(appliesTo: readonly string[] | undefined): string[] {
+export function appliesToLabels(
+  appliesTo: readonly string[] | undefined,
+): string[] {
   const kinds: Record<string, string> = PLUGIN_PROJECT_KINDS;
   // Types are told apart by id, so two plugins' `level` types stay two; the app's own name for one appears once.
-  const types = new Set((appliesTo ?? []).map((type) => Object.keys(kinds).find((kind) => kinds[kind] === type) ?? type));
-  return [...types].map((app) => (PROJECT_TYPE_IDS as readonly string[]).includes(app) ? projectTypeLabel(app as ProjectType) : app.slice(app.indexOf(":") + 1));
+  const types = new Set(
+    (appliesTo ?? []).map(
+      (type) => Object.keys(kinds).find((kind) => kinds[kind] === type) ?? type,
+    ),
+  );
+  return [...types].map((app) =>
+    (PROJECT_TYPE_IDS as readonly string[]).includes(app)
+      ? projectTypeLabel(app as ProjectType)
+      : app.slice(app.indexOf(":") + 1),
+  );
 }
 
 /** What a market plugin adds, by how many of each; kinds this app doesn't know are left out. */
@@ -377,7 +684,9 @@ function marketAddRows(adds: Record<string, number>): PluginAddRow[] {
     previewFilters: t("pluginCatalog.adds.previewFilters"),
     inputMaps: t("pluginCatalog.adds.inputMaps"),
   };
-  return Object.entries(labels).flatMap(([key, kind]) => (adds[key] ? [{ id: key, kind, title: String(adds[key]) }] : []));
+  return Object.entries(labels).flatMap(([key, kind]) =>
+    adds[key] ? [{ id: key, kind, title: String(adds[key]) }] : [],
+  );
 }
 
 /**
@@ -386,7 +695,12 @@ function marketAddRows(adds: Record<string, number>): PluginAddRow[] {
  * as an app store shows them, its screenshots and description, what it adds
  * and asks for, and at the side who publishes it and where it comes from.
  */
-export function MarketPluginPage({ plugin, getDisabled, onGet, onSearch }: {
+export function MarketPluginPage({
+  plugin,
+  getDisabled,
+  onGet,
+  onSearch,
+}: {
   plugin: MarketPlugin;
   getDisabled?: boolean;
   onGet: () => void;
@@ -399,67 +713,172 @@ export function MarketPluginPage({ plugin, getDisabled, onGet, onSearch }: {
   const worksWith = appliesToLabels(plugin.appliesTo);
   const date = (value: string | undefined) => {
     const time = value ? new Date(value) : undefined;
-    return time && !Number.isNaN(time.getTime()) ? time.toLocaleDateString(language, { year: "numeric", month: "short", day: "numeric" }) : undefined;
+    return time && !Number.isNaN(time.getTime())
+      ? time.toLocaleDateString(language, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        })
+      : undefined;
   };
   const updated = date(plugin.publishedAt);
   const created = date(plugin.createdAt);
-  const shots = useMarketImages("screenshot", plugin.source, (plugin.screenshots ?? []).map((shot) => shot.path));
+  const shots = useMarketImages(
+    "screenshot",
+    plugin.source,
+    (plugin.screenshots ?? []).map((shot) => shot.path),
+  );
   const stats = [
-    plugin.stars !== undefined ? { label: t("pluginCatalog.starsShort"), value: compact.format(plugin.stars) } : undefined,
+    plugin.stars !== undefined
+      ? {
+          label: t("pluginCatalog.starsShort"),
+          value: compact.format(plugin.stars),
+        }
+      : undefined,
     { label: t("plugins.version"), value: plugin.version },
-    plugin.size !== undefined ? { label: t("pluginCatalog.size"), value: formatBytes(plugin.size) } : undefined,
+    plugin.size !== undefined
+      ? { label: t("pluginCatalog.size"), value: formatBytes(plugin.size) }
+      : undefined,
     updated ? { label: t("pluginCatalog.updated"), value: updated } : undefined,
   ].filter((stat): stat is { label: string; value: string } => Boolean(stat));
-  return <div className="plugin-page">
-    <PluginHead tile={<MarketTile plugin={plugin} large />} title={plugin.displayName} description={plugin.description}
-      badges={<MarketBadges plugin={plugin} />}>
-      <div className="plugin-head-actions">
-        <Button variant="primary" disabled={getDisabled} onClick={onGet}>{t("pluginCatalog.get")}</Button>
+  return (
+    <div className="plugin-page">
+      <PluginHead
+        tile={<MarketTile plugin={plugin} large />}
+        title={plugin.displayName}
+        description={plugin.description}
+        badges={<MarketBadges plugin={plugin} />}
+      >
+        <div className="plugin-head-actions">
+          <Button variant="primary" disabled={getDisabled} onClick={onGet}>
+            {t("pluginCatalog.get")}
+          </Button>
+        </div>
+      </PluginHead>
+      <dl className="plugin-stats">
+        {stats.map((stat) => (
+          <div key={stat.label}>
+            <dt>{stat.label}</dt>
+            <dd>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <PluginScreenshots
+        shots={(plugin.screenshots ?? []).flatMap((shot, index) => {
+          const src = shots[index];
+          return src
+            ? [{ src, ...(shot.caption ? { caption: shot.caption } : {}) }]
+            : [];
+        })}
+      />
+      <div className="plugin-layout">
+        <div className="plugin-main">
+          {plugin.longDescription ? (
+            <p className="plugin-long">{plugin.longDescription}</p>
+          ) : null}
+          {rows.length ? (
+            <section
+              className="plugins-section"
+              aria-label={t("pluginStore.adds")}
+            >
+              <h2>{t("pluginStore.adds")}</h2>
+              <PluginAddsList rows={rows} />
+            </section>
+          ) : null}
+          <section
+            className="plugins-section"
+            aria-label={t("pluginStore.asksFor")}
+          >
+            <h2>{t("pluginStore.asksFor")}</h2>
+            {plugin.asks.length ? (
+              <PluginCapabilityList capabilities={plugin.asks} />
+            ) : (
+              <p className="plugins-note">{t("pluginCatalog.asksNothing")}</p>
+            )}
+          </section>
+        </div>
+        <aside
+          className="plugin-side"
+          aria-label={t("pluginCatalog.information")}
+        >
+          <h2>{t("pluginCatalog.information")}</h2>
+          <dl className="plugin-props">
+            <dt>{t("pluginCatalog.publisher")}</dt>
+            <dd>
+              <Publisher plugin={plugin} />
+            </dd>
+            <dt>{t("pluginCatalog.categoriesLabel")}</dt>
+            <dd>
+              {categories.length
+                ? categories.map(categoryLabel).join(" · ")
+                : categoryLabel("other")}
+            </dd>
+            {plugin.keywords?.length ? (
+              <>
+                <dt>{t("pluginCatalog.keywords")}</dt>
+                <dd>
+                  <PluginKeywords
+                    keywords={plugin.keywords}
+                    onSearch={onSearch}
+                  />
+                </dd>
+              </>
+            ) : null}
+            <dt>{t("pluginCatalog.worksWith")}</dt>
+            <dd>
+              {worksWith.length
+                ? worksWith.join(" · ")
+                : t("pluginCatalog.everyType")}
+            </dd>
+            {created ? (
+              <>
+                <dt>{t("pluginCatalog.firstPublished")}</dt>
+                <dd>{created}</dd>
+              </>
+            ) : null}
+            {plugin.source ? (
+              <>
+                <dt>{t("pluginMarketSettings.listedBy")}</dt>
+                <dd>{new URL(plugin.source).host}</dd>
+              </>
+            ) : null}
+            {plugin.repository ? (
+              <>
+                <dt>{t("plugins.repository")}</dt>
+                <dd>
+                  <a href={plugin.repository} target="_blank" rel="noreferrer">
+                    {repositoryLabel(
+                      plugin.repository.replace(/^https:\/\/github\.com\//, ""),
+                    )}
+                    <ExternalLink size="xs" />
+                  </a>
+                  <span className="plugins-note">
+                    {t(
+                      plugin.sourceVerified
+                        ? "plugins.sourceVerified"
+                        : "plugins.sourceUnverified",
+                    )}
+                  </span>
+                </dd>
+              </>
+            ) : null}
+          </dl>
+        </aside>
       </div>
-    </PluginHead>
-    <dl className="plugin-stats">
-      {stats.map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}
-    </dl>
-    <PluginScreenshots shots={(plugin.screenshots ?? []).flatMap((shot, index) => {
-      const src = shots[index];
-      return src ? [{ src, ...(shot.caption ? { caption: shot.caption } : {}) }] : [];
-    })} />
-    <div className="plugin-layout">
-      <div className="plugin-main">
-        {plugin.longDescription ? <p className="plugin-long">{plugin.longDescription}</p> : null}
-        {rows.length ? <section className="plugins-section" aria-label={t("pluginStore.adds")}>
-          <h2>{t("pluginStore.adds")}</h2>
-          <PluginAddsList rows={rows} />
-        </section> : null}
-        <section className="plugins-section" aria-label={t("pluginStore.asksFor")}>
-          <h2>{t("pluginStore.asksFor")}</h2>
-          {plugin.asks.length ? <PluginCapabilityList capabilities={plugin.asks} /> : <p className="plugins-note">{t("pluginCatalog.asksNothing")}</p>}
-        </section>
-      </div>
-      <aside className="plugin-side" aria-label={t("pluginCatalog.information")}>
-        <h2>{t("pluginCatalog.information")}</h2>
-        <dl className="plugin-props">
-          <dt>{t("pluginCatalog.publisher")}</dt>
-          <dd><Publisher plugin={plugin} /></dd>
-          <dt>{t("pluginCatalog.categoriesLabel")}</dt>
-          <dd>{categories.length ? categories.map(categoryLabel).join(" · ") : categoryLabel("other")}</dd>
-          {plugin.keywords?.length ? <><dt>{t("pluginCatalog.keywords")}</dt><dd><PluginKeywords keywords={plugin.keywords} onSearch={onSearch} /></dd></> : null}
-          <dt>{t("pluginCatalog.worksWith")}</dt>
-          <dd>{worksWith.length ? worksWith.join(" · ") : t("pluginCatalog.everyType")}</dd>
-          {created ? <><dt>{t("pluginCatalog.firstPublished")}</dt><dd>{created}</dd></> : null}
-          {plugin.source ? <><dt>{t("pluginMarketSettings.listedBy")}</dt><dd>{new URL(plugin.source).host}</dd></> : null}
-          {plugin.repository ? <><dt>{t("plugins.repository")}</dt><dd>
-            <a href={plugin.repository} target="_blank" rel="noreferrer">{repositoryLabel(plugin.repository.replace(/^https:\/\/github\.com\//, ""))}<ExternalLink size="xs" /></a>
-            <span className="plugins-note">{t(plugin.sourceVerified ? "plugins.sourceVerified" : "plugins.sourceUnverified")}</span>
-          </dd></> : null}
-        </dl>
-      </aside>
     </div>
-  </div>;
+  );
 }
 
 /** A repository as `owner/name`, which wraps after the slash rather than inside a name. */
 export function repositoryLabel(repository: string): ReactNode {
   const slash = repository.indexOf("/");
-  return slash < 0 ? repository : <>{repository.slice(0, slash + 1)}<wbr />{repository.slice(slash + 1)}</>;
+  return slash < 0 ? (
+    repository
+  ) : (
+    <>
+      {repository.slice(0, slash + 1)}
+      <wbr />
+      {repository.slice(slash + 1)}
+    </>
+  );
 }

@@ -14,7 +14,8 @@ const TRIP_SAMPLES = 5;
 /** How often a page that paces its sends measures the round trip. */
 export const PING_INTERVAL_MS = 2000;
 
-const clock = () => (typeof performance === "undefined" ? Date.now() : performance.now());
+const clock = () =>
+  typeof performance === "undefined" ? Date.now() : performance.now();
 
 /** Where the service's tick falls on this page's clock, and how long a trip to it takes. */
 export class TickClock {
@@ -26,19 +27,26 @@ export class TickClock {
   /** A message the service sends on its tick arrived at `at`. */
   arrived(at: number = clock()): void {
     this.arrivals.push(at);
-    while (this.arrivals.length > 1 && this.arrivals[0]! < at - ARRIVAL_WINDOW_MS) this.arrivals.shift();
+    while (
+      this.arrivals.length > 1 &&
+      this.arrivals[0]! < at - ARRIVAL_WINDOW_MS
+    )
+      this.arrivals.shift();
   }
 
   /** The service answered a ping this page sent at `sentAt`. */
   pong(sentAt: unknown, now: number = clock()): void {
-    if (typeof sentAt !== "number" || !Number.isFinite(sentAt) || sentAt > now) return;
+    if (typeof sentAt !== "number" || !Number.isFinite(sentAt) || sentAt > now)
+      return;
     this.trips.push(now - sentAt);
     if (this.trips.length > TRIP_SAMPLES) this.trips.shift();
   }
 
   get roundTrip(): number | undefined {
     if (!this.trips.length) return undefined;
-    return [...this.trips].sort((a, b) => a - b)[Math.floor(this.trips.length / 2)];
+    return [...this.trips].sort((a, b) => a - b)[
+      Math.floor(this.trips.length / 2)
+    ];
   }
 
   /**
@@ -59,7 +67,8 @@ export class TickClock {
       cos += Math.cos(angle);
     }
     if (Math.hypot(sin, cos) < 0.5 * this.arrivals.length) return undefined; // too scattered to tell
-    const arrival = ((Math.atan2(sin, cos) / (2 * Math.PI)) * tick + tick) % tick;
+    const arrival =
+      ((Math.atan2(sin, cos) / (2 * Math.PI)) * tick + tick) % tick;
     // A tick message arrives half a trip after its tick; a send reaches the service half a
     // trip after it leaves. So send a whole trip before the arrival, and a margin earlier.
     const margin = Math.min(20, Math.max(8, tick * 0.15));
@@ -128,7 +137,8 @@ export class TickPacer {
 
   private schedule(): void {
     const tick = this.tickMs();
-    const at = this.tickClock.nextSend(this.lastSent + tick / 2) ?? this.lastSent + tick;
+    const at =
+      this.tickClock.nextSend(this.lastSent + tick / 2) ?? this.lastSent + tick;
     this.timer = setTimeout(() => this.fire(), Math.max(0, at - clock()));
   }
 }

@@ -27,8 +27,8 @@ guides describe the service side.
 
 ## Entries
 
-| Import                           | Use it for                                            |
-| -------------------------------- | ----------------------------------------------------- |
+| Import                                | Use it for                                            |
+| ------------------------------------- | ----------------------------------------------------- |
 | `@ohmygame/game-sdk`                  | `init`, `auth`, `storage`, `leaderboard`, errors      |
 | `@ohmygame/game-sdk/multiplayer`      | `createMultiplayerClient` and the room client         |
 | `@ohmygame/game-sdk/game`             | `defineGame`, `defineRealtimeGame` for a game's rules |
@@ -54,13 +54,13 @@ back and closes, so do not start the game before `init()` resolves.
 
 ## Sign-in: `game.auth`
 
-| Member       | Behaviour                                                               |
-| ------------ | ----------------------------------------------------------------------- |
-| `available`  | `true` in games published to OhMyGame; `false` in local builds          |
-| `player`     | `{ id, name }` when signed in, else `undefined` (the player is a guest) |
-| `signIn()`   | Opens OhMyGame sign-in (popup, or a redirect where popups are blocked)  |
-| `getToken()` | The current game token, or `undefined` for a guest                      |
-| `signOut()`  | Signs out in every tab; the player is a guest                       |
+| Member                   | Behaviour                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `available`              | `true` in games published to OhMyGame; `false` in local builds                |
+| `player`                 | `{ id, name }` when signed in, else `undefined` (the player is a guest)       |
+| `signIn()`               | Opens OhMyGame sign-in (popup, or a redirect where popups are blocked)        |
+| `getToken()`             | The current game token, or `undefined` for a guest                            |
+| `signOut()`              | Signs out in every tab; the player is a guest                                 |
 | `onAuthChange(listener)` | Calls `listener(player \| undefined)` on each change; returns a stop function |
 
 ```ts
@@ -338,7 +338,10 @@ with the `multiplayer_rules_test` tool.
 test("moves take turns", () => {
   const room = simulateRoom(rules, { players: ["a", "b"] }).start();
   room.move("a", "place", { cell: 4 });
-  assert.throws(() => room.move("a", "place", { cell: 5 }), /another player's turn/);
+  assert.throws(
+    () => room.move("a", "place", { cell: 5 }),
+    /another player's turn/,
+  );
 });
 const race = simulateRoom(realtimeRules, { players: ["a", "b"] }).start();
 race.input("a", { dir: 1 }).tick(10);
@@ -411,24 +414,24 @@ const others = new Smoother({ intervalMs: client.tickMs });
 
 ## Errors
 
-| Code                 | Typical cause and response                                              |
-| -------------------- | ----------------------------------------------------------------------- |
-| `not_configured`     | No `manifest.json`, or no `multiplayer`/`cloud` in it                   |
-| `invalid_option`     | Bad argument, input too large, rules `tickMs` ≠ manifest `tickMs`       |
-| `sign_in_required`   | Deployment is `account-required`; call `auth.signIn()`                  |
-| `not_connected`      | Call made before the room is connected                                  |
-| `busy`               | Another join is in progress, or 32 commands are pending                 |
-| `unsupported`        | Not allowed by this room policy or build (for example `signIn` locally) |
-| `timeout`, `offline` | Show a retry                                                            |
-| `room_limit`         | Service full; retry later                                               |
+| Code                   | Typical cause and response                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `not_configured`       | No `manifest.json`, or no `multiplayer`/`cloud` in it                                    |
+| `invalid_option`       | Bad argument, input too large, rules `tickMs` ≠ manifest `tickMs`                        |
+| `sign_in_required`     | Deployment is `account-required`; call `auth.signIn()`                                   |
+| `not_connected`        | Call made before the room is connected                                                   |
+| `busy`                 | Another join is in progress, or 32 commands are pending                                  |
+| `unsupported`          | Not allowed by this room policy or build (for example `signIn` locally)                  |
+| `timeout`, `offline`   | Show a retry                                                                             |
+| `room_limit`           | Service full; retry later                                                                |
 | `protocol_unsupported` | Game and multiplayer service share no protocol version; the message says which to update |
-| `request_failed`     | The service refused, such as an expired invite code                     |
-| `quota_exceeded`     | Too many saves, or a save too large                                     |
-| `rate_limited`       | Too many requests; wait a minute                                        |
-| `conflict`           | Data changed meanwhile, or leaderboard order mismatch                   |
-| `connection_closed`  | Room closed or connection dropped; offer to rejoin                      |
-| `cancelled`          | The player closed sign-in, or a newer call replaced this one            |
-| `invalid_response`   | The service answered something unexpected                               |
+| `request_failed`       | The service refused, such as an expired invite code                                      |
+| `quota_exceeded`       | Too many saves, or a save too large                                                      |
+| `rate_limited`         | Too many requests; wait a minute                                                         |
+| `conflict`             | Data changed meanwhile, or leaderboard order mismatch                                    |
+| `connection_closed`    | Room closed or connection dropped; offer to rejoin                                       |
+| `cancelled`            | The player closed sign-in, or a newer call replaced this one                             |
+| `invalid_response`     | The service answered something unexpected                                                |
 
 ## Local and published
 

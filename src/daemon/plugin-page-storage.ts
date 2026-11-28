@@ -23,7 +23,12 @@ export class PluginPageStorage {
   }
 
   /** Sets a key, or removes it with `null`; refused past the size limit. */
-  set(project: Project, plugin: string, key: string, value: unknown): Promise<void> {
+  set(
+    project: Project,
+    plugin: string,
+    key: string,
+    value: unknown,
+  ): Promise<void> {
     const file = this.#file(project, plugin);
     const previous = this.#queues.get(file) ?? Promise.resolve();
     const next = previous
@@ -52,10 +57,17 @@ export class PluginPageStorage {
     );
   }
 
-  async #read(project: Project, plugin: string): Promise<Record<string, unknown>> {
+  async #read(
+    project: Project,
+    plugin: string,
+  ): Promise<Record<string, unknown>> {
     try {
-      const value = JSON.parse(await readFile(this.#file(project, plugin), "utf8"));
-      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      const value = JSON.parse(
+        await readFile(this.#file(project, plugin), "utf8"),
+      );
+      return value && typeof value === "object" && !Array.isArray(value)
+        ? value
+        : {};
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
       throw error;

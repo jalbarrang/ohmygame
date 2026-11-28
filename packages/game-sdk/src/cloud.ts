@@ -12,7 +12,11 @@ import {
   type ScoreResult,
 } from "./cloud-protocol.js";
 import { isOhMyGameError, OhMyGameError } from "./errors.js";
-import { GuestIdentity, serviceRequest, type IdentityProvider } from "./identity.js";
+import {
+  GuestIdentity,
+  serviceRequest,
+  type IdentityProvider,
+} from "./identity.js";
 import { isRecord } from "./multiplayer-protocol.js";
 
 /**
@@ -55,9 +59,16 @@ export interface GameLeaderboard {
    * ones, as for a time. Later scores may leave order out; naming the other order rejects
    * with conflict. Rejects with rate_limited after 10 scores in a minute.
    */
-  submit(board: string, score: number, options?: { order?: LeaderboardOrder }): Promise<ScoreResult>;
+  submit(
+    board: string,
+    score: number,
+    options?: { order?: LeaderboardOrder },
+  ): Promise<ScoreResult>;
   /** Public entries, best first: 10 by default, at most LEADERBOARD_PAGE_MAX. */
-  top(board: string, options?: { limit?: number; offset?: number }): Promise<LeaderboardEntry[]>;
+  top(
+    board: string,
+    options?: { limit?: number; offset?: number },
+  ): Promise<LeaderboardEntry[]>;
   /** The player's best and rank, or undefined before their first score. */
   me(board: string): Promise<PlayerScore | undefined>;
 }
@@ -100,11 +111,19 @@ export function cloudPlayer(
   const merge = async (token: string, guestToken: string) => {
     let response: Response;
     try {
-      response = await serviceRequest(config.serverUrl, `/v1/games/${encodeURIComponent(config.gameId)}/merge-guest`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ guestToken }),
-      }, [401]);
+      response = await serviceRequest(
+        config.serverUrl,
+        `/v1/games/${encodeURIComponent(config.gameId)}/merge-guest`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ guestToken }),
+        },
+        [401],
+      );
     } catch (cause) {
       // Out of reach, the next request tries again; refused, the account goes on without the guest's data.
       if (!unreachable(cause)) unmergeable = true;
@@ -118,7 +137,10 @@ export function cloudPlayer(
       else unmergeable = true;
       return;
     }
-    const kept = isRecord(body) && Array.isArray(body.kept) ? body.kept.filter((key): key is string => typeof key === "string") : undefined;
+    const kept =
+      isRecord(body) && Array.isArray(body.kept)
+        ? body.kept.filter((key): key is string => typeof key === "string")
+        : undefined;
     if (!kept) {
       unmergeable = true;
       return;
@@ -131,7 +153,12 @@ export function cloudPlayer(
   };
   return {
     guestOwner: "guest",
-    owner: () => (account.player ? `account:${account.player.id}` : custom ? "player" : "guest"),
+    owner: () =>
+      account.player
+        ? `account:${account.player.id}`
+        : custom
+          ? "player"
+          : "guest",
     async token() {
       const token = await identity?.getToken();
       if (token === undefined) return guest.getToken();
@@ -155,12 +182,17 @@ function savePrefix(gameKey: string, owner: string): string {
  * Drops this browser's copies of saves that moved from a guest to an account. Saves the
  * guest kept, and saves not sent yet, stay: reading one the account lacks still brings it over.
  */
-function forgetCopies(storage: Storage | undefined, prefix: string, kept: ReadonlySet<string>): void {
+function forgetCopies(
+  storage: Storage | undefined,
+  prefix: string,
+  kept: ReadonlySet<string>,
+): void {
   try {
     const names: string[] = [];
     for (let index = 0; index < (storage?.length ?? 0); index++) {
       const name = storage!.key(index);
-      if (name?.startsWith(prefix) && !kept.has(name.slice(prefix.length))) names.push(name);
+      if (name?.startsWith(prefix) && !kept.has(name.slice(prefix.length)))
+        names.push(name);
     }
     for (const name of names) {
       const save: unknown = JSON.parse(storage!.getItem(name) ?? "null");
@@ -173,7 +205,10 @@ function forgetCopies(storage: Storage | undefined, prefix: string, kept: Readon
 
 function checkName(value: string, what: string): string {
   if (typeof value !== "string" || !CLOUD_NAME_PATTERN.test(value))
-    throw new OhMyGameError("invalid_option", `A ${what} is 1 to 64 letters, digits, dots, dashes or underscores.`);
+    throw new OhMyGameError(
+      "invalid_option",
+      `A ${what} is 1 to 64 letters, digits, dots, dashes or underscores.`,
+    );
   return value;
 }
 /** The service is out of reach: keep working from this browser. */
@@ -193,7 +228,8 @@ export class CloudStorage implements GameStorage {
     private readonly gameKey: string,
   ) {
     this.cloud = !!config && !!player;
-    if (this.cloud && typeof window !== "undefined") window.addEventListener("online", () => void this.sync().catch(() => {}));
+    if (this.cloud && typeof window !== "undefined")
+      window.addEventListener("online", () => void this.sync().catch(() => {}));
   }
 
   async get<T = unknown>(key: string): Promise<T | undefined> {
@@ -210,7 +246,10 @@ export class CloudStorage implements GameStorage {
     let remote: SaveRecord | undefined;
     try {
       const response = await this.request(`/saves/${key}`, {}, [404]);
-      remote = response.status === 404 ? undefined : ((await response.json()) as SaveRecord);
+      remote =
+        response.status === 404
+          ? undefined
+          : ((await response.json()) as SaveRecord);
     } catch (cause) {
       if (unreachable(cause)) return mine?.value as T | undefined;
       throw cause;
@@ -240,9 +279,13 @@ export class CloudStorage implements GameStorage {
     } catch {
       json = undefined;
     }
-    if (json === undefined) throw new OhMyGameError("invalid_option", "A save must be JSON data.");
+    if (json === undefined)
+      throw new OhMyGameError("invalid_option", "A save must be JSON data.");
     if (new TextEncoder().encode(json).length > SAVE_MAX_BYTES)
-      throw new OhMyGameError("quota_exceeded", `A save holds at most ${SAVE_MAX_BYTES / 1024} KB of JSON.`);
+      throw new OhMyGameError(
+        "quota_exceeded",
+        `A save holds at most ${SAVE_MAX_BYTES / 1024} KB of JSON.`,
+      );
     const copy = JSON.parse(json) as unknown;
     if (!this.cloud) return this.keep("local", key, { value: copy });
     await this.write(key, { value: copy, dirty: true });
@@ -260,7 +303,9 @@ export class CloudStorage implements GameStorage {
     try {
       await this.sync();
       const response = await this.request("/saves");
-      const remote = ((await response.json()) as SaveSummary[]).map((save) => save.key);
+      const remote = ((await response.json()) as SaveSummary[]).map(
+        (save) => save.key,
+      );
       return [...new Set([...remote, ...this.localKeys(owner)])].sort();
     } catch (cause) {
       if (!unreachable(cause)) throw cause;
@@ -273,7 +318,8 @@ export class CloudStorage implements GameStorage {
     this.syncing ??= (async () => {
       try {
         const owner = this.player!.owner();
-        for (const key of this.dirtyKeys(owner)) await this.send(owner, key, this.local(owner, key)!);
+        for (const key of this.dirtyKeys(owner))
+          await this.send(owner, key, this.local(owner, key)!);
       } finally {
         this.syncing = undefined;
       }
@@ -295,7 +341,11 @@ export class CloudStorage implements GameStorage {
       }
     }
   }
-  private async send(owner: string, key: string, save: LocalSave): Promise<void> {
+  private async send(
+    owner: string,
+    key: string,
+    save: LocalSave,
+  ): Promise<void> {
     if (save.deleted) {
       await this.request(`/saves/${key}`, { method: "DELETE" });
       this.forget(owner, key);
@@ -306,15 +356,23 @@ export class CloudStorage implements GameStorage {
         body: JSON.stringify({ value: save.value }),
       });
       // A newer write that arrived meanwhile stays dirty.
-      if (JSON.stringify(this.local(owner, key)) === JSON.stringify(save)) this.keep(owner, key, { value: save.value });
+      if (JSON.stringify(this.local(owner, key)) === JSON.stringify(save))
+        this.keep(owner, key, { value: save.value });
     }
   }
-  private async request(path: string, init: RequestInit = {}, accept: number[] = []): Promise<Response> {
+  private async request(
+    path: string,
+    init: RequestInit = {},
+    accept: number[] = [],
+  ): Promise<Response> {
     const token = await this.player!.token();
     return serviceRequest(
       this.config!.serverUrl,
       `/v1/games/${encodeURIComponent(this.config!.gameId)}${path}`,
-      { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } },
+      {
+        ...init,
+        headers: { ...init.headers, Authorization: `Bearer ${token}` },
+      },
       accept,
     );
   }
@@ -324,7 +382,9 @@ export class CloudStorage implements GameStorage {
   }
   private local(owner: string, key: string): LocalSave | undefined {
     try {
-      const value: unknown = JSON.parse(this.storage?.getItem(this.prefix(owner) + key) ?? "null");
+      const value: unknown = JSON.parse(
+        this.storage?.getItem(this.prefix(owner) + key) ?? "null",
+      );
       return isRecord(value) ? (value as LocalSave) : undefined;
     } catch {
       return undefined;
@@ -356,10 +416,15 @@ export class CloudStorage implements GameStorage {
     return found;
   }
   private localKeys(owner: string): string[] {
-    return this.entries(owner).filter(([, save]) => !save.deleted).map(([key]) => key).sort();
+    return this.entries(owner)
+      .filter(([, save]) => !save.deleted)
+      .map(([key]) => key)
+      .sort();
   }
   private dirtyKeys(owner: string): string[] {
-    return this.entries(owner).filter(([, save]) => save.dirty).map(([key]) => key);
+    return this.entries(owner)
+      .filter(([, save]) => save.dirty)
+      .map(([key]) => key);
   }
 }
 
@@ -374,43 +439,81 @@ export class CloudLeaderboard implements GameLeaderboard {
     this.available = !!config && !!player;
   }
 
-  async submit(board: string, score: number, options: { order?: LeaderboardOrder } = {}): Promise<ScoreResult> {
+  async submit(
+    board: string,
+    score: number,
+    options: { order?: LeaderboardOrder } = {},
+  ): Promise<ScoreResult> {
     checkName(board, "leaderboard name");
-    if (typeof score !== "number" || !Number.isFinite(score)) throw new OhMyGameError("invalid_option", "A score is a finite number.");
-    if (options.order !== undefined && options.order !== "desc" && options.order !== "asc")
+    if (typeof score !== "number" || !Number.isFinite(score))
+      throw new OhMyGameError("invalid_option", "A score is a finite number.");
+    if (
+      options.order !== undefined &&
+      options.order !== "desc" &&
+      options.order !== "asc"
+    )
       throw new OhMyGameError("invalid_option", 'order is "desc" or "asc".');
     const response = await this.request(`/leaderboards/${board}/scores`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ score, ...(options.order ? { order: options.order } : {}) }),
+      body: JSON.stringify({
+        score,
+        ...(options.order ? { order: options.order } : {}),
+      }),
     });
     return (await response.json()) as ScoreResult;
   }
 
-  async top(board: string, options: { limit?: number; offset?: number } = {}): Promise<LeaderboardEntry[]> {
+  async top(
+    board: string,
+    options: { limit?: number; offset?: number } = {},
+  ): Promise<LeaderboardEntry[]> {
     checkName(board, "leaderboard name");
     const limit = options.limit ?? 10;
     const offset = options.offset ?? 0;
-    if (!Number.isInteger(limit) || limit < 1 || limit > LEADERBOARD_PAGE_MAX || !Number.isInteger(offset) || offset < 0)
-      throw new OhMyGameError("invalid_option", `limit is 1 to ${LEADERBOARD_PAGE_MAX}, and offset a whole number.`);
-    const response = await this.request(`/leaderboards/${board}?limit=${limit}&offset=${offset}`);
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > LEADERBOARD_PAGE_MAX ||
+      !Number.isInteger(offset) ||
+      offset < 0
+    )
+      throw new OhMyGameError(
+        "invalid_option",
+        `limit is 1 to ${LEADERBOARD_PAGE_MAX}, and offset a whole number.`,
+      );
+    const response = await this.request(
+      `/leaderboards/${board}?limit=${limit}&offset=${offset}`,
+    );
     return (await response.json()) as LeaderboardEntry[];
   }
 
   async me(board: string): Promise<PlayerScore | undefined> {
     checkName(board, "leaderboard name");
     const response = await this.request(`/leaderboards/${board}/me`, {}, [404]);
-    return response.status === 404 ? undefined : ((await response.json()) as PlayerScore);
+    return response.status === 404
+      ? undefined
+      : ((await response.json()) as PlayerScore);
   }
 
-  private async request(path: string, init: RequestInit = {}, accept: number[] = []): Promise<Response> {
+  private async request(
+    path: string,
+    init: RequestInit = {},
+    accept: number[] = [],
+  ): Promise<Response> {
     if (!this.available)
-      throw new OhMyGameError("not_configured", "This game has no game service for leaderboards. Publish it to OhMyGame, or add \"cloud\" to manifest.json.");
+      throw new OhMyGameError(
+        "not_configured",
+        'This game has no game service for leaderboards. Publish it to OhMyGame, or add "cloud" to manifest.json.',
+      );
     const token = await this.player!.token();
     return serviceRequest(
       this.config!.serverUrl,
       `/v1/games/${encodeURIComponent(this.config!.gameId)}${path}`,
-      { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } },
+      {
+        ...init,
+        headers: { ...init.headers, Authorization: `Bearer ${token}` },
+      },
       accept,
     );
   }

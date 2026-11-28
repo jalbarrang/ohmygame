@@ -1,13 +1,18 @@
-/// <reference types="vitest/config" />
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import react from "@vitejs/plugin-react";
-import { defaultClientConditions, defaultServerConditions, defineConfig } from "vite";
+import {
+  defaultClientConditions,
+  defaultServerConditions,
+  defineConfig,
+} from "vite";
 import { parseChangelog } from "./src/shared/changelog.js";
 import { canvasValidatorPlugin } from "./scripts/canvas-validator-plugin.js";
 
-const packageJson = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
+const packageJson = JSON.parse(
+  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+) as {
   name: string;
   version: string;
 };
@@ -18,11 +23,17 @@ export default defineConfig({
   base: "./",
   define: {
     __APP_VERSION__: JSON.stringify(packageJson.version),
-    __APP_CHANGELOG__: JSON.stringify(parseChangelog(readFileSync(new URL("./CHANGELOG.md", import.meta.url), "utf8"))),
+    __APP_CHANGELOG__: JSON.stringify(
+      parseChangelog(
+        readFileSync(new URL("./CHANGELOG.md", import.meta.url), "utf8"),
+      ),
+    ),
   },
-  // Workspace packages resolve to their TypeScript sources in development and tests.
+  // Workspace packages resolve to their TypeScript sources in development.
   resolve: { conditions: ["ohmygame-source", ...defaultClientConditions] },
-  ssr: { resolve: { conditions: ["ohmygame-source", ...defaultServerConditions] } },
+  ssr: {
+    resolve: { conditions: ["ohmygame-source", ...defaultServerConditions] },
+  },
   plugins: [
     canvasValidatorPlugin(),
     react(),
@@ -33,7 +44,10 @@ export default defineConfig({
           authToken: sentryAuthToken,
           telemetry: false,
           // Matches the release @sentry/electron reports by default.
-          release: { name: `${packageJson.name}@${packageJson.version}`, inject: false },
+          release: {
+            name: `${packageJson.name}@${packageJson.version}`,
+            inject: false,
+          },
           sourcemaps: { filesToDeleteAfterUpload: ["dist/renderer/**/*.map"] },
         })
       : undefined,
@@ -49,16 +63,6 @@ export default defineConfig({
         gameRecorder: path.resolve(import.meta.dirname, "game-recorder.html"),
       },
     },
-  },
-  test: {
-    include: ["test/**/*.test.{ts,tsx}"],
-    setupFiles: ["test/provider-environment.ts", "test/dom-environment.ts"],
-    // Real compiler builds and grammar initialization need bounded parallelism on Bun.
-    maxWorkers: 4,
-    // Playable build tests run real esbuild/vite builds and exceed the 5s default under parallel load.
-    testTimeout: 30_000,
-    // Polls that wait for spawned processes need more than the 1s default under parallel load.
-    expect: { poll: { timeout: 10_000 } },
   },
   optimizeDeps: {
     // Only a lazy import reaches model-viewer, so the startup scan misses it and the mid-session re-optimize can leave the dev server answering 504.

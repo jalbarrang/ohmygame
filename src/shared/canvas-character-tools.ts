@@ -3,7 +3,13 @@ import type {
   ImageModel,
   ImageResolution,
 } from "./contracts.js";
-import { PIXEL_SPRITE_SEQUENCE_REQUIREMENTS, pixelPromptWithRequest, withGlobalPixelStyle, withPixelArtStyle, withCharacterPixelArtStyle } from "./canvas-pixel-style.js";
+import {
+  PIXEL_SPRITE_SEQUENCE_REQUIREMENTS,
+  pixelPromptWithRequest,
+  withGlobalPixelStyle,
+  withPixelArtStyle,
+  withCharacterPixelArtStyle,
+} from "./canvas-pixel-style.js";
 
 export function preferredCharacterSheetOption(
   model?: ImageModel,
@@ -16,7 +22,7 @@ export function preferredCharacterSheetOption(
     };
     return (
       Math.abs(Math.log(aspect(a.aspectRatio) / (16 / 9))) -
-      Math.abs(Math.log(aspect(b.aspectRatio) / (16 / 9))) ||
+        Math.abs(Math.log(aspect(b.aspectRatio) / (16 / 9))) ||
       Number(b.resolution === resolution) -
         Number(a.resolution === resolution) ||
       Number(b.resolution === "1K") - Number(a.resolution === "1K")
@@ -30,7 +36,12 @@ export function characterAssetPrompt(description: string): string {
     "Create a production-oriented 2D pixel art game character reference sheet based on the following description:";
   const previousPrefix =
     "Create a production-ready 2D game character reference sheet from this description:";
-  if (prompt.includes("**GLOBAL PIXEL ART STYLE REQUIREMENTS**") || prompt.startsWith(newPrefix) || prompt.startsWith(previousPrefix)) return prompt;
+  if (
+    prompt.includes("**GLOBAL PIXEL ART STYLE REQUIREMENTS**") ||
+    prompt.startsWith(newPrefix) ||
+    prompt.startsWith(previousPrefix)
+  )
+    return prompt;
   const oldPrefix =
     "Create a production-ready 2D game character asset from this description:";
   const subject = prompt.startsWith(oldPrefix)
@@ -41,19 +52,33 @@ export function characterAssetPrompt(description: string): string {
     : prompt;
   const character = subject;
   const wording = {
-    identity: "Preserve the character's identity through silhouette, primary colors, main costume shapes, and essential equipment. Actively simplify the source design into classic game pixels, including when the reference is already detailed pixel art.",
-    portrait: "Build the portrait from medium square-pixel clusters, roughly 3–5 main hair locks where applicable, simple eye clusters, and 2–3 hard-edged tones per material.",
-    portraitAvoid: "Omit separate iris shading, multiple eye glints, fine hair strands, dense embroidery, chains, and filigree. Reduce identity-defining ornaments to a few readable symbols rather than reproducing their intricate construction.",
-    turnaround: "Use compact, readable game sprite anatomy. Keep costume masses and essential equipment, with the same simplified decoration in every view.",
-    expressions: "Communicate expressions through a few eye, eyebrow, and mouth clusters. Do not add fine facial rendering to make the expressions distinct.",
-    equipment: "Show simplified structural shapes and a few identity-defining marks. Close-ups must not reintroduce engraving, stitch patterns, or fine ornament removed from the main character.",
-    portraitDensity: "The larger portrait may show more facial information than the full-body views, but it must keep the same classic pixel size, limited shading, and simplified costume design.",
-    reference: "Use the reference only for character design. Rebuild it at classic density even if it already uses fine pixels; omit nonessential detail instead of preserving the source's rendering complexity.",
-    avoid: "Fine-pixel ornament, shaded irises, multiple eye glints, individual hair strands, dense costume patterns, smooth illustration, anti-aliasing, gradients, inconsistent pixel sizes, identity drift, changed outfits, cropped turnaround figures, repeated redundant portraits, extra characters, and cluttered layouts.",
-    finalStyle: "All components must show the same recognizable character with visibly simplified classic-pixel construction, medium clusters, and a compact palette.",
-    priority: "Prioritize recognizable identity and deliberate detail reduction. Visibly omit secondary detail rather than merely making the source's pixels larger.",
+    identity:
+      "Preserve the character's identity through silhouette, primary colors, main costume shapes, and essential equipment. Actively simplify the source design into classic game pixels, including when the reference is already detailed pixel art.",
+    portrait:
+      "Build the portrait from medium square-pixel clusters, roughly 3–5 main hair locks where applicable, simple eye clusters, and 2–3 hard-edged tones per material.",
+    portraitAvoid:
+      "Omit separate iris shading, multiple eye glints, fine hair strands, dense embroidery, chains, and filigree. Reduce identity-defining ornaments to a few readable symbols rather than reproducing their intricate construction.",
+    turnaround:
+      "Use compact, readable game sprite anatomy. Keep costume masses and essential equipment, with the same simplified decoration in every view.",
+    expressions:
+      "Communicate expressions through a few eye, eyebrow, and mouth clusters. Do not add fine facial rendering to make the expressions distinct.",
+    equipment:
+      "Show simplified structural shapes and a few identity-defining marks. Close-ups must not reintroduce engraving, stitch patterns, or fine ornament removed from the main character.",
+    portraitDensity:
+      "The larger portrait may show more facial information than the full-body views, but it must keep the same classic pixel size, limited shading, and simplified costume design.",
+    reference:
+      "Use the reference only for character design. Rebuild it at classic density even if it already uses fine pixels; omit nonessential detail instead of preserving the source's rendering complexity.",
+    avoid:
+      "Fine-pixel ornament, shaded irises, multiple eye glints, individual hair strands, dense costume patterns, smooth illustration, anti-aliasing, gradients, inconsistent pixel sizes, identity drift, changed outfits, cropped turnaround figures, repeated redundant portraits, extra characters, and cluttered layouts.",
+    finalStyle:
+      "All components must show the same recognizable character with visibly simplified classic-pixel construction, medium clusters, and a compact palette.",
+    priority:
+      "Prioritize recognizable identity and deliberate detail reduction. Visibly omit secondary detail rather than merely making the source's pixels larger.",
   };
-  return pixelPromptWithRequest("CHARACTER DESCRIPTION", character, `${newPrefix}
+  return pixelPromptWithRequest(
+    "CHARACTER DESCRIPTION",
+    character,
+    `${newPrefix}
 
 **PRIMARY OBJECTIVE**
 
@@ -184,11 +209,16 @@ Produce one professional 16:9 pixel art character reference sheet featuring:
 
 ${wording.finalStyle}
 
-${wording.priority}`);
+${wording.priority}`,
+  );
 }
 
 export function continuousActionsPrompt(action: string): string {
-  return withPixelArtStyle(pixelPromptWithRequest("Requested action", action, `${PIXEL_SPRITE_SEQUENCE_REQUIREMENTS}
+  return withPixelArtStyle(
+    pixelPromptWithRequest(
+      "Requested action",
+      action,
+      `${PIXEL_SPRITE_SEQUENCE_REQUIREMENTS}
 
 Use the supplied image as the character design reference, preserving identity and essential colors while simplifying rendering detail. Create one sprite sheet showing 12 successive frames of the character performing the requested action specified above, arranged in exactly 4 columns and 3 rows, read left to right.
 
@@ -200,13 +230,24 @@ Use a fixed camera and a consistent ground baseline as the coordinate reference.
 
 Animate one complete requested action across 12 successive frames, using a consistent full-body view throughout. End in the appropriate final pose. Connect the last frame to the first only for an inherently repeating action; do not force an attack or fall to loop.
 
-Keep every character and moving body part inside its own cell. Use a uniform plain background matching the reference, with no visible grid lines, white separators, borders, gutters, labels, or extra characters.`, "{USER_ACTION}"), "sprite", { assetType: "animation", grid: { columns: 4, rows: 3, unit: "frame" } });
+Keep every character and moving body part inside its own cell. Use a uniform plain background matching the reference, with no visible grid lines, white separators, borders, gutters, labels, or extra characters.`,
+      "{USER_ACTION}",
+    ),
+    "sprite",
+    { assetType: "animation", grid: { columns: 4, rows: 3, unit: "frame" } },
+  );
 }
 
-export function resolveContinuousActionPrompt(template: string, action: string): string {
+export function resolveContinuousActionPrompt(
+  template: string,
+  action: string,
+): string {
   const description = action.trim();
-  if (!description) throw new Error("Enter an action description before generating");
-  const placeholder = template.includes("{USER_ACTION}") ? "{USER_ACTION}" : "the action described by the user";
+  if (!description)
+    throw new Error("Enter an action description before generating");
+  const placeholder = template.includes("{USER_ACTION}")
+    ? "{USER_ACTION}"
+    : "the action described by the user";
   return template.includes(placeholder)
     ? template.replace(placeholder, () => description)
     : `${template}\n\nRequested action: ${description}`;
@@ -355,11 +396,22 @@ Fill the entire canvas with exactly 4 columns and 3 rows of equal-sized rectangu
   const result = description.trim()
     ? pixelPromptWithRequest("Additional direction", description, prompt, "")
     : withGlobalPixelStyle(prompt);
-  return withPixelArtStyle(result, "sprite", { assetType: "animation", grid: { columns: 4, rows: 3, unit: "frame" } });
+  return withPixelArtStyle(result, "sprite", {
+    assetType: "animation",
+    grid: { columns: 4, rows: 3, unit: "frame" },
+  });
 }
 
 export function allActionsPrompt(actions: string): string {
-  return withPixelArtStyle(pixelPromptWithRequest("Requested actions", actions, `Use the supplied image as the subject design reference. Create one 3-row by 3-column sprite sheet of nine distinct full-body action poses for this subject. If fewer than nine actions are specified, add useful game actions. Keep the subject recognizable through its head silhouette, main costume shapes, primary color blocks, essential equipment or species traits, and body proportions. Simplify secondary accessories and facial detail according to the selected density and reuse those choices in every cell. Keep the mapped palette, camera angle, and selected pixel density consistent. Show one complete subject per equal-sized cell, with a consistent scale and baseline and a plain uniform background. Do not add text, labels, borders, extra characters, or unrelated objects.`), "sprite", { assetType: "animation", grid: { columns: 3, rows: 3, unit: "frame" } });
+  return withPixelArtStyle(
+    pixelPromptWithRequest(
+      "Requested actions",
+      actions,
+      `Use the supplied image as the subject design reference. Create one 3-row by 3-column sprite sheet of nine distinct full-body action poses for this subject. If fewer than nine actions are specified, add useful game actions. Keep the subject recognizable through its head silhouette, main costume shapes, primary color blocks, essential equipment or species traits, and body proportions. Simplify secondary accessories and facial detail according to the selected density and reuse those choices in every cell. Keep the mapped palette, camera angle, and selected pixel density consistent. Show one complete subject per equal-sized cell, with a consistent scale and baseline and a plain uniform background. Do not add text, labels, borders, extra characters, or unrelated objects.`,
+    ),
+    "sprite",
+    { assetType: "animation", grid: { columns: 3, rows: 3, unit: "frame" } },
+  );
 }
 
 // compat: since beta.5.3, remove from beta.7 and 2026-12-04. Image nodes saved with a generationMode.

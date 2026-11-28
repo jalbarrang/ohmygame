@@ -1,10 +1,24 @@
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import type { createMultiplayerServer, GameAdapter } from "@ohmygame/server";
-import { LOCKSTEP_ADAPTER_ID, MULTIPLAYER_MAX_CLIENTS, OWNER_ADAPTER_ID, sameMultiplayerConfig, type MultiplayerManifestConfig } from "@ohmygame/game-sdk/protocol";
+import {
+  LOCKSTEP_ADAPTER_ID,
+  MULTIPLAYER_MAX_CLIENTS,
+  OWNER_ADAPTER_ID,
+  sameMultiplayerConfig,
+  type MultiplayerManifestConfig,
+} from "@ohmygame/game-sdk/protocol";
 import { describePlayerRange } from "@ohmygame/server/adapters";
-import { checkTickMs, createRoomAdapter, tickMsOf } from "@ohmygame/game-sdk/rules";
-import { BUILT_IN_ADAPTER_IDS, createBuiltInAdapters, type BuiltInAdapterId } from "@ohmygame/games";
+import {
+  checkTickMs,
+  createRoomAdapter,
+  tickMsOf,
+} from "@ohmygame/game-sdk/rules";
+import {
+  BUILT_IN_ADAPTER_IDS,
+  createBuiltInAdapters,
+  type BuiltInAdapterId,
+} from "@ohmygame/games";
 import { HOST_ADAPTER_ID } from "@ohmygame/game-sdk/host";
 
 /**
@@ -16,7 +30,10 @@ import { HOST_ADAPTER_ID } from "@ohmygame/game-sdk/host";
  */
 export type LocalGameAdapterId = BuiltInAdapterId | "custom" | "owner";
 /** What configuring a local deployment reads of its rules. */
-type RulesShape = Pick<GameAdapter, "mode" | "players" | "tickMs" | "playerView">;
+type RulesShape = Pick<
+  GameAdapter,
+  "mode" | "players" | "tickMs" | "playerView"
+>;
 export interface LocalMultiplayerOptions {
   maxClients?: number;
   /** Players join a running round without creating a room. Realtime rules only; roam defaults to it. */
@@ -36,7 +53,12 @@ export const LOCAL_MULTIPLAYER_MAX_CLIENTS = 8;
 const LOCAL_MULTIPLAYER_DEFAULT_CLIENTS = 4;
 /** A fixed address keeps the URL written into a game valid after OhMyGame restarts. */
 export const LOCAL_MULTIPLAYER_PORT = 43139;
-const LOCAL_ADAPTER_IDS: readonly string[] = [...BUILT_IN_ADAPTER_IDS, HOST_ADAPTER_ID, LOCKSTEP_ADAPTER_ID, OWNER_ADAPTER_ID];
+const LOCAL_ADAPTER_IDS: readonly string[] = [
+  ...BUILT_IN_ADAPTER_IDS,
+  HOST_ADAPTER_ID,
+  LOCKSTEP_ADAPTER_ID,
+  OWNER_ADAPTER_ID,
+];
 /** Owner rooms pass states on this often unless the game asks otherwise. */
 const OWNER_DEFAULT_TICK_MS = 100;
 /** The built-in rules the local service registers; custom rules come with each deployment. */
@@ -48,7 +70,9 @@ async function availablePort(preferred: number): Promise<number> {
   return await new Promise((resolve) => {
     const probe = createServer();
     probe.once("error", () => resolve(0));
-    probe.listen(preferred, "127.0.0.1", () => probe.close(() => resolve(preferred)));
+    probe.listen(preferred, "127.0.0.1", () =>
+      probe.close(() => resolve(preferred)),
+    );
   });
 }
 
@@ -86,32 +110,62 @@ export class LocalMultiplayerRuntime {
     let rules: RulesShape | undefined;
     if (adapterId === "custom") {
       if (!rulesFile)
-        throw new Error("Write server/rules.ts first: defineGame for turn-based rules or defineRealtimeGame for realtime rules, exported as default.");
+        throw new Error(
+          "Write server/rules.ts first: defineGame for turn-based rules or defineRealtimeGame for realtime rules, exported as default.",
+        );
       // Only the rules' shape: they run in the players' browsers, never in OhMyGame.
       const { inspectGameRules } = await import("@ohmygame/server");
       rules = await inspectGameRules(rulesFile);
     }
     // An owner room has no rules: any number of seats, realtime, at the game's tick.
-    const owned: GameAdapter | undefined = adapterId === "owner"
-      ? { ...createRoomAdapter("realtime", { min: 1, max: MULTIPLAYER_MAX_CLIENTS }), owner: true, tickMs: options.tickMs ?? OWNER_DEFAULT_TICK_MS }
-      : undefined;
+    const owned: GameAdapter | undefined =
+      adapterId === "owner"
+        ? {
+            ...createRoomAdapter("realtime", {
+              min: 1,
+              max: MULTIPLAYER_MAX_CLIENTS,
+            }),
+            owner: true,
+            tickMs: options.tickMs ?? OWNER_DEFAULT_TICK_MS,
+          }
+        : undefined;
     if (owned) checkTickMs(owned.tickMs!);
-    const adapter: RulesShape | undefined = rules ?? owned ?? BUILT_IN_ADAPTERS[adapterId as BuiltInAdapterId];
+    const adapter: RulesShape | undefined =
+      rules ?? owned ?? BUILT_IN_ADAPTERS[adapterId as BuiltInAdapterId];
     if (!adapter) throw new Error(`Unknown rules: ${adapterId}.`);
     const { mode } = adapter;
     // Roaming is a shared place to wander, so players drop in unless the game asks for private rooms.
     const dropIn = options.dropIn ?? adapterId === "roam";
     if (dropIn && mode !== "realtime")
-      throw new Error("Drop-in rooms need realtime rules: arena, roam or custom rules from defineRealtimeGame. Turn-based games use rooms with invitations.");
+      throw new Error(
+        "Drop-in rooms need realtime rules: arena, roam or custom rules from defineRealtimeGame. Turn-based games use rooms with invitations.",
+      );
     const range = localPlayerRange(adapter);
     if (range.min > range.max)
-      throw new Error(`These rules need ${describePlayerRange(adapter.players)} players; local rooms hold ${LOCAL_MULTIPLAYER_MIN_CLIENTS} to ${LOCAL_MULTIPLAYER_MAX_CLIENTS}.`);
-    const maxClients = options.maxClients ?? Math.min(Math.max(LOCAL_MULTIPLAYER_DEFAULT_CLIENTS, range.min), range.max);
-    if (!Number.isInteger(maxClients) || maxClients < range.min || maxClients > range.max)
-      throw new Error(`Local ${adapterId} rooms hold ${describePlayerRange(range)} players.`);
+      throw new Error(
+        `These rules need ${describePlayerRange(adapter.players)} players; local rooms hold ${LOCAL_MULTIPLAYER_MIN_CLIENTS} to ${LOCAL_MULTIPLAYER_MAX_CLIENTS}.`,
+      );
+    const maxClients =
+      options.maxClients ??
+      Math.min(
+        Math.max(LOCAL_MULTIPLAYER_DEFAULT_CLIENTS, range.min),
+        range.max,
+      );
+    if (
+      !Number.isInteger(maxClients) ||
+      maxClients < range.min ||
+      maxClients > range.max
+    )
+      throw new Error(
+        `Local ${adapterId} rooms hold ${describePlayerRange(range)} players.`,
+      );
     await this.ensureService();
     // Every browser can run realtime rules in step when nobody's view is private.
-    const lockstep = adapterId === "custom" && mode === "realtime" && !adapter.playerView && options.lockstep !== false;
+    const lockstep =
+      adapterId === "custom" &&
+      mode === "realtime" &&
+      !adapter.playerView &&
+      options.lockstep !== false;
     const tickMs = lockstep || owned ? tickMsOf(adapter) : undefined;
     const config: MultiplayerManifestConfig = {
       enabled: true,
@@ -128,7 +182,13 @@ export class LocalMultiplayerRuntime {
       // A wandering player who closed the tab need not hold a seat for long; turn-based seats wait.
       reconnectSeconds: dropIn ? 15 : 120,
       // The game's own rules run in the players' browsers; the service never loads them.
-      adapterId: lockstep ? LOCKSTEP_ADAPTER_ID : owned ? OWNER_ADAPTER_ID : adapterId === "custom" ? HOST_ADAPTER_ID : adapterId,
+      adapterId: lockstep
+        ? LOCKSTEP_ADAPTER_ID
+        : owned
+          ? OWNER_ADAPTER_ID
+          : adapterId === "custom"
+            ? HOST_ADAPTER_ID
+            : adapterId,
       ...(tickMs === undefined ? {} : { tickMs }),
     };
     this.service!.registerLocalDeployment(config);
@@ -140,17 +200,42 @@ export class LocalMultiplayerRuntime {
    * address the service has now, with its own rules reloaded from rulesFile.
    * Anything other than a deployment this runtime wrote for the game is left alone.
    */
-  async restore(gameId: string, config: MultiplayerManifestConfig, rulesFile?: string): Promise<MultiplayerManifestConfig | undefined> {
-    if (config.gameId !== gameId || !config.deploymentId.startsWith("local-") || !LOCAL_ADAPTER_IDS.includes(config.adapterId ?? "")) return undefined;
-    const adapterId = config.adapterId === HOST_ADAPTER_ID || config.adapterId === LOCKSTEP_ADAPTER_ID ? "custom" : (config.adapterId as LocalGameAdapterId);
-    const restored = await this.configure(gameId, adapterId, {
-      maxClients: config.maxClients,
-      dropIn: config.roomPolicy === "drop-in",
-      // A deployment keeps how it runs the rules; setting the game up again may change it.
-      lockstep: config.adapterId === LOCKSTEP_ADAPTER_ID,
-      ...(config.adapterId === OWNER_ADAPTER_ID && config.tickMs !== undefined ? { tickMs: config.tickMs } : {}),
-    }, rulesFile);
-    return sameMultiplayerConfig({ ...config, serverUrl: restored.serverUrl }, restored) ? restored : undefined;
+  async restore(
+    gameId: string,
+    config: MultiplayerManifestConfig,
+    rulesFile?: string,
+  ): Promise<MultiplayerManifestConfig | undefined> {
+    if (
+      config.gameId !== gameId ||
+      !config.deploymentId.startsWith("local-") ||
+      !LOCAL_ADAPTER_IDS.includes(config.adapterId ?? "")
+    )
+      return undefined;
+    const adapterId =
+      config.adapterId === HOST_ADAPTER_ID ||
+      config.adapterId === LOCKSTEP_ADAPTER_ID
+        ? "custom"
+        : (config.adapterId as LocalGameAdapterId);
+    const restored = await this.configure(
+      gameId,
+      adapterId,
+      {
+        maxClients: config.maxClients,
+        dropIn: config.roomPolicy === "drop-in",
+        // A deployment keeps how it runs the rules; setting the game up again may change it.
+        lockstep: config.adapterId === LOCKSTEP_ADAPTER_ID,
+        ...(config.adapterId === OWNER_ADAPTER_ID && config.tickMs !== undefined
+          ? { tickMs: config.tickMs }
+          : {}),
+      },
+      rulesFile,
+    );
+    return sameMultiplayerConfig(
+      { ...config, serverUrl: restored.serverUrl },
+      restored,
+    )
+      ? restored
+      : undefined;
   }
 
   /**
@@ -159,14 +244,18 @@ export class LocalMultiplayerRuntime {
    */
   async gameServices(gameId: string): Promise<LocalGameServices> {
     const base = await this.ensureService();
-    return { account: { issuer: base }, cloud: { serverUrl: `${base}/`, gameId } };
+    return {
+      account: { issuer: base },
+      cloud: { serverUrl: `${base}/`, gameId },
+    };
   }
 
   /** Starts the shared local service once; resolves with its address. */
   private async ensureService(): Promise<string> {
     if (!this.starting) {
       this.starting = (async () => {
-        const { createMultiplayerServer, MemoryGameDataStore } = await import("@ohmygame/server");
+        const { createMultiplayerServer, MemoryGameDataStore } =
+          await import("@ohmygame/server");
         this.service = createMultiplayerServer({
           deployments: [],
           adapters: BUILT_IN_ADAPTERS,

@@ -34,7 +34,10 @@ export async function readCodexImage(
     // System default runs without CODEX_HOME; Windows names the home folder in USERPROFILE, not HOME.
     const home =
       env.CODEX_HOME ||
-      systemConfigDirectory("codex-cli", env.HOME || env.USERPROFILE || undefined);
+      systemConfigDirectory(
+        "codex-cli",
+        env.HOME || env.USERPROFILE || undefined,
+      );
     if (
       !/^[A-Za-z0-9_-]+$/.test(threadId) ||
       typeof item.savedPath !== "string"
@@ -86,7 +89,11 @@ export async function importCodexImage(
   threadId: string,
   context: DriverContext,
 ): Promise<NativeToolResult> {
-  const { bytes, mediaType } = await readCodexImage(item, threadId, context.env);
+  const { bytes, mediaType } = await readCodexImage(
+    item,
+    threadId,
+    context.env,
+  );
   if (!context.saveGeneratedImage)
     throw new Error("Project image import is unavailable");
   const extension =

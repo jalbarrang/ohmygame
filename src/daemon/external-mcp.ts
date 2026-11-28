@@ -204,7 +204,10 @@ export interface ExternalMcpOptions {
   dataDirectory: string;
   projects: () => ProjectState[];
   /** The project's tools for one external session; the session keeps its playtest windows. */
-  tools: (project: ProjectState, sessionId: string) => ToolDefinition[] | Promise<ToolDefinition[]>;
+  tools: (
+    project: ProjectState,
+    sessionId: string,
+  ) => ToolDefinition[] | Promise<ToolDefinition[]>;
   /** Every public project tool, for listing before a project is chosen. */
   catalog: () => ToolDefinition[];
   /**
@@ -291,8 +294,15 @@ export class ExternalMcpService {
     );
     let session: Session | undefined;
     if (initializing) {
-      const client = clientName(messages.find((message) => method(message) === "initialize"));
-      session = { id: randomUUID(), explicit: false, usedAt: this.#now(), ...(client ? { client } : {}) };
+      const client = clientName(
+        messages.find((message) => method(message) === "initialize"),
+      );
+      session = {
+        id: randomUUID(),
+        explicit: false,
+        usedAt: this.#now(),
+        ...(client ? { client } : {}),
+      };
       this.#sessions.set(session.id, session);
     } else {
       if (!request.sessionId)
@@ -308,7 +318,9 @@ export class ExternalMcpService {
         };
     }
     session.usedAt = this.#now();
-    const calls = messages.filter((message) => method(message) === "tools/call").length;
+    const calls = messages.filter(
+      (message) => method(message) === "tools/call",
+    ).length;
     if (session.client) this.#noteClient(session.client, calls);
     await this.#bindRoots(session, request.roots);
     const answers: unknown[] = [];
@@ -328,18 +340,30 @@ export class ExternalMcpService {
   /** Clients that connected since the daemon started, most recent first. */
   recentClients(): ExternalMcpClientActivity[] {
     this.#prune();
-    const open = new Set([...this.#sessions.values()].map((session) => session.client));
+    const open = new Set(
+      [...this.#sessions.values()].map((session) => session.client),
+    );
     return [...this.#clients.values()]
       .sort((left, right) => right.usedAt - left.usedAt)
-      .map((client) => ({ name: client.name, lastUsedAt: new Date(client.usedAt).toISOString(), calls: client.calls, active: open.has(client.name) }));
+      .map((client) => ({
+        name: client.name,
+        lastUsedAt: new Date(client.usedAt).toISOString(),
+        calls: client.calls,
+        active: open.has(client.name),
+      }));
   }
 
   #noteClient(name: string, calls: number): void {
     const known = this.#clients.get(name);
     this.#clients.delete(name);
-    this.#clients.set(name, { name, usedAt: this.#now(), calls: (known?.calls ?? 0) + calls });
+    this.#clients.set(name, {
+      name,
+      usedAt: this.#now(),
+      calls: (known?.calls ?? 0) + calls,
+    });
     // The oldest is first in insertion order.
-    if (this.#clients.size > RECENT_CLIENT_LIMIT) this.#clients.delete(this.#clients.keys().next().value!);
+    if (this.#clients.size > RECENT_CLIENT_LIMIT)
+      this.#clients.delete(this.#clients.keys().next().value!);
   }
 
   /** Ends a session the client closed with DELETE. */
@@ -646,7 +670,11 @@ export class ExternalMcpService {
         return failure(
           `Tool ${name} is not available for project ${project.name}. Its plugin may be off, not allowed in this project, or not installed.`,
         );
-      return new ToolBridge(tools, this.#options.toolHooks?.(project), "external").call(name, input, callId, signal);
+      return new ToolBridge(
+        tools,
+        this.#options.toolHooks?.(project),
+        "external",
+      ).call(name, input, callId, signal);
     }
     if (!(EXTERNAL_PROJECT_TOOLS as readonly string[]).includes(name))
       return failure(`Tool ${name} is not available`);
@@ -657,7 +685,11 @@ export class ExternalMcpService {
       return failure(
         `Tool ${name} is not available for project ${project.name} (${project.type}). ${UNAVAILABLE_HINTS[name] ?? ""}`.trim(),
       );
-    const bridge = new ToolBridge(tools, this.#options.toolHooks?.(project), "external");
+    const bridge = new ToolBridge(
+      tools,
+      this.#options.toolHooks?.(project),
+      "external",
+    );
     if (!JOB_TOOLS.has(name)) return bridge.call(name, input, callId, signal);
     // A job keeps running when the request ends: a provider may already be charging for it.
     const controller = new AbortController();
@@ -760,10 +792,21 @@ function describe(project: ProjectState) {
 }
 
 function clientName(message: unknown): string | undefined {
-  const params = message && typeof message === "object" ? (message as { params?: unknown }).params : undefined;
-  const info = params && typeof params === "object" ? (params as { clientInfo?: unknown }).clientInfo : undefined;
-  const name = info && typeof info === "object" ? (info as { name?: unknown }).name : undefined;
-  return typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : undefined;
+  const params =
+    message && typeof message === "object"
+      ? (message as { params?: unknown }).params
+      : undefined;
+  const info =
+    params && typeof params === "object"
+      ? (params as { clientInfo?: unknown }).clientInfo
+      : undefined;
+  const name =
+    info && typeof info === "object"
+      ? (info as { name?: unknown }).name
+      : undefined;
+  return typeof name === "string" && name.trim()
+    ? name.trim().slice(0, 80)
+    : undefined;
 }
 
 function method(message: unknown): unknown {

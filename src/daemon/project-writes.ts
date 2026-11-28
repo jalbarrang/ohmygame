@@ -97,12 +97,16 @@ export class ProjectWrites {
    * Admits a request to the workspace. `read` requests do not change it; a
    * write carries the workspace version its content was made from.
    */
-  async enter(id: string, read: boolean, version?: string): Promise<() => void> {
+  async enter(
+    id: string,
+    read: boolean,
+    version?: string,
+  ): Promise<() => void> {
     const state = this.#state(id);
     const deadline = Date.now() + ENTER_WAIT_MS;
     while (state.lock && !(read && state.lock.kind === "snapshot")) {
       const remaining = deadline - Date.now();
-      if (state.lock.kind === "mutation" && !read || remaining <= 0)
+      if ((state.lock.kind === "mutation" && !read) || remaining <= 0)
         throw new ProjectWriteError(
           "The workspace is being checkpointed or restored. Try again when it finishes.",
           "workspace_busy",
@@ -110,7 +114,9 @@ export class ProjectWrites {
       let timer!: ReturnType<typeof setTimeout>;
       await Promise.race([
         state.lock.done,
-        new Promise<void>((resolve) => { timer = setTimeout(resolve, remaining); }),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, remaining);
+        }),
       ]);
       clearTimeout(timer);
     }
@@ -129,12 +135,18 @@ export class ProjectWrites {
    * refuse, so it waits out a snapshot or restore instead, and a checkpoint
    * that starts meanwhile drains it like a request. Aborting `signal` ends the
    * wait: removing a project holds the workspace while it cancels its runs. */
-  async write<T>(id: string, operation: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  async write<T>(
+    id: string,
+    operation: () => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
     const state = this.#state(id);
     while (state.lock) {
       signal?.throwIfAborted();
       let stop!: () => void;
-      const aborted = new Promise<void>((resolve) => { stop = resolve; });
+      const aborted = new Promise<void>((resolve) => {
+        stop = resolve;
+      });
       signal?.addEventListener("abort", stop, { once: true });
       try {
         await Promise.race([state.lock.done, aborted]);

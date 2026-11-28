@@ -5,15 +5,26 @@ import { parseArgs } from "node:util";
 import { rehearseSettingsMigration } from "./rehearse-media-settings.js";
 import { inspectMinimaxMigration } from "./inspect-minimax-migration.js";
 import { snapshot, same } from "../src/daemon/minimax-settings-snapshot.js";
-import { prepareSettingsTransaction, resumeSettingsTransaction, rollbackSettingsTransaction, forgetSettingsTransaction } from "../src/daemon/minimax-settings-transaction.js";
+import {
+  prepareSettingsTransaction,
+  resumeSettingsTransaction,
+  rollbackSettingsTransaction,
+  forgetSettingsTransaction,
+} from "../src/daemon/minimax-settings-transaction.js";
 import { proposeMinimaxSettings } from "../src/daemon/minimax-migration-settings.js";
 
 export function rehearseMinimaxMigration(dataDirectory: string) {
   return rehearseSettingsMigration(dataDirectory, {
-    name: "minimax", snapshot, same, inspect: inspectMinimaxMigration, propose: proposeMinimaxSettings,
+    name: "minimax",
+    snapshot,
+    same,
+    inspect: inspectMinimaxMigration,
+    propose: proposeMinimaxSettings,
     emptyCounts: { keys: 0, providerPreferences: 0, defaultVideoModel: false },
-    prepare: prepareSettingsTransaction, resume: resumeSettingsTransaction,
-    rollback: rollbackSettingsTransaction, forget: forgetSettingsTransaction,
+    prepare: prepareSettingsTransaction,
+    resume: resumeSettingsTransaction,
+    rollback: rollbackSettingsTransaction,
+    forget: forgetSettingsTransaction,
   });
 }
 

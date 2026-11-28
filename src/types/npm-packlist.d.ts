@@ -8,5 +8,8 @@ declare module "npm-packlist" {
     package: Record<string, unknown>;
     edgesOut: Map<string, { to: PacklistNode; dev: boolean; peer: boolean }>;
   }
-  export default function packlist(tree: PacklistNode, options?: { path?: string }): Promise<string[]>;
+  export default function packlist(
+    tree: PacklistNode,
+    options?: { path?: string },
+  ): Promise<string[]>;
 }

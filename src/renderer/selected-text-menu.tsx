@@ -7,7 +7,13 @@ interface SelectionState {
   left: number;
 }
 
-export function SelectedTextMenu({ root, onAdd }: { root: HTMLElement | null; onAdd: (text: string) => void }) {
+export function SelectedTextMenu({
+  root,
+  onAdd,
+}: {
+  root: HTMLElement | null;
+  onAdd: (text: string) => void;
+}) {
   const [selection, setSelection] = useState<SelectionState>();
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -19,8 +25,12 @@ export function SelectedTextMenu({ root, onAdd }: { root: HTMLElement | null; on
       if (!current || current.isCollapsed || !current.rangeCount) return;
       const range = current.getRangeAt(0);
       if (!root.contains(range.commonAncestorContainer)) return;
-      const start = parentElement(range.startContainer)?.closest(".assistant-message");
-      const end = parentElement(range.endContainer)?.closest(".assistant-message");
+      const start = parentElement(range.startContainer)?.closest(
+        ".assistant-message",
+      );
+      const end = parentElement(range.endContainer)?.closest(
+        ".assistant-message",
+      );
       if (!start || start !== end) return;
       const text = current.toString().trim();
       if (!text || text.length > 12_000) return;
@@ -29,10 +39,15 @@ export function SelectedTextMenu({ root, onAdd }: { root: HTMLElement | null; on
       setSelection({
         text,
         top: Math.max(6, rect.top - 34),
-        left: Math.min(Math.max(56, rect.left + rect.width / 2), window.innerWidth - 56),
+        left: Math.min(
+          Math.max(56, rect.left + rect.width / 2),
+          window.innerWidth - 56,
+        ),
       });
     };
-    const clearOutside = (event: MouseEvent) => { if (!menu.current?.contains(event.target as Node)) clear(); };
+    const clearOutside = (event: MouseEvent) => {
+      if (!menu.current?.contains(event.target as Node)) clear();
+    };
     root.addEventListener("mouseup", update);
     timeline?.addEventListener("scroll", clear);
     window.addEventListener("resize", clear);
@@ -46,8 +61,21 @@ export function SelectedTextMenu({ root, onAdd }: { root: HTMLElement | null; on
   }, [root]);
   if (!selection) return null;
   return (
-    <div className="selected-text-menu" ref={menu} style={{ top: selection.top, left: selection.left }} role="toolbar" aria-label={t("composer.selectedTextActions")}>
-      <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { onAdd(selection.text); setSelection(undefined); }}>
+    <div
+      className="selected-text-menu"
+      ref={menu}
+      style={{ top: selection.top, left: selection.left }}
+      role="toolbar"
+      aria-label={t("composer.selectedTextActions")}
+    >
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          onAdd(selection.text);
+          setSelection(undefined);
+        }}
+      >
         {t("designDoc.addToChat")}
       </button>
     </div>
@@ -55,5 +83,7 @@ export function SelectedTextMenu({ root, onAdd }: { root: HTMLElement | null; on
 }
 
 function parentElement(node: Node): Element | null {
-  return node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
+  return node.nodeType === Node.ELEMENT_NODE
+    ? (node as Element)
+    : node.parentElement;
 }

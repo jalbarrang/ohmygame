@@ -1,4 +1,16 @@
-import { Archive, Check, ChevronLeft, Pencil, FileText, History, Spinner, RotateCcw, Search, Trash2, X } from "./icons.js";
+import {
+  Archive,
+  Check,
+  ChevronLeft,
+  Pencil,
+  FileText,
+  History,
+  Spinner,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from "./icons.js";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ConversationSummary } from "../shared/contracts.js";
 import { t } from "./i18n.js";
@@ -30,8 +42,12 @@ interface ConversationMenuProps {
 const UNTITLED_CONVERSATION = "New conversation";
 
 /** Shows an unnamed conversation's title in the app's language. */
-function localizedTitle(conversation: ConversationSummary): ConversationSummary {
-  return conversation.title === UNTITLED_CONVERSATION ? { ...conversation, title: t("conversations.untitled") } : conversation;
+function localizedTitle(
+  conversation: ConversationSummary,
+): ConversationSummary {
+  return conversation.title === UNTITLED_CONVERSATION
+    ? { ...conversation, title: t("conversations.untitled") }
+    : conversation;
 }
 
 export function ConversationMenu({
@@ -65,7 +81,14 @@ export function ConversationMenu({
   // overflow, cannot cut it off.
   useEffect(() => {
     if (!open) return;
-    requestAnimationFrame(() => (searchInput.current ?? document.querySelector<HTMLElement>("#conversation-menu-popover .conversation-option"))?.focus());
+    requestAnimationFrame(() =>
+      (
+        searchInput.current ??
+        document.querySelector<HTMLElement>(
+          "#conversation-menu-popover .conversation-option",
+        )
+      )?.focus(),
+    );
   }, [open]);
 
   useEffect(() => {
@@ -80,27 +103,47 @@ export function ConversationMenu({
     setConfirmingId(undefined);
   }
 
-  async function act(conversationId: string, operation: () => Promise<void>): Promise<void> {
+  async function act(
+    conversationId: string,
+    operation: () => Promise<void>,
+  ): Promise<void> {
     if (busyId) return;
     setBusyId(conversationId);
     setError(undefined);
-    try { await operation(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
-    finally { setBusyId(undefined); }
+    try {
+      await operation();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusyId(undefined);
+    }
   }
 
-  const showArchived = () => archive && act("archive", async () => setArchived(await archive.list()));
-  const restore = (conversation: ConversationSummary) => archive && act(conversation.id, async () => {
-    await archive.restore(conversation.id);
-    setArchived((items) => items?.filter((item) => item.id !== conversation.id));
-  });
+  const showArchived = () =>
+    archive && act("archive", async () => setArchived(await archive.list()));
+  const restore = (conversation: ConversationSummary) =>
+    archive &&
+    act(conversation.id, async () => {
+      await archive.restore(conversation.id);
+      setArchived((items) =>
+        items?.filter((item) => item.id !== conversation.id),
+      );
+    });
   const remove = (conversation: ConversationSummary) => {
-    if (confirmingId !== conversation.id) { setConfirmingId(conversation.id); return; }
-    void (archive && act(conversation.id, async () => {
-      await archive.remove(conversation.id);
-      setConfirmingId(undefined);
-      setArchived((items) => items?.filter((item) => item.id !== conversation.id));
-    }));
+    if (confirmingId !== conversation.id) {
+      setConfirmingId(conversation.id);
+      return;
+    }
+    void (
+      archive &&
+      act(conversation.id, async () => {
+        await archive.remove(conversation.id);
+        setConfirmingId(undefined);
+        setArchived((items) =>
+          items?.filter((item) => item.id !== conversation.id),
+        );
+      })
+    );
   };
 
   function startRename(conversation: ConversationSummary): void {
@@ -126,7 +169,11 @@ export function ConversationMenu({
   }
 
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleConversations = conversations.filter((conversation) => !normalizedQuery || conversation.title.toLowerCase().includes(normalizedQuery));
+  const visibleConversations = conversations.filter(
+    (conversation) =>
+      !normalizedQuery ||
+      conversation.title.toLowerCase().includes(normalizedQuery),
+  );
 
   return (
     <>
@@ -144,126 +191,273 @@ export function ConversationMenu({
         <History size="sm" />
       </IconButton>
 
-      <Popover open={open} onClose={close} anchor={trigger} placement="bottom-end" className="conversation-popover" label={t("conversations.label")}>
+      <Popover
+        open={open}
+        onClose={close}
+        anchor={trigger}
+        placement="bottom-end"
+        className="conversation-popover"
+        label={t("conversations.label")}
+      >
         <div id="conversation-menu-popover">
-          {archived ? <>
-            <div className="conversation-archive-head">
-              <button type="button" className="conversation-archive-back" onClick={() => { setArchived(undefined); setConfirmingId(undefined); }}
-                aria-label={t("conversations.back")} title={t("conversations.back")}>
-                <ChevronLeft size="sm" />
-              </button>
-              <span>{t("conversations.showArchived")}</span>
-            </div>
-            <div className="conversation-list">
-              {archived.map((conversation) => (
-                <div className="conversation-row is-archived" key={conversation.id}>
-                  <span className="conversation-option">
-                    <span className="conversation-option-title">{conversation.title}</span>
-                    <span className="conversation-option-meta">{editedAgo(conversation.updatedAt)}</span>
-                  </span>
-                  <span className="conversation-row-actions is-visible">
-                  <button className="conversation-rename-button" type="button" disabled={Boolean(busyId)} onClick={() => void restore(conversation)}
-                    title={t("conversations.restoreName", { title: conversation.title })} aria-label={t("conversations.restoreName", { title: conversation.title })}>
-                    {busyId === conversation.id && confirmingId !== conversation.id ? <Spinner size="sm" /> : <RotateCcw size="sm" />}
-                  </button>
-                  <button className={`conversation-rename-button is-danger${confirmingId === conversation.id ? " is-confirming" : ""}`} type="button" disabled={Boolean(busyId)}
-                    onClick={() => remove(conversation)} onBlur={() => setConfirmingId((id) => id === conversation.id ? undefined : id)}
-                    title={t("conversations.deleteName", { title: conversation.title })} aria-label={t("conversations.deleteName", { title: conversation.title })}>
-                    {confirmingId === conversation.id ? t("conversations.confirmDelete") : <Trash2 size="sm" />}
-                  </button>
-                  </span>
-                </div>
-              ))}
-              {!archived.length ? <div className="conversation-menu-empty">{t("conversations.noArchived")}</div> : null}
-            </div>
-            {archived.length ? <p className="conversation-archive-hint">{t("conversations.archivedHint")}</p> : null}
-          </> : <>
-          {conversations.length >= SEARCH_FROM ? (
-            <label className="project-switcher-search">
-              <Search size="sm" />
-              <input ref={searchInput} aria-label={t("conversations.search")} value={query} placeholder={t("conversations.search")} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-          ) : <div className="conversation-menu-label">{t("conversations.label")}</div>}
-          <div className="conversation-list">
-            {visibleConversations.map((conversation) => editingId === conversation.id ? (
-              <form className="conversation-rename" key={conversation.id} onSubmit={submitRename}>
-                <input
-                  ref={editInput}
-                  aria-label={t("conversations.titleLabel")}
-                  disabled={saving}
-                  maxLength={80}
-                  onChange={(event) => setTitle(event.target.value)}
-                  value={title}
-                />
-                <button type="submit" disabled={!title.trim() || saving} title={t("conversations.saveTitle")} aria-label={t("conversations.saveTitle")}>
-                  {saving ? <Spinner size="sm" /> : <Check size="sm" />}
-                </button>
-                <button type="button" disabled={saving} onClick={() => setEditingId(undefined)} title={t("conversations.cancelRename")} aria-label={t("conversations.cancelRename")}>
-                  <X size="sm" />
-                </button>
-              </form>
-            ) : (
-              <div className="conversation-row" key={conversation.id}>
+          {archived ? (
+            <>
+              <div className="conversation-archive-head">
                 <button
-                  className="conversation-option"
                   type="button"
-                  aria-current={conversation.id === currentConversationId ? "true" : undefined}
+                  className="conversation-archive-back"
+                  onClick={() => {
+                    setArchived(undefined);
+                    setConfirmingId(undefined);
+                  }}
+                  aria-label={t("conversations.back")}
+                  title={t("conversations.back")}
+                >
+                  <ChevronLeft size="sm" />
+                </button>
+                <span>{t("conversations.showArchived")}</span>
+              </div>
+              <div className="conversation-list">
+                {archived.map((conversation) => (
+                  <div
+                    className="conversation-row is-archived"
+                    key={conversation.id}
+                  >
+                    <span className="conversation-option">
+                      <span className="conversation-option-title">
+                        {conversation.title}
+                      </span>
+                      <span className="conversation-option-meta">
+                        {editedAgo(conversation.updatedAt)}
+                      </span>
+                    </span>
+                    <span className="conversation-row-actions is-visible">
+                      <button
+                        className="conversation-rename-button"
+                        type="button"
+                        disabled={Boolean(busyId)}
+                        onClick={() => void restore(conversation)}
+                        title={t("conversations.restoreName", {
+                          title: conversation.title,
+                        })}
+                        aria-label={t("conversations.restoreName", {
+                          title: conversation.title,
+                        })}
+                      >
+                        {busyId === conversation.id &&
+                        confirmingId !== conversation.id ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <RotateCcw size="sm" />
+                        )}
+                      </button>
+                      <button
+                        className={`conversation-rename-button is-danger${confirmingId === conversation.id ? " is-confirming" : ""}`}
+                        type="button"
+                        disabled={Boolean(busyId)}
+                        onClick={() => remove(conversation)}
+                        onBlur={() =>
+                          setConfirmingId((id) =>
+                            id === conversation.id ? undefined : id,
+                          )
+                        }
+                        title={t("conversations.deleteName", {
+                          title: conversation.title,
+                        })}
+                        aria-label={t("conversations.deleteName", {
+                          title: conversation.title,
+                        })}
+                      >
+                        {confirmingId === conversation.id ? (
+                          t("conversations.confirmDelete")
+                        ) : (
+                          <Trash2 size="sm" />
+                        )}
+                      </button>
+                    </span>
+                  </div>
+                ))}
+                {!archived.length ? (
+                  <div className="conversation-menu-empty">
+                    {t("conversations.noArchived")}
+                  </div>
+                ) : null}
+              </div>
+              {archived.length ? (
+                <p className="conversation-archive-hint">
+                  {t("conversations.archivedHint")}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {conversations.length >= SEARCH_FROM ? (
+                <label className="project-switcher-search">
+                  <Search size="sm" />
+                  <input
+                    ref={searchInput}
+                    aria-label={t("conversations.search")}
+                    value={query}
+                    placeholder={t("conversations.search")}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </label>
+              ) : (
+                <div className="conversation-menu-label">
+                  {t("conversations.label")}
+                </div>
+              )}
+              <div className="conversation-list">
+                {visibleConversations.map((conversation) =>
+                  editingId === conversation.id ? (
+                    <form
+                      className="conversation-rename"
+                      key={conversation.id}
+                      onSubmit={submitRename}
+                    >
+                      <input
+                        ref={editInput}
+                        aria-label={t("conversations.titleLabel")}
+                        disabled={saving}
+                        maxLength={80}
+                        onChange={(event) => setTitle(event.target.value)}
+                        value={title}
+                      />
+                      <button
+                        type="submit"
+                        disabled={!title.trim() || saving}
+                        title={t("conversations.saveTitle")}
+                        aria-label={t("conversations.saveTitle")}
+                      >
+                        {saving ? <Spinner size="sm" /> : <Check size="sm" />}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setEditingId(undefined)}
+                        title={t("conversations.cancelRename")}
+                        aria-label={t("conversations.cancelRename")}
+                      >
+                        <X size="sm" />
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="conversation-row" key={conversation.id}>
+                      <button
+                        className="conversation-option"
+                        type="button"
+                        aria-current={
+                          conversation.id === currentConversationId
+                            ? "true"
+                            : undefined
+                        }
+                        onClick={() => {
+                          close();
+                          if (conversation.id !== currentConversationId)
+                            onSelect(conversation.id);
+                        }}
+                      >
+                        <span className="conversation-option-title">
+                          {conversation.title}
+                        </span>
+                        <span className="conversation-option-meta">
+                          {conversation.id === activeConversationId
+                            ? t("conversations.running")
+                            : conversation.messageCount === 0
+                              ? t("conversations.empty")
+                              : editedAgo(conversation.updatedAt)}
+                        </span>
+                        <span
+                          className="conversation-option-mark"
+                          aria-hidden="true"
+                        >
+                          {conversation.id === currentConversationId ? (
+                            <Check size="sm" />
+                          ) : null}
+                        </span>
+                      </button>
+                      <span className="conversation-row-actions">
+                        <button
+                          className="conversation-rename-button"
+                          type="button"
+                          onClick={() => startRename(conversation)}
+                          title={t("conversations.rename")}
+                          aria-label={t("conversations.renameName", {
+                            title: conversation.title,
+                          })}
+                        >
+                          <Pencil size="sm" />
+                        </button>
+                        {onArchive ? (
+                          <button
+                            className="conversation-rename-button"
+                            type="button"
+                            disabled={
+                              Boolean(busyId) ||
+                              conversation.id === activeConversationId
+                            }
+                            onClick={() =>
+                              void act(conversation.id, () =>
+                                onArchive(conversation.id),
+                              )
+                            }
+                            title={t("conversations.archive")}
+                            aria-label={t("conversations.archiveName", {
+                              title: conversation.title,
+                            })}
+                          >
+                            {busyId === conversation.id ? (
+                              <Spinner size="sm" />
+                            ) : (
+                              <Archive size="sm" />
+                            )}
+                          </button>
+                        ) : null}
+                      </span>
+                    </div>
+                  ),
+                )}
+                {!visibleConversations.length ? (
+                  <div className="conversation-menu-empty">
+                    {t("conversations.noMatch")}
+                  </div>
+                ) : null}
+              </div>
+              {archive ? (
+                <button
+                  type="button"
+                  className="conversation-archive-link"
+                  disabled={busyId === "archive"}
+                  onClick={() => void showArchived()}
+                >
+                  {busyId === "archive" ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <Archive size="sm" />
+                  )}
+                  <span>{t("conversations.showArchived")}</span>
+                </button>
+              ) : null}
+              {onShowInstructions && currentConversationId ? (
+                <button
+                  type="button"
+                  className="conversation-archive-link"
                   onClick={() => {
                     close();
-                    if (conversation.id !== currentConversationId) onSelect(conversation.id);
+                    onShowInstructions();
                   }}
                 >
-                  <span className="conversation-option-title">{conversation.title}</span>
-                  <span className="conversation-option-meta">
-                    {conversation.id === activeConversationId
-                      ? t("conversations.running")
-                      : conversation.messageCount === 0
-                        ? t("conversations.empty")
-                        : editedAgo(conversation.updatedAt)}
-                  </span>
-                  <span className="conversation-option-mark" aria-hidden="true">
-                    {conversation.id === currentConversationId ? <Check size="sm" /> : null}
-                  </span>
+                  <FileText size="sm" />
+                  <span>{t("conversations.instructions")}</span>
                 </button>
-                <span className="conversation-row-actions">
-                <button
-                  className="conversation-rename-button"
-                  type="button"
-                  onClick={() => startRename(conversation)}
-                  title={t("conversations.rename")}
-                  aria-label={t("conversations.renameName", { title: conversation.title })}
-                >
-                  <Pencil size="sm" />
-                </button>
-                {onArchive ? <button
-                  className="conversation-rename-button"
-                  type="button"
-                  disabled={Boolean(busyId) || conversation.id === activeConversationId}
-                  onClick={() => void act(conversation.id, () => onArchive(conversation.id))}
-                  title={t("conversations.archive")}
-                  aria-label={t("conversations.archiveName", { title: conversation.title })}
-                >
-                  {busyId === conversation.id ? <Spinner size="sm" /> : <Archive size="sm" />}
-                </button> : null}
-                </span>
-              </div>
-            ))}
-            {!visibleConversations.length ? <div className="conversation-menu-empty">{t("conversations.noMatch")}</div> : null}
-          </div>
-          {archive ? (
-            <button type="button" className="conversation-archive-link" disabled={busyId === "archive"} onClick={() => void showArchived()}>
-              {busyId === "archive" ? <Spinner size="sm" /> : <Archive size="sm" />}
-              <span>{t("conversations.showArchived")}</span>
-            </button>
+              ) : null}
+            </>
+          )}
+          {error ? (
+            <p className="conversation-menu-error" role="alert">
+              {error}
+            </p>
           ) : null}
-          {onShowInstructions && currentConversationId ? (
-            <button type="button" className="conversation-archive-link" onClick={() => { close(); onShowInstructions(); }}>
-              <FileText size="sm" />
-              <span>{t("conversations.instructions")}</span>
-            </button>
-          ) : null}
-          </>}
-          {error ? <p className="conversation-menu-error" role="alert">{error}</p> : null}
         </div>
       </Popover>
     </>

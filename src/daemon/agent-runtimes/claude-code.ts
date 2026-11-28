@@ -285,7 +285,9 @@ export class ClaudeCodeDriver implements NativeDriver {
       );
       // Its folder is a working directory too, so reading a Skill's files is not
       // a request to reach outside the project.
-      this.#stagedSkills = new Set(await stageSkills(context.skillDirectories, skills));
+      this.#stagedSkills = new Set(
+        await stageSkills(context.skillDirectories, skills),
+      );
       if (this.#stagedSkills.size)
         args.push("--plugin-dir", plugin, "--add-dir", plugin);
     }
@@ -411,7 +413,10 @@ export class ClaudeCodeDriver implements NativeDriver {
             attempt: number(message.attempt) || undefined,
             maxAttempts: number(message.max_retries) || undefined,
             delayMs: number(message.retry_delay_ms),
-            errorMessage: typeof message.error === "string" ? message.error : "Claude Code API request failed",
+            errorMessage:
+              typeof message.error === "string"
+                ? message.error
+                : "Claude Code API request failed",
           });
         }
         return;
@@ -506,10 +511,15 @@ export class ClaudeCodeDriver implements NativeDriver {
         !turn.streamed.has(key)
       )
         turn.sink.thinkingDone(key, block.thinking);
-      else if (block.type === "tool_use" && typeof block.id === "string" && block.name === "ExitPlanMode") {
+      else if (
+        block.type === "tool_use" &&
+        typeof block.id === "string" &&
+        block.name === "ExitPlanMode"
+      ) {
         // The plan Claude proposes in plan mode, shown as the turn's plan.
         const plan = record(block.input)?.plan;
-        if (typeof plan === "string" && plan.trim()) turn.sink.proposedPlan(block.id, plan);
+        if (typeof plan === "string" && plan.trim())
+          turn.sink.proposedPlan(block.id, plan);
       } else if (
         block.type === "tool_use" &&
         typeof block.id === "string" &&
@@ -663,7 +673,12 @@ export class ClaudeCodeDriver implements NativeDriver {
       const refusal =
         !turn || turn.signal.aborted
           ? "No turn is running"
-          : refusedTool(tool, record(input.tool_input), turn.readOnly, this.context.workspacePath);
+          : refusedTool(
+              tool,
+              record(input.tool_input),
+              turn.readOnly,
+              this.context.workspacePath,
+            );
       if (refusal)
         return {
           hookSpecificOutput: {
@@ -673,9 +688,14 @@ export class ClaudeCodeDriver implements NativeDriver {
           },
         };
       if (turn && callId) this.#started(turn, callId);
-      if (tool === "AskUserQuestion") return {
-        hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "The user must answer this question." },
-      };
+      if (tool === "AskUserQuestion")
+        return {
+          hookSpecificOutput: {
+            hookEventName: "PreToolUse",
+            permissionDecision: "ask",
+            permissionDecisionReason: "The user must answer this question.",
+          },
+        };
       // No decision: Claude Code's own permission rules apply.
       return {};
     }
@@ -688,7 +708,11 @@ export class ClaudeCodeDriver implements NativeDriver {
         turn.signal,
       );
       return {
-        mcp_response: mayRunTogether(answer) ?? { jsonrpc: "2.0", result: {}, id: 0 },
+        mcp_response: mayRunTogether(answer) ?? {
+          jsonrpc: "2.0",
+          result: {},
+          id: 0,
+        },
       };
     }
     if (request.subtype === "can_use_tool") {
@@ -701,7 +725,12 @@ export class ClaudeCodeDriver implements NativeDriver {
       if (mcp?.name === BRIDGE_SERVER_NAME)
         return { behavior: "allow", updatedInput: input };
       const toolName = String(request.tool_name ?? "tool");
-      const refusal = refusedTool(toolName, input, turn.readOnly, this.context.workspacePath);
+      const refusal = refusedTool(
+        toolName,
+        input,
+        turn.readOnly,
+        this.context.workspacePath,
+      );
       if (refusal) return { behavior: "deny", message: refusal };
       if (toolName === "AskUserQuestion") {
         const questions = nativeQuestions(input.questions, "claude");
@@ -709,15 +738,38 @@ export class ClaudeCodeDriver implements NativeDriver {
         this.#inputRequests.set(requestId, controller);
         try {
           const result = await turn.sink.requestUserInput(questions, {
-            callId: `claude:${requestId}`, signal: AbortSignal.any([turn.signal, controller.signal]), allowAutomatic: true,
+            callId: `claude:${requestId}`,
+            signal: AbortSignal.any([turn.signal, controller.signal]),
+            allowAutomatic: true,
           });
-          if (result.cancelled || controller.signal.aborted || turn.signal.aborted || this.#turn !== turn)
-            return { behavior: "deny", message: "The user skipped these questions or the request ended. No answer or permission was given." };
-          return { behavior: "allow", updatedInput: { ...input, answers: Object.fromEntries(result.answers.map((answer) => [
-            questions.questions.find((question) => question.id === answer.questionId)!.prompt, answer.values ?? answer.value,
-          ])) } };
+          if (
+            result.cancelled ||
+            controller.signal.aborted ||
+            turn.signal.aborted ||
+            this.#turn !== turn
+          )
+            return {
+              behavior: "deny",
+              message:
+                "The user skipped these questions or the request ended. No answer or permission was given.",
+            };
+          return {
+            behavior: "allow",
+            updatedInput: {
+              ...input,
+              answers: Object.fromEntries(
+                result.answers.map((answer) => [
+                  questions.questions.find(
+                    (question) => question.id === answer.questionId,
+                  )!.prompt,
+                  answer.values ?? answer.value,
+                ]),
+              ),
+            },
+          };
         } finally {
-          if (this.#inputRequests.get(requestId) === controller) this.#inputRequests.delete(requestId);
+          if (this.#inputRequests.get(requestId) === controller)
+            this.#inputRequests.delete(requestId);
         }
       }
       // Planning never stops to ask: what Claude Code would ask about is not reading.
@@ -849,23 +901,44 @@ function endedByStop(result: Record<string, unknown>): boolean {
  * has already shown its plan, and the person carries it out in a later turn.
  * Planning may write Claude's own plan file, never the project.
  */
-function refusedTool(tool: string, input: Record<string, unknown> | undefined, readOnly: boolean, workspace: string): string | undefined {
+function refusedTool(
+  tool: string,
+  input: Record<string, unknown> | undefined,
+  readOnly: boolean,
+  workspace: string,
+): string | undefined {
   if (tool === "ExitPlanMode")
     return "The user can see your proposed plan. Stop here and wait for their feedback or implementation request in a later turn.";
   if (!readOnly || !CLAUDE_CHANGE_TOOLS.has(tool)) return undefined;
   const target = input?.file_path ?? input?.notebook_path;
-  return typeof target !== "string" || inside(canonicalPath(path.resolve(workspace, target)), canonicalPath(workspace)) ? PLANNING_DENIAL : undefined;
+  return typeof target !== "string" ||
+    inside(
+      canonicalPath(path.resolve(workspace, target)),
+      canonicalPath(workspace),
+    )
+    ? PLANNING_DENIAL
+    : undefined;
 }
 
 /** A staged Skill is asked for by its name in the session's plugin, any other Skill by its own name. */
-function userMessage(input: NativeTurnInput, staged: ReadonlySet<string>): Record<string, unknown> {
-  const skills = (input.skills ?? []).map((name) => staged.has(name) ? `${SESSION_PLUGIN}:${name}` : name);
+function userMessage(
+  input: NativeTurnInput,
+  staged: ReadonlySet<string>,
+): Record<string, unknown> {
+  const skills = (input.skills ?? []).map((name) =>
+    staged.has(name) ? `${SESSION_PLUGIN}:${name}` : name,
+  );
   return {
     type: "user",
     message: {
       role: "user",
       content: [
-        { type: "text", text: skills.length ? `${skillInstruction(skills)}\n\n${input.text}` : input.text },
+        {
+          type: "text",
+          text: skills.length
+            ? `${skillInstruction(skills)}\n\n${input.text}`
+            : input.text,
+        },
         ...input.images.map((image) => ({
           type: "image",
           source: {

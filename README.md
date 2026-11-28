@@ -35,9 +35,9 @@ instead of across five different apps.
 
 ## Download
 
-| Platform              | Download                                                   |
-| --------------------- | ---------------------------------------------------------- |
-| macOS (Apple silicon) | [OhMyGame for Mac](https://ohmygame.ai/download/mac)       |
+| Platform              | Download                                                     |
+| --------------------- | ------------------------------------------------------------ |
+| macOS (Apple silicon) | [OhMyGame for Mac](https://ohmygame.ai/download/mac)         |
 | Windows (x64)         | [OhMyGame for Windows](https://ohmygame.ai/download/windows) |
 
 Older builds and release notes are on [Releases](https://github.com/WhiteTowerAI/ohmygame/releases).

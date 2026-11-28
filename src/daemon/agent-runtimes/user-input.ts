@@ -13,7 +13,8 @@ export function nativeQuestions(
     throw new Error("The agent must ask between one and four questions");
   const questions: QuestionnaireQuestion[] = value.map((raw, index) => {
     const question = record(raw);
-    const prompt = runtime === "codex-async" ? question?.title : question?.question;
+    const prompt =
+      runtime === "codex-async" ? question?.title : question?.question;
     if (!question || typeof prompt !== "string" || !prompt.trim())
       throw new Error("The agent sent an invalid question");
     if (question.isSecret === true)
@@ -38,7 +39,8 @@ export function nativeQuestions(
           ? { description: option.description }
           : {}),
         // A literal recommendation is evidence; order and description sentiment are not.
-        ...(runtime !== "codex-async" && /\((?:recommended|推荐)\)|（推荐）/i.test(label)
+        ...(runtime !== "codex-async" &&
+        /\((?:recommended|推荐)\)|（推荐）/i.test(label)
           ? { recommended: true }
           : {}),
       };

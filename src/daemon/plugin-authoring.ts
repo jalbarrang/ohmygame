@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { PLUGIN_HOST_API_VERSION, PluginManifestV2Schema } from "../shared/plugin-manifest.js";
-import { pluginPackageFiles, type PluginTemplatePart } from "../shared/plugin-template.js";
+import {
+  PLUGIN_HOST_API_VERSION,
+  PluginManifestV2Schema,
+} from "../shared/plugin-manifest.js";
+import {
+  pluginPackageFiles,
+  type PluginTemplatePart,
+} from "../shared/plugin-template.js";
 
 // The plugin-creator Skill, which the Plugin Builder and game conversations
 // make plugins with. SKILL.md holds what every plugin needs; each part's
@@ -140,7 +146,10 @@ const PROJECT_TYPES = `# Project types
 A type without a template, or one that builds or runs its game, needs native code (see [native.md](native.md)): \`context.registerProjectType(id, { createProject, buildWeb, gameUse })\`. \`recognize\`, \`ready\`, \`panels\` and \`gameUse\` are in [manifest.md](manifest.md).
 `;
 
-const REFERENCES: Record<string, { notes: string; example?: PluginTemplatePart }> = {
+const REFERENCES: Record<
+  string,
+  { notes: string; example?: PluginTemplatePart }
+> = {
   "skills.md": { notes: SKILLS, example: "skills" },
   "panels.md": { notes: PANELS, example: "panel" },
   "native.md": { notes: NATIVE, example: "native" },
@@ -157,42 +166,75 @@ function example(part: PluginTemplatePart): string {
     description: "An example plugin.",
     parts: [part],
   });
-  const fence = (file: string) => file.endsWith(".json") ? "json" : file.endsWith(".html") || file.endsWith(".svg") ? "html" : file.endsWith(".md") ? "markdown" : "js";
+  const fence = (file: string) =>
+    file.endsWith(".json")
+      ? "json"
+      : file.endsWith(".html") || file.endsWith(".svg")
+        ? "html"
+        : file.endsWith(".md")
+          ? "markdown"
+          : "js";
   return [
     "## Example",
     "",
     "A working plugin with only this part. Text such as `%plugin.name%` is looked up in `locales/<language>.json`, such as `locales/zh-CN.json` for Chinese; plain text works too.",
-    ...Object.entries(files).filter(([file]) => file !== "locales/zh-CN.json").map(([file, contents]) => `\n### ${file}\n\n\`\`\`\`${fence(file)}\n${contents.trimEnd()}\n\`\`\`\``),
+    ...Object.entries(files)
+      .filter(([file]) => file !== "locales/zh-CN.json")
+      .map(
+        ([file, contents]) =>
+          `\n### ${file}\n\n\`\`\`\`${fence(file)}\n${contents.trimEnd()}\n\`\`\`\``,
+      ),
   ].join("\n");
 }
 
 /** Each field's JSON Schema under a heading, so a field is found by searching for it. */
 function manifestReference(): string {
-  const schema = PluginManifestV2Schema as unknown as { properties: Record<string, unknown>; required: string[] };
+  const schema = PluginManifestV2Schema as unknown as {
+    properties: Record<string, unknown>;
+    required: string[];
+  };
   const { contributes, ...fields } = schema.properties;
   const sections = [
     ...Object.entries(fields),
-    ...Object.entries((contributes as { properties: Record<string, unknown> }).properties).map(([key, value]) => [`contributes.${key}`, value] as const),
+    ...Object.entries(
+      (contributes as { properties: Record<string, unknown> }).properties,
+    ).map(([key, value]) => [`contributes.${key}`, value] as const),
   ];
-  return [
-    "# plugin.json",
-    "",
-    `The JSON Schema of each field of \`.ohmygame-plugin/plugin.json\`, as the app checks it. Required: ${schema.required.map((field) => `\`${field}\``).join(", ")}. No other fields are allowed. Search for a field's heading, such as \`## contributes.themes\`.`,
-    ...sections.map(([field, value]) => `\n## ${field}\n\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``),
-  ].join("\n") + "\n";
+  return (
+    [
+      "# plugin.json",
+      "",
+      `The JSON Schema of each field of \`.ohmygame-plugin/plugin.json\`, as the app checks it. Required: ${schema.required.map((field) => `\`${field}\``).join(", ")}. No other fields are allowed. Search for a field's heading, such as \`## contributes.themes\`.`,
+      ...sections.map(
+        ([field, value]) =>
+          `\n## ${field}\n\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``,
+      ),
+    ].join("\n") + "\n"
+  );
 }
 
 /**
  * The Skill's files by path inside its folder. The page API references are
  * copied from @ohmygame/plugin-ui; without them the Skill still works.
  */
-export async function pluginCreatorSkill(pluginUiDirectory: string): Promise<Record<string, string>> {
-  const files: Record<string, string> = { "SKILL.md": SKILL, "references/manifest.md": manifestReference() };
+export async function pluginCreatorSkill(
+  pluginUiDirectory: string,
+): Promise<Record<string, string>> {
+  const files: Record<string, string> = {
+    "SKILL.md": SKILL,
+    "references/manifest.md": manifestReference(),
+  };
   for (const [name, { notes, example: part }] of Object.entries(REFERENCES))
     files[`references/${name}`] = part ? `${notes}\n${example(part)}\n` : notes;
-  const pages = { "references/page-api.d.ts": "index.d.ts", "references/page-components.d.ts": path.join("ui", "1", "index.d.ts") };
+  const pages = {
+    "references/page-api.d.ts": "index.d.ts",
+    "references/page-components.d.ts": path.join("ui", "1", "index.d.ts"),
+  };
   for (const [name, source] of Object.entries(pages)) {
-    const contents = await readFile(path.join(pluginUiDirectory, source), "utf8").catch(() => undefined);
+    const contents = await readFile(
+      path.join(pluginUiDirectory, source),
+      "utf8",
+    ).catch(() => undefined);
     if (contents) files[name] = contents;
   }
   return files;

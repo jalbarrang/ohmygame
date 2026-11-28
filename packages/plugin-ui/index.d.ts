@@ -74,7 +74,11 @@ export interface PluginHistoryTurn {
   at?: string;
   /** What the person asked, cut to 2,000 characters. */
   message: string;
-  changes: Array<{ path: string; kind: "added" | "modified" | "removed"; lines?: { added: number; removed: number } }>;
+  changes: Array<{
+    path: string;
+    kind: "added" | "modified" | "removed";
+    lines?: { added: number; removed: number };
+  }>;
   /** The turn's changes were taken back with Undo. */
   undone?: boolean;
 }
@@ -140,13 +144,19 @@ export interface PluginFileEntry {
  */
 export interface PluginFiles {
   /** A folder's entries, the project's root without a path; `recursive` skips generated folders such as `node_modules`. `truncated` means it stopped at 10,000. */
-  list(path?: string, options?: { recursive?: boolean }): Promise<{ entries: PluginFileEntry[]; truncated: boolean }>;
+  list(
+    path?: string,
+    options?: { recursive?: boolean },
+  ): Promise<{ entries: PluginFileEntry[]; truncated: boolean }>;
   read(path: string): Promise<Blob>;
   text(path: string): Promise<string>;
   /** An address for `<img>`, `<audio>` or `<video>`; give it to `URL.revokeObjectURL` when done. */
   url(path: string): Promise<string>;
   /** Creates or replaces a file, and the folders it needs; at most 200 MB. Resolves to its path. */
-  write(path: string, contents: string | Blob | ArrayBuffer | ArrayBufferView): Promise<string>;
+  write(
+    path: string,
+    contents: string | Blob | ArrayBuffer | ArrayBufferView,
+  ): Promise<string>;
   /** Creates a folder and the folders it needs; resolves to its path. */
   createFolder(path: string): Promise<string>;
   /** Moves or renames a file or folder, and refuses to replace anything. Resolves to its new path. */
@@ -174,7 +184,10 @@ export interface PluginTools {
    * what it throws is the tool's error. A call that comes before the page
    * handles it waits up to 10 seconds. Returns a function that stops.
    */
-  handle(name: string, handler: (input: any, call: PluginToolCall) => unknown | Promise<unknown>): () => void;
+  handle(
+    name: string,
+    handler: (input: any, call: PluginToolCall) => unknown | Promise<unknown>,
+  ): () => void;
 }
 
 /**
@@ -207,7 +220,9 @@ export interface PluginModelMessage {
    * or GIF, at most 8 in a request and 5 MB each. Send Blobs: base64 text
    * needs its `type`, and counts toward the request's 2 MB as JSON.
    */
-  images?: Array<{ data: Blob; type?: string } | { data: string; type: string }>;
+  images?: Array<
+    { data: Blob; type?: string } | { data: string; type: string }
+  >;
 }
 
 /**
@@ -244,7 +259,10 @@ export interface PluginModelResult {
 export interface PluginModels {
   list(): Promise<PluginModel[]>;
   /** `signal` stops it; so does the page closing or reloading. */
-  complete(request: PluginModelRequest, options?: { signal?: AbortSignal }): Promise<PluginModelResult>;
+  complete(
+    request: PluginModelRequest,
+    options?: { signal?: AbortSignal },
+  ): Promise<PluginModelResult>;
 }
 
 /** One of the plugin's tools the assistant used, and what it answered. */
@@ -258,14 +276,30 @@ export interface PluginAssistantToolUse {
 
 /** A panel's assistant conversation: the person's messages, and each of the assistant's steps. */
 export type PluginAssistantEntry =
-  | { role: "user"; text: string; /** How many images came with it; they aren't kept. */ images?: number; at: string }
-  | { role: "assistant"; text: string; tools?: PluginAssistantToolUse[]; at: string };
+  | {
+      role: "user";
+      text: string;
+      /** How many images came with it; they aren't kept. */ images?: number;
+      at: string;
+    }
+  | {
+      role: "assistant";
+      text: string;
+      tools?: PluginAssistantToolUse[];
+      at: string;
+    };
 
 /** How a run is going: the assistant's text in a step, then each tool it uses and its answer. */
 export type PluginAssistantEvent =
   | { type: "text"; text: string }
   | { type: "tool"; id: string; name: string; input: unknown }
-  | { type: "tool.result"; id: string; name: string; result: string; error?: true };
+  | {
+      type: "tool.result";
+      id: string;
+      name: string;
+      result: string;
+      error?: true;
+    };
 
 export interface PluginAssistant {
   /**
@@ -276,9 +310,24 @@ export interface PluginAssistant {
    * It starts only while the page shows, and one run goes at a time in a panel.
    */
   run(
-    request: { text: string; images?: Array<{ data: Blob | string; type?: string }>; system?: string; model?: { provider: string; id: string }; maxTokens?: number },
-    options?: { signal?: AbortSignal; onEvent?: (event: PluginAssistantEvent) => void },
-  ): Promise<{ text: string; model: { provider: string; id: string }; usage: { input: number; output: number }; steps: number; stopped?: "steps" | "length" }>;
+    request: {
+      text: string;
+      images?: Array<{ data: Blob | string; type?: string }>;
+      system?: string;
+      model?: { provider: string; id: string };
+      maxTokens?: number;
+    },
+    options?: {
+      signal?: AbortSignal;
+      onEvent?: (event: PluginAssistantEvent) => void;
+    },
+  ): Promise<{
+    text: string;
+    model: { provider: string; id: string };
+    usage: { input: number; output: number };
+    steps: number;
+    stopped?: "steps" | "length";
+  }>;
   /** The conversation so far, oldest first. */
   history(): Promise<PluginAssistantEntry[]>;
   /** Forgets the conversation, to start over. */
@@ -300,44 +349,63 @@ export interface PluginMediaModel {
 
 export type PluginMediaRequest =
   | {
-    media: "image";
-    prompt: string;
-    /** One of `media.models("image")`; the default model when left out. */
-    model?: { provider: string; id: string };
-    /** Either alone is enough: the other is the model's nearest. */
-    resolution?: "512" | "1K" | "2K" | "4K";
-    aspectRatio?: "1:1" | "2:3" | "3:2" | "3:4" | "4:3" | "4:5" | "5:4" | "9:16" | "16:9" | "21:9";
-    /** How many images, 1 to 4; with `outputs` or `images`, give a resolution or an aspect ratio. */
-    outputs?: 1 | 2 | 3 | 4;
-    transparentBackground?: boolean;
-    /** Up to 16 PNG, JPEG or WebP images to work from, each a Blob of at most 5 MB, for a model that takes them. */
-    images?: Blob[];
-    /** Settings of the model's own, as its `params` in `media.models("image")` list them; left out, each takes its default. */
-    params?: Record<string, string | number | boolean>;
-  }
+      media: "image";
+      prompt: string;
+      /** One of `media.models("image")`; the default model when left out. */
+      model?: { provider: string; id: string };
+      /** Either alone is enough: the other is the model's nearest. */
+      resolution?: "512" | "1K" | "2K" | "4K";
+      aspectRatio?:
+        | "1:1"
+        | "2:3"
+        | "3:2"
+        | "3:4"
+        | "4:3"
+        | "4:5"
+        | "5:4"
+        | "9:16"
+        | "16:9"
+        | "21:9";
+      /** How many images, 1 to 4; with `outputs` or `images`, give a resolution or an aspect ratio. */
+      outputs?: 1 | 2 | 3 | 4;
+      transparentBackground?: boolean;
+      /** Up to 16 PNG, JPEG or WebP images to work from, each a Blob of at most 5 MB, for a model that takes them. */
+      images?: Blob[];
+      /** Settings of the model's own, as its `params` in `media.models("image")` list them; left out, each takes its default. */
+      params?: Record<string, string | number | boolean>;
+    }
   | {
-    media: "audio";
-    /** The words a speech model says, or a description of the sound or music. */
-    prompt: string;
-    /** One of `media.models("audio")`; when left out, the default for `kind`. */
-    model?: { provider: string; id: string };
-    kind?: "speech" | "sound-effect" | "music";
-    durationSeconds?: number;
-    loop?: boolean;
-    instrumental?: boolean;
-    voiceId?: string;
-  };
+      media: "audio";
+      /** The words a speech model says, or a description of the sound or music. */
+      prompt: string;
+      /** One of `media.models("audio")`; when left out, the default for `kind`. */
+      model?: { provider: string; id: string };
+      kind?: "speech" | "sound-effect" | "music";
+      durationSeconds?: number;
+      loop?: boolean;
+      instrumental?: boolean;
+      voiceId?: string;
+    };
 
 export interface PluginMedia {
   /** The person's connected image or audio models, and the one a request without `model` uses. */
-  models(media: "image" | "audio", options?: { kind?: "speech" | "sound-effect" | "music" }): Promise<{ default?: { provider: string; id: string }; models: PluginMediaModel[] }>;
+  models(
+    media: "image" | "audio",
+    options?: { kind?: "speech" | "sound-effect" | "music" },
+  ): Promise<{
+    default?: { provider: string; id: string };
+    models: PluginMediaModel[];
+  }>;
   /**
    * Makes images or audio, which may cost the person; each file also goes in
    * their Library, listed as added by the plugin. Only while the page shows,
    * and not in a Plugin Builder preview; a plugin sends at most 2 requests at
    * once and 10 a minute.
    */
-  generate(request: PluginMediaRequest, options?: { signal?: AbortSignal }): Promise<{
+  generate(
+    request: PluginMediaRequest,
+    options?: { signal?: AbortSignal },
+  ): Promise<{
     model?: { provider: string; id: string };
     files: Array<{ name: string; type: string; data: Blob; assetId?: string }>;
   }>;
@@ -399,7 +467,14 @@ export interface PluginUiHost {
      * what it was made from. Only while the page shows; a plugin adds at
      * most 2 at once and 20 a minute.
      */
-    add(file: Blob | File, options?: { name?: string; prompt?: string }): Promise<{ id: string; name: string; mediaType: "image" | "video" | "audio" | "model" }>;
+    add(
+      file: Blob | File,
+      options?: { name?: string; prompt?: string },
+    ): Promise<{
+      id: string;
+      name: string;
+      mediaType: "image" | "video" | "audio" | "model";
+    }>;
   };
   request(method: "ui.toast", params: PluginUiToast): Promise<null>;
   request(method: "ui.confirm", params: PluginUiConfirm): Promise<boolean>;
@@ -407,23 +482,54 @@ export interface PluginUiHost {
   request(method: "browser.open", params: { url: string }): Promise<null>;
   request(method: "composer.fill", params: PluginUiComposerFill): Promise<null>;
   /** The project's latest turns that changed files, newest first; `limit` is 1 to 100, 20 when left out. */
-  request(method: "history.list", params?: { limit?: number }): Promise<{ turns: PluginHistoryTurn[] }>;
+  request(
+    method: "history.list",
+    params?: { limit?: number },
+  ): Promise<{ turns: PluginHistoryTurn[] }>;
   request(method: "usage.get"): Promise<{ rows: PluginUsageRow[] }>;
-  request(method: "net.fetch", params: PluginUiFetch): Promise<PluginUiFetchResponse>;
-  request<T = unknown>(method: PluginUiMethod, params?: Record<string, unknown>): Promise<T>;
+  request(
+    method: "net.fetch",
+    params: PluginUiFetch,
+  ): Promise<PluginUiFetchResponse>;
+  request<T = unknown>(
+    method: PluginUiMethod,
+    params?: Record<string, unknown>,
+  ): Promise<T>;
   /** The app's design tokens (`--color-surface`, `--text-md`…), already set on `:root`, and its appearance. */
-  on(event: "theme", listener: (theme: { tokens: Record<string, string>; appearance: "dark" | "light" }) => void): () => void;
-  on(event: "visibility", listener: (value: { visible: boolean }) => void): () => void;
+  on(
+    event: "theme",
+    listener: (theme: {
+      tokens: Record<string, string>;
+      appearance: "dark" | "light";
+    }) => void,
+  ): () => void;
+  on(
+    event: "visibility",
+    listener: (value: { visible: boolean }) => void,
+  ): () => void;
   /**
    * Something changed the project's files, such as an agent, the page itself,
    * or an edit outside OhMyGame. `paths` names them when the app knows, with
    * `truncated` when there were more than it sends at once.
    */
-  on(event: "files", listener: (value: { paths?: string[]; truncated?: boolean }) => void): () => void;
+  on(
+    event: "files",
+    listener: (value: { paths?: string[]; truncated?: boolean }) => void,
+  ): () => void;
   /** How one of the plugin's commands, by its manifest id, is going while it runs. */
-  on(event: "progress", listener: (value: { command: string; message: string }) => void): () => void;
+  on(
+    event: "progress",
+    listener: (value: { command: string; message: string }) => void,
+  ): () => void;
   /** A command the person ran from the panel's toolbar finished; it has `error` if it failed. */
-  on(event: "command", listener: (value: { command: string; result?: unknown; error?: string }) => void): () => void;
+  on(
+    event: "command",
+    listener: (value: {
+      command: string;
+      result?: unknown;
+      error?: string;
+    }) => void,
+  ): () => void;
   /** The panel was opened again with a state while the page was loaded, by a command, a page or the plugin's native code. */
   on(event: "open", listener: (value: { state: unknown }) => void): () => void;
 }

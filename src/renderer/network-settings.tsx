@@ -101,7 +101,14 @@ export function NetworkSettingsPanel() {
   }
 
   if (!state || !form)
-    return error ? <SettingsNote tone="danger">{error}</SettingsNote> : <div className="settings-loading-row"><Spinner size="md" />{t("network.loading")}</div>;
+    return error ? (
+      <SettingsNote tone="danger">{error}</SettingsNote>
+    ) : (
+      <div className="settings-loading-row">
+        <Spinner size="md" />
+        {t("network.loading")}
+      </div>
+    );
 
   const manual = form.mode === "manual";
   const dirty =
@@ -123,64 +130,91 @@ export function NetworkSettingsPanel() {
       }}
     >
       <SettingsGroup title={t("network.proxy")}>
-        <SettingsRow title={t("settings.network.mode")} description={MODE_HINTS[form.mode]}>
+        <SettingsRow
+          title={t("settings.network.mode")}
+          description={MODE_HINTS[form.mode]}
+        >
           <SegmentedControl
             size="sm"
             label={t("network.modeLabel")}
             value={form.mode}
             onChange={(mode) => update({ mode })}
             options={[
-              { value: "auto", label: t("network.automatic"), disabled: locked },
+              {
+                value: "auto",
+                label: t("network.automatic"),
+                disabled: locked,
+              },
               { value: "manual", label: t("network.manual"), disabled: locked },
               { value: "direct", label: t("network.direct"), disabled: locked },
             ]}
           />
         </SettingsRow>
         {form.mode === "auto" ? (
-          <SettingsRow title={t("settings.network.currentSource")} description={proxyDescription(state.detected)}>
+          <SettingsRow
+            title={t("settings.network.currentSource")}
+            description={proxyDescription(state.detected)}
+          >
             {canDetect ? (
-              <Button size="sm" disabled={locked} onClick={() => void perform("detect")}>
-                {busy === "detect" ? t("network.detecting") : t("network.detect")}
+              <Button
+                size="sm"
+                disabled={locked}
+                onClick={() => void perform("detect")}
+              >
+                {busy === "detect"
+                  ? t("network.detecting")
+                  : t("network.detect")}
               </Button>
             ) : null}
           </SettingsRow>
         ) : null}
         {/* Direct connections use no proxy, so there is nothing to bypass. */}
-        {form.mode !== "direct" ? <div className="settings-pad settings-form">
-          {manual ? (
-            <Field label={t("network.proxyUrl")} hint={t("network.clashHint")}>
+        {form.mode !== "direct" ? (
+          <div className="settings-pad settings-form">
+            {manual ? (
+              <Field
+                label={t("network.proxyUrl")}
+                hint={t("network.clashHint")}
+              >
+                {(props) => (
+                  <Input
+                    {...props}
+                    type="url"
+                    required
+                    placeholder="http://127.0.0.1:7890"
+                    value={form.proxyUrl}
+                    disabled={locked}
+                    onChange={(event) =>
+                      update({ proxyUrl: event.target.value })
+                    }
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                )}
+              </Field>
+            ) : null}
+            <Field label={t("network.bypass")} hint={t("network.bypassHint")}>
               {(props) => (
                 <Input
                   {...props}
-                  type="url"
-                  required
-                  placeholder="http://127.0.0.1:7890"
-                  value={form.proxyUrl}
+                  value={form.noProxy}
                   disabled={locked}
-                  onChange={(event) => update({ proxyUrl: event.target.value })}
+                  onChange={(event) => update({ noProxy: event.target.value })}
+                  placeholder="example.com, .internal.example"
                   spellCheck={false}
                   autoComplete="off"
                 />
               )}
             </Field>
-          ) : null}
-          <Field label={t("network.bypass")} hint={t("network.bypassHint")}>
-            {(props) => (
-              <Input
-                {...props}
-                value={form.noProxy}
-                disabled={locked}
-                onChange={(event) => update({ noProxy: event.target.value })}
-                placeholder="example.com, .internal.example"
-                spellCheck={false}
-                autoComplete="off"
-              />
-            )}
-          </Field>
-        </div> : null}
+          </div>
+        ) : null}
       </SettingsGroup>
       {dirty || state.requiresRestart || saved || state.detected.warning ? (
-        <div className="settings-form" aria-label={t("network.status")} role="group">
+        <div
+          className="settings-form"
+          aria-label={t("network.status")}
+          role="group"
+        >
           {dirty ? <SettingsNote>{t("network.unsaved")}</SettingsNote> : null}
           {state.requiresRestart ? (
             <SettingsNote role="status">
@@ -189,19 +223,31 @@ export function NetworkSettingsPanel() {
                   {saved ? t("network.savedPrefix") : ""}
                   {window.ohMyGameDesktop?.restartApp
                     ? t("network.restartToApply")
-                    : window.ohMyGameDesktop ? t("network.restartAppToApply") : t("network.restartServiceToApply")}
+                    : window.ohMyGameDesktop
+                      ? t("network.restartAppToApply")
+                      : t("network.restartServiceToApply")}
                 </span>
                 {window.ohMyGameDesktop?.restartApp ? (
-                  <Button size="sm" disabled={locked} onClick={() => void restart()}>
-                    {busy === "restart" ? t("network.restarting") : t("network.restartNow")}
+                  <Button
+                    size="sm"
+                    disabled={locked}
+                    onClick={() => void restart()}
+                  >
+                    {busy === "restart"
+                      ? t("network.restarting")
+                      : t("network.restartNow")}
                   </Button>
                 ) : null}
               </span>
             </SettingsNote>
           ) : saved ? (
-            <SettingsNote tone="success" role="status">{t("network.saved")}</SettingsNote>
+            <SettingsNote tone="success" role="status">
+              {t("network.saved")}
+            </SettingsNote>
           ) : null}
-          {state.detected.warning ? <SettingsNote>{state.detected.warning}</SettingsNote> : null}
+          {state.detected.warning ? (
+            <SettingsNote>{state.detected.warning}</SettingsNote>
+          ) : null}
         </div>
       ) : null}
       <SettingsGroup title={t("settings.network.status")}>
@@ -215,8 +261,13 @@ export function NetworkSettingsPanel() {
         </SettingsRow>
         {result ? (
           <div className="settings-pad">
-            <SettingsNote tone={result.reachable ? "success" : "danger"} role="status">
-              <span title={`HTTP ${result.statusCode ?? "—"} · ${proxyDescription(result.route)}`}>
+            <SettingsNote
+              tone={result.reachable ? "success" : "danger"}
+              role="status"
+            >
+              <span
+                title={`HTTP ${result.statusCode ?? "—"} · ${proxyDescription(result.route)}`}
+              >
                 {result.reachable
                   ? t("network.reachable", { ms: result.elapsedMs })
                   : (result.error ?? t("providers.status.failed"))}

@@ -51,7 +51,11 @@ export class AgentProcess {
   #stopping?: Promise<void>;
 
   constructor(options: AgentProcessOptions) {
-    const command = launchCommand(options.binaryPath, options.args, options.env);
+    const command = launchCommand(
+      options.binaryPath,
+      options.args,
+      options.env,
+    );
     this.child = spawnProcess(command.file, command.args, {
       cwd: options.cwd,
       env: options.env,

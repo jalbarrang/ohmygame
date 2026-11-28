@@ -11,8 +11,18 @@ import {
   DEFAULT_MODEL_3D_CONFIG,
   DEFAULT_VIDEO_NODE_CONFIG,
 } from "./generation-config.js";
-import { boardContentValidator, layoutValidator, positionValidator } from "./canvas-validators.js";
-import { canvasNodeContent, canvasNodeLayout, contentNodeSizeIssue, isResizableCanvasNodeType, withoutContentNodeSize } from "./canvas-node-layout.js";
+import {
+  boardContentValidator,
+  layoutValidator,
+  positionValidator,
+} from "./canvas-validators.js";
+import {
+  canvasNodeContent,
+  canvasNodeLayout,
+  contentNodeSizeIssue,
+  isResizableCanvasNodeType,
+  withoutContentNodeSize,
+} from "./canvas-node-layout.js";
 import { withPixelArtStyle } from "./canvas-pixel-style.js";
 
 export type AssetCanvasStarter = "image" | "video" | "model-3d" | "audio";
@@ -20,80 +30,136 @@ export type AssetCanvasStarter = "image" | "video" | "model-3d" | "audio";
 export function createAssetCanvasDocument(): AssetCanvasDocument {
   return {
     version: 1,
-    editorLayout: { version: 1, nodes: {}, viewport: { x: 64, y: 32, zoom: 1 }, view: "canvas" },
+    editorLayout: {
+      version: 1,
+      nodes: {},
+      viewport: { x: 64, y: 32, zoom: 1 },
+      view: "canvas",
+    },
     viewport: { width: 1280, height: 720 },
     nodes: [],
     edges: [],
   };
 }
 
-export function createAssetGenerationNode(type: AssetCanvasStarter, position: { x: number; y: number }, options: {
-  imageModel?: ImageModelRef;
-  videoModel?: VideoModelRef;
-  videoReferenceMode?: "frame" | "reference";
-  imageResolution?: Extract<AssetCanvasNode, { type: "image" }>["data"]["resolution"];
-  imageAspectRatio?: Extract<AssetCanvasNode, { type: "image" }>["data"]["aspectRatio"];
-  videoAspectRatio?: Extract<AssetCanvasNode, { type: "video" }>["data"]["aspectRatio"];
-} = {}): Extract<AssetCanvasNode, { type: AssetCanvasStarter }> {
+export function createAssetGenerationNode(
+  type: AssetCanvasStarter,
+  position: { x: number; y: number },
+  options: {
+    imageModel?: ImageModelRef;
+    videoModel?: VideoModelRef;
+    videoReferenceMode?: "frame" | "reference";
+    imageResolution?: Extract<
+      AssetCanvasNode,
+      { type: "image" }
+    >["data"]["resolution"];
+    imageAspectRatio?: Extract<
+      AssetCanvasNode,
+      { type: "image" }
+    >["data"]["aspectRatio"];
+    videoAspectRatio?: Extract<
+      AssetCanvasNode,
+      { type: "video" }
+    >["data"]["aspectRatio"];
+  } = {},
+): Extract<AssetCanvasNode, { type: AssetCanvasStarter }> {
   const id = crypto.randomUUID();
-  if (type === "image") return {
-    id,
-    type,
-    position,
-    data: {
-      prompt: "",
-      ...(options.imageModel ? { model: options.imageModel } : {}),
-      resolution: options.imageResolution ?? DEFAULT_IMAGE_NODE_CONFIG.resolution,
-      aspectRatio: options.imageAspectRatio ?? DEFAULT_IMAGE_NODE_CONFIG.aspectRatio,
-      images: [],
-    },
-  };
-  if (type === "video") return {
-    id,
-    type,
-    position,
-    data: {
-      prompt: "",
-      ...(options.videoModel ? { model: options.videoModel } : {}),
-      resolution: DEFAULT_VIDEO_NODE_CONFIG.resolution,
-      aspectRatio: options.videoAspectRatio ?? DEFAULT_VIDEO_NODE_CONFIG.aspectRatio,
-      duration: DEFAULT_VIDEO_NODE_CONFIG.duration,
-      references: [],
-      ...(options.videoReferenceMode ? { referenceMode: options.videoReferenceMode } : {}),
-    },
-  };
+  if (type === "image")
+    return {
+      id,
+      type,
+      position,
+      data: {
+        prompt: "",
+        ...(options.imageModel ? { model: options.imageModel } : {}),
+        resolution:
+          options.imageResolution ?? DEFAULT_IMAGE_NODE_CONFIG.resolution,
+        aspectRatio:
+          options.imageAspectRatio ?? DEFAULT_IMAGE_NODE_CONFIG.aspectRatio,
+        images: [],
+      },
+    };
+  if (type === "video")
+    return {
+      id,
+      type,
+      position,
+      data: {
+        prompt: "",
+        ...(options.videoModel ? { model: options.videoModel } : {}),
+        resolution: DEFAULT_VIDEO_NODE_CONFIG.resolution,
+        aspectRatio:
+          options.videoAspectRatio ?? DEFAULT_VIDEO_NODE_CONFIG.aspectRatio,
+        duration: DEFAULT_VIDEO_NODE_CONFIG.duration,
+        references: [],
+        ...(options.videoReferenceMode
+          ? { referenceMode: options.videoReferenceMode }
+          : {}),
+      },
+    };
   if (type === "audio") return { id, type, position, data: { prompt: "" } };
-  return { id, type, position, data: { ...DEFAULT_MODEL_3D_CONFIG, images: [] } };
+  return {
+    id,
+    type,
+    position,
+    data: { ...DEFAULT_MODEL_3D_CONFIG, images: [] },
+  };
 }
 
-export function preferredImageOption(model?: ImageModel, preferredAspectRatio = "1:1"): ImageModel["generationOptions"][number] | undefined {
-  return model?.generationOptions.find((option) => option.resolution === "1K" && option.aspectRatio === preferredAspectRatio)
-    ?? model?.generationOptions.find((option) => option.aspectRatio === preferredAspectRatio)
-    ?? model?.generationOptions.find((option) => option.resolution === "1K" && option.aspectRatio === "1:1")
-    ?? model?.generationOptions[0];
+export function preferredImageOption(
+  model?: ImageModel,
+  preferredAspectRatio = "1:1",
+): ImageModel["generationOptions"][number] | undefined {
+  return (
+    model?.generationOptions.find(
+      (option) =>
+        option.resolution === "1K" &&
+        option.aspectRatio === preferredAspectRatio,
+    ) ??
+    model?.generationOptions.find(
+      (option) => option.aspectRatio === preferredAspectRatio,
+    ) ??
+    model?.generationOptions.find(
+      (option) => option.resolution === "1K" && option.aspectRatio === "1:1",
+    ) ??
+    model?.generationOptions[0]
+  );
 }
 
-export function validateAssetCanvasDocument(document: AssetCanvasDocument): void {
+export function validateAssetCanvasDocument(
+  document: AssetCanvasDocument,
+): void {
   const nodeIds = new Set<string>();
   for (const node of document.nodes) {
-    if (nodeIds.has(node.id)) throw new Error(`Duplicate Asset Canvas Node ID: ${node.id}`);
+    if (nodeIds.has(node.id))
+      throw new Error(`Duplicate Asset Canvas Node ID: ${node.id}`);
     nodeIds.add(node.id);
   }
   const layoutIds = Object.keys(document.editorLayout.nodes);
-  if (layoutIds.length !== nodeIds.size || layoutIds.some((id) => !nodeIds.has(id))) {
+  if (
+    layoutIds.length !== nodeIds.size ||
+    layoutIds.some((id) => !nodeIds.has(id))
+  ) {
     throw new Error("Editor layout Node IDs must exactly match board Nodes");
   }
   for (const node of document.nodes) {
     const layout = document.editorLayout.nodes[node.id]!;
-    if (!isResizableCanvasNodeType(node.type) && [node.width, node.height, layout.width, layout.height].some((value) => value !== undefined)) {
+    if (
+      !isResizableCanvasNodeType(node.type) &&
+      [node.width, node.height, layout.width, layout.height].some(
+        (value) => value !== undefined,
+      )
+    ) {
       throw new Error(contentNodeSizeIssue(node));
     }
   }
   const edgeIds = new Set<string>();
   for (const edge of document.edges) {
-    if (edgeIds.has(edge.id)) throw new Error(`Duplicate Asset Canvas edge ID: ${edge.id}`);
+    if (edgeIds.has(edge.id))
+      throw new Error(`Duplicate Asset Canvas edge ID: ${edge.id}`);
     edgeIds.add(edge.id);
-    if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target)) throw new Error(`Asset Canvas edge ${edge.id} references a missing Node`);
+    if (!nodeIds.has(edge.source) || !nodeIds.has(edge.target))
+      throw new Error(`Asset Canvas edge ${edge.id} references a missing Node`);
   }
   const nodes = new Map(document.nodes.map((node) => [node.id, node]));
   for (const node of document.nodes) {
@@ -101,29 +167,59 @@ export function validateAssetCanvasDocument(document: AssetCanvasDocument): void
     let parentId = node.parentId;
     while (parentId) {
       const parent = nodes.get(parentId);
-      if (parent?.type !== "group" || seen.has(parentId)) throw new Error(`Node ${node.id} has an invalid parent group`);
+      if (parent?.type !== "group" || seen.has(parentId))
+        throw new Error(`Node ${node.id} has an invalid parent group`);
       seen.add(parentId);
       parentId = parent.parentId;
     }
-    if (node.type === "group" && (!node.width || !node.height)) throw new Error(`Group ${node.id} needs a width and height`);
+    if (node.type === "group" && (!node.width || !node.height))
+      throw new Error(`Group ${node.id} needs a width and height`);
   }
   for (const node of document.nodes) {
     if (node.type === "text" || node.type === "document") {
       for (const reference of node.data.references ?? []) {
         const source = nodes.get(reference.nodeId);
-        if (!source || source.id === node.id || !isTextGenerationReferenceNode(source) ||
-          (node.type === "document" && source.type === "document" && source.data.documentId === node.data.documentId)) {
-          throw new Error(`Node ${node.id} has an invalid generation reference`);
+        if (
+          !source ||
+          source.id === node.id ||
+          !isTextGenerationReferenceNode(source) ||
+          (node.type === "document" &&
+            source.type === "document" &&
+            source.data.documentId === node.data.documentId)
+        ) {
+          throw new Error(
+            `Node ${node.id} has an invalid generation reference`,
+          );
         }
       }
     }
-    if (node.type === "image" && node.data.backgroundRemoval && (node.data.images.length > 1 || node.data.prompt.trim() || node.data.promptSource || node.data.presetId || node.data.sourceInput || node.data.effectBasePrompt || node.data.actionDescription || node.data.quickReskinMode || node.data.generationMode))
-      throw new Error(`Background removal node ${node.id} takes one image and no generation prompt or preset`);
+    if (
+      node.type === "image" &&
+      node.data.backgroundRemoval &&
+      (node.data.images.length > 1 ||
+        node.data.prompt.trim() ||
+        node.data.promptSource ||
+        node.data.presetId ||
+        node.data.sourceInput ||
+        node.data.effectBasePrompt ||
+        node.data.actionDescription ||
+        node.data.quickReskinMode ||
+        node.data.generationMode)
+    )
+      throw new Error(
+        `Background removal node ${node.id} takes one image and no generation prompt or preset`,
+      );
     if (node.type === "image" || node.type === "model-3d") {
-      for (const reference of node.data.images) validateReference(node.id, reference, nodes, ["image", "asset"]);
+      for (const reference of node.data.images)
+        validateReference(node.id, reference, nodes, ["image", "asset"]);
     }
     if (node.type === "video") {
-      for (const reference of node.data.references) validateReference(node.id, reference, nodes, ["image", "video", "asset"]);
+      for (const reference of node.data.references)
+        validateReference(node.id, reference, nodes, [
+          "image",
+          "video",
+          "asset",
+        ]);
     }
     if (node.type === "plugin") {
       // What each input accepts is the plugin's to say; it is checked when the node runs.
@@ -131,44 +227,109 @@ export function validateAssetCanvasDocument(document: AssetCanvasDocument): void
         for (const reference of references) {
           if (reference.type === "library") continue;
           const source = nodes.get(reference.nodeId);
-          if (!source || source.id === node.id || !PLUGIN_NODE_SOURCES.includes(source.type)) throw new Error(`Node ${node.id} has an invalid Node reference`);
+          if (
+            !source ||
+            source.id === node.id ||
+            !PLUGIN_NODE_SOURCES.includes(source.type)
+          )
+            throw new Error(`Node ${node.id} has an invalid Node reference`);
         }
       }
     }
-    if ((node.type === "animate-3d" || node.type === "model-3d") && node.data.source) validateReference(node.id, node.data.source, nodes, ["model-3d", "animate-3d", "asset"]);
-    if ((node.type === "image" || node.type === "video" || node.type === "model-3d" || node.type === "audio") && node.data.promptSource) {
+    if (
+      (node.type === "animate-3d" || node.type === "model-3d") &&
+      node.data.source
+    )
+      validateReference(node.id, node.data.source, nodes, [
+        "model-3d",
+        "animate-3d",
+        "asset",
+      ]);
+    if (
+      (node.type === "image" ||
+        node.type === "video" ||
+        node.type === "model-3d" ||
+        node.type === "audio") &&
+      node.data.promptSource
+    ) {
       const source = nodes.get(node.data.promptSource.nodeId);
-      if (!source || (source.type !== "text" && source.type !== "document") || source.id === node.id) throw new Error(`Node ${node.id} has an invalid Text reference`);
+      if (
+        !source ||
+        (source.type !== "text" && source.type !== "document") ||
+        source.id === node.id
+      )
+        throw new Error(`Node ${node.id} has an invalid Text reference`);
     }
   }
 }
 
 /** Nodes whose output a plugin node can take. */
-export const PLUGIN_NODE_SOURCES: readonly AssetCanvasNode["type"][] = ["text", "document", "image", "video", "audio", "model-3d", "animate-3d", "asset", "plugin"];
+export const PLUGIN_NODE_SOURCES: readonly AssetCanvasNode["type"][] = [
+  "text",
+  "document",
+  "image",
+  "video",
+  "audio",
+  "model-3d",
+  "animate-3d",
+  "asset",
+  "plugin",
+];
 
-export function isTextGenerationReferenceNode(node: { type?: AssetCanvasNode["type"]; data: object }): boolean {
-  return node.type === "text" || node.type === "document" || node.type === "image" || (node.type === "asset" && "mediaType" in node.data && node.data.mediaType === "image");
+export function isTextGenerationReferenceNode(node: {
+  type?: AssetCanvasNode["type"];
+  data: object;
+}): boolean {
+  return (
+    node.type === "text" ||
+    node.type === "document" ||
+    node.type === "image" ||
+    (node.type === "asset" &&
+      "mediaType" in node.data &&
+      node.data.mediaType === "image")
+  );
 }
 
 /** Applies {@link withoutContentNodeSize} to unsaved or copied canvas data created before sizes were validated. */
-export function withoutContentNodeSizes(document: AssetCanvasDocument): AssetCanvasDocument {
+export function withoutContentNodeSizes(
+  document: AssetCanvasDocument,
+): AssetCanvasDocument {
   const nodes = new Map(document.nodes.map((node) => [node.id, node]));
-  const layout: AssetCanvasDocument["editorLayout"]["nodes"] = Object.create(null);
+  const layout: AssetCanvasDocument["editorLayout"]["nodes"] =
+    Object.create(null);
   for (const [id, position] of Object.entries(document.editorLayout.nodes)) {
     const node = nodes.get(id);
-    layout[id] = node && !isResizableCanvasNodeType(node.type) ? { x: position.x, y: position.y } : position;
+    layout[id] =
+      node && !isResizableCanvasNodeType(node.type)
+        ? { x: position.x, y: position.y }
+        : position;
   }
-  return { ...document, nodes: document.nodes.map(withoutContentNodeSize), editorLayout: { ...document.editorLayout, nodes: layout } };
+  return {
+    ...document,
+    nodes: document.nodes.map(withoutContentNodeSize),
+    editorLayout: { ...document.editorLayout, nodes: layout },
+  };
 }
 
-export function isAssetCanvasDocument(value: unknown): value is AssetCanvasDocument {
+export function isAssetCanvasDocument(
+  value: unknown,
+): value is AssetCanvasDocument {
   if (!value || typeof value !== "object") return false;
   const document = value as AssetCanvasDocument;
   try {
     const { editorLayout, ...rest } = document;
     const persisted = { ...rest, nodes: rest.nodes.map(canvasNodeContent) };
-    if (!boardContentValidator.Check(persisted) || !layoutValidator.Check(editorLayout)) return false;
-    if (!document.nodes.every((node) => positionValidator.Check(canvasNodeLayout(node)))) return false;
+    if (
+      !boardContentValidator.Check(persisted) ||
+      !layoutValidator.Check(editorLayout)
+    )
+      return false;
+    if (
+      !document.nodes.every((node) =>
+        positionValidator.Check(canvasNodeLayout(node)),
+      )
+    )
+      return false;
     validateAssetCanvasDocument(document);
     return true;
   } catch {
@@ -187,66 +348,119 @@ function validateReference(
   if (!source || source.id === ownerId || !allowed.includes(source.type)) {
     throw new Error(`Node ${ownerId} has an invalid Node reference`);
   }
-  if (source.type === "asset" && allowed.includes("model-3d") && source.data.mediaType !== "model") throw new Error(`Node ${ownerId} requires a model reference`);
-  if (source.type === "asset" && allowed.length === 2 && source.data.mediaType !== "image") {
+  if (
+    source.type === "asset" &&
+    allowed.includes("model-3d") &&
+    source.data.mediaType !== "model"
+  )
+    throw new Error(`Node ${ownerId} requires a model reference`);
+  if (
+    source.type === "asset" &&
+    allowed.length === 2 &&
+    source.data.mediaType !== "image"
+  ) {
     throw new Error(`Node ${ownerId} requires an image reference`);
   }
 }
 
-export function resolveAssetCanvasImageAssetId(nodes: readonly AssetCanvasNode[], reference: AssetCanvasReference): string | undefined {
+export function resolveAssetCanvasImageAssetId(
+  nodes: readonly AssetCanvasNode[],
+  reference: AssetCanvasReference,
+): string | undefined {
   if (reference.type === "library") return reference.assetId;
   const node = nodes.find((candidate) => candidate.id === reference.nodeId);
   if (node?.type === "image") return node.data.assetId;
-  return node?.type === "asset" && node.data.mediaType === "image" ? node.data.assetId : undefined;
+  return node?.type === "asset" && node.data.mediaType === "image"
+    ? node.data.assetId
+    : undefined;
 }
 
-export function resolveAssetCanvasAssetId(nodes: readonly AssetCanvasNode[], reference: AssetCanvasReference): string | undefined {
+export function resolveAssetCanvasAssetId(
+  nodes: readonly AssetCanvasNode[],
+  reference: AssetCanvasReference,
+): string | undefined {
   if (reference.type === "library") return reference.assetId;
   const node = nodes.find((candidate) => candidate.id === reference.nodeId);
   return node && "assetId" in node.data ? node.data.assetId : undefined;
 }
 
-export function combineAssetCanvasPrompt(linkedText: string | undefined, localPrompt: string): string {
-  return [linkedText, localPrompt].map((part) => part?.trim()).filter(Boolean).join("\n\n");
+export function combineAssetCanvasPrompt(
+  linkedText: string | undefined,
+  localPrompt: string,
+): string {
+  return [linkedText, localPrompt]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /** Safety constraint for generated sprite sheets so grid splitting cannot clip a frame. */
-export const EFFECT_SPRITE_SHEET_SAFE_MARGIN_PROMPT = "The final output must be a PNG with a real transparent alpha channel. Do not render any background plane, gradient, glow field, checkerboard, black, white, green, gray, blue, or other background color; pixels outside the effects must be fully transparent. If transparent output is unsupported, do not fake it with a colored background. Treat every cell as an independent square canvas. Keep every frame fully inside its own cell with a full 15% transparent margin on all four sides, including the ground contact or baseline. Keep the main effect within about 60% of the cell width and height; never let it fill the entire cell. No visual element, baseline, particle, glow, or shadow may touch, cross, or be clipped by the cell boundaries. Keep identical scale, baseline, camera framing, and ground point in every frame. Keep the full effect visible from top to bottom in every frame.";
+export const EFFECT_SPRITE_SHEET_SAFE_MARGIN_PROMPT =
+  "The final output must be a PNG with a real transparent alpha channel. Do not render any background plane, gradient, glow field, checkerboard, black, white, green, gray, blue, or other background color; pixels outside the effects must be fully transparent. If transparent output is unsupported, do not fake it with a colored background. Treat every cell as an independent square canvas. Keep every frame fully inside its own cell with a full 15% transparent margin on all four sides, including the ground contact or baseline. Keep the main effect within about 60% of the cell width and height; never let it fill the entire cell. No visual element, baseline, particle, glow, or shadow may touch, cross, or be clipped by the cell boundaries. Keep identical scale, baseline, camera framing, and ground point in every frame. Keep the full effect visible from top to bottom in every frame.";
 
 /** Default editor template for image nodes created inside the Effect Library. */
-export const EFFECT_LIBRARY_DEFAULT_PROMPT_TEMPLATE = "Requested action: {USER_ACTION}\n\nMain color: {EFFECT_COLOR}\n\nMotion rhythm: {MOTION_RHYTHM}\n\nAdditional direction:\n{ADDITIONAL_PROMPT}";
+export const EFFECT_LIBRARY_DEFAULT_PROMPT_TEMPLATE =
+  "Requested action: {USER_ACTION}\n\nMain color: {EFFECT_COLOR}\n\nMotion rhythm: {MOTION_RHYTHM}\n\nAdditional direction:\n{ADDITIONAL_PROMPT}";
 
 /** Builds the complete, portable prompt behind an Effect Library image node. */
 export function effectLibraryPrompt(
   basePrompt: string | undefined,
-  color: "original" | "ice-blue" | "electric-purple" | "toxic-green" | "gold" | undefined,
+  color:
+    | "original"
+    | "ice-blue"
+    | "electric-purple"
+    | "toxic-green"
+    | "gold"
+    | undefined,
   rhythm: "sample" | "quick" | "extended" | undefined,
   additionalPrompt: string,
 ): string {
   if (basePrompt === undefined) return additionalPrompt;
-  if (!basePrompt.trim()) return additionalPrompt.trim()
-    ? combineAssetCanvasPrompt(additionalPrompt, EFFECT_SPRITE_SHEET_SAFE_MARGIN_PROMPT)
-    : "";
+  if (!basePrompt.trim())
+    return additionalPrompt.trim()
+      ? combineAssetCanvasPrompt(
+          additionalPrompt,
+          EFFECT_SPRITE_SHEET_SAFE_MARGIN_PROMPT,
+        )
+      : "";
   const colorDirection = {
-    original: "Color direction: preserve the effect's original palette consistently across every frame.",
-    "ice-blue": "Color direction: use an icy cyan and deep-blue palette across every frame, with a near-white core. Do not use the original warm palette.",
-    "electric-purple": "Color direction: use an electric violet and indigo palette across every frame, with a near-white core.",
-    "toxic-green": "Color direction: use a luminous toxic-green and deep-teal palette across every frame, with a pale green core.",
+    original:
+      "Color direction: preserve the effect's original palette consistently across every frame.",
+    "ice-blue":
+      "Color direction: use an icy cyan and deep-blue palette across every frame, with a near-white core. Do not use the original warm palette.",
+    "electric-purple":
+      "Color direction: use an electric violet and indigo palette across every frame, with a near-white core.",
+    "toxic-green":
+      "Color direction: use a luminous toxic-green and deep-teal palette across every frame, with a pale green core.",
     gold: "Color direction: use a radiant gold and amber palette across every frame, with a near-white core.",
   }[color ?? "original"];
   const rhythmDirection = {
-    sample: "Timing direction: keep the sample rhythm: a balanced buildup, peak impact, and fade-out.",
-    quick: "Timing direction: make the motion short and forceful: a very brief buildup, an immediate peak impact, then a fast fade-out.",
-    extended: "Timing direction: make the motion spacious and extended: a gradual buildup, a longer peak hold, then a slow fade-out.",
+    sample:
+      "Timing direction: keep the sample rhythm: a balanced buildup, peak impact, and fade-out.",
+    quick:
+      "Timing direction: make the motion short and forceful: a very brief buildup, an immediate peak impact, then a fast fade-out.",
+    extended:
+      "Timing direction: make the motion spacious and extended: a gradual buildup, a longer peak hold, then a slow fade-out.",
   }[rhythm ?? "sample"];
   const gridMatch = basePrompt.match(/(\d+)-column by (\d+)-row Sprite Sheet/i);
   const columns = Number(gridMatch?.[1] ?? 4);
   const rows = Number(gridMatch?.[2] ?? 3);
-  const densityPrompt = withPixelArtStyle("EFFECT PIXEL DENSITY RULES:", "sprite", {
-    assetType: "effect",
-    grid: { columns, rows, unit: "frame" },
-  });
-  return [colorDirection, rhythmDirection, densityPrompt, EFFECT_SPRITE_SHEET_SAFE_MARGIN_PROMPT, basePrompt, additionalPrompt]
+  const densityPrompt = withPixelArtStyle(
+    "EFFECT PIXEL DENSITY RULES:",
+    "sprite",
+    {
+      assetType: "effect",
+      grid: { columns, rows, unit: "frame" },
+    },
+  );
+  return [
+    colorDirection,
+    rhythmDirection,
+    densityPrompt,
+    EFFECT_SPRITE_SHEET_SAFE_MARGIN_PROMPT,
+    basePrompt,
+    additionalPrompt,
+  ]
     .map((part) => part.trim())
     .filter(Boolean)
     .join("\n\n");

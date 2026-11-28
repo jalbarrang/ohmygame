@@ -33,7 +33,9 @@ export class GuestIdentity implements IdentityProvider {
 
   async getToken(): Promise<string> {
     try {
-      const value: unknown = JSON.parse(this.storage?.getItem(this.key) ?? "null");
+      const value: unknown = JSON.parse(
+        this.storage?.getItem(this.key) ?? "null",
+      );
       if (
         isRecord(value) &&
         typeof value.token === "string" &&
@@ -54,12 +56,22 @@ export class GuestIdentity implements IdentityProvider {
   private async issue(): Promise<string> {
     // Sending the old token, even an expired one, keeps the same guest and their saves.
     const previous = this.saved();
-    const response = await serviceRequest(this.options.endpoint ?? this.options.serverUrl, "/v1/guests", {
-      method: "POST",
-      ...(previous ? { headers: { Authorization: `Bearer ${previous}` } } : {}),
-    });
+    const response = await serviceRequest(
+      this.options.endpoint ?? this.options.serverUrl,
+      "/v1/guests",
+      {
+        method: "POST",
+        ...(previous
+          ? { headers: { Authorization: `Bearer ${previous}` } }
+          : {}),
+      },
+    );
     const value: unknown = await response.json();
-    if (!isRecord(value) || typeof value.token !== "string" || typeof value.expiresAt !== "number")
+    if (
+      !isRecord(value) ||
+      typeof value.token !== "string" ||
+      typeof value.expiresAt !== "number"
+    )
       throw new OhMyGameError("invalid_response", "Invalid guest session.");
     try {
       this.storage?.setItem(this.key, JSON.stringify(value));
@@ -72,8 +84,12 @@ export class GuestIdentity implements IdentityProvider {
   /** @internal The guest token this browser keeps, expired or not; undefined when it never played as a guest. */
   saved(): string | undefined {
     try {
-      const value: unknown = JSON.parse(this.storage?.getItem(this.key) ?? "null");
-      return isRecord(value) && typeof value.token === "string" ? value.token : undefined;
+      const value: unknown = JSON.parse(
+        this.storage?.getItem(this.key) ?? "null",
+      );
+      return isRecord(value) && typeof value.token === "string"
+        ? value.token
+        : undefined;
     } catch {
       return undefined;
     }
@@ -89,29 +105,47 @@ export class GuestIdentity implements IdentityProvider {
 }
 
 /** Codes the service may send with an error; others become request_failed. */
-const SERVICE_CODES = new Set<OhMyGameErrorCode>(["quota_exceeded", "rate_limited", "conflict"]);
+const SERVICE_CODES = new Set<OhMyGameErrorCode>([
+  "quota_exceeded",
+  "rate_limited",
+  "conflict",
+]);
 
 /**
  * @internal A request to the game service with its error body turned into an OhMyGameError.
  * Statuses in accept come back as responses, such as 404 for a save that does not exist.
  */
-export async function serviceRequest(serverUrl: string, path: string, options?: RequestInit, accept: readonly number[] = []): Promise<Response> {
+export async function serviceRequest(
+  serverUrl: string,
+  path: string,
+  options?: RequestInit,
+  accept: readonly number[] = [],
+): Promise<Response> {
   let response: Response;
   try {
     // The service knows players by bearer token, never by cookie. Requests without
     // credentials share one connection with the room client's matchmaking.
-    response = await fetch(new URL(path, serverUrl), { credentials: "omit", ...options, signal: AbortSignal.timeout(10_000) });
+    response = await fetch(new URL(path, serverUrl), {
+      credentials: "omit",
+      ...options,
+      signal: AbortSignal.timeout(10_000),
+    });
   } catch (cause) {
     const timedOut = isRecord(cause) && cause.name === "TimeoutError";
     throw new OhMyGameError(
       timedOut ? "timeout" : "offline",
-      timedOut ? "The game service did not answer in time." : "The game service could not be reached.",
+      timedOut
+        ? "The game service did not answer in time."
+        : "The game service could not be reached.",
       { cause },
     );
   }
   if (!response.ok && !accept.includes(response.status)) {
     const value: unknown = await response.json().catch(() => undefined);
-    const code = isRecord(value) && SERVICE_CODES.has(value.code as OhMyGameErrorCode) ? (value.code as OhMyGameErrorCode) : "request_failed";
+    const code =
+      isRecord(value) && SERVICE_CODES.has(value.code as OhMyGameErrorCode)
+        ? (value.code as OhMyGameErrorCode)
+        : "request_failed";
     throw new OhMyGameError(
       code,
       isRecord(value) && typeof value.error === "string"

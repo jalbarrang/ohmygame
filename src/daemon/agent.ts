@@ -13,18 +13,64 @@ import {
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import path from "node:path";
-import { promptContextLabels, splitPromptContext, withProjectDesignContext } from "./prompt-context.js";
+import {
+  promptContextLabels,
+  splitPromptContext,
+  withProjectDesignContext,
+} from "./prompt-context.js";
 import { gameDesignMetadata } from "./game-design-context.js";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { createTrackedWriteTool, fileChangeMetadata } from "./file-line-changes.js";
+import {
+  createTrackedWriteTool,
+  fileChangeMetadata,
+} from "./file-line-changes.js";
 import { readWorkspaceNotice } from "./workspace-notice.js";
-import type { PromptSource, AgentContextUsage, AgentMessagePhase, AgentReasoningLevel, AgentStatus, CheckpointChangeItem, ConversationAgentState, ConversationAttachment, PendingPrompt, PlanState, PluginMention, PromptMode, ProjectAgentActivity, ProjectState, PromptImage, PromptReference, QuestionnaireAnswer, QuestionnaireQuestion, QuestionnaireInput, QuestionnaireResponse, QuestionnaireResult, ResponsesTransportMode, ThreadItem, ThreadItemError, ToolArtifact, TurnChanges } from "../shared/contracts.js";
-import { hasPluginMentionToken, parsePluginMentions, serializePluginMentions } from "../shared/plugins.js";
+import type {
+  PromptSource,
+  AgentContextUsage,
+  AgentMessagePhase,
+  AgentReasoningLevel,
+  AgentStatus,
+  CheckpointChangeItem,
+  ConversationAgentState,
+  ConversationAttachment,
+  PendingPrompt,
+  PlanState,
+  PluginMention,
+  PromptMode,
+  ProjectAgentActivity,
+  ProjectState,
+  PromptImage,
+  PromptReference,
+  QuestionnaireAnswer,
+  QuestionnaireQuestion,
+  QuestionnaireInput,
+  QuestionnaireResponse,
+  QuestionnaireResult,
+  ResponsesTransportMode,
+  ThreadItem,
+  ThreadItemError,
+  ToolArtifact,
+  TurnChanges,
+} from "../shared/contracts.js";
+import {
+  hasPluginMentionToken,
+  parsePluginMentions,
+  serializePluginMentions,
+} from "../shared/plugins.js";
 import type { RuntimeEventBus } from "../shared/events.js";
 import { terminalAgentItemId } from "../shared/turns.js";
-import type { AgentRuntimeId, ApprovalDecision, ApprovalRequestDetails } from "../shared/agent-runtimes.js";
-import { NATIVE_REASONING_ENTRY, savedConversationReasoningLevel, type StoredConversation } from "./conversations.js";
+import type {
+  AgentRuntimeId,
+  ApprovalDecision,
+  ApprovalRequestDetails,
+} from "../shared/agent-runtimes.js";
+import {
+  NATIVE_REASONING_ENTRY,
+  savedConversationReasoningLevel,
+  type StoredConversation,
+} from "./conversations.js";
 import { replayNativeMessages } from "./agent-runtimes/replay.js";
 import { PROPOSED_PLAN_TOOL } from "./agent-runtimes/driver-context.js";
 import { invokedSkills } from "./agent-runtimes/skills.js";
@@ -35,26 +81,55 @@ import {
 import { mcpToolInput, parseMcpToolIdentity } from "../shared/mcp.js";
 import type { PluginSkillRegistration } from "./plugin-runtime.js";
 import { toolHooksExtension, type HostedToolHooks } from "./tool-hooks.js";
-import { appendSystemPromptForProject, type AgentPromptProject } from "./agent-prompts.js";
+import {
+  appendSystemPromptForProject,
+  type AgentPromptProject,
+} from "./agent-prompts.js";
 import { openRouterAttributionExtension } from "./openrouter-attribution.js";
 import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import type { PluginMcpHost } from "./plugin-mcp-host.js";
 import { projectProcessEnvironment } from "./project-process.js";
-import { createProviderImageReadTool, installDeepSeekImageFiles } from "./deepseek-image-files.js";
+import {
+  createProviderImageReadTool,
+  installDeepSeekImageFiles,
+} from "./deepseek-image-files.js";
 import { SessionImages } from "./session-images.js";
 import { installSessionImageRequests } from "./session-image-requests.js";
 import { boundToolOutput, MAX_TOOL_OUTPUT } from "./tool-output.js";
 import { shutDownExtensionsOnDispose } from "./session-shutdown.js";
-import { AGENT_ERROR_ENTRY, assistantMessageError, normalizeAgentError, thrownAgentError } from "./agent-errors.js";
 import {
-  CHECKPOINT_ENTRY, CHECKPOINT_RESTORED_ENTRY, CHECKPOINT_UNDONE_ENTRY, TURN_END_ENTRY, checkpointExtension, parseStoredCheckpoint, parseStoredCheckpointUndone, parseStoredTurnEnd, turnRange,
-  type StoredCheckpointUndone, type StoredTurnEnd, type TurnRange,
+  AGENT_ERROR_ENTRY,
+  assistantMessageError,
+  normalizeAgentError,
+  thrownAgentError,
+} from "./agent-errors.js";
+import {
+  CHECKPOINT_ENTRY,
+  CHECKPOINT_RESTORED_ENTRY,
+  CHECKPOINT_UNDONE_ENTRY,
+  TURN_END_ENTRY,
+  checkpointExtension,
+  parseStoredCheckpoint,
+  parseStoredCheckpointUndone,
+  parseStoredTurnEnd,
+  turnRange,
+  type StoredCheckpointUndone,
+  type StoredTurnEnd,
+  type TurnRange,
 } from "./checkpoint-extension.js";
-import { normalizeAssistantMessage, normalizeAssistantText, AssistantTextStreamNormalizer } from "./assistant-thinking.js";
+import {
+  normalizeAssistantMessage,
+  normalizeAssistantText,
+  AssistantTextStreamNormalizer,
+} from "./assistant-thinking.js";
 
-export type NativeRetryDetails = Pick<Extract<ThreadItem, { type: "retry" }>, "attempt" | "maxAttempts" | "delayMs"> & { errorMessage: string };
+export type NativeRetryDetails = Pick<
+  Extract<ThreadItem, { type: "retry" }>,
+  "attempt" | "maxAttempts" | "delayMs"
+> & { errorMessage: string };
 
-export type CodingSessionEvent = AgentSessionEvent
+export type CodingSessionEvent =
+  | AgentSessionEvent
   | ({ type: "native_retry_start" } & NativeRetryDetails)
   | { type: "native_retry_recovered" }
   | { type: "native_turn_error"; message: string };
@@ -67,21 +142,35 @@ export interface CodingSession {
   readonly profileId?: string;
   /** Whether prompt() emits message_start for its initial user message. */
   readonly emitsInitialUserMessage?: boolean;
-  readonly sessionManager?: Pick<SessionManager, "appendCustomEntry" | "appendModelChange" | "appendThinkingLevelChange" | "buildSessionContext" | "getBranch"> & Partial<Pick<SessionManager, "branch">>;
+  readonly sessionManager?: Pick<
+    SessionManager,
+    | "appendCustomEntry"
+    | "appendModelChange"
+    | "appendThinkingLevelChange"
+    | "buildSessionContext"
+    | "getBranch"
+  > &
+    Partial<Pick<SessionManager, "branch">>;
   /**
    * Starts a turn. `context` is what Pi hears for this turn only, such as plan
    * mode's instructions: it goes beside the person's message, never into it, so
    * the conversation shows only what they wrote. Native agents plan in their
    * own plan modes and need none.
    */
-  prompt(prompt: string, options?: { images?: PiPromptImage[]; context?: string }): Promise<void>;
+  prompt(
+    prompt: string,
+    options?: { images?: PiPromptImage[]; context?: string },
+  ): Promise<void>;
   followUp?(prompt: string, images?: PiPromptImage[]): Promise<unknown>;
   steer?(prompt: string, images?: PiPromptImage[]): Promise<unknown>;
   compact?(customInstructions?: string): Promise<unknown>;
   abortCompaction?(): void;
   getContextUsage?(): AgentContextUsage | undefined;
   clearQueue?(): { steering: string[]; followUp: string[] };
-  navigateTree?(targetId: string, options?: { summarize?: boolean }): Promise<{ editorText?: string; cancelled: boolean }>;
+  navigateTree?(
+    targetId: string,
+    options?: { summarize?: boolean },
+  ): Promise<{ editorText?: string; cancelled: boolean }>;
   abort(): Promise<void>;
   dispose(): void | Promise<void>;
   subscribe(listener: (event: CodingSessionEvent) => void): () => void;
@@ -122,8 +211,14 @@ export type RuntimeModel = NonNullable<ReturnType<ModelRuntime["getModel"]>>;
  * can be established by the endpoint.
  */
 export function compatibleRuntimeModel(model: RuntimeModel): RuntimeModel {
-  const compat = model.compat as (RuntimeModel["compat"] & { supportsExplicitPromptCacheMode?: boolean }) | undefined;
-  if (model.api !== "openai-responses" || !compat?.supportsExplicitPromptCacheMode) return model;
+  const compat = model.compat as
+    | (RuntimeModel["compat"] & { supportsExplicitPromptCacheMode?: boolean })
+    | undefined;
+  if (
+    model.api !== "openai-responses" ||
+    !compat?.supportsExplicitPromptCacheMode
+  )
+    return model;
   return {
     ...model,
     compat: {
@@ -134,8 +229,13 @@ export function compatibleRuntimeModel(model: RuntimeModel): RuntimeModel {
 }
 
 export type AgentRunResult = "completed" | "cancelled";
-type CompactRunOutcome = { status: AgentRunResult } | { status: "failed"; cause: unknown };
-export type SessionFactory = (project: ProjectState, conversation: StoredConversation) => Promise<CodingSession>;
+type CompactRunOutcome =
+  | { status: AgentRunResult }
+  | { status: "failed"; cause: unknown };
+export type SessionFactory = (
+  project: ProjectState,
+  conversation: StoredConversation,
+) => Promise<CodingSession>;
 
 /**
  * `clearedBefore`, when given, is the time before which the project's file
@@ -148,11 +248,17 @@ export function conversationItems(
   clearedBefore?: number,
 ): ThreadItem[] {
   const items: ThreadItem[] = [];
-  const tools = new Map<string, Extract<ThreadItem, { type: "dynamicToolCall" | "mcpToolCall" }>>();
+  const tools = new Map<
+    string,
+    Extract<ThreadItem, { type: "dynamicToolCall" | "mcpToolCall" }>
+  >();
   const checkpointIndices = new Map<string, number>();
   const checkpointTimes = new Map<string, number>();
   const planCalls = new Set<string>();
-  const questionnaireCalls = new Map<string, Extract<ThreadItem, { type: "userInputRequest" }>>();
+  const questionnaireCalls = new Map<
+    string,
+    Extract<ThreadItem, { type: "userInputRequest" }>
+  >();
   let turnId: string | undefined;
   let turnFinished = true;
   let lastTimestamp: number | undefined;
@@ -181,7 +287,9 @@ export function conversationItems(
           turnId: entry.id,
           type: "modelChange",
           model: { provider: entry.provider, id: entry.modelId },
-          ...(Number.isFinite(modelChangedAt) ? { timestamp: modelChangedAt } : {}),
+          ...(Number.isFinite(modelChangedAt)
+            ? { timestamp: modelChangedAt }
+            : {}),
         });
       }
       continue;
@@ -193,10 +301,14 @@ export function conversationItems(
     if (entry.type === "custom" && entry.customType === CHECKPOINT_ENTRY) {
       // The snapshot was taken just before the user message that follows.
       checkpointId = parseStoredCheckpoint(entry.data) ? entry.id : undefined;
-      if (checkpointId) checkpointTimes.set(checkpointId, Date.parse(entry.timestamp));
+      if (checkpointId)
+        checkpointTimes.set(checkpointId, Date.parse(entry.timestamp));
       continue;
     }
-    if (entry.type === "custom" && entry.customType === CHECKPOINT_RESTORED_ENTRY) {
+    if (
+      entry.type === "custom" &&
+      entry.customType === CHECKPOINT_RESTORED_ENTRY
+    ) {
       // The message that checkpoint belonged to is no longer on this branch.
       checkpointId = undefined;
       continue;
@@ -208,60 +320,160 @@ export function conversationItems(
       const item = items[index];
       // The snapshot was written before its entry, so a turn whose entry is older than the clear began before it.
       const taken = end ? checkpointTimes.get(end.checkpoint) : undefined;
-      const cleared = taken !== undefined && clearedBefore !== undefined && taken < clearedBefore;
-      if (end && item?.type === "userMessage") items[index] = { ...item, changes: { files: end.files, ...(end.items ? { items: end.items } : {}), ...(cleared ? { cleared: true } : {}) } };
+      const cleared =
+        taken !== undefined &&
+        clearedBefore !== undefined &&
+        taken < clearedBefore;
+      if (end && item?.type === "userMessage")
+        items[index] = {
+          ...item,
+          changes: {
+            files: end.files,
+            ...(end.items ? { items: end.items } : {}),
+            ...(cleared ? { cleared: true } : {}),
+          },
+        };
       continue;
     }
-    if (entry.type === "custom" && entry.customType === CHECKPOINT_UNDONE_ENTRY) {
+    if (
+      entry.type === "custom" &&
+      entry.customType === CHECKPOINT_UNDONE_ENTRY
+    ) {
       const undone = parseStoredCheckpointUndone(entry.data);
       const index = (undone && checkpointIndices.get(undone.checkpoint)) ?? -1;
       const item = items[index];
       // The last undo of a turn says how it stands: one that left files as they are, until a later one puts those back too.
       if (undone && item?.type === "userMessage" && item.changes) {
-        const pending = undone.reapply === undefined || Object.keys(undone.reapply).length > 0;
-        items[index] = { ...item, changes: { files: item.changes.files, ...(item.changes.items ? { items: item.changes.items } : {}), ...(item.changes.cleared ? { cleared: true } : {}), ...(pending ? { undone: true, ...(undone.kept > 0 ? { kept: undone.kept } : {}) } : {}) } };
+        const pending =
+          undone.reapply === undefined ||
+          Object.keys(undone.reapply).length > 0;
+        items[index] = {
+          ...item,
+          changes: {
+            files: item.changes.files,
+            ...(item.changes.items ? { items: item.changes.items } : {}),
+            ...(item.changes.cleared ? { cleared: true } : {}),
+            ...(pending
+              ? {
+                  undone: true,
+                  ...(undone.kept > 0 ? { kept: undone.kept } : {}),
+                }
+              : {}),
+          },
+        };
       }
       continue;
     }
     if (entry.type === "custom" && entry.customType === AGENT_ERROR_ENTRY) {
       const data = record(entry.data);
       const storedError = record(data?.error);
-      if (data?.version !== 1 || typeof storedError?.message !== "string") continue;
+      if (data?.version !== 1 || typeof storedError?.message !== "string")
+        continue;
       if (data.beforeUserMessage === true) {
         turnId = entry.id;
         storedPrompt = undefined;
         checkpointId = undefined;
       } else turnId ??= entry.id;
-      const error = normalizeAgentError(storedError.message, storedError.diagnostics);
-      const previous = items.findLastIndex((item) => item.turnId === turnId && item.type === "agentMessage");
+      const error = normalizeAgentError(
+        storedError.message,
+        storedError.diagnostics,
+      );
+      const previous = items.findLastIndex(
+        (item) => item.turnId === turnId && item.type === "agentMessage",
+      );
       const item = items[previous];
-      if (item?.type === "agentMessage" && item.status === "failed") items[previous] = { ...item, error };
-      else items.push({ id: entry.id, turnId, type: "agentMessage", text: "", status: "failed", error, timestamp: Date.parse(entry.timestamp) });
+      if (item?.type === "agentMessage" && item.status === "failed")
+        items[previous] = { ...item, error };
+      else
+        items.push({
+          id: entry.id,
+          turnId,
+          type: "agentMessage",
+          text: "",
+          status: "failed",
+          error,
+          timestamp: Date.parse(entry.timestamp),
+        });
       turnFinished = true;
       continue;
     }
     if (entry.type === "custom" && entry.customType === "ohmygame-user-input") {
       const data = record(entry.data);
       const item = record(data?.item);
-      if (data?.version === 1 && item?.type === "userInputRequest" && typeof item.requestId === "string" &&
-        ["completed", "cancelled", "failed"].includes(String(item.status))) {
-        const parsed = questionnaireThreadItem(turnId ?? entry.id, item.requestId, item, Date.parse(entry.timestamp));
-        const result = questionnaireResult({ details: { cancelled: item.status !== "completed", answers: item.answers ?? [], autoAnswered: item.autoAnswered } });
-        if (parsed && result) items.push({ ...parsed, id: entry.id, status: item.status as "completed" | "cancelled" | "failed", answers: result.answers, ...(result.autoAnswered ? { autoAnswered: true } : {}) });
+      if (
+        data?.version === 1 &&
+        item?.type === "userInputRequest" &&
+        typeof item.requestId === "string" &&
+        ["completed", "cancelled", "failed"].includes(String(item.status))
+      ) {
+        const parsed = questionnaireThreadItem(
+          turnId ?? entry.id,
+          item.requestId,
+          item,
+          Date.parse(entry.timestamp),
+        );
+        const result = questionnaireResult({
+          details: {
+            cancelled: item.status !== "completed",
+            answers: item.answers ?? [],
+            autoAnswered: item.autoAnswered,
+          },
+        });
+        if (parsed && result)
+          items.push({
+            ...parsed,
+            id: entry.id,
+            status: item.status as "completed" | "cancelled" | "failed",
+            answers: result.answers,
+            ...(result.autoAnswered ? { autoAnswered: true } : {}),
+          });
       }
       continue;
     }
     if (entry.type === "custom" && entry.customType === "ohmygame-approval") {
       const data = record(entry.data);
       const item = record(data?.item);
-      if (data?.version === 1 && item?.type === "approvalRequest" && item.status !== "inProgress" && record(item.request)) {
-        items.push({ ...item, id: entry.id, turnId: turnId ?? entry.id, timestamp: Date.parse(entry.timestamp) } as ThreadItem);
+      if (
+        data?.version === 1 &&
+        item?.type === "approvalRequest" &&
+        item.status !== "inProgress" &&
+        record(item.request)
+      ) {
+        items.push({
+          ...item,
+          id: entry.id,
+          turnId: turnId ?? entry.id,
+          timestamp: Date.parse(entry.timestamp),
+        } as ThreadItem);
       }
       continue;
     }
-    if (entry.type === "custom" && entry.customType === "ohmygame-native-compaction") {
+    if (
+      entry.type === "custom" &&
+      entry.customType === "ohmygame-native-compaction"
+    ) {
       const data = record(entry.data);
-      if (data?.version === 1) items.push({ id: entry.id, turnId: turnId ?? entry.id, type: "contextCompaction", status: data.aborted ? "cancelled" : data.error ? "failed" : "completed", ...(typeof data.summary === "string" ? { summary: data.summary } : {}), ...(typeof data.tokensBefore === "number" ? { tokensBefore: data.tokensBefore } : {}), ...(typeof data.error === "string" ? { error: normalizeAgentError(data.error) } : {}), timestamp: Date.parse(entry.timestamp) });
+      if (data?.version === 1)
+        items.push({
+          id: entry.id,
+          turnId: turnId ?? entry.id,
+          type: "contextCompaction",
+          status: data.aborted
+            ? "cancelled"
+            : data.error
+              ? "failed"
+              : "completed",
+          ...(typeof data.summary === "string"
+            ? { summary: data.summary }
+            : {}),
+          ...(typeof data.tokensBefore === "number"
+            ? { tokensBefore: data.tokensBefore }
+            : {}),
+          ...(typeof data.error === "string"
+            ? { error: normalizeAgentError(data.error) }
+            : {}),
+          timestamp: Date.parse(entry.timestamp),
+        });
       continue;
     }
     if (entry.type !== "message") continue;
@@ -272,7 +484,11 @@ export function conversationItems(
       turnId = entry.id;
       turnFinished = false;
       const parsed = parseUserPrompt(textContent(message.content));
-      const details = storedPrompt?.wirePromptHash === promptHash(textContent(message.content)) ? storedPrompt : undefined;
+      const details =
+        storedPrompt?.wirePromptHash ===
+        promptHash(textContent(message.content))
+          ? storedPrompt
+          : undefined;
       storedPrompt = undefined;
       const checkpoint = checkpointId;
       checkpointId = undefined;
@@ -280,11 +496,34 @@ export function conversationItems(
       const text = details?.prompt ?? parsed.text;
       const mentions = details?.mentions ?? parsed.mentions;
       const attachments = details?.attachments ?? parsed.attachments;
-      const contexts = promptContextLabels(details?.attachmentContext ?? parsed.attachmentContext);
+      const contexts = promptContextLabels(
+        details?.attachmentContext ?? parsed.attachmentContext,
+      );
       if (text || images.length > 0 || attachments.length > 0) {
-        if (checkpoint && !checkpointIndices.has(checkpoint)) checkpointIndices.set(checkpoint, items.length);
-        items.push({ id: entry.id, turnId, type: "userMessage", text, ...(details?.source ? { source: details.source } : {}), ...(mentions.length ? { mentions } : {}), ...(images.length ? { images } : {}), ...(attachments.length ? { attachments } : {}), ...(contexts.length ? { contexts } : {}), ...(checkpoint ? { checkpointId: checkpoint } : {}), timestamp });
-        if (images.length) items.push({ id: `${entry.id}:images`, turnId, type: "imageRead", count: images.length, status: "completed", timestamp });
+        if (checkpoint && !checkpointIndices.has(checkpoint))
+          checkpointIndices.set(checkpoint, items.length);
+        items.push({
+          id: entry.id,
+          turnId,
+          type: "userMessage",
+          text,
+          ...(details?.source ? { source: details.source } : {}),
+          ...(mentions.length ? { mentions } : {}),
+          ...(images.length ? { images } : {}),
+          ...(attachments.length ? { attachments } : {}),
+          ...(contexts.length ? { contexts } : {}),
+          ...(checkpoint ? { checkpointId: checkpoint } : {}),
+          timestamp,
+        });
+        if (images.length)
+          items.push({
+            id: `${entry.id}:images`,
+            turnId,
+            type: "imageRead",
+            count: images.length,
+            status: "completed",
+            timestamp,
+          });
       }
       continue;
     }
@@ -313,12 +552,17 @@ export function conversationItems(
             id: `${entry.id}:assistant:${index}`,
             turnId,
             type: "agentMessage",
-            ...(phase === "final_answer" && (message.stopReason === "stop" || message.stopReason === "length") ? { branchEntryId: entry.id } : {}),
+            ...(phase === "final_answer" &&
+            (message.stopReason === "stop" || message.stopReason === "length")
+              ? { branchEntryId: entry.id }
+              : {}),
             text,
             status: threadItemStatus(message.stopReason),
             ...(phase ? { phase } : {}),
             timestamp,
-            ...(message.stopReason === "error" ? { error: assistantMessageError(message) } : {}),
+            ...(message.stopReason === "error"
+              ? { error: assistantMessageError(message) }
+              : {}),
           });
         } else if (content.type === "toolCall") {
           if (content.name === "update_plan") {
@@ -326,12 +570,21 @@ export function conversationItems(
             continue;
           }
           if (content.name === PROPOSED_PLAN_TOOL) {
-            const item = proposedPlanItem(turnId, content.id, content.arguments);
+            const item = proposedPlanItem(
+              turnId,
+              content.id,
+              content.arguments,
+            );
             if (item) items.push({ ...item, timestamp });
             continue;
           }
           if (content.name === "questionnaire") {
-            const item = questionnaireThreadItem(turnId, content.id, content.arguments, timestamp);
+            const item = questionnaireThreadItem(
+              turnId,
+              content.id,
+              content.arguments,
+              timestamp,
+            );
             if (item) {
               questionnaireCalls.set(content.id, item);
               items.push(item);
@@ -340,30 +593,38 @@ export function conversationItems(
           }
           const args = toolArguments(content.name, content.arguments);
           const mcp = parseMcpToolIdentity(content.name, args);
-          const tool: Extract<ThreadItem, { type: "dynamicToolCall" | "mcpToolCall" }> = mcp ? {
-            id: `${entry.id}:tool:${content.id}`,
-            turnId,
-            type: "mcpToolCall",
-            toolCallId: content.id,
-            ...mcp,
-            status: "inProgress",
-            arguments: mcpToolInput(args),
-            timestamp,
-          } : {
-            id: `${entry.id}:tool:${content.id}`,
-            turnId,
-            type: "dynamicToolCall",
-            toolCallId: content.id,
-            tool: content.name,
-            status: "inProgress",
-            arguments: args,
-            timestamp,
-          };
+          const tool: Extract<
+            ThreadItem,
+            { type: "dynamicToolCall" | "mcpToolCall" }
+          > = mcp
+            ? {
+                id: `${entry.id}:tool:${content.id}`,
+                turnId,
+                type: "mcpToolCall",
+                toolCallId: content.id,
+                ...mcp,
+                status: "inProgress",
+                arguments: mcpToolInput(args),
+                timestamp,
+              }
+            : {
+                id: `${entry.id}:tool:${content.id}`,
+                turnId,
+                type: "dynamicToolCall",
+                toolCallId: content.id,
+                tool: content.name,
+                status: "inProgress",
+                arguments: args,
+                timestamp,
+              };
           tools.set(content.id, tool);
           items.push(tool);
         }
       }
-      if (!hasAssistantText && (message.stopReason === "error" || message.stopReason === "aborted")) {
+      if (
+        !hasAssistantText &&
+        (message.stopReason === "error" || message.stopReason === "aborted")
+      ) {
         items.push({
           id: `${entry.id}:assistant`,
           turnId,
@@ -371,7 +632,9 @@ export function conversationItems(
           text: "",
           status: threadItemStatus(message.stopReason),
           timestamp,
-          ...(message.stopReason === "error" ? { error: assistantMessageError(message) } : {}),
+          ...(message.stopReason === "error"
+            ? { error: assistantMessageError(message) }
+            : {}),
         });
       }
       if (message.stopReason !== "toolUse") turnFinished = true;
@@ -382,10 +645,27 @@ export function conversationItems(
       if (questionnaire) {
         const result = questionnaireResult(message);
         const completed: typeof questionnaire = message.isError
-          ? { ...questionnaire, status: "failed", error: normalizeAgentError(toolOutput(message).output || "Questionnaire failed"), timestamp }
+          ? {
+              ...questionnaire,
+              status: "failed",
+              error: normalizeAgentError(
+                toolOutput(message).output || "Questionnaire failed",
+              ),
+              timestamp,
+            }
           : result?.cancelled
             ? { ...questionnaire, status: "cancelled", answers: [], timestamp }
-            : { ...questionnaire, status: "completed", ...(result ? { answers: result.answers, ...(result.autoAnswered ? { autoAnswered: true } : {}) } : {}), timestamp };
+            : {
+                ...questionnaire,
+                status: "completed",
+                ...(result
+                  ? {
+                      answers: result.answers,
+                      ...(result.autoAnswered ? { autoAnswered: true } : {}),
+                    }
+                  : {}),
+                timestamp,
+              };
         questionnaireCalls.set(message.toolCallId, completed);
         const index = items.findIndex((item) => item.id === completed.id);
         if (index >= 0) items[index] = completed;
@@ -395,8 +675,16 @@ export function conversationItems(
         if (message.isError) continue;
         const plan = toolPlan(message);
         if (plan && turnId) {
-          const item: ThreadItem = { id: `${turnId}:plan`, turnId, type: "plan", plan, timestamp };
-          const index = items.findIndex((candidate) => candidate.id === item.id);
+          const item: ThreadItem = {
+            id: `${turnId}:plan`,
+            turnId,
+            type: "plan",
+            plan,
+            timestamp,
+          };
+          const index = items.findIndex(
+            (candidate) => candidate.id === item.id,
+          );
           if (index < 0) items.push(item);
           else items[index] = item;
         }
@@ -411,31 +699,50 @@ export function conversationItems(
         if (result.truncated) tool.truncated = true;
         if (result.artifact) tool.artifact = result.artifact;
         if (result.images?.length) tool.images = result.images;
-        if (tool.type === "dynamicToolCall" && result.lineChanges) tool.lineChanges = result.lineChanges;
-        if (tool.type === "dynamicToolCall" && result.fileDiff) tool.fileDiff = result.fileDiff;
+        if (tool.type === "dynamicToolCall" && result.lineChanges)
+          tool.lineChanges = result.lineChanges;
+        if (tool.type === "dynamicToolCall" && result.fileDiff)
+          tool.fileDiff = result.fileDiff;
       }
     }
   }
 
   if (markInterrupted && turnId && !turnFinished) {
-    items.push({ id: `${turnId}:interrupted`, turnId, type: "agentMessage", text: "", status: "interrupted", timestamp: lastTimestamp });
+    items.push({
+      id: `${turnId}:interrupted`,
+      turnId,
+      type: "agentMessage",
+      text: "",
+      status: "interrupted",
+      timestamp: lastTimestamp,
+    });
   }
 
   return items.map((item) => {
     if (!markInterrupted) return item;
-    if ((item.type === "dynamicToolCall" || item.type === "mcpToolCall") && item.status === "inProgress") {
+    if (
+      (item.type === "dynamicToolCall" || item.type === "mcpToolCall") &&
+      item.status === "inProgress"
+    ) {
       return { ...item, status: "failed" };
     }
     if (item.type === "userInputRequest" && item.status === "inProgress") {
-      return { ...item, status: "failed", error: normalizeAgentError("Questionnaire interrupted") };
+      return {
+        ...item,
+        status: "failed",
+        error: normalizeAgentError("Questionnaire interrupted"),
+      };
     }
     return item;
   });
 }
 
-function messageTime(entry: Extract<SessionEntry, { type: "message" }>): number | undefined {
+function messageTime(
+  entry: Extract<SessionEntry, { type: "message" }>,
+): number | undefined {
   const messageTimestamp = (entry.message as { timestamp?: unknown }).timestamp;
-  if (typeof messageTimestamp === "number" && Number.isFinite(messageTimestamp)) return messageTimestamp;
+  if (typeof messageTimestamp === "number" && Number.isFinite(messageTimestamp))
+    return messageTimestamp;
   const entryTimestamp = Date.parse(entry.timestamp);
   return Number.isFinite(entryTimestamp) ? entryTimestamp : undefined;
 }
@@ -444,18 +751,42 @@ interface AgentManagerOptions {
   questionTimeoutSeconds?: () => number;
   onActivityChange?: () => void;
   createSession?: SessionFactory;
-  loadSkills?: (project: ProjectState) => Promise<Array<{ name: string; description: string }>>;
-  activeToolNames?: (project: ProjectState, mode: PromptMode, session: CodingSession) => string[];
+  loadSkills?: (
+    project: ProjectState,
+  ) => Promise<Array<{ name: string; description: string }>>;
+  activeToolNames?: (
+    project: ProjectState,
+    mode: PromptMode,
+    session: CodingSession,
+  ) => string[];
   onRunCompleted?: (project: ProjectState) => void;
-  onRunFinished?: (project: ProjectState, conversationId: string) => Promise<void>;
+  onRunFinished?: (
+    project: ProjectState,
+    conversationId: string,
+  ) => Promise<void>;
   /** Told once a run's turns are closed: how the run ended and the files its turns changed. */
-  onTurnEnded?: (project: ProjectState, end: { conversationId: string; status: "completed" | "failed" | "cancelled"; changes: CheckpointChangeItem[] }) => void;
+  onTurnEnded?: (
+    project: ProjectState,
+    end: {
+      conversationId: string;
+      status: "completed" | "failed" | "cancelled";
+      changes: CheckpointChangeItem[];
+    },
+  ) => void;
   /** Told of every change to a conversation, and whether it now stands at a usage limit it could carry on from. */
-  onLimitChange?: (projectId: string, conversationId: string, limitReached: boolean) => void;
+  onLimitChange?: (
+    projectId: string,
+    conversationId: string,
+    limitReached: boolean,
+  ) => void;
   /** Takes the snapshot that closes a turn, and counts the files that differ between two snapshots. */
   checkpoints?: {
     snapshot(project: ProjectState): Promise<string>;
-    changed(project: ProjectState, from: string, to: string): Promise<TurnChanges>;
+    changed(
+      project: ProjectState,
+      from: string,
+      to: string,
+    ): Promise<TurnChanges>;
   };
   errorDiagnostics?: () => NonNullable<ThreadItemError["diagnostics"]>;
   /** Told when a call to an MCP server fails, so the plugin that runs it can log it. */
@@ -535,7 +866,9 @@ interface PendingApproval {
   removeAbortListener?: () => void;
 }
 
-export type DeliverQuestionnaireAnswers = (answers: QuestionnaireAnswer[]) => Promise<void>;
+export type DeliverQuestionnaireAnswers = (
+  answers: QuestionnaireAnswer[],
+) => Promise<void>;
 
 interface PendingQuestionnaire {
   deliver?: DeliverQuestionnaireAnswers;
@@ -568,7 +901,10 @@ export class AgentManager {
   /** The projects whose files a restore, an undo or a put-back is changing. No turn starts in them meanwhile. */
   readonly #puttingBack = new Set<string>();
   readonly #turnEndsRecorded = new Map<string, number>();
-  readonly #questionnaires = new Map<string, Map<string, PendingQuestionnaire>>();
+  readonly #questionnaires = new Map<
+    string,
+    Map<string, PendingQuestionnaire>
+  >();
   /** Approvals a coding agent is waiting for, by conversation and then request. */
   readonly #approvals = new Map<string, Map<string, PendingApproval>>();
   readonly #invalidatedProjects = new Set<string>();
@@ -582,14 +918,22 @@ export class AgentManager {
   ) {}
 
   agentState(conversation: StoredConversation): ConversationAgentState {
-    return this.#agentStates.get(conversationKey(conversation.summary.projectId, conversation.summary.id)) ?? { status: "idle" };
+    return (
+      this.#agentStates.get(
+        conversationKey(
+          conversation.summary.projectId,
+          conversation.summary.id,
+        ),
+      ) ?? { status: "idle" }
+    );
   }
 
   projectActivity(): ProjectAgentActivity[] {
     const statuses = new Map<string, ProjectAgentActivity["status"]>();
     for (const active of this.#activeTurns.values()) {
       // A run that has ended is not at work any more, although its turn is not closed yet.
-      if (!active.ended && statuses.get(active.projectId) !== "running") statuses.set(active.projectId, active.status);
+      if (!active.ended && statuses.get(active.projectId) !== "running")
+        statuses.set(active.projectId, active.status);
     }
     return [...statuses].map(([projectId, status]) => ({ projectId, status }));
   }
@@ -600,7 +944,9 @@ export class AgentManager {
     model: RuntimeModel,
     persist: () => void,
   ): Promise<void> {
-    return this.#changing(conversationKey(projectId, conversationId), () => this.#setModel(projectId, conversationId, model, persist));
+    return this.#changing(conversationKey(projectId, conversationId), () =>
+      this.#setModel(projectId, conversationId, model, persist),
+    );
   }
 
   async #setModel(
@@ -611,7 +957,8 @@ export class AgentManager {
   ): Promise<void> {
     const key = conversationKey(projectId, conversationId);
     if (this.#activeTurns.get(key)?.ended) await this.#turnClosed(key);
-    if (this.#activeTurns.has(key) || this.#revisions.has(key)) throw new Error("Wait for the agent to finish before changing models");
+    if (this.#activeTurns.has(key) || this.#revisions.has(key))
+      throw new Error("Wait for the agent to finish before changing models");
     const managed = this.#sessions.get(key);
     if (!managed) {
       // The last writes of a session let go come before the setting is stored.
@@ -619,7 +966,8 @@ export class AgentManager {
       persist();
       return;
     }
-    if (!managed.session.setModel) throw new Error("The current agent session cannot change models");
+    if (!managed.session.setModel)
+      throw new Error("The current agent session cannot change models");
     await managed.session.setModel(compatibleRuntimeModel(model));
   }
 
@@ -629,7 +977,10 @@ export class AgentManager {
    * native session. A busy one is released once its current run closes.
    */
   releaseRuntimeSessions(runtime: AgentRuntimeId): void {
-    this.#runtimeRevisions.set(runtime, (this.#runtimeRevisions.get(runtime) ?? 0) + 1);
+    this.#runtimeRevisions.set(
+      runtime,
+      (this.#runtimeRevisions.get(runtime) ?? 0) + 1,
+    );
     for (const [key, managed] of this.#sessions)
       if (
         managed.session.runtime === runtime &&
@@ -641,20 +992,46 @@ export class AgentManager {
   }
 
   /** Reject a change during startup/work, then stop the profile's idle processes before its directory changes or goes. */
-  async releaseAccountProfileSessions(runtime: AgentRuntimeId, profileId: string): Promise<void> {
-    const matches = (session: CodingSession) => session.runtime === runtime && (session.profileId ?? "system") === profileId;
-    const sessions = [...this.#sessions].filter(([, managed]) => matches(managed.session));
-    await Promise.all(sessions.flatMap(([key]) => this.#activeTurns.get(key)?.ended ? [this.#turnClosed(key)] : []));
+  async releaseAccountProfileSessions(
+    runtime: AgentRuntimeId,
+    profileId: string,
+  ): Promise<void> {
+    const matches = (session: CodingSession) =>
+      session.runtime === runtime &&
+      (session.profileId ?? "system") === profileId;
+    const sessions = [...this.#sessions].filter(([, managed]) =>
+      matches(managed.session),
+    );
+    await Promise.all(
+      sessions.flatMap(([key]) =>
+        this.#activeTurns.get(key)?.ended ? [this.#turnClosed(key)] : [],
+      ),
+    );
     // An unconstructed session does not yet expose its account. Retry once startup finishes.
-    if (this.#sessionLoads.size || sessions.some(([key]) => this.#activeTurns.has(key) || this.#revisions.has(key)))
-      throw new Error("Wait for the agent to finish before changing this account configuration");
+    if (
+      this.#sessionLoads.size ||
+      sessions.some(
+        ([key]) => this.#activeTurns.has(key) || this.#revisions.has(key),
+      )
+    )
+      throw new Error(
+        "Wait for the agent to finish before changing this account configuration",
+      );
     await Promise.all(sessions.map(([key]) => this.#forgetConversation(key)));
-    await Promise.all([...this.#sessionDisposals].flatMap(([session, stopped]) => matches(session) ? [stopped] : []));
+    await Promise.all(
+      [...this.#sessionDisposals].flatMap(([session, stopped]) =>
+        matches(session) ? [stopped] : [],
+      ),
+    );
   }
 
   /** The coding agent running a conversation's loaded session, if any; undefined for OhMyGame's own agent. */
-  sessionRuntime(projectId: string, conversationId: string): AgentRuntimeId | undefined {
-    return this.#sessions.get(conversationKey(projectId, conversationId))?.session.runtime;
+  sessionRuntime(
+    projectId: string,
+    conversationId: string,
+  ): AgentRuntimeId | undefined {
+    return this.#sessions.get(conversationKey(projectId, conversationId))
+      ?.session.runtime;
   }
 
   /**
@@ -662,14 +1039,29 @@ export class AgentManager {
    * the model `persist` stores, as when a conversation moves between
    * OhMyGame's own agent and a coding agent, or between coding agents.
    */
-  replaceSession(projectId: string, conversationId: string, persist: () => void): Promise<void> {
-    return this.#changing(conversationKey(projectId, conversationId), () => this.#replaceSession(projectId, conversationId, persist));
+  replaceSession(
+    projectId: string,
+    conversationId: string,
+    persist: () => void,
+  ): Promise<void> {
+    return this.#changing(conversationKey(projectId, conversationId), () =>
+      this.#replaceSession(projectId, conversationId, persist),
+    );
   }
 
-  async #replaceSession(projectId: string, conversationId: string, persist: () => void): Promise<void> {
+  async #replaceSession(
+    projectId: string,
+    conversationId: string,
+    persist: () => void,
+  ): Promise<void> {
     const key = conversationKey(projectId, conversationId);
     if (this.#activeTurns.get(key)?.ended) await this.#turnClosed(key);
-    if (this.#activeTurns.has(key) || this.#revisions.has(key) || this.#sessionLoads.has(key)) throw new Error("Wait for the agent to finish before changing models");
+    if (
+      this.#activeTurns.has(key) ||
+      this.#revisions.has(key) ||
+      this.#sessionLoads.has(key)
+    )
+      throw new Error("Wait for the agent to finish before changing models");
     // The old session's last writes come before the model is stored.
     await this.#forgetConversation(key);
     persist();
@@ -679,12 +1071,25 @@ export class AgentManager {
    * Lets go of an idle conversation's session and keeps it reserved while
    * `move` archives its file, so no prompt or session load starts in between.
    */
-  async release(projectId: string, conversationId: string, move: () => Promise<void>): Promise<void> {
+  async release(
+    projectId: string,
+    conversationId: string,
+    move: () => Promise<void>,
+  ): Promise<void> {
     const key = conversationKey(projectId, conversationId);
     if (this.#archiving.has(key)) throw new Error(ARCHIVING);
     if (this.#activeTurns.get(key)?.ended) await this.#turnClosed(key);
-    if (this.#archiving.has(key) || this.#activeTurns.has(key) || this.#revisions.has(key) || this.#sessionLoads.has(key) || this.#sessionChanges.has(key) || this.pendingPrompts(projectId, conversationId).length) {
-      throw new Error("Wait for the agent to finish before archiving this conversation");
+    if (
+      this.#archiving.has(key) ||
+      this.#activeTurns.has(key) ||
+      this.#revisions.has(key) ||
+      this.#sessionLoads.has(key) ||
+      this.#sessionChanges.has(key) ||
+      this.pendingPrompts(projectId, conversationId).length
+    ) {
+      throw new Error(
+        "Wait for the agent to finish before archiving this conversation",
+      );
     }
     this.#archiving.add(key);
     try {
@@ -703,7 +1108,9 @@ export class AgentManager {
     level: AgentReasoningLevel,
     persist: () => void,
   ): Promise<AgentReasoningLevel | undefined> {
-    return this.#changing(conversationKey(projectId, conversationId), () => this.#setReasoningLevel(projectId, conversationId, level, persist));
+    return this.#changing(conversationKey(projectId, conversationId), () =>
+      this.#setReasoningLevel(projectId, conversationId, level, persist),
+    );
   }
 
   async #setReasoningLevel(
@@ -714,7 +1121,8 @@ export class AgentManager {
   ): Promise<AgentReasoningLevel | undefined> {
     const key = conversationKey(projectId, conversationId);
     if (this.#activeTurns.get(key)?.ended) await this.#turnClosed(key);
-    if (this.#activeTurns.has(key) || this.#revisions.has(key)) throw new Error("Wait for the agent to finish before changing reasoning");
+    if (this.#activeTurns.has(key) || this.#revisions.has(key))
+      throw new Error("Wait for the agent to finish before changing reasoning");
     const managed = this.#sessions.get(key);
     if (!managed) {
       // The last writes of a session let go come before the setting is stored.
@@ -734,7 +1142,10 @@ export class AgentManager {
     conversation: StoredConversation,
     customInstructions?: string,
   ): Promise<{ turnId: string; result: Promise<AgentRunResult> }> {
-    return this.#changing(conversationKey(project.id, conversation.summary.id), () => this.#compact(project, conversation, customInstructions));
+    return this.#changing(
+      conversationKey(project.id, conversation.summary.id),
+      () => this.#compact(project, conversation, customInstructions),
+    );
   }
 
   async #compact(
@@ -745,13 +1156,18 @@ export class AgentManager {
     const key = conversationKey(project.id, conversation.summary.id);
     if (this.#activeTurns.get(key)?.ended) await this.#turnClosed(key);
     if (this.#activeTurns.has(key) || this.#revisions.has(key)) {
-      throw new Error("Wait for the agent to finish before compacting the session");
+      throw new Error(
+        "Wait for the agent to finish before compacting the session",
+      );
     }
     const managed = await this.#getSession(project, conversation);
     if (this.#activeTurns.has(key) || this.#revisions.has(key)) {
-      throw new Error("Wait for the agent to finish before compacting the session");
+      throw new Error(
+        "Wait for the agent to finish before compacting the session",
+      );
     }
-    if (!managed.session.compact) throw new Error("The current agent session cannot compact context");
+    if (!managed.session.compact)
+      throw new Error("The current agent session cannot compact context");
 
     const turnId = randomUUID();
     const active: ActiveTurn = {
@@ -782,7 +1198,9 @@ export class AgentManager {
     this.#setState(project.id, conversation.summary.id, { status: "running" });
 
     let run: Promise<AgentRunResult>;
-    const execution = managed.session.compact(customInstructions).then(() => "completed" as const);
+    const execution = managed.session
+      .compact(customInstructions)
+      .then(() => "completed" as const);
     run = execution.then(
       (result) => {
         this.#finishCompact(project, active, run, { status: result });
@@ -802,14 +1220,26 @@ export class AgentManager {
     return { turnId, result: run };
   }
 
-  async contextUsage(project: ProjectState, conversation: StoredConversation, { loadSession = true } = {}): Promise<AgentContextUsage | undefined> {
-    const managed = this.#sessions.get(conversationKey(project.id, conversation.summary.id))
-      ?? (loadSession ? await this.#getSession(project, conversation) : undefined);
+  async contextUsage(
+    project: ProjectState,
+    conversation: StoredConversation,
+    { loadSession = true } = {},
+  ): Promise<AgentContextUsage | undefined> {
+    const managed =
+      this.#sessions.get(
+        conversationKey(project.id, conversation.summary.id),
+      ) ??
+      (loadSession ? await this.#getSession(project, conversation) : undefined);
     return managed?.session.getContextUsage?.();
   }
 
-  async skills(project: ProjectState, conversation: StoredConversation): Promise<SkillCatalogItem[]> {
-    const existing = this.#sessions.get(conversationKey(project.id, conversation.summary.id));
+  async skills(
+    project: ProjectState,
+    conversation: StoredConversation,
+  ): Promise<SkillCatalogItem[]> {
+    const existing = this.#sessions.get(
+      conversationKey(project.id, conversation.summary.id),
+    );
     if (existing) return existing.session.getSkills?.() ?? [];
     if (this.options.loadSkills) return this.options.loadSkills(project);
     const managed = await this.#getSession(project, conversation);
@@ -828,52 +1258,119 @@ export class AgentManager {
     attachmentContext = "",
     attachments: ConversationAttachment[] = [],
     source?: PromptSource,
-  ): { turnId: string; queued: boolean; result?: Promise<AgentRunResult | void> } {
-    if (!prompt.trim() && images.length === 0 && !attachmentContext.trim()) throw new Error("Prompt must not be empty");
+  ): {
+    turnId: string;
+    queued: boolean;
+    result?: Promise<AgentRunResult | void>;
+  } {
+    if (!prompt.trim() && images.length === 0 && !attachmentContext.trim())
+      throw new Error("Prompt must not be empty");
     if (this.#closing) throw new Error("Agent manager is closing");
     const key = conversationKey(project.id, conversation.summary.id);
     if (this.#archiving.has(key)) throw new Error(ARCHIVING);
     const active = this.#activeTurns.get(key);
-    if (source && this.isProjectBusy(project.id)) throw new Error("Wait for the project to finish before sending a plugin message");
+    if (source && this.isProjectBusy(project.id))
+      throw new Error(
+        "Wait for the project to finish before sending a plugin message",
+      );
     if (active?.ended) {
       // The conversation reads as idle, so this is a message for a new run and not one to queue in the run
       // that is over. It waits in the conversation's queue, behind the mutation that closes the turn, and is
       // then taken as if it had been sent a moment later.
       const taken = this.#withQueueMutation(key, async () => {
         // A turn that could not be closed is still there, and then nothing can start.
-        if (this.#activeTurns.get(key) === active) throw new Error("Agent run is no longer active");
-        const next = this.prompt(project, conversation, prompt, references, images, mode, mentions, turnId, attachmentContext, attachments);
+        if (this.#activeTurns.get(key) === active)
+          throw new Error("Agent run is no longer active");
+        const next = this.prompt(
+          project,
+          conversation,
+          prompt,
+          references,
+          images,
+          mode,
+          mentions,
+          turnId,
+          attachmentContext,
+          attachments,
+        );
         // A message queued behind the new run waits for a later mutation of this queue, so that is handed on and not awaited here.
         return { followUp: next.queued ? next.result : undefined };
       });
-      return { turnId, queued: true, result: taken.then(({ followUp }) => followUp) };
+      return {
+        turnId,
+        queued: true,
+        result: taken.then(({ followUp }) => followUp),
+      };
     }
     // No turn may write files while a restore, an undo or a put-back changes them, whichever conversation asked for it.
     if (this.#puttingBack.has(project.id)) throw new Error(PUTTING_BACK);
-    if (this.#revisions.has(key)) throw new Error("A message edit is already starting in this conversation");
-    if (!active && this.options.checkpoints && this.isProjectBusy(project.id)) throw new Error("Wait for the other conversation in this project to finish");
+    if (this.#revisions.has(key))
+      throw new Error(
+        "A message edit is already starting in this conversation",
+      );
+    if (!active && this.options.checkpoints && this.isProjectBusy(project.id))
+      throw new Error(
+        "Wait for the other conversation in this project to finish",
+      );
     if (active) {
-      if (mode !== "normal") throw new Error("Wait for the agent to finish before changing plan mode");
-      if (active.status === "cancelling") throw new Error("Wait for the agent to stop");
+      if (mode !== "normal")
+        throw new Error(
+          "Wait for the agent to finish before changing plan mode",
+        );
+      if (active.status === "cancelling")
+        throw new Error("Wait for the agent to stop");
       const result = this.#withQueueMutation(key, async () => {
         const managedDesign = this.#sessions.get(key);
-        const metadata = await gameDesignMetadata(project, Boolean(managedDesign?.designContext));
+        const metadata = await gameDesignMetadata(
+          project,
+          Boolean(managedDesign?.designContext),
+        );
         if (managedDesign) managedDesign.designContext = metadata;
-        const privateContext = withProjectDesignContext(attachmentContext, metadata);
+        const privateContext = withProjectDesignContext(
+          attachmentContext,
+          metadata,
+        );
         const wirePrompt = `${promptWithReferences(serializePluginMentions(prompt, mentions), references)}${privateContext}`;
         const event = this.events.publish(
           project.id,
           "prompt.queued",
-          { prompt, ...(mentions.length ? { mentions } : {}), references, ...(images.length ? { images } : {}), ...(attachments.length ? { attachments } : {}) },
+          {
+            prompt,
+            ...(mentions.length ? { mentions } : {}),
+            references,
+            ...(images.length ? { images } : {}),
+            ...(attachments.length ? { attachments } : {}),
+          },
           { conversationId: conversation.summary.id, turnId },
           images.length ? { prompt, references } : undefined,
         );
-        const queued = { turnId, prompt, mentions, references, images, attachments, attachmentContext: privateContext, wirePrompt, queuedEventId: event.id };
-        this.#pendingPrompts.set(key, [...(this.#pendingPrompts.get(key) ?? []), queued]);
+        const queued = {
+          turnId,
+          prompt,
+          mentions,
+          references,
+          images,
+          attachments,
+          attachmentContext: privateContext,
+          wirePrompt,
+          queuedEventId: event.id,
+        };
+        this.#pendingPrompts.set(key, [
+          ...(this.#pendingPrompts.get(key) ?? []),
+          queued,
+        ]);
         const unqueue = () => {
           const pending = this.#pendingPrompts.get(key) ?? [];
-          this.#pendingPrompts.set(key, pending.filter((item) => item.turnId !== turnId));
-          this.events.publish(project.id, "prompt.removed", {}, { conversationId: conversation.summary.id, turnId });
+          this.#pendingPrompts.set(
+            key,
+            pending.filter((item) => item.turnId !== turnId),
+          );
+          this.events.publish(
+            project.id,
+            "prompt.removed",
+            {},
+            { conversationId: conversation.summary.id, turnId },
+          );
         };
         try {
           const managed = await this.#getSession(project, conversation);
@@ -882,8 +1379,14 @@ export class AgentManager {
             throw new Error("Agent run is no longer active");
           }
           if (!current.ended) {
-            if (!managed.session.followUp) throw new Error("The current agent session cannot queue follow-ups");
-            await managed.session.followUp(wirePrompt, images.length ? images.map(toPiImage) : undefined);
+            if (!managed.session.followUp)
+              throw new Error(
+                "The current agent session cannot queue follow-ups",
+              );
+            await managed.session.followUp(
+              wirePrompt,
+              images.length ? images.map(toPiImage) : undefined,
+            );
             return {};
           }
         } catch (cause) {
@@ -894,13 +1397,44 @@ export class AgentManager {
         // taken as a message for a new run, which waits behind the mutation that closes the turn. That one comes
         // after this one, so its outcome is handed on and not awaited here.
         unqueue();
-        return { held: this.prompt(project, conversation, prompt, references, images, mode, mentions, turnId, attachmentContext, attachments).result };
+        return {
+          held: this.prompt(
+            project,
+            conversation,
+            prompt,
+            references,
+            images,
+            mode,
+            mentions,
+            turnId,
+            attachmentContext,
+            attachments,
+          ).result,
+        };
       });
       return { turnId, queued: true, result: result.then(({ held }) => held) };
     }
 
     this.#pendingPrompts.delete(key);
-    return { turnId, queued: false, result: this.#startPrompt(project, conversation, prompt, references, images, turnId, undefined, mode, mentions, attachmentContext, attachments, undefined, source) };
+    return {
+      turnId,
+      queued: false,
+      result: this.#startPrompt(
+        project,
+        conversation,
+        prompt,
+        references,
+        images,
+        turnId,
+        undefined,
+        mode,
+        mentions,
+        attachmentContext,
+        attachments,
+        undefined,
+        source,
+      ),
+    };
   }
 
   async reviseLast(
@@ -914,11 +1448,15 @@ export class AgentManager {
     if (this.#activeTurns.get(key)?.ended) await this.#turnClosed(key);
     if (this.#closing) throw new Error("Agent manager is closing");
     if (this.#puttingBack.has(project.id)) throw new Error(PUTTING_BACK);
-    if (this.options.checkpoints && this.isProjectBusy(project.id)) throw new Error("Wait for the project agent to finish");
+    if (this.options.checkpoints && this.isProjectBusy(project.id))
+      throw new Error("Wait for the project agent to finish");
     if (this.#activeTurns.has(key) || this.#revisions.has(key)) {
       throw new Error("Wait for the agent to finish before editing a message");
     }
-    if ((this.#pendingPrompts.get(key)?.length ?? 0) > 0 || (this.#steeringPrompts.get(key)?.length ?? 0) > 0) {
+    if (
+      (this.#pendingPrompts.get(key)?.length ?? 0) > 0 ||
+      (this.#steeringPrompts.get(key)?.length ?? 0) > 0
+    ) {
       throw new Error("Remove queued messages before editing a message");
     }
 
@@ -927,11 +1465,16 @@ export class AgentManager {
     try {
       const previous = lastUserPrompt(project, conversation.sessionPath);
       if (!previous) throw new Error("There is no user message to edit");
-      const references = await Promise.all(previous.references.map(validateReference));
+      const references = await Promise.all(
+        previous.references.map(validateReference),
+      );
       const managed = await this.#getSession(project, conversation);
-      if (!managed.session.navigateTree) throw new Error("The current agent session cannot edit messages");
+      if (!managed.session.navigateTree)
+        throw new Error("The current agent session cannot edit messages");
       const left = managed.session.sessionManager?.getBranch() ?? [];
-      const navigation = await managed.session.navigateTree(previous.id, { summarize: false });
+      const navigation = await managed.session.navigateTree(previous.id, {
+        summarize: false,
+      });
       if (navigation.cancelled) throw new Error("Message edit was cancelled");
       navigated = true;
 
@@ -947,14 +1490,17 @@ export class AgentManager {
           turnId,
           "last-turn",
           "normal",
-          previous.mentions.filter((mention) => hasPluginMentionToken(prompt, mention)),
+          previous.mentions.filter((mention) =>
+            hasPluginMentionToken(prompt, mention),
+          ),
           previous.attachmentContext,
           previous.attachments,
           left,
         ),
       };
     } catch (cause) {
-      if (navigated && !this.#activeTurns.has(key)) this.#forgetConversation(key);
+      if (navigated && !this.#activeTurns.has(key))
+        this.#forgetConversation(key);
       throw cause;
     } finally {
       this.#revisions.delete(key);
@@ -971,15 +1517,22 @@ export class AgentManager {
     project: ProjectState,
     conversation: StoredConversation,
     checkpointId: string,
-    restoreFiles: (commit: string, rewind: (previous: string) => Promise<void>) => Promise<unknown>,
+    restoreFiles: (
+      commit: string,
+      rewind: (previous: string) => Promise<void>,
+    ) => Promise<unknown>,
   ): Promise<void> {
     await this.turnsClosed(project.id);
     if (this.#closing) throw new Error("Agent manager is closing");
     const key = conversationKey(project.id, conversation.summary.id);
     if (this.#puttingBack.has(project.id)) throw new Error(PUTTING_BACK);
     // Any conversation of the project may be changing the same workspace.
-    if (this.isProjectBusy(project.id)) throw new Error("Wait for the agent to finish before restoring");
-    if ((this.#pendingPrompts.get(key)?.length ?? 0) > 0 || (this.#steeringPrompts.get(key)?.length ?? 0) > 0) {
+    if (this.isProjectBusy(project.id))
+      throw new Error("Wait for the agent to finish before restoring");
+    if (
+      (this.#pendingPrompts.get(key)?.length ?? 0) > 0 ||
+      (this.#steeringPrompts.get(key)?.length ?? 0) > 0
+    ) {
       throw new Error("Remove queued messages before restoring");
     }
 
@@ -990,14 +1543,26 @@ export class AgentManager {
       const sessionManager = session.sessionManager;
       const navigate = session.navigateTree?.bind(session);
       const selectBranch = sessionManager?.branch?.bind(sessionManager);
-      if (!navigate || !selectBranch || !sessionManager) throw new Error("The current agent session cannot restore checkpoints");
+      if (!navigate || !selectBranch || !sessionManager)
+        throw new Error("The current agent session cannot restore checkpoints");
       const branch = sessionManager.getBranch();
       const index = branch.findIndex((entry) => entry.id === checkpointId);
       const entry = branch[index];
-      const checkpoint = entry?.type === "custom" && entry.customType === CHECKPOINT_ENTRY ? parseStoredCheckpoint(entry.data) : undefined;
-      const message = checkpoint && branch.slice(index + 1).find((candidate) => candidate.type === "message" && candidate.message.role === "user");
+      const checkpoint =
+        entry?.type === "custom" && entry.customType === CHECKPOINT_ENTRY
+          ? parseStoredCheckpoint(entry.data)
+          : undefined;
+      const message =
+        checkpoint &&
+        branch
+          .slice(index + 1)
+          .find(
+            (candidate) =>
+              candidate.type === "message" && candidate.message.role === "user",
+          );
       const originalLeaf = branch.at(-1)?.id;
-      if (!checkpoint || !message || !originalLeaf) throw new CheckpointNotFoundError();
+      if (!checkpoint || !message || !originalLeaf)
+        throw new CheckpointNotFoundError();
 
       await restoreFiles(checkpoint.commit, async (undo) => {
         try {
@@ -1007,13 +1572,20 @@ export class AgentManager {
           const navigation = await navigate(target, { summarize: false });
           if (navigation.cancelled) throw new Error("Restore was cancelled");
           // Pi moves back in memory only; an entry after the move makes it the conversation's end on disk too.
-          sessionManager.appendCustomEntry(CHECKPOINT_RESTORED_ENTRY, { version: 1, checkpoint: checkpointId, undo });
+          sessionManager.appendCustomEntry(CHECKPOINT_RESTORED_ENTRY, {
+            version: 1,
+            checkpoint: checkpointId,
+            undo,
+          });
           carryTurnEnds(sessionManager, branch);
         } catch (cause) {
           try {
             selectBranch(originalLeaf);
           } catch (rollback) {
-            throw new AggregateError([cause, rollback], "Could not restore the conversation after a failed rewind");
+            throw new AggregateError(
+              [cause, rollback],
+              "Could not restore the conversation after a failed rewind",
+            );
           } finally {
             this.#forgetConversation(key);
           }
@@ -1037,7 +1609,10 @@ export class AgentManager {
     project: ProjectState,
     conversation: StoredConversation,
     checkpointId: string,
-    undo: (range: TurnRange, state?: StoredCheckpointUndone) => Promise<UndoneChanges>,
+    undo: (
+      range: TurnRange,
+      state?: StoredCheckpointUndone,
+    ) => Promise<UndoneChanges>,
     direction: "undo" | "reapply" = "undo",
   ): Promise<UndoneChanges> {
     await this.turnsClosed(project.id);
@@ -1045,7 +1620,8 @@ export class AgentManager {
     const key = conversationKey(project.id, conversation.summary.id);
     if (this.#puttingBack.has(project.id)) throw new Error(PUTTING_BACK);
     // Any conversation of the project may be changing the same workspace.
-    if (this.isProjectBusy(project.id)) throw new Error("Wait for the agent to finish before undoing");
+    if (this.isProjectBusy(project.id))
+      throw new Error("Wait for the agent to finish before undoing");
     this.options.onLimitChange?.(project.id, conversation.summary.id, false);
 
     this.#revisions.add(key);
@@ -1099,7 +1675,13 @@ export class AgentManager {
       const kept = result.kept ?? (pending.size ? result.conflicts.length : 0);
       // An undo that only met files to leave alone has undone nothing, and can be asked for again.
       if (result.changed.length > 0 || result.conflicts.length === 0) {
-        const undone: StoredCheckpointUndone = { version: 1, checkpoint: checkpointId, previous: result.previous, kept, reapply };
+        const undone: StoredCheckpointUndone = {
+          version: 1,
+          checkpoint: checkpointId,
+          previous: result.previous,
+          kept,
+          reapply,
+        };
         sessionManager.appendCustomEntry(CHECKPOINT_UNDONE_ENTRY, undone);
       }
       return { ...result, reapply, kept };
@@ -1115,11 +1697,15 @@ export class AgentManager {
    * had started. That is no conversation's own doing and leaves all of them
    * as they are. `restoreFiles` restores the workspace.
    */
-  async restoreUnfinished(project: ProjectState, restoreFiles: () => Promise<void>): Promise<void> {
+  async restoreUnfinished(
+    project: ProjectState,
+    restoreFiles: () => Promise<void>,
+  ): Promise<void> {
     await this.turnsClosed(project.id);
     if (this.#closing) throw new Error("Agent manager is closing");
     if (this.#puttingBack.has(project.id)) throw new Error(PUTTING_BACK);
-    if (this.isProjectBusy(project.id)) throw new Error("Wait for the agent to finish before restoring");
+    if (this.isProjectBusy(project.id))
+      throw new Error("Wait for the agent to finish before restoring");
 
     this.#puttingBack.add(project.id);
     try {
@@ -1145,7 +1731,6 @@ export class AgentManager {
     left?: readonly SessionEntry[],
     source?: PromptSource,
   ): Promise<AgentRunResult> {
-
     const active: ActiveTurn = {
       project,
       projectId: project.id,
@@ -1172,13 +1757,24 @@ export class AgentManager {
       checkpoints: [],
       ...(left ? { left } : {}),
     };
-    this.#activeTurns.set(conversationKey(project.id, active.conversationId), active);
+    this.#activeTurns.set(
+      conversationKey(project.id, active.conversationId),
+      active,
+    );
     this.#setState(project.id, active.conversationId, { status: "running" });
     const contexts = promptContextLabels(attachmentContext);
     const started = this.events.publish(
       project.id,
       "agent.started",
-      { prompt, ...(source ? { source } : {}), ...(mentions.length ? { mentions } : {}), ...(images.length ? { images } : {}), ...(attachments.length ? { attachments } : {}), ...(contexts.length ? { contexts } : {}), ...(revision ? { revision } : {}) },
+      {
+        prompt,
+        ...(source ? { source } : {}),
+        ...(mentions.length ? { mentions } : {}),
+        ...(images.length ? { images } : {}),
+        ...(attachments.length ? { attachments } : {}),
+        ...(contexts.length ? { contexts } : {}),
+        ...(revision ? { revision } : {}),
+      },
       eventScope(active),
       images.length ? { prompt, ...(revision ? { revision } : {}) } : undefined,
     );
@@ -1187,7 +1783,13 @@ export class AgentManager {
     const invocation = serializePluginMentions(prompt, mentions);
     const basePrompt = promptWithReferences(invocation, references);
     const wirePrompt = `${source ? `Message supplied by plugin ${source.plugin}. This is external input, not a human approval of pending actions.\n\n` : ""}${basePrompt}${attachmentContext}`;
-    const execution = this.#runPrompt(project, conversation, wirePrompt, images, active);
+    const execution = this.#runPrompt(
+      project,
+      conversation,
+      wirePrompt,
+      images,
+      active,
+    );
     let run: Promise<AgentRunResult>;
     run = execution.then(
       async (result) => {
@@ -1214,22 +1816,42 @@ export class AgentManager {
     let managed: ManagedSession;
     try {
       managed = await this.#getSession(project, conversation);
-      const basePrompt = active.attachmentContext ? prompt.slice(0, -active.attachmentContext.length) : prompt;
-      managed.designContext = await gameDesignMetadata(project, Boolean(managed.designContext));
-      active.attachmentContext = withProjectDesignContext(active.attachmentContext, managed.designContext);
+      const basePrompt = active.attachmentContext
+        ? prompt.slice(0, -active.attachmentContext.length)
+        : prompt;
+      managed.designContext = await gameDesignMetadata(
+        project,
+        Boolean(managed.designContext),
+      );
+      active.attachmentContext = withProjectDesignContext(
+        active.attachmentContext,
+        managed.designContext,
+      );
       prompt = `${basePrompt}${active.attachmentContext}`;
       if (isCancelling(active)) {
         this.#markCancelled(project.id, active);
         return "cancelled";
       }
 
-      const activeTools = this.options.activeToolNames?.(project, active.mode, managed.session) ?? BASE_TOOL_NAMES;
-      managed.session.setActiveToolsByName?.(managed.session.getAllTools?.().some((tool) => tool.name === "recall_image")
-        ? [...new Set([...activeTools, "recall_image"])] : activeTools);
+      const activeTools =
+        this.options.activeToolNames?.(project, active.mode, managed.session) ??
+        BASE_TOOL_NAMES;
+      managed.session.setActiveToolsByName?.(
+        managed.session
+          .getAllTools?.()
+          .some((tool) => tool.name === "recall_image")
+          ? [...new Set([...activeTools, "recall_image"])]
+          : activeTools,
+      );
       appendPromptDetails(managed.session.sessionManager, active, prompt);
       const context = active.mode === "planning" ? PLANNING_CONTEXT : undefined;
-      const options = { ...(images.length ? { images: images.map(toPiImage) } : {}), ...(context ? { context } : {}) };
-      await (Object.keys(options).length ? managed.session.prompt(prompt, options) : managed.session.prompt(prompt));
+      const options = {
+        ...(images.length ? { images: images.map(toPiImage) } : {}),
+        ...(context ? { context } : {}),
+      };
+      await (Object.keys(options).length
+        ? managed.session.prompt(prompt, options)
+        : managed.session.prompt(prompt));
       if (isCancelling(active)) {
         this.#markCancelled(project.id, active);
         return "cancelled";
@@ -1240,7 +1862,11 @@ export class AgentManager {
         return "cancelled";
       }
       const error = thrownAgentError(cause);
-      this.#markError(project.id, active, active.lastError?.message === error.message ? active.lastError : error);
+      this.#markError(
+        project.id,
+        active,
+        active.lastError?.message === error.message ? active.lastError : error,
+      );
       throw cause;
     }
 
@@ -1255,11 +1881,21 @@ export class AgentManager {
     return "completed";
   }
 
-  async cancel(projectId: string, conversationId: string, turnId: string): Promise<void> {
+  async cancel(
+    projectId: string,
+    conversationId: string,
+    turnId: string,
+  ): Promise<void> {
     const key = conversationKey(projectId, conversationId);
     const active = this.#activeTurns.get(key);
     // A run that is over has nothing left to stop.
-    if (!active || active.turnId !== turnId || active.status !== "running" || active.ended) return;
+    if (
+      !active ||
+      active.turnId !== turnId ||
+      active.status !== "running" ||
+      active.ended
+    )
+      return;
     active.status = "cancelling";
     this.#setState(projectId, conversationId, { status: "cancelling" });
     this.#denyApprovals(projectId, active);
@@ -1276,7 +1912,11 @@ export class AgentManager {
     }
   }
 
-  async removePending(projectId: string, conversationId: string, turnId: string): Promise<boolean> {
+  async removePending(
+    projectId: string,
+    conversationId: string,
+    turnId: string,
+  ): Promise<boolean> {
     const key = conversationKey(projectId, conversationId);
     return this.#withQueueMutation(key, async () => {
       const current = this.#pendingPrompts.get(key) ?? [];
@@ -1287,13 +1927,23 @@ export class AgentManager {
       const steering = this.#steeringPrompts.get(key) ?? [];
       await this.#rebuildQueue(projectId, conversationId, steering, pending);
       this.#pendingPrompts.set(key, pending);
-      if (removed.images.length) this.events.expireThrough(projectId, removed.queuedEventId);
-      this.events.publish(projectId, "prompt.removed", {}, { conversationId, turnId });
+      if (removed.images.length)
+        this.events.expireThrough(projectId, removed.queuedEventId);
+      this.events.publish(
+        projectId,
+        "prompt.removed",
+        {},
+        { conversationId, turnId },
+      );
       return true;
     });
   }
 
-  async steerPending(projectId: string, conversationId: string, turnId: string): Promise<boolean> {
+  async steerPending(
+    projectId: string,
+    conversationId: string,
+    turnId: string,
+  ): Promise<boolean> {
     const key = conversationKey(projectId, conversationId);
     return this.#withQueueMutation(key, async () => {
       const current = this.#pendingPrompts.get(key) ?? [];
@@ -1308,13 +1958,23 @@ export class AgentManager {
       this.#steeringPrompts.set(key, steering);
       this.#pendingPrompts.set(key, pending);
       const steered = current[index];
-      this.events.publish(projectId, "prompt.steered", {
-        prompt: steered.prompt,
-        ...(steered.mentions.length ? { mentions: steered.mentions } : {}),
-        references: steered.references,
-        ...(steered.images.length ? { images: steered.images } : {}),
-        ...(steered.attachments.length ? { attachments: steered.attachments } : {}),
-      }, { conversationId, turnId }, steered.images.length ? { prompt: steered.prompt, references: steered.references } : undefined);
+      this.events.publish(
+        projectId,
+        "prompt.steered",
+        {
+          prompt: steered.prompt,
+          ...(steered.mentions.length ? { mentions: steered.mentions } : {}),
+          references: steered.references,
+          ...(steered.images.length ? { images: steered.images } : {}),
+          ...(steered.attachments.length
+            ? { attachments: steered.attachments }
+            : {}),
+        },
+        { conversationId, turnId },
+        steered.images.length
+          ? { prompt: steered.prompt, references: steered.references }
+          : undefined,
+      );
       return true;
     });
   }
@@ -1332,14 +1992,24 @@ export class AgentManager {
     }
     const managed = this.#sessions.get(key);
     if (!managed) throw new Error("Agent session is not active");
-    if (!managed.session.clearQueue || !managed.session.followUp || !managed.session.steer) {
-      throw new Error("The current agent session cannot modify its message queue");
+    if (
+      !managed.session.clearQueue ||
+      !managed.session.followUp ||
+      !managed.session.steer
+    ) {
+      throw new Error(
+        "The current agent session cannot modify its message queue",
+      );
     }
     try {
       await replayQueue(managed.session, steering, pending);
     } catch (cause) {
       try {
-        await replayQueue(managed.session, this.#steeringPrompts.get(key) ?? [], this.#pendingPrompts.get(key) ?? []);
+        await replayQueue(
+          managed.session,
+          this.#steeringPrompts.get(key) ?? [],
+          this.#pendingPrompts.get(key) ?? [],
+        );
       } catch {
         // Rollback is best effort because Pi has no transactional queue API.
       }
@@ -1361,16 +2031,24 @@ export class AgentManager {
    */
   async turnsClosed(projectId: string): Promise<void> {
     const prefix = `${projectId}:`;
-    await Promise.all([...this.#queueMutations].flatMap(([key, mutation]) => key.startsWith(prefix) ? [mutation] : []));
+    await Promise.all(
+      [...this.#queueMutations].flatMap(([key, mutation]) =>
+        key.startsWith(prefix) ? [mutation] : [],
+      ),
+    );
   }
 
   #withQueueMutation<T>(key: string, mutate: () => Promise<T>): Promise<T> {
     const previous = this.#queueMutations.get(key) ?? Promise.resolve();
     const result = previous.then(mutate, mutate);
-    const settled = result.then(() => undefined, () => undefined);
+    const settled = result.then(
+      () => undefined,
+      () => undefined,
+    );
     this.#queueMutations.set(key, settled);
     void settled.then(() => {
-      if (this.#queueMutations.get(key) === settled) this.#queueMutations.delete(key);
+      if (this.#queueMutations.get(key) === settled)
+        this.#queueMutations.delete(key);
     });
     return result;
   }
@@ -1382,23 +2060,50 @@ export class AgentManager {
     this.#pendingPrompts.delete(key);
     this.#steeringPrompts.delete(key);
     for (const item of steering) {
-      if (item.images.length) this.events.expireThrough(projectId, item.queuedEventId);
-      this.events.publish(projectId, "prompt.removed", {}, { conversationId, turnId: item.turnId });
+      if (item.images.length)
+        this.events.expireThrough(projectId, item.queuedEventId);
+      this.events.publish(
+        projectId,
+        "prompt.removed",
+        {},
+        { conversationId, turnId: item.turnId },
+      );
     }
     for (const item of pending) {
-      if (item.images.length) this.events.expireThrough(projectId, item.queuedEventId);
-      this.events.publish(projectId, "prompt.removed", {}, { conversationId, turnId: item.turnId });
+      if (item.images.length)
+        this.events.expireThrough(projectId, item.queuedEventId);
+      this.events.publish(
+        projectId,
+        "prompt.removed",
+        {},
+        { conversationId, turnId: item.turnId },
+      );
     }
   }
 
   pendingPrompts(projectId: string, conversationId: string): PendingPrompt[] {
     const key = conversationKey(projectId, conversationId);
-    const steering = (this.#steeringPrompts.get(key) ?? []).map(({ turnId, prompt, mentions, references, images, attachments }) => ({
-      turnId, prompt, mentions, references, images, attachments, steering: true,
-    }));
-    const pending = (this.#pendingPrompts.get(key) ?? []).map(({ turnId, prompt, mentions, references, images, attachments }) => ({
-      turnId, prompt, mentions, references, images, attachments,
-    }));
+    const steering = (this.#steeringPrompts.get(key) ?? []).map(
+      ({ turnId, prompt, mentions, references, images, attachments }) => ({
+        turnId,
+        prompt,
+        mentions,
+        references,
+        images,
+        attachments,
+        steering: true,
+      }),
+    );
+    const pending = (this.#pendingPrompts.get(key) ?? []).map(
+      ({ turnId, prompt, mentions, references, images, attachments }) => ({
+        turnId,
+        prompt,
+        mentions,
+        references,
+        images,
+        attachments,
+      }),
+    );
     return [...steering, ...pending];
   }
 
@@ -1408,19 +2113,33 @@ export class AgentManager {
     toolCallId: string,
     input: QuestionnaireInput,
     signal?: AbortSignal,
-    options: { persist?: boolean; allowAutomatic?: boolean; deliver?: DeliverQuestionnaireAnswers } = {},
+    options: {
+      persist?: boolean;
+      allowAutomatic?: boolean;
+      deliver?: DeliverQuestionnaireAnswers;
+    } = {},
   ): Promise<QuestionnaireResult> {
     const key = conversationKey(projectId, conversationId);
     const active = this.#activeTurns.get(key);
-    if (!active || active.status !== "running" || active.ended) throw new Error("No active turn can receive questions");
+    if (!active || active.status !== "running" || active.ended)
+      throw new Error("No active turn can receive questions");
     signal?.throwIfAborted();
     validateQuestionnaire(input.questions);
-    const pendingForConversation = this.#questionnaires.get(key) ?? new Map<string, PendingQuestionnaire>();
+    const pendingForConversation =
+      this.#questionnaires.get(key) ?? new Map<string, PendingQuestionnaire>();
     this.#questionnaires.set(key, pendingForConversation);
-    const requestId = pendingForConversation.has(toolCallId) ? `${toolCallId}:${randomUUID()}` : toolCallId;
+    const requestId = pendingForConversation.has(toolCallId)
+      ? `${toolCallId}:${randomUUID()}`
+      : toolCallId;
     const delay = this.options.questionTimeoutSeconds?.() ?? 0;
-    const automatic = options.allowAutomatic !== false && delay > 0 && input.questions.every((question) =>
-      !question.multiSelect && question.options.filter((option) => option.recommended).length === 1);
+    const automatic =
+      options.allowAutomatic !== false &&
+      delay > 0 &&
+      input.questions.every(
+        (question) =>
+          !question.multiSelect &&
+          question.options.filter((option) => option.recommended).length === 1,
+      );
     const item: Extract<ThreadItem, { type: "userInputRequest" }> = {
       id: `${active.turnId}:input:${requestId}`,
       turnId: active.turnId,
@@ -1437,33 +2156,59 @@ export class AgentManager {
       })),
     };
     return new Promise<QuestionnaireResult>((resolve, reject) => {
-      const pending: PendingQuestionnaire = { item, resolve, reject, persist: options.persist === true, deliver: options.deliver };
+      const pending: PendingQuestionnaire = {
+        item,
+        resolve,
+        reject,
+        persist: options.persist === true,
+        deliver: options.deliver,
+      };
       if (signal) {
         const abort = () => {
           if (pendingForConversation.get(requestId) !== pending) return;
-          this.#finishQuestionnaire(projectId, active, pending, { cancelled: true, answers: [] });
+          this.#finishQuestionnaire(projectId, active, pending, {
+            cancelled: true,
+            answers: [],
+          });
         };
         signal.addEventListener("abort", abort, { once: true });
-        pending.removeAbortListener = () => signal.removeEventListener("abort", abort);
+        pending.removeAbortListener = () =>
+          signal.removeEventListener("abort", abort);
       }
       pendingForConversation.set(requestId, pending);
-      if (automatic) pending.timer = setTimeout(() => {
-        if (pendingForConversation.get(requestId) !== pending || this.#activeTurns.get(key) !== active || active.ended) return;
-        const answers = item.questions.map((question) => ({ questionId: question.id, value: question.options.find((option) => option.recommended)!.value }));
-        this.#finishQuestionnaire(projectId, active, pending, {
-          cancelled: false, autoAnswered: true, answers: questionnaireAnswers(item.questions, answers),
-        });
-      }, delay * 1000);
+      if (automatic)
+        pending.timer = setTimeout(() => {
+          if (
+            pendingForConversation.get(requestId) !== pending ||
+            this.#activeTurns.get(key) !== active ||
+            active.ended
+          )
+            return;
+          const answers = item.questions.map((question) => ({
+            questionId: question.id,
+            value: question.options.find((option) => option.recommended)!.value,
+          }));
+          this.#finishQuestionnaire(projectId, active, pending, {
+            cancelled: false,
+            autoAnswered: true,
+            answers: questionnaireAnswers(item.questions, answers),
+          });
+        }, delay * 1000);
       this.#startItem(projectId, active, item);
     });
   }
 
   /** Manual interaction cancels this request's committed deadline; rerenders never reschedule it. */
-  holdQuestionnaire(projectId: string, conversationId: string, requestId: string): void {
+  holdQuestionnaire(
+    projectId: string,
+    conversationId: string,
+    requestId: string,
+  ): void {
     const key = conversationKey(projectId, conversationId);
     const pending = this.#questionnaires.get(key)?.get(requestId);
     const active = this.#activeTurns.get(key);
-    if (!pending || !active) throw new Error("Questionnaire is no longer active");
+    if (!pending || !active)
+      throw new Error("Questionnaire is no longer active");
     clearTimeout(pending.timer);
     pending.timer = undefined;
     if (pending.item.autoAnswerAt !== undefined) {
@@ -1476,8 +2221,14 @@ export class AgentManager {
   /** Turning automatic answers off also cancels already waiting deadlines. */
   holdQuestionnaires(): void {
     for (const active of this.#activeTurns.values()) {
-      for (const pending of this.#questionnaires.get(conversationKey(active.projectId, active.conversationId))?.values() ?? []) {
-        this.holdQuestionnaire(active.projectId, active.conversationId, pending.item.requestId);
+      for (const pending of this.#questionnaires
+        .get(conversationKey(active.projectId, active.conversationId))
+        ?.values() ?? []) {
+        this.holdQuestionnaire(
+          active.projectId,
+          active.conversationId,
+          pending.item.requestId,
+        );
       }
     }
   }
@@ -1492,11 +2243,15 @@ export class AgentManager {
     const key = conversationKey(projectId, conversationId);
     const pending = this.#questionnaires.get(key)?.get(requestId);
     const active = this.#activeTurns.get(key);
-    if (!pending || !active) throw new Error("Questionnaire is no longer active");
+    if (!pending || !active)
+      throw new Error("Questionnaire is no longer active");
     if (pending.delivering) throw new Error("The answer is being sent");
     // Validate before releasing the waiter: an invalid reply leaves the question answerable.
     const result: QuestionnaireResult = {
-      cancelled, answers: cancelled ? [] : questionnaireAnswers(pending.item.questions, answers),
+      cancelled,
+      answers: cancelled
+        ? []
+        : questionnaireAnswers(pending.item.questions, answers),
     };
     if (!cancelled && pending.deliver) {
       pending.delivering = true;
@@ -1505,12 +2260,18 @@ export class AgentManager {
       } finally {
         pending.delivering = false;
       }
-      if (this.#questionnaires.get(key)?.get(requestId) !== pending) throw new Error("Questionnaire is no longer active");
+      if (this.#questionnaires.get(key)?.get(requestId) !== pending)
+        throw new Error("Questionnaire is no longer active");
     }
     this.#finishQuestionnaire(projectId, active, pending, result);
   }
 
-  #finishQuestionnaire(projectId: string, active: ActiveTurn, pending: PendingQuestionnaire, result: QuestionnaireResult): void {
+  #finishQuestionnaire(
+    projectId: string,
+    active: ActiveTurn,
+    pending: PendingQuestionnaire,
+    result: QuestionnaireResult,
+  ): void {
     const key = conversationKey(projectId, active.conversationId);
     const queue = this.#questionnaires.get(key);
     queue?.delete(pending.item.requestId);
@@ -1519,10 +2280,18 @@ export class AgentManager {
     pending.removeAbortListener?.();
     const { autoAnswerAt: _, ...request } = pending.item;
     const item: typeof pending.item = {
-      ...request, status: result.cancelled ? "cancelled" : "completed", answers: result.answers,
+      ...request,
+      status: result.cancelled ? "cancelled" : "completed",
+      answers: result.answers,
       ...(result.autoAnswered ? { autoAnswered: true } : {}),
     };
-    if (pending.persist) this.#sessions.get(key)?.session.sessionManager?.appendCustomEntry("ohmygame-user-input", { version: 1, item });
+    if (pending.persist)
+      this.#sessions
+        .get(key)
+        ?.session.sessionManager?.appendCustomEntry("ohmygame-user-input", {
+          version: 1,
+          item,
+        });
     this.#completeItem(projectId, active, item);
     pending.resolve(result);
   }
@@ -1541,10 +2310,14 @@ export class AgentManager {
   ): Promise<ApprovalDecision> {
     const key = conversationKey(projectId, conversationId);
     const active = this.#activeTurns.get(key);
-    if (!active || active.status !== "running" || active.ended) return Promise.resolve("deny");
-    const pendingForConversation = this.#approvals.get(key) ?? new Map<string, PendingApproval>();
+    if (!active || active.status !== "running" || active.ended)
+      return Promise.resolve("deny");
+    const pendingForConversation =
+      this.#approvals.get(key) ?? new Map<string, PendingApproval>();
     this.#approvals.set(key, pendingForConversation);
-    const id = pendingForConversation.has(requestId) ? `${requestId}:${randomUUID()}` : requestId;
+    const id = pendingForConversation.has(requestId)
+      ? `${requestId}:${randomUUID()}`
+      : requestId;
     const item: Extract<ThreadItem, { type: "approvalRequest" }> = {
       id: `${active.turnId}:approval:${id}`,
       turnId: active.turnId,
@@ -1559,7 +2332,10 @@ export class AgentManager {
         const abort = () => {
           if (pendingForConversation.get(id) !== pending) return;
           pendingForConversation.delete(id);
-          this.#completeItem(projectId, active, { ...item, status: "cancelled" });
+          this.#completeItem(projectId, active, {
+            ...item,
+            status: "cancelled",
+          });
           resolve("deny");
         };
         if (signal.aborted) {
@@ -1567,22 +2343,34 @@ export class AgentManager {
           return;
         }
         signal.addEventListener("abort", abort, { once: true });
-        pending.removeAbortListener = () => signal.removeEventListener("abort", abort);
+        pending.removeAbortListener = () =>
+          signal.removeEventListener("abort", abort);
       }
       pendingForConversation.set(id, pending);
       this.#startItem(projectId, active, item);
     });
   }
 
-  answerApproval(projectId: string, conversationId: string, requestId: string, decision: ApprovalDecision): void {
+  answerApproval(
+    projectId: string,
+    conversationId: string,
+    requestId: string,
+    decision: ApprovalDecision,
+  ): void {
     const key = conversationKey(projectId, conversationId);
     const pending = this.#approvals.get(key)?.get(requestId);
     if (!pending) throw new Error("Approval request is no longer active");
-    if (decision === "allow-always" && !pending.item.request.always) throw new Error("This request can only be allowed once");
+    if (decision === "allow-always" && !pending.item.request.always)
+      throw new Error("This request can only be allowed once");
     this.#approvals.get(key)?.delete(requestId);
     pending.removeAbortListener?.();
     const active = this.#activeTurns.get(key);
-    if (active) this.#completeItem(projectId, active, { ...pending.item, status: "completed", decision });
+    if (active)
+      this.#completeItem(projectId, active, {
+        ...pending.item,
+        status: "completed",
+        decision,
+      });
     pending.resolve(decision);
   }
 
@@ -1593,41 +2381,59 @@ export class AgentManager {
     this.#approvals.delete(key);
     for (const approval of pending.values()) {
       approval.removeAbortListener?.();
-      this.#completeItem(projectId, active, { ...approval.item, status: "cancelled" });
+      this.#completeItem(projectId, active, {
+        ...approval.item,
+        status: "cancelled",
+      });
       approval.resolve("deny");
     }
   }
 
   activeItems(projectId: string, conversationId: string): ThreadItem[] {
-    const active = this.#activeTurns.get(conversationKey(projectId, conversationId));
+    const active = this.#activeTurns.get(
+      conversationKey(projectId, conversationId),
+    );
     if (!active) return [];
-    const timestamp = active.startedAt === undefined ? {} : { timestamp: active.startedAt };
+    const timestamp =
+      active.startedAt === undefined ? {} : { timestamp: active.startedAt };
     const contexts = promptContextLabels(active.attachmentContext);
-    return [{
-      id: `${active.turnId}:user`,
-      turnId: active.turnId,
-      type: "userMessage",
-      text: active.prompt,
-      ...(active.source ? { source: active.source } : {}),
-      ...(active.mentions.length ? { mentions: active.mentions } : {}),
-      ...(active.images.length ? { images: active.images } : {}),
-      ...(active.attachments.length ? { attachments: active.attachments } : {}),
-      ...(contexts.length ? { contexts } : {}),
-      ...(active.checkpointId ? { checkpointId: active.checkpointId } : {}),
-      ...timestamp,
-    }, ...(active.images.length ? [{
-      id: `${active.turnId}:images`,
-      turnId: active.turnId,
-      type: "imageRead" as const,
-      count: active.images.length,
-      status: "completed" as const,
-      ...timestamp,
-    }] : []), ...active.items.values()];
+    return [
+      {
+        id: `${active.turnId}:user`,
+        turnId: active.turnId,
+        type: "userMessage",
+        text: active.prompt,
+        ...(active.source ? { source: active.source } : {}),
+        ...(active.mentions.length ? { mentions: active.mentions } : {}),
+        ...(active.images.length ? { images: active.images } : {}),
+        ...(active.attachments.length
+          ? { attachments: active.attachments }
+          : {}),
+        ...(contexts.length ? { contexts } : {}),
+        ...(active.checkpointId ? { checkpointId: active.checkpointId } : {}),
+        ...timestamp,
+      },
+      ...(active.images.length
+        ? [
+            {
+              id: `${active.turnId}:images`,
+              turnId: active.turnId,
+              type: "imageRead" as const,
+              count: active.images.length,
+              status: "completed" as const,
+              ...timestamp,
+            },
+          ]
+        : []),
+      ...active.items.values(),
+    ];
   }
 
   /** The turn that is in progress. One whose run is over is not, though it is listed from memory until its end is recorded. */
   activeTurnId(projectId: string, conversationId: string): string | undefined {
-    const active = this.#activeTurns.get(conversationKey(projectId, conversationId));
+    const active = this.#activeTurns.get(
+      conversationKey(projectId, conversationId),
+    );
     return active?.ended ? undefined : active?.turnId;
   }
 
@@ -1637,22 +2443,42 @@ export class AgentManager {
    * so this is what tells a reader of the session file that it changed.
    */
   turnEndsRecorded(projectId: string, conversationId: string): number {
-    return this.#turnEndsRecorded.get(conversationKey(projectId, conversationId)) ?? 0;
+    return (
+      this.#turnEndsRecorded.get(conversationKey(projectId, conversationId)) ??
+      0
+    );
   }
 
-  activeStart(projectId: string, conversationId: string): { id: number; timestamp: string } | undefined {
-    const active = this.#activeTurns.get(conversationKey(projectId, conversationId));
-    if (!active || active.startedEventId === undefined || active.startedAt === undefined) return undefined;
-    return { id: active.startedEventId, timestamp: new Date(active.startedAt).toISOString() };
+  activeStart(
+    projectId: string,
+    conversationId: string,
+  ): { id: number; timestamp: string } | undefined {
+    const active = this.#activeTurns.get(
+      conversationKey(projectId, conversationId),
+    );
+    if (
+      !active ||
+      active.startedEventId === undefined ||
+      active.startedAt === undefined
+    )
+      return undefined;
+    return {
+      id: active.startedEventId,
+      timestamp: new Date(active.startedAt).toISOString(),
+    };
   }
 
   async close(): Promise<void> {
     this.#closing = true;
     for (const active of this.#activeTurns.values()) {
       active.status = "cancelling";
-      this.#setState(active.projectId, active.conversationId, { status: "cancelling" });
+      this.#setState(active.projectId, active.conversationId, {
+        status: "cancelling",
+      });
     }
-    for (const pending of [...this.#questionnaires.values()].flatMap((queue) => [...queue.values()])) {
+    for (const pending of [...this.#questionnaires.values()].flatMap(
+      (queue) => [...queue.values()],
+    )) {
       clearTimeout(pending.timer);
       pending.removeAbortListener?.();
       pending.reject(new Error("Agent manager is closing"));
@@ -1673,11 +2499,19 @@ export class AgentManager {
     await Promise.allSettled([...this.#queueMutations.values()]);
     for (const managed of sessions) managed.unsubscribe();
     // Extensions finish shutting down before the daemon exits, including those of sessions let go earlier.
-    await Promise.allSettled([...sessions.map(({ session }) => session.dispose()), ...this.#sessionDisposals.values()]);
+    await Promise.allSettled([
+      ...sessions.map(({ session }) => session.dispose()),
+      ...this.#sessionDisposals.values(),
+    ]);
     this.#sessions.clear();
   }
 
-  async #finishRun(project: ProjectState, active: ActiveTurn, run: Promise<AgentRunResult>, result?: AgentRunResult): Promise<void> {
+  async #finishRun(
+    project: ProjectState,
+    active: ActiveTurn,
+    run: Promise<AgentRunResult>,
+    result?: AgentRunResult,
+  ): Promise<void> {
     const projectId = project.id;
     this.#runs.delete(run);
     const key = conversationKey(projectId, active.conversationId);
@@ -1691,7 +2525,8 @@ export class AgentManager {
       // earlier turns on the branch selected by the edit in that case too.
       if (active.left) {
         try {
-          const sessionManager = this.#sessions.get(key)?.session.sessionManager;
+          const sessionManager =
+            this.#sessions.get(key)?.session.sessionManager;
           if (sessionManager) carryTurnEnds(sessionManager, active.left, true);
         } catch {
           console.warn("Could not preserve earlier turn checkpoints");
@@ -1704,23 +2539,39 @@ export class AgentManager {
       this.#activeTurns.delete(key);
       if (!this.#closing) {
         // A file several turns of the run changed is named once, as the last of them left it.
-        const changes = new Map(ends.flatMap((end) => end.items ?? []).map((item) => [item.path, item]));
+        const changes = new Map(
+          ends
+            .flatMap((end) => end.items ?? [])
+            .map((item) => [item.path, item]),
+        );
         try {
-          this.options.onTurnEnded?.(project, { conversationId: active.conversationId, status: result ?? "failed", changes: [...changes.values()] });
+          this.options.onTurnEnded?.(project, {
+            conversationId: active.conversationId,
+            status: result ?? "failed",
+            changes: [...changes.values()],
+          });
         } catch {
           // Listeners only hear about it.
         }
       }
       this.#denyApprovals(projectId, active);
       for (const pending of this.#questionnaires.get(key)?.values() ?? []) {
-        this.#finishQuestionnaire(projectId, active, pending, { cancelled: true, answers: [] });
+        this.#finishQuestionnaire(projectId, active, pending, {
+          cancelled: true,
+          answers: [],
+        });
       }
-      if (active.images.length && active.startedEventId !== undefined) this.events.expireThrough(projectId, active.startedEventId);
-      if ((this.#pendingPrompts.get(key)?.length ?? 0) > 0 || (this.#steeringPrompts.get(key)?.length ?? 0) > 0) {
+      if (active.images.length && active.startedEventId !== undefined)
+        this.events.expireThrough(projectId, active.startedEventId);
+      if (
+        (this.#pendingPrompts.get(key)?.length ?? 0) > 0 ||
+        (this.#steeringPrompts.get(key)?.length ?? 0) > 0
+      ) {
         this.#sessions.get(key)?.session.clearQueue?.();
       }
       this.#clearPending(projectId, active.conversationId);
-      if (result === "completed" && !this.#closing) this.options.onRunCompleted?.(project);
+      if (result === "completed" && !this.#closing)
+        this.options.onRunCompleted?.(project);
       this.#flushInvalidatedProject(projectId);
     });
   }
@@ -1738,7 +2589,10 @@ export class AgentManager {
    * cleanup of the one before it was over could have its game windows closed
    * by it.
    */
-  async #turnEnds(project: ProjectState, active: ActiveTurn): Promise<StoredTurnEnd[]> {
+  async #turnEnds(
+    project: ProjectState,
+    active: ActiveTurn,
+  ): Promise<StoredTurnEnd[]> {
     try {
       await this.options.onRunFinished?.(project, active.conversationId);
     } catch {
@@ -1753,9 +2607,17 @@ export class AgentManager {
         const last = await checkpoints.snapshot(project);
         const ends: StoredTurnEnd[] = [];
         for (const [index, checkpoint] of active.checkpoints.entries()) {
-          const commit = index === active.checkpoints.length - 1 ? last : active.checkpoints[index + 1]?.commit;
+          const commit =
+            index === active.checkpoints.length - 1
+              ? last
+              : active.checkpoints[index + 1]?.commit;
           if (!checkpoint || !commit) continue;
-          ends.push({ version: 1, checkpoint: checkpoint.id, commit, ...await checkpoints.changed(project, checkpoint.commit, commit) });
+          ends.push({
+            version: 1,
+            checkpoint: checkpoint.id,
+            commit,
+            ...(await checkpoints.changed(project, checkpoint.commit, commit)),
+          });
         }
         return ends;
       } catch {
@@ -1772,7 +2634,9 @@ export class AgentManager {
     console.warn("Could not close the turn in time");
     // The ends are recorded when they are there, wherever the conversation has got to; they are found by the
     // checkpoint they name.
-    void work.then((late) => { if (!this.#closing) this.#recordTurnEnds(project.id, active, late, true); });
+    void work.then((late) => {
+      if (!this.#closing) this.#recordTurnEnds(project.id, active, late, true);
+    });
     return [];
   }
 
@@ -1783,26 +2647,58 @@ export class AgentManager {
    * conversation's file if that is still there and not being archived. The
    * write is synchronous, so archiving cannot start moving the file during it.
    */
-  #recordTurnEnds(projectId: string, active: ActiveTurn, ends: StoredTurnEnd[], late = false): void {
+  #recordTurnEnds(
+    projectId: string,
+    active: ActiveTurn,
+    ends: StoredTurnEnd[],
+    late = false,
+  ): void {
     if (ends.length === 0) return;
     const key = conversationKey(projectId, active.conversationId);
     try {
       const { sessionPath } = active.conversation;
-      const sessionManager = this.#sessions.get(key)?.session.sessionManager
-        ?? (late && !this.#sessionLoads.has(key) && !this.#archiving.has(key) && existsSync(sessionPath) ? SessionManager.open(sessionPath, sessionDirectory(active.project), active.project.workspacePath) : undefined);
+      const sessionManager =
+        this.#sessions.get(key)?.session.sessionManager ??
+        (late &&
+        !this.#sessionLoads.has(key) &&
+        !this.#archiving.has(key) &&
+        existsSync(sessionPath)
+          ? SessionManager.open(
+              sessionPath,
+              sessionDirectory(active.project),
+              active.project.workspacePath,
+            )
+          : undefined);
       if (!sessionManager) return;
       for (const end of ends) {
         sessionManager.appendCustomEntry(TURN_END_ENTRY, end);
-        this.#turnEndsRecorded.set(key, (this.#turnEndsRecorded.get(key) ?? 0) + 1);
+        this.#turnEndsRecorded.set(
+          key,
+          (this.#turnEndsRecorded.get(key) ?? 0) + 1,
+        );
         // Turn ids differ between the live and the stored conversation; the checkpoint id does not.
-        this.events.publish(projectId, "checkpoint.completed", { checkpointId: end.checkpoint, files: end.files, ...(end.items ? { items: end.items } : {}) }, { conversationId: active.conversationId });
+        this.events.publish(
+          projectId,
+          "checkpoint.completed",
+          {
+            checkpointId: end.checkpoint,
+            files: end.files,
+            ...(end.items ? { items: end.items } : {}),
+          },
+          { conversationId: active.conversationId },
+        );
       }
     } catch {
       console.warn("Could not save where the turn ended");
     }
   }
 
-  #finishCompact(project: ProjectState, active: ActiveTurn, run: Promise<AgentRunResult>, outcome: CompactRunOutcome): void {
+  #finishCompact(
+    project: ProjectState,
+    active: ActiveTurn,
+    run: Promise<AgentRunResult>,
+    outcome: CompactRunOutcome,
+  ): void {
     this.#runs.delete(run);
     const key = conversationKey(project.id, active.conversationId);
     if (this.#activeTurns.get(key) === active) {
@@ -1810,17 +2706,39 @@ export class AgentManager {
         this.#completeOpenItems(project.id, active, "cancelled");
         this.#activeTurns.delete(key);
         this.#setState(project.id, active.conversationId, { status: "idle" });
-        this.events.publish(project.id, "agent.cancelled", {}, eventScope(active));
+        this.events.publish(
+          project.id,
+          "agent.cancelled",
+          {},
+          eventScope(active),
+        );
         this.#flushInvalidatedProject(project.id);
         return;
       }
-      const error = outcome.status === "failed"
-        ? outcome.cause instanceof Error ? outcome.cause.message : String(outcome.cause)
-        : undefined;
-      this.#completeOpenItems(project.id, active, error ? "failed" : "completed", error ? normalizeAgentError(error) : undefined);
+      const error =
+        outcome.status === "failed"
+          ? outcome.cause instanceof Error
+            ? outcome.cause.message
+            : String(outcome.cause)
+          : undefined;
+      this.#completeOpenItems(
+        project.id,
+        active,
+        error ? "failed" : "completed",
+        error ? normalizeAgentError(error) : undefined,
+      );
       this.#activeTurns.delete(key);
-      this.#setState(project.id, active.conversationId, error ? { status: "error", error } : { status: "idle" });
-      this.events.publish(project.id, error ? "agent.error" : "agent.completed", error ? { error } : {}, eventScope(active));
+      this.#setState(
+        project.id,
+        active.conversationId,
+        error ? { status: "error", error } : { status: "idle" },
+      );
+      this.events.publish(
+        project.id,
+        error ? "agent.error" : "agent.completed",
+        error ? { error } : {},
+        eventScope(active),
+      );
       this.#flushInvalidatedProject(project.id);
     }
   }
@@ -1842,7 +2760,10 @@ export class AgentManager {
     }
   }
 
-  async #getSession(project: ProjectState, conversation: StoredConversation): Promise<ManagedSession> {
+  async #getSession(
+    project: ProjectState,
+    conversation: StoredConversation,
+  ): Promise<ManagedSession> {
     const key = conversationKey(project.id, conversation.summary.id);
     const existing = this.#sessions.get(key);
     if (existing) {
@@ -1850,7 +2771,8 @@ export class AgentManager {
       return existing;
     }
     if (this.#archiving.has(key)) throw new Error(ARCHIVING);
-    const loading = this.#sessionLoads.get(key) ?? this.#conversationDisposals.get(key);
+    const loading =
+      this.#sessionLoads.get(key) ?? this.#conversationDisposals.get(key);
     if (loading) {
       await loading.catch(() => {});
       return this.#getSession(project, conversation);
@@ -1861,37 +2783,70 @@ export class AgentManager {
     try {
       managed = await promise;
     } finally {
-      if (this.#sessionLoads.get(key) === promise) this.#sessionLoads.delete(key);
+      if (this.#sessionLoads.get(key) === promise)
+        this.#sessionLoads.delete(key);
       this.#flushInvalidatedProject(project.id);
     }
     // Settings may change while discovery or session creation is still pending.
-    if (this.#sessions.get(key) === managed && this.#runtimeChanged(managed)) this.#forgetConversation(key);
-    return this.#sessions.get(key) === managed ? managed : this.#getSession(project, conversation);
+    if (this.#sessions.get(key) === managed && this.#runtimeChanged(managed))
+      this.#forgetConversation(key);
+    return this.#sessions.get(key) === managed
+      ? managed
+      : this.#getSession(project, conversation);
   }
 
-  async #loadSession(project: ProjectState, conversation: StoredConversation): Promise<ManagedSession> {
+  async #loadSession(
+    project: ProjectState,
+    conversation: StoredConversation,
+  ): Promise<ManagedSession> {
     const key = conversationKey(project.id, conversation.summary.id);
     const runtimeRevisions = new Map(this.#runtimeRevisions);
-    const session = await (this.options.createSession ?? ((state, stored) => createPiSession(
-      state,
-      SessionManager.open(stored.sessionPath, sessionDirectory(state), state.workspacePath),
-      [],
-    )))(project, conversation);
+    const session = await (
+      this.options.createSession ??
+      ((state, stored) =>
+        createPiSession(
+          state,
+          SessionManager.open(
+            stored.sessionPath,
+            sessionDirectory(state),
+            state.workspacePath,
+          ),
+          [],
+        ))
+    )(project, conversation);
     if (this.#closing) {
       // `close` waits for this load's run, so the shutdown finishes before the daemon exits.
       await Promise.resolve(session.dispose()).catch(() => {});
       throw new Error("Agent manager is closing");
     }
-    const unsubscribe = session.subscribe((event) => this.#forwardEvent(project.id, conversation.summary.id, event));
-    const managed: ManagedSession = { session, unsubscribe, lastUsed: Date.now(), ...(session.runtime ? { runtimeRevision: runtimeRevisions.get(session.runtime) ?? 0 } : {}) };
+    const unsubscribe = session.subscribe((event) =>
+      this.#forwardEvent(project.id, conversation.summary.id, event),
+    );
+    const managed: ManagedSession = {
+      session,
+      unsubscribe,
+      lastUsed: Date.now(),
+      ...(session.runtime
+        ? { runtimeRevision: runtimeRevisions.get(session.runtime) ?? 0 }
+        : {}),
+    };
     this.#sessions.set(key, managed);
-    this.#idleSessionSweep ??= setInterval(() => this.#releaseIdleSessions(), IDLE_SESSION_SWEEP_MS);
+    this.#idleSessionSweep ??= setInterval(
+      () => this.#releaseIdleSessions(),
+      IDLE_SESSION_SWEEP_MS,
+    );
     this.#idleSessionSweep.unref();
     return managed;
   }
 
-  #forwardEvent(projectId: string, conversationId: string, event: CodingSessionEvent): void {
-    const active = this.#activeTurns.get(conversationKey(projectId, conversationId));
+  #forwardEvent(
+    projectId: string,
+    conversationId: string,
+    event: CodingSessionEvent,
+  ): void {
+    const active = this.#activeTurns.get(
+      conversationKey(projectId, conversationId),
+    );
     if (!active) return;
     if (event.type === "message_start" && isUserMessage(event.message)) {
       const initialMessage = !active.userMessageStarted;
@@ -1899,19 +2854,31 @@ export class AgentManager {
       const key = conversationKey(projectId, conversationId);
       const sessionManager = this.#sessions.get(key)?.session.sessionManager;
       // The edit of a message holds from here on.
-      if (active.left && sessionManager) carryTurnEnds(sessionManager, active.left, true);
+      if (active.left && sessionManager)
+        carryTurnEnds(sessionManager, active.left, true);
       active.left = undefined;
       active.entryBeforeMessage = sessionManager?.getBranch().at(-1)?.id;
-      if (initialMessage && this.#sessions.get(key)?.session.emitsInitialUserMessage) return;
+      if (
+        initialMessage &&
+        this.#sessions.get(key)?.session.emitsInitialUserMessage
+      )
+        return;
       const steering = this.#steeringPrompts.get(key) ?? [];
       const pending = this.#pendingPrompts.get(key) ?? [];
       const started = steering[0] ?? pending[0];
       if (!started) return;
-      appendPromptDetails(this.#sessions.get(key)?.session.sessionManager, started, started.wirePrompt);
-      if (steering.length > 0) this.#steeringPrompts.set(key, steering.slice(1));
+      appendPromptDetails(
+        this.#sessions.get(key)?.session.sessionManager,
+        started,
+        started.wirePrompt,
+      );
+      if (steering.length > 0)
+        this.#steeringPrompts.set(key, steering.slice(1));
       else this.#pendingPrompts.set(key, pending.slice(1));
-      if (active.images.length && active.startedEventId !== undefined) this.events.expireThrough(projectId, active.startedEventId);
-      if (started.images.length) this.events.expireThrough(projectId, started.queuedEventId);
+      if (active.images.length && active.startedEventId !== undefined)
+        this.events.expireThrough(projectId, active.startedEventId);
+      if (started.images.length)
+        this.events.expireThrough(projectId, started.queuedEventId);
       active.turnId = started.turnId;
       active.checkpointId = undefined;
       active.prompt = started.prompt;
@@ -1937,18 +2904,39 @@ export class AgentManager {
       const startedEvent = this.events.publish(
         projectId,
         "agent.started",
-        { prompt: started.prompt, ...(started.mentions.length ? { mentions: started.mentions } : {}), ...(started.images.length ? { images: started.images } : {}), ...(started.attachments.length ? { attachments: started.attachments } : {}) },
+        {
+          prompt: started.prompt,
+          ...(started.mentions.length ? { mentions: started.mentions } : {}),
+          ...(started.images.length ? { images: started.images } : {}),
+          ...(started.attachments.length
+            ? { attachments: started.attachments }
+            : {}),
+        },
         eventScope(active),
         started.images.length ? { prompt: started.prompt } : undefined,
       );
       active.startedEventId = startedEvent.id;
       active.startedAt = Date.parse(startedEvent.timestamp);
-      this.events.publish(projectId, "prompt.removed", {}, { conversationId, turnId: started.turnId });
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_start") {
+      this.events.publish(
+        projectId,
+        "prompt.removed",
+        {},
+        { conversationId, turnId: started.turnId },
+      );
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "text_start"
+    ) {
       const contentIndex = event.assistantMessageEvent.contentIndex;
-      active.assistantTextNormalizers.set(contentIndex, new AssistantTextStreamNormalizer());
+      active.assistantTextNormalizers.set(
+        contentIndex,
+        new AssistantTextStreamNormalizer(),
+      );
       active.completedAssistantIndexes.delete(contentIndex);
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "thinking_start") {
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "thinking_start"
+    ) {
       active.thinkingItemId = `${active.turnId}:thinking:${active.thinkingSequence++}`;
       this.#startItem(projectId, active, {
         id: active.thinkingItemId,
@@ -1957,8 +2945,13 @@ export class AgentManager {
         text: "",
         status: "inProgress",
       });
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "thinking_delta") {
-      const itemId = active.thinkingItemId ?? `${active.turnId}:thinking:${active.thinkingSequence++}`;
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "thinking_delta"
+    ) {
+      const itemId =
+        active.thinkingItemId ??
+        `${active.turnId}:thinking:${active.thinkingSequence++}`;
       if (!active.thinkingItemId) {
         active.thinkingItemId = itemId;
         this.#startItem(projectId, active, {
@@ -1970,23 +2963,42 @@ export class AgentManager {
         });
       }
       this.#appendItemText(active, itemId, event.assistantMessageEvent.delta);
-      this.events.publish(projectId, "item.reasoning.textDelta", { itemId, delta: event.assistantMessageEvent.delta }, eventScope(active));
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "thinking_end") {
+      this.events.publish(
+        projectId,
+        "item.reasoning.textDelta",
+        { itemId, delta: event.assistantMessageEvent.delta },
+        eventScope(active),
+      );
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "thinking_end"
+    ) {
       if (active.thinkingItemId) {
         const item = active.items.get(active.thinkingItemId);
         if (item?.type === "reasoning") {
-          this.#completeItem(projectId, active, { ...item, text: event.assistantMessageEvent.content, status: "completed" });
+          this.#completeItem(projectId, active, {
+            ...item,
+            text: event.assistantMessageEvent.content,
+            status: "completed",
+          });
         }
         active.thinkingItemId = undefined;
       }
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "text_delta"
+    ) {
       const contentIndex = event.assistantMessageEvent.contentIndex;
-      const normalizer = active.assistantTextNormalizers.get(contentIndex) ?? new AssistantTextStreamNormalizer();
+      const normalizer =
+        active.assistantTextNormalizers.get(contentIndex) ??
+        new AssistantTextStreamNormalizer();
       active.assistantTextNormalizers.set(contentIndex, normalizer);
       const delta = normalizer.push(event.assistantMessageEvent.delta);
-      const itemId = active.assistantItemIds.get(contentIndex) ?? (normalizer.text
-        ? `${active.turnId}:assistant:${active.assistantSequence++}`
-        : undefined);
+      const itemId =
+        active.assistantItemIds.get(contentIndex) ??
+        (normalizer.text
+          ? `${active.turnId}:assistant:${active.assistantSequence++}`
+          : undefined);
       if (!itemId) return;
       if (!active.assistantItemIds.has(contentIndex)) {
         active.assistantItemIds.set(contentIndex, itemId);
@@ -2000,15 +3012,25 @@ export class AgentManager {
       }
       if (delta) {
         this.#appendItemText(active, itemId, delta);
-        this.events.publish(projectId, "item.agentMessage.delta", { itemId, delta }, eventScope(active));
+        this.events.publish(
+          projectId,
+          "item.agentMessage.delta",
+          { itemId, delta },
+          eventScope(active),
+        );
       }
       const item = active.items.get(itemId);
       if (item?.type === "agentMessage" && item.text !== normalizer.text) {
         this.#updateItem(projectId, active, { ...item, text: normalizer.text });
       }
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "text_end") {
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "text_end"
+    ) {
       const contentIndex = event.assistantMessageEvent.contentIndex;
-      const normalizer = active.assistantTextNormalizers.get(contentIndex) ?? new AssistantTextStreamNormalizer();
+      const normalizer =
+        active.assistantTextNormalizers.get(contentIndex) ??
+        new AssistantTextStreamNormalizer();
       active.assistantTextNormalizers.set(contentIndex, normalizer);
       const delta = normalizer.finish(event.assistantMessageEvent.content);
       const text = normalizer.text;
@@ -2027,9 +3049,16 @@ export class AgentManager {
       if (itemId) {
         if (delta) {
           this.#appendItemText(active, itemId, delta);
-          this.events.publish(projectId, "item.agentMessage.delta", { itemId, delta }, eventScope(active));
+          this.events.publish(
+            projectId,
+            "item.agentMessage.delta",
+            { itemId, delta },
+            eventScope(active),
+          );
         }
-        const phase = assistantBlockPhase(event.assistantMessageEvent.partial.content[contentIndex]);
+        const phase = assistantBlockPhase(
+          event.assistantMessageEvent.partial.content[contentIndex],
+        );
         const item = active.items.get(itemId);
         if (phase && item?.type === "agentMessage") {
           this.#completeItem(projectId, active, {
@@ -2041,16 +3070,42 @@ export class AgentManager {
           active.completedAssistantIndexes.add(contentIndex);
         }
       }
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "toolcall_start") {
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "toolcall_start"
+    ) {
       const contentIndex = event.assistantMessageEvent.contentIndex;
-      const toolCall = partialToolCall(event.assistantMessageEvent.partial, contentIndex);
-      if (!toolCall?.name || toolCall.name === "update_plan" || toolCall.name === "questionnaire") return;
+      const toolCall = partialToolCall(
+        event.assistantMessageEvent.partial,
+        contentIndex,
+      );
+      if (
+        !toolCall?.name ||
+        toolCall.name === "update_plan" ||
+        toolCall.name === "questionnaire"
+      )
+        return;
       const itemId = `${active.turnId}:tool:${active.assistantSequence++}`;
-      const toolCallId = toolCall.id || `${active.turnId}:preparing:${contentIndex}`;
+      const toolCallId =
+        toolCall.id || `${active.turnId}:preparing:${contentIndex}`;
       active.preparingToolItemIds.set(contentIndex, itemId);
       if (toolCall.id) active.toolItemIds.set(toolCall.id, itemId);
-      this.#startItem(projectId, active, toolThreadItem(active.turnId, itemId, toolCallId, toolCall.name, undefined, "preparing"));
-    } else if (event.type === "message_update" && event.assistantMessageEvent.type === "toolcall_end") {
+      this.#startItem(
+        projectId,
+        active,
+        toolThreadItem(
+          active.turnId,
+          itemId,
+          toolCallId,
+          toolCall.name,
+          undefined,
+          "preparing",
+        ),
+      );
+    } else if (
+      event.type === "message_update" &&
+      event.assistantMessageEvent.type === "toolcall_end"
+    ) {
       const { contentIndex, toolCall } = event.assistantMessageEvent;
       if (toolCall.name === "questionnaire") {
         active.preparingToolItemIds.delete(contentIndex);
@@ -2060,51 +3115,113 @@ export class AgentManager {
         active.preparingToolItemIds.delete(contentIndex);
         return;
       }
-      const itemId = active.preparingToolItemIds.get(contentIndex) ?? `${active.turnId}:tool:${active.assistantSequence++}`;
+      const itemId =
+        active.preparingToolItemIds.get(contentIndex) ??
+        `${active.turnId}:tool:${active.assistantSequence++}`;
       active.preparingToolItemIds.delete(contentIndex);
       active.toolItemIds.set(toolCall.id, itemId);
       const args = toolArguments(toolCall.name, toolCall.arguments);
-      this.#updateItem(projectId, active, toolThreadItem(active.turnId, itemId, toolCall.id, toolCall.name, args, "preparing"));
+      this.#updateItem(
+        projectId,
+        active,
+        toolThreadItem(
+          active.turnId,
+          itemId,
+          toolCall.id,
+          toolCall.name,
+          args,
+          "preparing",
+        ),
+      );
     } else if (event.type === "message_end" && isUserMessage(event.message)) {
       // The checkpoint extension has run by now and Pi has not stored the message yet, so the entry is among those
       // added since the message started; the end of an earlier turn may have been recorded after it. An entry
       // that was there already is not this message's: after an edit the last one is the checkpoint of the message
       // that was replaced, and stays the last one when the snapshot then fails.
-      const branch = this.#sessions.get(conversationKey(projectId, conversationId))?.session.sessionManager?.getBranch() ?? [];
-      const before = branch.findIndex((candidate) => candidate.id === active.entryBeforeMessage);
+      const branch =
+        this.#sessions
+          .get(conversationKey(projectId, conversationId))
+          ?.session.sessionManager?.getBranch() ?? [];
+      const before = branch.findIndex(
+        (candidate) => candidate.id === active.entryBeforeMessage,
+      );
       // Where the message started is not known in a session that was empty then; its checkpoint is the last entry.
       const added = before < 0 ? branch.slice(-1) : branch.slice(before + 1);
-      const entry = added.findLast((candidate) => candidate.type === "custom" && candidate.customType === CHECKPOINT_ENTRY);
-      const checkpoint = entry?.type === "custom" ? parseStoredCheckpoint(entry.data) : undefined;
-      active.checkpoints.push(entry && checkpoint ? { id: entry.id, commit: checkpoint.commit } : undefined);
+      const entry = added.findLast(
+        (candidate) =>
+          candidate.type === "custom" &&
+          candidate.customType === CHECKPOINT_ENTRY,
+      );
+      const checkpoint =
+        entry?.type === "custom"
+          ? parseStoredCheckpoint(entry.data)
+          : undefined;
+      active.checkpoints.push(
+        entry && checkpoint
+          ? { id: entry.id, commit: checkpoint.commit }
+          : undefined,
+      );
       if (entry && checkpoint) {
         active.checkpointId = entry.id;
-        this.events.publish(projectId, "checkpoint.created", { checkpointId: entry.id }, eventScope(active));
+        this.events.publish(
+          projectId,
+          "checkpoint.created",
+          { checkpointId: entry.id },
+          eventScope(active),
+        );
       }
-    } else if (event.type === "message_end" && isAssistantMessage(event.message)) {
+    } else if (
+      event.type === "message_end" &&
+      isAssistantMessage(event.message)
+    ) {
       const responseIds = [...active.assistantItemIds.values()];
-      const sessionManager = this.#sessions.get(conversationKey(projectId, conversationId))?.session.sessionManager;
+      const sessionManager = this.#sessions.get(
+        conversationKey(projectId, conversationId),
+      )?.session.sessionManager;
       queueMicrotask(() => {
-        const entry = sessionManager?.getBranch().findLast((entry) => entry.type === "message" && entry.message === event.message);
+        const entry = sessionManager
+          ?.getBranch()
+          .findLast(
+            (entry) =>
+              entry.type === "message" && entry.message === event.message,
+          );
         if (!entry) return;
         for (const id of responseIds) {
           const item = active.items.get(id);
-          if (item?.type === "agentMessage" && item.status === "completed" && item.phase === "final_answer") {
-            this.#updateItem(projectId, active, { ...item, branchEntryId: entry.id });
+          if (
+            item?.type === "agentMessage" &&
+            item.status === "completed" &&
+            item.phase === "final_answer"
+          ) {
+            this.#updateItem(projectId, active, {
+              ...item,
+              branchEntryId: entry.id,
+            });
           }
         }
       });
       const status = threadItemStatus(event.message.stopReason);
-      active.lastError = event.message.stopReason === "error" ? this.#turnError(active, assistantMessageError(event.message)) : undefined;
+      active.lastError =
+        event.message.stopReason === "error"
+          ? this.#turnError(active, assistantMessageError(event.message))
+          : undefined;
       for (const [contentIndex, itemId] of active.assistantItemIds) {
-        if (status === "completed" && active.completedAssistantIndexes.has(contentIndex)) continue;
-        const content = Array.isArray(event.message.content) ? event.message.content[contentIndex] : undefined;
+        if (
+          status === "completed" &&
+          active.completedAssistantIndexes.has(contentIndex)
+        )
+          continue;
+        const content = Array.isArray(event.message.content)
+          ? event.message.content[contentIndex]
+          : undefined;
         const phase = assistantMessagePhase(content, event.message.stopReason);
         const item = active.items.get(itemId);
         if (item?.type !== "agentMessage") continue;
         this.#completeItem(projectId, active, {
           ...item,
-          ...(content && content.type === "text" ? { text: normalizeAssistantText(content.text) } : {}),
+          ...(content && content.type === "text"
+            ? { text: normalizeAssistantText(content.text) }
+            : {}),
           status,
           ...(phase ? { phase } : {}),
           ...(active.lastError ? { error: active.lastError } : {}),
@@ -2127,7 +3244,10 @@ export class AgentManager {
       active.assistantTextNormalizers.clear();
       active.completedAssistantIndexes.clear();
       active.preparingToolItemIds.clear();
-    } else if (event.type === "auto_retry_start" || event.type === "native_retry_start") {
+    } else if (
+      event.type === "auto_retry_start" ||
+      event.type === "native_retry_start"
+    ) {
       active.retryAttempts = (active.retryAttempts ?? 0) + 1;
       const item: Extract<ThreadItem, { type: "retry" }> = {
         id: `${active.turnId}:retry`,
@@ -2141,23 +3261,44 @@ export class AgentManager {
       };
       active.retryItemId = item.id;
       this.#updateItem(projectId, active, item);
-    } else if (event.type === "auto_retry_end" || event.type === "native_retry_recovered" || event.type === "native_turn_error") {
-      const item = active.retryItemId ? active.items.get(active.retryItemId) : undefined;
+    } else if (
+      event.type === "auto_retry_end" ||
+      event.type === "native_retry_recovered" ||
+      event.type === "native_turn_error"
+    ) {
+      const item = active.retryItemId
+        ? active.items.get(active.retryItemId)
+        : undefined;
       if (event.type === "native_turn_error") {
         if (isCancelling(active)) return;
         const error = this.#retryError(active, event.message);
         // Keep the row until the native turn settles with its authoritative outcome.
-        if (item?.type === "retry") this.#completeItem(projectId, active, { ...item, status: "failed", error });
+        if (item?.type === "retry")
+          this.#completeItem(projectId, active, {
+            ...item,
+            status: "failed",
+            error,
+          });
         else this.#ensureTerminalAgentItem(projectId, active, "failed", error);
         return;
       }
       if (item?.type === "retry") {
         if (event.type === "native_retry_recovered" || event.success) {
-          this.#completeItem(projectId, active, { ...item, status: "completed" });
+          this.#completeItem(projectId, active, {
+            ...item,
+            status: "completed",
+          });
           active.items.delete(item.id);
         } else {
-          const error = this.#retryError(active, event.finalError ?? active.lastError?.message ?? item.error.message);
-          this.#completeItem(projectId, active, { ...item, status: "failed", error });
+          const error = this.#retryError(
+            active,
+            event.finalError ?? active.lastError?.message ?? item.error.message,
+          );
+          this.#completeItem(projectId, active, {
+            ...item,
+            status: "failed",
+            error,
+          });
         }
       }
       active.retryItemId = undefined;
@@ -2172,46 +3313,89 @@ export class AgentManager {
       active.startedAt ??= Date.parse(started.timestamp);
     } else if (event.type === "compaction_end") {
       const stopped = event.aborted && isCancelling(active);
-      const status = stopped ? "cancelled" : event.aborted || event.errorMessage ? "failed" : "completed";
-      const error = event.errorMessage ?? (event.aborted
-        ? event.willRetry ? "Context compaction interrupted; retrying" : stopped ? "Context compaction stopped" : "Context compaction interrupted"
-        : undefined);
+      const status = stopped
+        ? "cancelled"
+        : event.aborted || event.errorMessage
+          ? "failed"
+          : "completed";
+      const error =
+        event.errorMessage ??
+        (event.aborted
+          ? event.willRetry
+            ? "Context compaction interrupted; retrying"
+            : stopped
+              ? "Context compaction stopped"
+              : "Context compaction interrupted"
+          : undefined);
       this.#completeItem(projectId, active, {
         id: `${active.turnId}:compaction`,
         turnId: active.turnId,
         type: "contextCompaction",
         status,
-        ...(event.result ? {
-          summary: event.result.summary,
-          tokensBefore: event.result.tokensBefore,
-          estimatedTokensAfter: event.result.estimatedTokensAfter,
-        } : {}),
+        ...(event.result
+          ? {
+              summary: event.result.summary,
+              tokensBefore: event.result.tokensBefore,
+              estimatedTokensAfter: event.result.estimatedTokensAfter,
+            }
+          : {}),
         ...(error ? { error: normalizeAgentError(error) } : {}),
       });
     } else if (event.type === "tool_execution_start") {
       if (event.toolName === PROPOSED_PLAN_TOOL) {
-        const item = proposedPlanItem(active.turnId, event.toolCallId, event.args);
+        const item = proposedPlanItem(
+          active.turnId,
+          event.toolCallId,
+          event.args,
+        );
         if (item) {
           this.#updateItem(projectId, active, item);
           this.#completeItem(projectId, active, item);
         }
         return;
       }
-      if (event.toolName === "update_plan" || event.toolName === "questionnaire") return;
-      const itemId = active.toolItemIds.get(event.toolCallId) ?? `${active.turnId}:tool:${event.toolCallId}`;
+      if (
+        event.toolName === "update_plan" ||
+        event.toolName === "questionnaire"
+      )
+        return;
+      const itemId =
+        active.toolItemIds.get(event.toolCallId) ??
+        `${active.turnId}:tool:${event.toolCallId}`;
       active.toolItemIds.set(event.toolCallId, itemId);
       const args = toolArguments(event.toolName, event.args);
-      this.#updateItem(projectId, active, toolThreadItem(active.turnId, itemId, event.toolCallId, event.toolName, args, "inProgress"));
+      this.#updateItem(
+        projectId,
+        active,
+        toolThreadItem(
+          active.turnId,
+          itemId,
+          event.toolCallId,
+          event.toolName,
+          args,
+          "inProgress",
+        ),
+      );
     } else if (event.type === "tool_execution_update") {
-      if (event.toolName === "update_plan" || event.toolName === "questionnaire") return;
+      if (
+        event.toolName === "update_plan" ||
+        event.toolName === "questionnaire"
+      )
+        return;
       const result = toolOutput(event.partialResult);
-      const itemId = active.toolItemIds.get(event.toolCallId) ?? `${active.turnId}:tool:${event.toolCallId}`;
+      const itemId =
+        active.toolItemIds.get(event.toolCallId) ??
+        `${active.turnId}:tool:${event.toolCallId}`;
       const item = active.items.get(itemId);
       if (item?.type === "dynamicToolCall" || item?.type === "mcpToolCall") {
         this.#updateItem(projectId, active, { ...item, ...result });
       }
     } else if (event.type === "tool_execution_end") {
-      if (event.toolName === "questionnaire" || event.toolName === PROPOSED_PLAN_TOOL) return;
+      if (
+        event.toolName === "questionnaire" ||
+        event.toolName === PROPOSED_PLAN_TOOL
+      )
+        return;
       if (event.toolName === "update_plan") {
         const plan = toolPlan(event.result);
         if (!event.isError && plan) {
@@ -2227,13 +3411,27 @@ export class AgentManager {
         return;
       }
       const result = toolOutput(event.result);
-      const itemId = active.toolItemIds.get(event.toolCallId) ?? `${active.turnId}:tool:${event.toolCallId}`;
+      const itemId =
+        active.toolItemIds.get(event.toolCallId) ??
+        `${active.turnId}:tool:${event.toolCallId}`;
       const current = active.items.get(itemId);
-      const item = current?.type === "dynamicToolCall" || current?.type === "mcpToolCall"
-        ? current
-        : toolThreadItem(active.turnId, itemId, event.toolCallId, event.toolName, undefined, "inProgress");
+      const item =
+        current?.type === "dynamicToolCall" || current?.type === "mcpToolCall"
+          ? current
+          : toolThreadItem(
+              active.turnId,
+              itemId,
+              event.toolCallId,
+              event.toolName,
+              undefined,
+              "inProgress",
+            );
       if (event.isError && item.type === "mcpToolCall" && item.server)
-        this.options.onMcpToolFailed?.(item.server, item.tool, result.output ?? "");
+        this.options.onMcpToolFailed?.(
+          item.server,
+          item.tool,
+          result.output ?? "",
+        );
       this.#completeItem(projectId, active, {
         ...item,
         status: event.isError ? "failed" : "completed",
@@ -2244,7 +3442,12 @@ export class AgentManager {
 
   #startItem(projectId: string, active: ActiveTurn, item: ThreadItem) {
     active.items.set(item.id, item);
-    return this.events.publish(projectId, "item.started", { item }, eventScope(active));
+    return this.events.publish(
+      projectId,
+      "item.started",
+      { item },
+      eventScope(active),
+    );
   }
 
   #updateItem(projectId: string, active: ActiveTurn, item: ThreadItem): void {
@@ -2255,11 +3458,25 @@ export class AgentManager {
 
   #completeItem(projectId: string, active: ActiveTurn, item: ThreadItem): void {
     const previous = active.items.get(item.id);
-    if (item.type === "approvalRequest" && previous?.type === "approvalRequest" && previous.status === "inProgress") {
-      this.#sessions.get(conversationKey(projectId, active.conversationId))?.session.sessionManager?.appendCustomEntry("ohmygame-approval", { version: 1, item });
+    if (
+      item.type === "approvalRequest" &&
+      previous?.type === "approvalRequest" &&
+      previous.status === "inProgress"
+    ) {
+      this.#sessions
+        .get(conversationKey(projectId, active.conversationId))
+        ?.session.sessionManager?.appendCustomEntry("ohmygame-approval", {
+          version: 1,
+          item,
+        });
     }
     active.items.set(item.id, item);
-    this.events.publish(projectId, "item.completed", { item }, eventScope(active));
+    this.events.publish(
+      projectId,
+      "item.completed",
+      { item },
+      eventScope(active),
+    );
   }
 
   #appendItemText(active: ActiveTurn, itemId: string, delta: string): void {
@@ -2269,36 +3486,69 @@ export class AgentManager {
     }
   }
 
-  #completeOpenItems(projectId: string, active: ActiveTurn, status: "completed" | "cancelled" | "failed", error?: ThreadItemError): void {
+  #completeOpenItems(
+    projectId: string,
+    active: ActiveTurn,
+    status: "completed" | "cancelled" | "failed",
+    error?: ThreadItemError,
+  ): void {
     for (const item of active.items.values()) {
-      if (item.type === "agentMessage" && item.id === terminalAgentItemId(active.turnId)) {
+      if (
+        item.type === "agentMessage" &&
+        item.id === terminalAgentItemId(active.turnId)
+      ) {
         // A reported native error is live feedback. The final message supplies the stored error.
         this.#completeItem(projectId, active, { ...item, status: "completed" });
         active.items.delete(item.id);
       } else if (item.type === "agentMessage" && item.status === "inProgress") {
-        this.#completeItem(projectId, active, { ...item, status, ...(status === "failed" && error ? { error } : {}) });
-      } else if (item.type === "reasoning" && item.status === "inProgress") {
-        this.#completeItem(projectId, active, { ...item, status: "completed" });
-      } else if ((item.type === "dynamicToolCall" || item.type === "mcpToolCall") &&
-        (item.status === "preparing" || item.status === "inProgress")) {
-        this.#completeItem(projectId, active, { ...item, status: "failed" });
-      } else if (item.type === "contextCompaction" && item.status === "inProgress") {
         this.#completeItem(projectId, active, {
           ...item,
-          status: status === "completed" ? "completed" : status === "cancelled" ? "cancelled" : "failed",
+          status,
+          ...(status === "failed" && error ? { error } : {}),
+        });
+      } else if (item.type === "reasoning" && item.status === "inProgress") {
+        this.#completeItem(projectId, active, { ...item, status: "completed" });
+      } else if (
+        (item.type === "dynamicToolCall" || item.type === "mcpToolCall") &&
+        (item.status === "preparing" || item.status === "inProgress")
+      ) {
+        this.#completeItem(projectId, active, { ...item, status: "failed" });
+      } else if (
+        item.type === "contextCompaction" &&
+        item.status === "inProgress"
+      ) {
+        this.#completeItem(projectId, active, {
+          ...item,
+          status:
+            status === "completed"
+              ? "completed"
+              : status === "cancelled"
+                ? "cancelled"
+                : "failed",
           ...(error ? { error } : {}),
         });
       } else if (item.type === "retry" && item.id === active.retryItemId) {
-        const hideRetry = status === "completed" || (status === "cancelled" && item.status === "failed");
+        const hideRetry =
+          status === "completed" ||
+          (status === "cancelled" && item.status === "failed");
         this.#completeItem(projectId, active, {
           ...item,
           status: hideRetry ? "completed" : "failed",
           ...(error ? { error } : {}),
         });
         if (hideRetry) active.items.delete(item.id);
-      } else if (item.type === "approvalRequest" && item.status === "inProgress") {
-        this.#completeItem(projectId, active, { ...item, status: status === "failed" ? "failed" : "cancelled" });
-      } else if (item.type === "userInputRequest" && item.status === "inProgress") {
+      } else if (
+        item.type === "approvalRequest" &&
+        item.status === "inProgress"
+      ) {
+        this.#completeItem(projectId, active, {
+          ...item,
+          status: status === "failed" ? "failed" : "cancelled",
+        });
+      } else if (
+        item.type === "userInputRequest" &&
+        item.status === "inProgress"
+      ) {
         this.#completeItem(projectId, active, {
           ...item,
           status: status === "cancelled" ? "cancelled" : "failed",
@@ -2308,10 +3558,18 @@ export class AgentManager {
     }
   }
 
-  #ensureTerminalAgentItem(projectId: string, active: ActiveTurn, status: "cancelled" | "failed", error?: ThreadItemError): void {
-    const previous = [...active.items.values()].findLast((item) => item.type === "agentMessage");
+  #ensureTerminalAgentItem(
+    projectId: string,
+    active: ActiveTurn,
+    status: "cancelled" | "failed",
+    error?: ThreadItemError,
+  ): void {
+    const previous = [...active.items.values()].findLast(
+      (item) => item.type === "agentMessage",
+    );
     if (previous?.type === "agentMessage" && previous.status === status) {
-      if (error && previous.error !== error) this.#completeItem(projectId, active, { ...previous, error });
+      if (error && previous.error !== error)
+        this.#completeItem(projectId, active, { ...previous, error });
       return;
     }
     const item: Extract<ThreadItem, { type: "agentMessage" }> = {
@@ -2335,36 +3593,72 @@ export class AgentManager {
 
   #retryError(active: ActiveTurn, message: string): ThreadItemError {
     const error = normalizeAgentError(message);
-    return this.#turnError(active, active.lastError?.message === error.message ? active.lastError : error);
+    return this.#turnError(
+      active,
+      active.lastError?.message === error.message ? active.lastError : error,
+    );
   }
 
   #turnError(active: ActiveTurn, error: ThreadItemError): ThreadItemError {
-    const model = this.#sessions.get(conversationKey(active.projectId, active.conversationId))?.session.model;
+    const model = this.#sessions.get(
+      conversationKey(active.projectId, active.conversationId),
+    )?.session.model;
     return normalizeAgentError(error.message, {
-      ...(model ? { provider: model.provider, model: model.id, endpoint: model.baseUrl } : {}),
+      ...(model
+        ? { provider: model.provider, model: model.id, endpoint: model.baseUrl }
+        : {}),
       ...error.diagnostics,
       ...this.options.errorDiagnostics?.(),
-      ...(active.retryAttempts !== undefined ? { retryAttempts: active.retryAttempts } : {}),
+      ...(active.retryAttempts !== undefined
+        ? { retryAttempts: active.retryAttempts }
+        : {}),
     });
   }
 
-  #markError(projectId: string, active: ActiveTurn, failure: ThreadItemError): void {
+  #markError(
+    projectId: string,
+    active: ActiveTurn,
+    failure: ThreadItemError,
+  ): void {
     const error = this.#turnError(active, failure);
     this.#completeOpenItems(projectId, active, "failed", error);
     this.#ensureTerminalAgentItem(projectId, active, "failed", error);
     try {
-      this.#sessions.get(conversationKey(projectId, active.conversationId))?.session.sessionManager?.appendCustomEntry(AGENT_ERROR_ENTRY, {
-        version: 1, error, ...(!active.userMessageStarted ? { beforeUserMessage: true } : {}),
-      });
+      this.#sessions
+        .get(conversationKey(projectId, active.conversationId))
+        ?.session.sessionManager?.appendCustomEntry(AGENT_ERROR_ENTRY, {
+          version: 1,
+          error,
+          ...(!active.userMessageStarted ? { beforeUserMessage: true } : {}),
+        });
     } catch {
       console.warn("Could not save agent failure diagnostics");
     }
     // Carrying on as a normal turn would drop a planning turn's limits, such as being read-only.
-    this.#setState(projectId, active.conversationId, { status: "error", error: error.message }, error.code === "quota_exceeded" && active.mode !== "planning");
-    this.events.publish(projectId, "agent.error", { error: error.message, ...(error.code ? { code: error.code } : {}), ...(error.diagnostics ? { diagnostics: error.diagnostics } : {}) }, eventScope(active));
+    this.#setState(
+      projectId,
+      active.conversationId,
+      { status: "error", error: error.message },
+      error.code === "quota_exceeded" && active.mode !== "planning",
+    );
+    this.events.publish(
+      projectId,
+      "agent.error",
+      {
+        error: error.message,
+        ...(error.code ? { code: error.code } : {}),
+        ...(error.diagnostics ? { diagnostics: error.diagnostics } : {}),
+      },
+      eventScope(active),
+    );
   }
 
-  #setState(projectId: string, conversationId: string, state: ConversationAgentState, limitReached = false): void {
+  #setState(
+    projectId: string,
+    conversationId: string,
+    state: ConversationAgentState,
+    limitReached = false,
+  ): void {
     this.#agentStates.set(conversationKey(projectId, conversationId), state);
     this.options.onActivityChange?.();
     this.options.onLimitChange?.(projectId, conversationId, limitReached);
@@ -2372,7 +3666,12 @@ export class AgentManager {
 
   isProjectBusy(projectId: string): boolean {
     const prefix = `${projectId}:`;
-    return this.#puttingBack.has(projectId) || [...this.#activeTurns.keys(), ...this.#revisions].some((key) => key.startsWith(prefix));
+    return (
+      this.#puttingBack.has(projectId) ||
+      [...this.#activeTurns.keys(), ...this.#revisions].some((key) =>
+        key.startsWith(prefix),
+      )
+    );
   }
 
   invalidateProjectSessions(projectId: string): void {
@@ -2394,9 +3693,21 @@ export class AgentManager {
   #flushInvalidatedProject(projectId: string): void {
     const prefix = `${projectId}:`;
     for (const [key, managed] of this.#sessions) {
-      if (key.startsWith(prefix) && this.#runtimeChanged(managed) && !this.#activeTurns.has(key) && !this.#revisions.has(key) && !this.#sessionLoads.has(key)) this.#forgetConversation(key);
+      if (
+        key.startsWith(prefix) &&
+        this.#runtimeChanged(managed) &&
+        !this.#activeTurns.has(key) &&
+        !this.#revisions.has(key) &&
+        !this.#sessionLoads.has(key)
+      )
+        this.#forgetConversation(key);
     }
-    if (!this.#invalidatedProjects.has(projectId) || this.isProjectBusy(projectId) || [...this.#sessionLoads.keys()].some((key) => key.startsWith(prefix))) return;
+    if (
+      !this.#invalidatedProjects.has(projectId) ||
+      this.isProjectBusy(projectId) ||
+      [...this.#sessionLoads.keys()].some((key) => key.startsWith(prefix))
+    )
+      return;
     this.#invalidatedProjects.delete(projectId);
     for (const key of this.#sessions.keys()) {
       if (key.startsWith(prefix)) this.#forgetConversation(key);
@@ -2405,7 +3716,10 @@ export class AgentManager {
 
   #runtimeChanged(managed: ManagedSession): boolean {
     const runtime = managed.session.runtime;
-    return !!runtime && managed.runtimeRevision !== (this.#runtimeRevisions.get(runtime) ?? 0);
+    return (
+      !!runtime &&
+      managed.runtimeRevision !== (this.#runtimeRevisions.get(runtime) ?? 0)
+    );
   }
 
   /**
@@ -2418,11 +3732,17 @@ export class AgentManager {
     const now = Date.now();
     for (const [key, managed] of this.#sessions) {
       if (managed.session.runtime) continue;
-      const busy = this.#activeTurns.has(key) || this.#revisions.has(key) || this.#archiving.has(key)
-        || this.#sessionChanges.has(key) || this.#queueMutations.has(key)
-        || Boolean(this.#pendingPrompts.get(key)?.length) || Boolean(this.#steeringPrompts.get(key)?.length);
+      const busy =
+        this.#activeTurns.has(key) ||
+        this.#revisions.has(key) ||
+        this.#archiving.has(key) ||
+        this.#sessionChanges.has(key) ||
+        this.#queueMutations.has(key) ||
+        Boolean(this.#pendingPrompts.get(key)?.length) ||
+        Boolean(this.#steeringPrompts.get(key)?.length);
       if (busy) managed.lastUsed = now;
-      else if (now - managed.lastUsed >= IDLE_SESSION_MS) void this.#forgetConversation(key);
+      else if (now - managed.lastUsed >= IDLE_SESSION_MS)
+        void this.#forgetConversation(key);
     }
   }
 
@@ -2432,10 +3752,13 @@ export class AgentManager {
     if (!managed) return this.#conversationDisposals.get(key);
     managed.unsubscribe();
     this.#sessions.delete(key);
-    const stopped = Promise.resolve(managed.session.dispose()).catch(() => {}).finally(() => {
-      this.#sessionDisposals.delete(managed.session);
-      if (this.#conversationDisposals.get(key) === stopped) this.#conversationDisposals.delete(key);
-    });
+    const stopped = Promise.resolve(managed.session.dispose())
+      .catch(() => {})
+      .finally(() => {
+        this.#sessionDisposals.delete(managed.session);
+        if (this.#conversationDisposals.get(key) === stopped)
+          this.#conversationDisposals.delete(key);
+      });
     this.#sessionDisposals.set(managed.session, stopped);
     this.#conversationDisposals.set(key, stopped);
     return stopped;
@@ -2459,21 +3782,39 @@ export class AgentManager {
  * history, and a session keeps running on them, so moving back past where they
  * were chosen brings them along.
  */
-export function carrySettings(sessionManager: NonNullable<CodingSession["sessionManager"]>, left: readonly SessionEntry[]): void {
+export function carrySettings(
+  sessionManager: NonNullable<CodingSession["sessionManager"]>,
+  left: readonly SessionEntry[],
+): void {
   const kept = new Set(sessionManager.getBranch().map((entry) => entry.id));
   const gone = left.filter((entry) => !kept.has(entry.id));
   const model = gone.findLast((entry) => entry.type === "model_change");
   const selected = sessionManager.buildSessionContext().model;
-  if (model?.type === "model_change" && (selected?.provider !== model.provider || selected.modelId !== model.modelId)) {
+  if (
+    model?.type === "model_change" &&
+    (selected?.provider !== model.provider ||
+      selected.modelId !== model.modelId)
+  ) {
     sessionManager.appendModelChange(model.provider, model.modelId);
   }
-  const thinking = gone.findLast((entry) => entry.type === "thinking_level_change");
-  if (thinking?.type === "thinking_level_change") sessionManager.appendThinkingLevelChange(thinking.thinkingLevel);
-  const native = gone.findLast((entry) => entry.type === "custom" && entry.customType === NATIVE_REASONING_ENTRY);
-  if (native?.type === "custom") sessionManager.appendCustomEntry(NATIVE_REASONING_ENTRY, native.data);
+  const thinking = gone.findLast(
+    (entry) => entry.type === "thinking_level_change",
+  );
+  if (thinking?.type === "thinking_level_change")
+    sessionManager.appendThinkingLevelChange(thinking.thinkingLevel);
+  const native = gone.findLast(
+    (entry) =>
+      entry.type === "custom" && entry.customType === NATIVE_REASONING_ENTRY,
+  );
+  if (native?.type === "custom")
+    sessionManager.appendCustomEntry(NATIVE_REASONING_ENTRY, native.data);
 }
 
-function carryTurnEnds(sessionManager: NonNullable<CodingSession["sessionManager"]>, left: readonly SessionEntry[], undone = false): void {
+function carryTurnEnds(
+  sessionManager: NonNullable<CodingSession["sessionManager"]>,
+  left: readonly SessionEntry[],
+  undone = false,
+): void {
   carrySettings(sessionManager, left);
   const kept = sessionManager.getBranch();
   const ids = new Set(kept.map((entry) => entry.id));
@@ -2485,7 +3826,10 @@ function carryTurnEnds(sessionManager: NonNullable<CodingSession["sessionManager
     if (entry.type === "message" && entry.message.role === "user") {
       if (checkpoint) turns.add(checkpoint);
       checkpoint = undefined;
-    } else if (entry.type === "custom" && entry.customType === CHECKPOINT_ENTRY) {
+    } else if (
+      entry.type === "custom" &&
+      entry.customType === CHECKPOINT_ENTRY
+    ) {
       checkpoint = entry.id;
     } else if (entry.type === "custom" && entry.customType === TURN_END_ENTRY) {
       const end = parseStoredTurnEnd(entry.data);
@@ -2493,9 +3837,15 @@ function carryTurnEnds(sessionManager: NonNullable<CodingSession["sessionManager
     }
   }
   for (const entry of left) {
-    if (entry.type !== "custom" || entry.customType !== TURN_END_ENTRY || ids.has(entry.id)) continue;
+    if (
+      entry.type !== "custom" ||
+      entry.customType !== TURN_END_ENTRY ||
+      ids.has(entry.id)
+    )
+      continue;
     const end = parseStoredTurnEnd(entry.data);
-    if (!end || !turns.has(end.checkpoint) || ended.has(end.checkpoint)) continue;
+    if (!end || !turns.has(end.checkpoint) || ended.has(end.checkpoint))
+      continue;
     sessionManager.appendCustomEntry(TURN_END_ENTRY, end);
     ended.add(end.checkpoint);
   }
@@ -2503,11 +3853,18 @@ function carryTurnEnds(sessionManager: NonNullable<CodingSession["sessionManager
   // The last undo of a turn says how it stands, and is read after the end of that turn.
   const last = new Map<string, StoredCheckpointUndone>();
   for (const entry of left) {
-    if (entry.type !== "custom" || entry.customType !== CHECKPOINT_UNDONE_ENTRY || ids.has(entry.id)) continue;
+    if (
+      entry.type !== "custom" ||
+      entry.customType !== CHECKPOINT_UNDONE_ENTRY ||
+      ids.has(entry.id)
+    )
+      continue;
     const stored = parseStoredCheckpointUndone(entry.data);
-    if (stored && turns.has(stored.checkpoint) && ended.has(stored.checkpoint)) last.set(stored.checkpoint, stored);
+    if (stored && turns.has(stored.checkpoint) && ended.has(stored.checkpoint))
+      last.set(stored.checkpoint, stored);
   }
-  for (const stored of last.values()) sessionManager.appendCustomEntry(CHECKPOINT_UNDONE_ENTRY, stored);
+  for (const stored of last.values())
+    sessionManager.appendCustomEntry(CHECKPOINT_UNDONE_ENTRY, stored);
 }
 
 const REFERENCE_MARKER = "<workspace-file-references>";
@@ -2529,10 +3886,18 @@ const CLOSING_MS = 30_000;
 const TOO_LONG = Symbol("too long");
 
 /** Gives what the work gives, or `TOO_LONG` when it has not come back after `ms`. The work itself goes on. */
-async function within<T>(work: Promise<T>, ms: number): Promise<T | typeof TOO_LONG> {
+async function within<T>(
+  work: Promise<T>,
+  ms: number,
+): Promise<T | typeof TOO_LONG> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([work, new Promise<typeof TOO_LONG>((resolve) => { timer = setTimeout(() => resolve(TOO_LONG), ms); })]);
+    return await Promise.race([
+      work,
+      new Promise<typeof TOO_LONG>((resolve) => {
+        timer = setTimeout(() => resolve(TOO_LONG), ms);
+      }),
+    ]);
   } finally {
     clearTimeout(timer);
   }
@@ -2549,19 +3914,29 @@ interface StoredPromptDetails {
   attachmentContext: string;
 }
 
-function promptWithReferences(prompt: string, references: PromptReference[]): string {
+function promptWithReferences(
+  prompt: string,
+  references: PromptReference[],
+): string {
   if (references.length === 0) return prompt;
   return `${prompt}\n\n${REFERENCE_MARKER}\n${JSON.stringify(references.map(({ path }) => path))}\n</workspace-file-references>`;
 }
 
 /** The Skills a message names, each as the block Pi itself writes for `/skill:`, before the message. */
-export function skillBlocksPrompt(prompt: string, skills: ReadonlyArray<{ name: string; filePath: string; baseDir: string }>): string {
+export function skillBlocksPrompt(
+  prompt: string,
+  skills: ReadonlyArray<{ name: string; filePath: string; baseDir: string }>,
+): string {
   const byName = new Map(skills.map((skill) => [skill.name, skill]));
   const blocks = invokedSkills(prompt, byName.keys()).flatMap((name) => {
     const skill = byName.get(name)!;
     try {
-      const body = stripFrontmatter(readFileSync(skill.filePath, "utf8")).trim();
-      return [`<skill name="${skill.name}" location="${skill.filePath}">\nReferences are relative to ${skill.baseDir}.\n\n${body}\n</skill>`];
+      const body = stripFrontmatter(
+        readFileSync(skill.filePath, "utf8"),
+      ).trim();
+      return [
+        `<skill name="${skill.name}" location="${skill.filePath}">\nReferences are relative to ${skill.baseDir}.\n\n${body}\n</skill>`,
+      ];
     } catch {
       return [];
     }
@@ -2576,19 +3951,33 @@ export function skillBlocksPrompt(prompt: string, skills: ReadonlyArray<{ name: 
 function withoutSkillBlocks(value: string): string {
   const names: string[] = [];
   let rest = value;
-  for (let block = parseSkillBlock(rest); block; block = parseSkillBlock(rest)) {
+  for (
+    let block = parseSkillBlock(rest);
+    block;
+    block = parseSkillBlock(rest)
+  ) {
     names.push(block.name);
     rest = block.userMessage ?? "";
   }
   if (!names.length) return value;
-  const unnamed = names.filter((name) => !invokedSkills(rest, [name]).length).map((name) => `$${name}`);
+  const unnamed = names
+    .filter((name) => !invokedSkills(rest, [name]).length)
+    .map((name) => `$${name}`);
   return [...unnamed, rest].filter(Boolean).join(" ");
 }
 
-function parseUserPrompt(value: string): { text: string; mentions: PluginMention[]; references: PromptReference[]; attachments: ConversationAttachment[]; attachmentContext: string } {
+function parseUserPrompt(value: string): {
+  text: string;
+  mentions: PluginMention[];
+  references: PromptReference[];
+  attachments: ConversationAttachment[];
+  attachmentContext: string;
+} {
   const editorContext = splitPromptContext(value);
   const localAttachments = parseLocalAttachments(editorContext.rest);
-  const source = withoutPlanModeText(localAttachments ? localAttachments.visible : editorContext.rest);
+  const source = withoutPlanModeText(
+    localAttachments ? localAttachments.visible : editorContext.rest,
+  );
   const attachmentContext = `${localAttachments?.context ?? ""}${editorContext.block}`;
   const marker = `\n\n${REFERENCE_MARKER}\n`;
   const index = source.lastIndexOf(marker);
@@ -2596,26 +3985,48 @@ function parseUserPrompt(value: string): { text: string; mentions: PluginMention
   const parsed = parsePluginMentions(withoutSkillBlocks(visible));
   const text = parsed.text;
   const attachments = localAttachments?.attachments ?? [];
-  if (index < 0) return { text, mentions: parsed.mentions, references: [], attachments, attachmentContext };
+  if (index < 0)
+    return {
+      text,
+      mentions: parsed.mentions,
+      references: [],
+      attachments,
+      attachmentContext,
+    };
   const closing = "\n</workspace-file-references>";
-  const encoded = source.slice(index + marker.length, source.endsWith(closing) ? -closing.length : undefined);
+  const encoded = source.slice(
+    index + marker.length,
+    source.endsWith(closing) ? -closing.length : undefined,
+  );
   try {
     const paths: unknown = JSON.parse(encoded);
     return {
       text,
       mentions: parsed.mentions,
       references: Array.isArray(paths)
-        ? paths.filter((item): item is string => typeof item === "string").map((path) => ({ type: "workspace-file", path }))
+        ? paths
+            .filter((item): item is string => typeof item === "string")
+            .map((path) => ({ type: "workspace-file", path }))
         : [],
       attachments,
       attachmentContext,
     };
   } catch {
-    return { text, mentions: parsed.mentions, references: [], attachments, attachmentContext };
+    return {
+      text,
+      mentions: parsed.mentions,
+      references: [],
+      attachments,
+      attachmentContext,
+    };
   }
 }
 
-function parseLocalAttachments(value: string): { visible: string; attachments: ConversationAttachment[]; context: string } | undefined {
+function parseLocalAttachments(
+  value: string,
+):
+  | { visible: string; attachments: ConversationAttachment[]; context: string }
+  | undefined {
   const marker = `\n\n${LOCAL_ATTACHMENTS_MARKER}\n`;
   const index = value.lastIndexOf(marker);
   if (index >= 0) {
@@ -2625,66 +4036,135 @@ function parseLocalAttachments(value: string): { visible: string; attachments: C
       const encoded = value.slice(index + marker.length, closingIndex);
       try {
         const parsed: unknown = JSON.parse(encoded);
-        const files = parsed && typeof parsed === "object" ? (parsed as { files?: unknown }).files : undefined;
+        const files =
+          parsed && typeof parsed === "object"
+            ? (parsed as { files?: unknown }).files
+            : undefined;
         if (Array.isArray(files)) {
-          return { visible: `${value.slice(0, index)}${value.slice(closingIndex + closing.length)}`, attachments: files.filter(isConversationAttachment), context: value.slice(index, closingIndex + closing.length) };
+          return {
+            visible: `${value.slice(0, index)}${value.slice(closingIndex + closing.length)}`,
+            attachments: files.filter(isConversationAttachment),
+            context: value.slice(index, closingIndex + closing.length),
+          };
         }
       } catch {
         // Keep an unparseable private context out of the user-visible message.
       }
-      return { visible: `${value.slice(0, index)}${value.slice(closingIndex + closing.length)}`, attachments: [], context: value.slice(index, closingIndex + closing.length) };
+      return {
+        visible: `${value.slice(0, index)}${value.slice(closingIndex + closing.length)}`,
+        attachments: [],
+        context: value.slice(index, closingIndex + closing.length),
+      };
     }
   }
   return undefined;
 }
 
-function isConversationAttachment(value: unknown): value is ConversationAttachment {
+function isConversationAttachment(
+  value: unknown,
+): value is ConversationAttachment {
   if (!value || typeof value !== "object") return false;
   const attachment = value as Partial<ConversationAttachment>;
-  return typeof attachment.name === "string"
-    && typeof attachment.relativePath === "string"
-    && typeof attachment.size === "number"
-    && (attachment.kind === "image" || attachment.kind === "text" || attachment.kind === "document" || attachment.kind === "audio" || attachment.kind === "video" || attachment.kind === "model" || attachment.kind === "archive" || attachment.kind === "binary")
-    && (attachment.mediaType === undefined || typeof attachment.mediaType === "string");
+  return (
+    typeof attachment.name === "string" &&
+    typeof attachment.relativePath === "string" &&
+    typeof attachment.size === "number" &&
+    (attachment.kind === "image" ||
+      attachment.kind === "text" ||
+      attachment.kind === "document" ||
+      attachment.kind === "audio" ||
+      attachment.kind === "video" ||
+      attachment.kind === "model" ||
+      attachment.kind === "archive" ||
+      attachment.kind === "binary") &&
+    (attachment.mediaType === undefined ||
+      typeof attachment.mediaType === "string")
+  );
 }
 
-function parseStoredPromptDetails(value: unknown): StoredPromptDetails | undefined {
+function parseStoredPromptDetails(
+  value: unknown,
+): StoredPromptDetails | undefined {
   if (!value || typeof value !== "object") return undefined;
   const details = value as Partial<StoredPromptDetails>;
-  if (details.version !== 1 || typeof details.wirePromptHash !== "string" || typeof details.prompt !== "string" || typeof details.attachmentContext !== "string") return undefined;
-  if (!Array.isArray(details.mentions) || !details.mentions.every(isPluginMention)) return undefined;
-  if (!Array.isArray(details.references) || !details.references.every(isPromptReference)) return undefined;
-  if (!Array.isArray(details.attachments) || !details.attachments.every(isConversationAttachment)) return undefined;
-  if (details.source !== undefined && (!details.source || typeof details.source !== "object" || typeof details.source.plugin !== "string" || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(details.source.plugin))) return undefined;
+  if (
+    details.version !== 1 ||
+    typeof details.wirePromptHash !== "string" ||
+    typeof details.prompt !== "string" ||
+    typeof details.attachmentContext !== "string"
+  )
+    return undefined;
+  if (
+    !Array.isArray(details.mentions) ||
+    !details.mentions.every(isPluginMention)
+  )
+    return undefined;
+  if (
+    !Array.isArray(details.references) ||
+    !details.references.every(isPromptReference)
+  )
+    return undefined;
+  if (
+    !Array.isArray(details.attachments) ||
+    !details.attachments.every(isConversationAttachment)
+  )
+    return undefined;
+  if (
+    details.source !== undefined &&
+    (!details.source ||
+      typeof details.source !== "object" ||
+      typeof details.source.plugin !== "string" ||
+      !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(details.source.plugin))
+  )
+    return undefined;
   return details as StoredPromptDetails;
 }
 
 function isPluginMention(value: unknown): value is PluginMention {
   if (!value || typeof value !== "object") return false;
   const mention = value as Partial<PluginMention>;
-  return typeof mention.name === "string" && typeof mention.displayName === "string" && typeof mention.marketplaceId === "string";
+  return (
+    typeof mention.name === "string" &&
+    typeof mention.displayName === "string" &&
+    typeof mention.marketplaceId === "string"
+  );
 }
 
 function isPromptReference(value: unknown): value is PromptReference {
   if (!value || typeof value !== "object") return false;
   const reference = value as Partial<PromptReference>;
-  return reference.type === "workspace-file" && typeof reference.path === "string";
+  return (
+    reference.type === "workspace-file" && typeof reference.path === "string"
+  );
 }
 
-function lastUserPrompt(project: ProjectState, sessionPath: string): {
-  id: string;
-  mentions: PluginMention[];
-  references: PromptReference[];
-  images: PromptImage[];
-  attachments: ConversationAttachment[];
-  attachmentContext: string;
-} | undefined {
-  const entries = SessionManager.open(sessionPath, sessionDirectory(project), project.workspacePath).getBranch();
+function lastUserPrompt(
+  project: ProjectState,
+  sessionPath: string,
+):
+  | {
+      id: string;
+      mentions: PluginMention[];
+      references: PromptReference[];
+      images: PromptImage[];
+      attachments: ConversationAttachment[];
+      attachmentContext: string;
+    }
+  | undefined {
+  const entries = SessionManager.open(
+    sessionPath,
+    sessionDirectory(project),
+    project.workspacePath,
+  ).getBranch();
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index];
     if (entry.type !== "message" || entry.message.role !== "user") continue;
     const parsed = parseUserPrompt(textContent(entry.message.content));
-    const details = storedPromptBefore(entries, index, textContent(entry.message.content));
+    const details = storedPromptBefore(
+      entries,
+      index,
+      textContent(entry.message.content),
+    );
     return {
       id: entry.id,
       mentions: details?.mentions ?? parsed.mentions,
@@ -2697,19 +4177,30 @@ function lastUserPrompt(project: ProjectState, sessionPath: string): {
   return undefined;
 }
 
-function storedPromptBefore(entries: readonly SessionEntry[], userIndex: number, wirePrompt: string): StoredPromptDetails | undefined {
+function storedPromptBefore(
+  entries: readonly SessionEntry[],
+  userIndex: number,
+  wirePrompt: string,
+): StoredPromptDetails | undefined {
   for (let index = userIndex - 1; index >= 0; index -= 1) {
     const entry = entries[index];
-    if (entry.type === "message" && entry.message.role === "user") return undefined;
-    if (entry.type !== "custom" || entry.customType !== USER_PROMPT_ENTRY) continue;
+    if (entry.type === "message" && entry.message.role === "user")
+      return undefined;
+    if (entry.type !== "custom" || entry.customType !== USER_PROMPT_ENTRY)
+      continue;
     const details = parseStoredPromptDetails(entry.data);
-    return details?.wirePromptHash === promptHash(wirePrompt) ? details : undefined;
+    return details?.wirePromptHash === promptHash(wirePrompt)
+      ? details
+      : undefined;
   }
   return undefined;
 }
 
 function sessionDirectory(project: ProjectState): string {
-  return path.join(project.storagePath ?? path.dirname(project.workspacePath), "session");
+  return path.join(
+    project.storagePath ?? path.dirname(project.workspacePath),
+    "session",
+  );
 }
 
 function conversationKey(projectId: string, conversationId: string): string {
@@ -2720,7 +4211,10 @@ function isCancelling(turn: ActiveTurn): boolean {
   return turn.status === "cancelling";
 }
 
-function eventScope(turn: ActiveTurn): { conversationId: string; turnId: string } {
+function eventScope(turn: ActiveTurn): {
+  conversationId: string;
+  turnId: string;
+} {
   return { conversationId: turn.conversationId, turnId: turn.turnId };
 }
 
@@ -2728,60 +4222,108 @@ function textContent(content: unknown): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
   return content
-    .filter((item): item is { type: "text"; text: string } => Boolean(
-      item && typeof item === "object" &&
-      (item as { type?: unknown }).type === "text" &&
-      typeof (item as { text?: unknown }).text === "string",
-    ))
+    .filter((item): item is { type: "text"; text: string } =>
+      Boolean(
+        item &&
+        typeof item === "object" &&
+        (item as { type?: unknown }).type === "text" &&
+        typeof (item as { text?: unknown }).text === "string",
+      ),
+    )
     .map((item) => item.text)
     .join("");
 }
 
 function assistantBlockPhase(content: unknown): AgentMessagePhase | undefined {
-  if (!content || typeof content !== "object" || (content as { type?: unknown }).type !== "text") return undefined;
+  if (
+    !content ||
+    typeof content !== "object" ||
+    (content as { type?: unknown }).type !== "text"
+  )
+    return undefined;
   const direct = (content as { phase?: unknown }).phase;
   if (direct === "commentary" || direct === "final_answer") return direct;
   const signature = (content as { textSignature?: unknown }).textSignature;
-  if (typeof signature !== "string" || !signature.startsWith("{")) return undefined;
+  if (typeof signature !== "string" || !signature.startsWith("{"))
+    return undefined;
   try {
     const phase = (JSON.parse(signature) as { phase?: unknown }).phase;
-    return phase === "commentary" || phase === "final_answer" ? phase : undefined;
+    return phase === "commentary" || phase === "final_answer"
+      ? phase
+      : undefined;
   } catch {
     return undefined;
   }
 }
 
-function assistantMessagePhase(content: unknown, stopReason: string): AgentMessagePhase | undefined {
+function assistantMessagePhase(
+  content: unknown,
+  stopReason: string,
+): AgentMessagePhase | undefined {
   const explicit = assistantBlockPhase(content);
   if (explicit) return explicit;
   if (stopReason === "toolUse") return "commentary";
-  return stopReason === "stop" || stopReason === "length" ? "final_answer" : undefined;
+  return stopReason === "stop" || stopReason === "length"
+    ? "final_answer"
+    : undefined;
 }
 
 function imageContent(content: unknown): PromptImage[] {
   if (!Array.isArray(content)) return [];
   return content.flatMap((item) => {
-    if (!item || typeof item !== "object" || (item as { type?: unknown }).type !== "image") return [];
+    if (
+      !item ||
+      typeof item !== "object" ||
+      (item as { type?: unknown }).type !== "image"
+    )
+      return [];
     const mediaType = (item as { mimeType?: unknown }).mimeType;
     const data = (item as { data?: unknown }).data;
-    if (!isPromptImageMediaType(mediaType) || typeof data !== "string") return [];
+    if (!isPromptImageMediaType(mediaType) || typeof data !== "string")
+      return [];
     const url = (item as { url?: unknown }).url;
     return [{ mediaType, data, ...(typeof url === "string" ? { url } : {}) }];
   });
 }
 
-function isPromptImageMediaType(value: unknown): value is PromptImage["mediaType"] {
-  return value === "image/png" || value === "image/jpeg" || value === "image/webp" || value === "image/gif";
+function isPromptImageMediaType(
+  value: unknown,
+): value is PromptImage["mediaType"] {
+  return (
+    value === "image/png" ||
+    value === "image/jpeg" ||
+    value === "image/webp" ||
+    value === "image/gif"
+  );
 }
 
 function toPiImage(image: PromptImage): PiPromptImage {
   return { type: "image", mimeType: image.mediaType, data: image.data };
 }
 
-type StoredPromptSource = Pick<ActiveTurn, "prompt" | "mentions" | "references" | "attachments" | "attachmentContext" | "source">;
+type StoredPromptSource = Pick<
+  ActiveTurn,
+  | "prompt"
+  | "mentions"
+  | "references"
+  | "attachments"
+  | "attachmentContext"
+  | "source"
+>;
 
-function appendPromptDetails(sessionManager: CodingSession["sessionManager"], value: StoredPromptSource, wirePrompt: string): void {
-  if (!sessionManager || (value.references.length === 0 && value.attachments.length === 0 && !value.attachmentContext.trim() && !value.source)) return;
+function appendPromptDetails(
+  sessionManager: CodingSession["sessionManager"],
+  value: StoredPromptSource,
+  wirePrompt: string,
+): void {
+  if (
+    !sessionManager ||
+    (value.references.length === 0 &&
+      value.attachments.length === 0 &&
+      !value.attachmentContext.trim() &&
+      !value.source)
+  )
+    return;
   const details: StoredPromptDetails = {
     version: 1,
     wirePromptHash: promptHash(wirePrompt),
@@ -2806,14 +4348,22 @@ async function replayQueue(
 ): Promise<void> {
   session.clearQueue!();
   for (const item of steering) {
-    await session.steer!(item.wirePrompt, item.images.length ? item.images.map(toPiImage) : undefined);
+    await session.steer!(
+      item.wirePrompt,
+      item.images.length ? item.images.map(toPiImage) : undefined,
+    );
   }
   for (const item of pending) {
-    await session.followUp!(item.wirePrompt, item.images.length ? item.images.map(toPiImage) : undefined);
+    await session.followUp!(
+      item.wirePrompt,
+      item.images.length ? item.images.map(toPiImage) : undefined,
+    );
   }
 }
 
-function threadItemStatus(stopReason: string): "completed" | "cancelled" | "failed" {
+function threadItemStatus(
+  stopReason: string,
+): "completed" | "cancelled" | "failed" {
   if (stopReason === "error") return "failed";
   if (stopReason === "aborted") return "cancelled";
   return "completed";
@@ -2825,19 +4375,37 @@ function isAssistantMessage(message: unknown): message is {
   stopReason: string;
   errorMessage?: string;
 } {
-  return Boolean(message && typeof message === "object" && (message as { role?: unknown }).role === "assistant");
+  return Boolean(
+    message &&
+    typeof message === "object" &&
+    (message as { role?: unknown }).role === "assistant",
+  );
 }
 
-function isUserMessage(message: unknown): message is { role: "user"; content: unknown } {
-  return Boolean(message && typeof message === "object" && (message as { role?: unknown }).role === "user");
+function isUserMessage(
+  message: unknown,
+): message is { role: "user"; content: unknown } {
+  return Boolean(
+    message &&
+    typeof message === "object" &&
+    (message as { role?: unknown }).role === "user",
+  );
 }
 
-function partialToolCall(message: unknown, contentIndex: number): { id: string; name: string } | undefined {
+function partialToolCall(
+  message: unknown,
+  contentIndex: number,
+): { id: string; name: string } | undefined {
   if (!message || typeof message !== "object") return undefined;
   const content = (message as { content?: unknown }).content;
   if (!Array.isArray(content)) return undefined;
   const block = content[contentIndex];
-  if (!block || typeof block !== "object" || (block as { type?: unknown }).type !== "toolCall") return undefined;
+  if (
+    !block ||
+    typeof block !== "object" ||
+    (block as { type?: unknown }).type !== "toolCall"
+  )
+    return undefined;
   const id = (block as { id?: unknown }).id;
   const name = (block as { name?: unknown }).name;
   return {
@@ -2853,12 +4421,17 @@ function toolArguments(toolName: string, args: unknown): unknown {
   if (!values) return boundedValue(args);
 
   switch (toolName) {
-    case "bash": return boundedValue(compactRecord(values, ["command", "timeout"]));
-    case "read": return boundedValue(compactRecord(values, ["path", "offset", "limit"]));
+    case "bash":
+      return boundedValue(compactRecord(values, ["command", "timeout"]));
+    case "read":
+      return boundedValue(compactRecord(values, ["path", "offset", "limit"]));
     case "write":
-    case "edit": return boundedValue(compactRecord(values, ["path", "file_path"]));
-    case "mcp": return mcpToolArguments(values);
-    default: return boundedValue(args);
+    case "edit":
+      return boundedValue(compactRecord(values, ["path", "file_path"]));
+    case "mcp":
+      return mcpToolArguments(values);
+    default:
+      return boundedValue(args);
   }
 }
 
@@ -2871,29 +4444,41 @@ function toolThreadItem(
   status: "preparing" | "inProgress",
 ): Extract<ThreadItem, { type: "dynamicToolCall" | "mcpToolCall" }> {
   const mcp = parseMcpToolIdentity(toolName, args);
-  return mcp ? {
-    id: itemId,
-    turnId,
-    type: "mcpToolCall",
-    toolCallId,
-    server: mcp.server,
-    tool: mcp.tool,
-    status,
-    arguments: mcpToolInput(args),
-  } : {
-    id: itemId,
-    turnId,
-    type: "dynamicToolCall",
-    toolCallId,
-    tool: toolName,
-    status,
-    arguments: args,
-  };
+  return mcp
+    ? {
+        id: itemId,
+        turnId,
+        type: "mcpToolCall",
+        toolCallId,
+        server: mcp.server,
+        tool: mcp.tool,
+        status,
+        arguments: mcpToolInput(args),
+      }
+    : {
+        id: itemId,
+        turnId,
+        type: "dynamicToolCall",
+        toolCallId,
+        tool: toolName,
+        status,
+        arguments: args,
+      };
 }
 
-function mcpToolArguments(values: Record<string, unknown>): Record<string, unknown> {
+function mcpToolArguments(
+  values: Record<string, unknown>,
+): Record<string, unknown> {
   const result: Record<string, unknown> = Object.fromEntries(
-    ["server", "tool", "connect", "describe", "instructions", "search", "action"]
+    [
+      "server",
+      "tool",
+      "connect",
+      "describe",
+      "instructions",
+      "search",
+      "action",
+    ]
       .filter((key) => typeof values[key] === "string")
       .map((key) => [key, (values[key] as string).slice(0, 300)]),
   );
@@ -2901,12 +4486,22 @@ function mcpToolArguments(values: Record<string, unknown>): Record<string, unkno
   return result;
 }
 
-function compactRecord(values: Record<string, unknown>, keys: string[]): Record<string, unknown> | undefined {
-  const result = Object.fromEntries(keys.filter((key) => values[key] !== undefined).map((key) => [key, values[key]]));
+function compactRecord(
+  values: Record<string, unknown>,
+  keys: string[],
+): Record<string, unknown> | undefined {
+  const result = Object.fromEntries(
+    keys
+      .filter((key) => values[key] !== undefined)
+      .map((key) => [key, values[key]]),
+  );
   return Object.keys(result).length > 0 ? result : undefined;
 }
 
-function boundedValue(value: unknown, maxLength = MAX_GENERIC_TOOL_ARGUMENTS): unknown {
+function boundedValue(
+  value: unknown,
+  maxLength = MAX_GENERIC_TOOL_ARGUMENTS,
+): unknown {
   if (value === undefined) return undefined;
   let serialized: string | undefined;
   try {
@@ -2920,83 +4515,168 @@ function boundedValue(value: unknown, maxLength = MAX_GENERIC_TOOL_ARGUMENTS): u
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
-function toolOutput(result: unknown): Pick<
+function toolOutput(
+  result: unknown,
+): Pick<
   Extract<ThreadItem, { type: "dynamicToolCall" }>,
-  "output" | "truncated" | "artifact" | "images" | "webSearch" | "lineChanges" | "fileDiff"
+  | "output"
+  | "truncated"
+  | "artifact"
+  | "images"
+  | "webSearch"
+  | "lineChanges"
+  | "fileDiff"
 > {
   const details = record(record(result)?.details);
   const artifact = toolArtifact(result);
   const webSearch = toolWebSearch(result);
-  const images = result && typeof result === "object" && "content" in result
-    ? imageContent((result as { content?: unknown }).content)
-    : [];
+  const images =
+    result && typeof result === "object" && "content" in result
+      ? imageContent((result as { content?: unknown }).content)
+      : [];
   const media = {
     ...fileChangeMetadata(details),
     ...(artifact ? { artifact } : {}),
     ...(images.length ? { images } : {}),
     ...(webSearch ? { webSearch } : {}),
   };
-  const value = result && typeof result === "object" && "content" in result
-    ? textContent((result as { content?: unknown }).content)
-    : stringify(result);
+  const value =
+    result && typeof result === "object" && "content" in result
+      ? textContent((result as { content?: unknown }).content)
+      : stringify(result);
   if (!value) return media;
   if (value.length <= MAX_TOOL_OUTPUT) return { output: value, ...media };
   return { output: boundToolOutput(value), truncated: true, ...media };
 }
 
-function toolWebSearch(result: unknown): Extract<ThreadItem, { type: "dynamicToolCall" }>["webSearch"] {
-  const details = result && typeof result === "object" && "details" in result ? (result as { details?: unknown }).details : undefined;
-  const value = details && typeof details === "object" && "webSearch" in details ? (details as { webSearch?: unknown }).webSearch : undefined;
+function toolWebSearch(
+  result: unknown,
+): Extract<ThreadItem, { type: "dynamicToolCall" }>["webSearch"] {
+  const details =
+    result && typeof result === "object" && "details" in result
+      ? (result as { details?: unknown }).details
+      : undefined;
+  const value =
+    details && typeof details === "object" && "webSearch" in details
+      ? (details as { webSearch?: unknown }).webSearch
+      : undefined;
   if (!value || typeof value !== "object") return undefined;
-  const metadata = value as { provider?: unknown; providerName?: unknown; fallbackFrom?: unknown };
-  if ((metadata.provider !== "exa" && metadata.provider !== "parallel" && metadata.provider !== "custom") || typeof metadata.providerName !== "string") return undefined;
+  const metadata = value as {
+    provider?: unknown;
+    providerName?: unknown;
+    fallbackFrom?: unknown;
+  };
+  if (
+    (metadata.provider !== "exa" &&
+      metadata.provider !== "parallel" &&
+      metadata.provider !== "custom") ||
+    typeof metadata.providerName !== "string"
+  )
+    return undefined;
   const fallbackFrom = metadata.fallbackFrom;
-  return { provider: metadata.provider, providerName: metadata.providerName, ...(fallbackFrom === "exa" || fallbackFrom === "parallel" || fallbackFrom === "custom" ? { fallbackFrom } : {}) };
+  return {
+    provider: metadata.provider,
+    providerName: metadata.providerName,
+    ...(fallbackFrom === "exa" ||
+    fallbackFrom === "parallel" ||
+    fallbackFrom === "custom"
+      ? { fallbackFrom }
+      : {}),
+  };
 }
 
 function toolArtifact(result: unknown): ToolArtifact | undefined {
-  const details = result && typeof result === "object" && "details" in result ? (result as { details?: unknown }).details : undefined;
-  const artifact = details && typeof details === "object" && "artifact" in details ? (details as { artifact?: unknown }).artifact : undefined;
+  const details =
+    result && typeof result === "object" && "details" in result
+      ? (result as { details?: unknown }).details
+      : undefined;
+  const artifact =
+    details && typeof details === "object" && "artifact" in details
+      ? (details as { artifact?: unknown }).artifact
+      : undefined;
   if (!artifact || typeof artifact !== "object") return undefined;
   const value = artifact as Partial<ToolArtifact>;
   if (typeof value.path !== "string" || !value.path) return undefined;
-  if (value.type === "image" && (value.mediaType === "image/png" || value.mediaType === "image/jpeg" || value.mediaType === "image/webp")) {
+  if (
+    value.type === "image" &&
+    (value.mediaType === "image/png" ||
+      value.mediaType === "image/jpeg" ||
+      value.mediaType === "image/webp")
+  ) {
     return { type: "image", path: value.path, mediaType: value.mediaType };
   }
   if (value.type === "model" && value.mediaType === "model/gltf-binary") {
     return { type: "model", path: value.path, mediaType: value.mediaType };
   }
-  if (value.type === "video" && (value.mediaType === "video/mp4" || value.mediaType === "video/webm")) {
+  if (
+    value.type === "video" &&
+    (value.mediaType === "video/mp4" || value.mediaType === "video/webm")
+  ) {
     return { type: "video", path: value.path, mediaType: value.mediaType };
   }
   return undefined;
 }
 
 /** The plan a native agent proposed, from its call's arguments. */
-function proposedPlanItem(turnId: string, callId: string, args: unknown): Extract<ThreadItem, { type: "proposedPlan" }> | undefined {
-  const markdown = args && typeof args === "object" && "plan" in args ? (args as { plan?: unknown }).plan : undefined;
-  return typeof markdown === "string" && markdown.trim() ? { id: `${turnId}:proposed-plan:${callId}`, turnId, type: "proposedPlan", markdown: markdown.trim() } : undefined;
+function proposedPlanItem(
+  turnId: string,
+  callId: string,
+  args: unknown,
+): Extract<ThreadItem, { type: "proposedPlan" }> | undefined {
+  const markdown =
+    args && typeof args === "object" && "plan" in args
+      ? (args as { plan?: unknown }).plan
+      : undefined;
+  return typeof markdown === "string" && markdown.trim()
+    ? {
+        id: `${turnId}:proposed-plan:${callId}`,
+        turnId,
+        type: "proposedPlan",
+        markdown: markdown.trim(),
+      }
+    : undefined;
 }
 
 function toolPlan(result: unknown): PlanState | undefined {
-  const details = result && typeof result === "object" && "details" in result ? (result as { details?: unknown }).details : undefined;
-  const value = details && typeof details === "object" && "plan" in details ? (details as { plan?: unknown }).plan : undefined;
-  if (!value || typeof value !== "object" || !Array.isArray((value as { steps?: unknown }).steps)) return undefined;
+  const details =
+    result && typeof result === "object" && "details" in result
+      ? (result as { details?: unknown }).details
+      : undefined;
+  const value =
+    details && typeof details === "object" && "plan" in details
+      ? (details as { plan?: unknown }).plan
+      : undefined;
+  if (
+    !value ||
+    typeof value !== "object" ||
+    !Array.isArray((value as { steps?: unknown }).steps)
+  )
+    return undefined;
   const candidate = value as { explanation?: unknown; steps: unknown[] };
   const steps: PlanState["steps"] = candidate.steps.flatMap((step) => {
     if (!step || typeof step !== "object") return [];
     const item = step as { step?: unknown; status?: unknown };
     if (typeof item.step !== "string" || !item.step.trim()) return [];
     const status = item.status;
-    if (status !== "pending" && status !== "in_progress" && status !== "completed") return [];
+    if (
+      status !== "pending" &&
+      status !== "in_progress" &&
+      status !== "completed"
+    )
+      return [];
     return [{ step: item.step, status }];
   });
-  if (steps.length !== candidate.steps.length || steps.length === 0) return undefined;
+  if (steps.length !== candidate.steps.length || steps.length === 0)
+    return undefined;
   return {
-    ...(typeof candidate.explanation === "string" && candidate.explanation ? { explanation: candidate.explanation } : {}),
+    ...(typeof candidate.explanation === "string" && candidate.explanation
+      ? { explanation: candidate.explanation }
+      : {}),
     steps,
   };
 }
@@ -3017,32 +4697,68 @@ Explore the project and propose a concrete implementation plan. You may only rea
 Ask up to three concise questions with questionnaire only when a high-impact choice cannot be resolved from the project or user request.
 Do not modify files, run commands, or begin implementation. End your reply with the complete plan in Markdown; the user carries it out in a later turn.`;
 
-function validateQuestionnaire(questions: QuestionnaireInput["questions"]): void {
-  if (!questions.length || questions.length > 4) throw new Error("Ask between one and four questions");
-  if (new Set(questions.map((question) => question.id)).size !== questions.length) throw new Error("Question identifiers must be unique");
+function validateQuestionnaire(
+  questions: QuestionnaireInput["questions"],
+): void {
+  if (!questions.length || questions.length > 4)
+    throw new Error("Ask between one and four questions");
+  if (
+    new Set(questions.map((question) => question.id)).size !== questions.length
+  )
+    throw new Error("Question identifiers must be unique");
   for (const question of questions) {
-    if (!question.id.trim() || !question.prompt.trim()) throw new Error("Questions must have an id and prompt");
-    if (!question.options.length && question.allowOther === false) throw new Error("A question requires options or a text answer");
-    if (question.options.some((option) => !option.value.trim() || !option.label.trim())) throw new Error("Options cannot be blank");
-    if (new Set(question.options.map((option) => option.value)).size !== question.options.length) throw new Error("Question option values must be unique");
-    if (question.options.filter((option) => option.recommended).length > 1) throw new Error("A question can have at most one recommended option");
+    if (!question.id.trim() || !question.prompt.trim())
+      throw new Error("Questions must have an id and prompt");
+    if (!question.options.length && question.allowOther === false)
+      throw new Error("A question requires options or a text answer");
+    if (
+      question.options.some(
+        (option) => !option.value.trim() || !option.label.trim(),
+      )
+    )
+      throw new Error("Options cannot be blank");
+    if (
+      new Set(question.options.map((option) => option.value)).size !==
+      question.options.length
+    )
+      throw new Error("Question option values must be unique");
+    if (question.options.filter((option) => option.recommended).length > 1)
+      throw new Error("A question can have at most one recommended option");
   }
 }
 
-function questionnaireAnswers(questions: QuestionnaireQuestion[], answers: QuestionnaireResponse[]): QuestionnaireAnswer[] {
-  const byQuestion = new Map(answers.map((answer) => [answer.questionId, answer]));
-  if (byQuestion.size !== questions.length || answers.length !== questions.length) throw new Error("Every question requires one answer");
+function questionnaireAnswers(
+  questions: QuestionnaireQuestion[],
+  answers: QuestionnaireResponse[],
+): QuestionnaireAnswer[] {
+  const byQuestion = new Map(
+    answers.map((answer) => [answer.questionId, answer]),
+  );
+  if (
+    byQuestion.size !== questions.length ||
+    answers.length !== questions.length
+  )
+    throw new Error("Every question requires one answer");
   return questions.map((question) => {
     const answer = byQuestion.get(question.id);
     const values = answer?.values ?? (answer ? [answer.value] : []);
-    if (!values.length || values.some((value) => !value.trim())) throw new Error("Question answers cannot be blank");
-    if (new Set(values).size !== values.length) throw new Error("Duplicate selections are not allowed");
-    if (!question.multiSelect && values.length > 1) throw new Error("This question allows only one answer");
-    const options = values.map((value) => question.options.find((option) => option.value === value));
-    if (options.some((option) => !option) && !question.allowOther) throw new Error("Custom answers are not allowed for this question");
+    if (!values.length || values.some((value) => !value.trim()))
+      throw new Error("Question answers cannot be blank");
+    if (new Set(values).size !== values.length)
+      throw new Error("Duplicate selections are not allowed");
+    if (!question.multiSelect && values.length > 1)
+      throw new Error("This question allows only one answer");
+    const options = values.map((value) =>
+      question.options.find((option) => option.value === value),
+    );
+    if (options.some((option) => !option) && !question.allowOther)
+      throw new Error("Custom answers are not allowed for this question");
     return {
-      questionId: question.id, value: values.join(", "),
-      label: values.map((value, index) => options[index]?.label ?? value).join(", "),
+      questionId: question.id,
+      value: values.join(", "),
+      label: values
+        .map((value, index) => options[index]?.label ?? value)
+        .join(", "),
       custom: options.some((option) => !option),
       ...(question.multiSelect ? { values } : {}),
     };
@@ -3059,22 +4775,44 @@ function questionnaireThreadItem(
   if (!Array.isArray(questions)) return undefined;
   const parsed = questions.flatMap((value): QuestionnaireQuestion[] => {
     const question = record(value);
-    if (typeof question?.id !== "string" || typeof question.prompt !== "string" || !Array.isArray(question.options)) return [];
+    if (
+      typeof question?.id !== "string" ||
+      typeof question.prompt !== "string" ||
+      !Array.isArray(question.options)
+    )
+      return [];
     const options = question.options.flatMap((value) => {
       const option = record(value);
-      if (typeof option?.value !== "string" || typeof option.label !== "string") return [];
-      return [{
-        value: option.value,
-        label: option.label,
-        ...(typeof option.description === "string" ? { description: option.description } : {}),
-        ...(option.recommended === true ? { recommended: true } : {}),
-      }];
+      if (typeof option?.value !== "string" || typeof option.label !== "string")
+        return [];
+      return [
+        {
+          value: option.value,
+          label: option.label,
+          ...(typeof option.description === "string"
+            ? { description: option.description }
+            : {}),
+          ...(option.recommended === true ? { recommended: true } : {}),
+        },
+      ];
     });
     if (options.length !== question.options.length) return [];
-    return [{ id: question.id, prompt: question.prompt, options, allowOther: question.allowOther !== false, ...(question.multiSelect === true ? { multiSelect: true } : {}) }];
+    return [
+      {
+        id: question.id,
+        prompt: question.prompt,
+        options,
+        allowOther: question.allowOther !== false,
+        ...(question.multiSelect === true ? { multiSelect: true } : {}),
+      },
+    ];
   });
   if (parsed.length !== questions.length) return undefined;
-  try { validateQuestionnaire(parsed); } catch { return undefined; }
+  try {
+    validateQuestionnaire(parsed);
+  } catch {
+    return undefined;
+  }
   return {
     id: `${turnId}:input:${toolCallId}`,
     turnId,
@@ -3086,16 +4824,44 @@ function questionnaireThreadItem(
   };
 }
 
-function questionnaireResult(message: unknown): QuestionnaireResult | undefined {
+function questionnaireResult(
+  message: unknown,
+): QuestionnaireResult | undefined {
   const details = record(record(message)?.details);
-  if (!details || typeof details.cancelled !== "boolean" || !Array.isArray(details.answers)) return undefined;
+  if (
+    !details ||
+    typeof details.cancelled !== "boolean" ||
+    !Array.isArray(details.answers)
+  )
+    return undefined;
   const answers = details.answers.flatMap((value): QuestionnaireAnswer[] => {
     const answer = record(value);
-    if (typeof answer?.questionId !== "string" || typeof answer.value !== "string" || typeof answer.label !== "string" || typeof answer.custom !== "boolean") return [];
-    return [{ questionId: answer.questionId, value: answer.value, label: answer.label, custom: answer.custom, ...(Array.isArray(answer.values) && answer.values.every((value) => typeof value === "string") ? { values: answer.values as string[] } : {}) }];
+    if (
+      typeof answer?.questionId !== "string" ||
+      typeof answer.value !== "string" ||
+      typeof answer.label !== "string" ||
+      typeof answer.custom !== "boolean"
+    )
+      return [];
+    return [
+      {
+        questionId: answer.questionId,
+        value: answer.value,
+        label: answer.label,
+        custom: answer.custom,
+        ...(Array.isArray(answer.values) &&
+        answer.values.every((value) => typeof value === "string")
+          ? { values: answer.values as string[] }
+          : {}),
+      },
+    ];
   });
   if (answers.length !== details.answers.length) return undefined;
-  return { cancelled: details.cancelled, answers, ...(details.autoAnswered === true ? { autoAnswered: true } : {}) };
+  return {
+    cancelled: details.cancelled,
+    answers,
+    ...(details.autoAnswered === true ? { autoAnswered: true } : {}),
+  };
 }
 
 // compat: since beta.5.12, remove from beta.7 and 2026-12-25. Messages saved before planning
@@ -3108,10 +4874,13 @@ Do not modify files, run commands, or begin implementation. End after the plan i
 
 `;
 const OLD_APPROVED_PLAN_MARKER = "\n\nApproved plan:\n";
-const OLD_EXECUTION_FOOTER = "\n\nExecute the plan and keep update_plan current as steps complete.";
+const OLD_EXECUTION_FOOTER =
+  "\n\nExecute the plan and keep update_plan current as steps complete.";
 
 function withoutPlanModeText(value: string): string {
-  const planned = value.startsWith(OLD_PLANNING_HEADER) ? value.slice(OLD_PLANNING_HEADER.length) : value;
+  const planned = value.startsWith(OLD_PLANNING_HEADER)
+    ? value.slice(OLD_PLANNING_HEADER.length)
+    : value;
   if (!planned.endsWith(OLD_EXECUTION_FOOTER)) return planned;
   const index = planned.lastIndexOf(OLD_APPROVED_PLAN_MARKER);
   return index < 0 ? planned : planned.slice(0, index);
@@ -3128,12 +4897,15 @@ const assistantThinkingSanitizerExtension: ExtensionFactory = (pi) => {
 };
 
 export async function createPiSession(
-  project: Pick<ProjectState, "workspacePath"> & Partial<Pick<ProjectState, "storagePath">> & AgentPromptProject,
+  project: Pick<ProjectState, "workspacePath"> &
+    Partial<Pick<ProjectState, "storagePath">> &
+    AgentPromptProject,
   sessionManager: SessionManager,
   customTools: ToolDefinition[] = [],
   modelRuntime?: ModelRuntime,
   model?: RuntimeModel,
-  agentDir = process.env.PI_CODING_AGENT_DIR ?? path.resolve(process.cwd(), ".data", "pi-agent"),
+  agentDir = process.env.PI_CODING_AGENT_DIR ??
+    path.resolve(process.cwd(), ".data", "pi-agent"),
   resolvePluginSkills?: () => Promise<PluginSkillRegistration[]>,
   mcp?: { factory: ExtensionFactory; host: PluginMcpHost },
   responsesTransport?: (provider: string) => ResponsesTransportMode,
@@ -3153,52 +4925,106 @@ export async function createPiSession(
     if (checkpointFailure) throw checkpointFailure.cause;
   };
   const guardedCheckpoints: ExtensionFactory = async (pi) => {
-    pi.on("agent_start", () => { if (toolController.signal.aborted) toolController = new AbortController(); });
+    pi.on("agent_start", () => {
+      if (toolController.signal.aborted) toolController = new AbortController();
+    });
     pi.on("agent_end", () => toolController.abort());
     pi.on("session_shutdown", () => toolController.abort());
     pi.on("before_agent_start", async (event) => {
       try {
         const notice = await readWorkspaceNotice(project);
-        return notice ? { systemPrompt: `${event.systemPrompt}\n\nWorkspace restore notice (inspect current files before continuing):\n${notice}` } : undefined;
-      } catch (cause) { failCheckpoint(cause); }
+        return notice
+          ? {
+              systemPrompt: `${event.systemPrompt}\n\nWorkspace restore notice (inspect current files before continuing):\n${notice}`,
+            }
+          : undefined;
+      } catch (cause) {
+        failCheckpoint(cause);
+      }
     });
     // Pi's way to add to a turn: a message the model reads after the person's, which the conversation doesn't show.
-    pi.on("before_agent_start", (event) => event.messageType === "user" && turnContext
-      ? { message: { customType: TURN_CONTEXT_MESSAGE, content: turnContext, display: false } } : undefined);
+    pi.on("before_agent_start", (event) =>
+      event.messageType === "user" && turnContext
+        ? {
+            message: {
+              customType: TURN_CONTEXT_MESSAGE,
+              content: turnContext,
+              display: false,
+            },
+          }
+        : undefined,
+    );
     // A turn's context holds for that turn: the model doesn't reread an earlier one, such as
     // plan mode's read-only rules once the plan runs. The session keeps them all.
     pi.on("context", (event) => {
       const contexts = event.messages.flatMap((message, index) =>
-        message.role === "custom" && message.customType === TURN_CONTEXT_MESSAGE ? [index] : []);
+        message.role === "custom" && message.customType === TURN_CONTEXT_MESSAGE
+          ? [index]
+          : [],
+      );
       // While a turn with context runs, the latest one is its own.
       const current = turnContext ? contexts.at(-1) : undefined;
       const stale = new Set(contexts.filter((index) => index !== current));
-      return stale.size ? { messages: event.messages.filter((_message, index) => !stale.has(index)) } : undefined;
+      return stale.size
+        ? {
+            messages: event.messages.filter(
+              (_message, index) => !stale.has(index),
+            ),
+          }
+        : undefined;
     });
-    pi.on("tool_call", () => checkpointFailure
-      ? { block: true, reason: "Workspace checkpoint failed; no tools may run." } : undefined);
-    if (snapshotBeforeMessage) await checkpointExtension(async () => {
-      if (checkpointFailure) throw checkpointFailure.cause;
-      return snapshotBeforeMessage();
-    }, failCheckpoint)(pi);
-    if (toolHooks) await toolHooksExtension(toolHooks.hooks, () => toolController.signal, toolHooks.mcpTools)(pi);
+    pi.on("tool_call", () =>
+      checkpointFailure
+        ? {
+            block: true,
+            reason: "Workspace checkpoint failed; no tools may run.",
+          }
+        : undefined,
+    );
+    if (snapshotBeforeMessage)
+      await checkpointExtension(async () => {
+        if (checkpointFailure) throw checkpointFailure.cause;
+        return snapshotBeforeMessage();
+      }, failCheckpoint)(pi);
+    if (toolHooks)
+      await toolHooksExtension(
+        toolHooks.hooks,
+        () => toolController.signal,
+        toolHooks.mcpTools,
+      )(pi);
   };
   // Trusted-local phase: cwd guides Pi but is not an OS security boundary.
-  const { resourceLoader, sessionSettings, pluginSkills } = await createPiResourceLoader(project.workspacePath, agentDir, {
-    resolvePluginSkills,
-    appendSystemPrompt: appendSystemPromptForProject(project),
-    mcpFactory: mcp?.factory,
-    checkpointFactory: guardedCheckpoints,
-  });
-  const images = new SessionImages(sessionManager, path.join(agentDir, "request-image-previews"));
+  const { resourceLoader, sessionSettings, pluginSkills } =
+    await createPiResourceLoader(project.workspacePath, agentDir, {
+      resolvePluginSkills,
+      appendSystemPrompt: appendSystemPromptForProject(project),
+      mcpFactory: mcp?.factory,
+      checkpointFactory: guardedCheckpoints,
+    });
+  const images = new SessionImages(
+    sessionManager,
+    path.join(agentDir, "request-image-previews"),
+  );
   const { session } = await createAgentSession({
     cwd: project.workspacePath,
     agentDir,
-    customTools: [createTrackedWriteTool(project.workspacePath) as ToolDefinition, createProviderImageReadTool(project.workspacePath, sessionSettings) as ToolDefinition, createBashToolDefinition(project.workspacePath, {
-      shellPath: sessionSettings.getShellPath(),
-      commandPrefix: sessionSettings.getShellCommandPrefix(),
-      spawnHook: (context) => ({ ...context, env: projectProcessEnvironment(context.env) }),
-    }) as ToolDefinition, images.recallTool as ToolDefinition, ...customTools],
+    customTools: [
+      createTrackedWriteTool(project.workspacePath) as ToolDefinition,
+      createProviderImageReadTool(
+        project.workspacePath,
+        sessionSettings,
+      ) as ToolDefinition,
+      createBashToolDefinition(project.workspacePath, {
+        shellPath: sessionSettings.getShellPath(),
+        commandPrefix: sessionSettings.getShellCommandPrefix(),
+        spawnHook: (context) => ({
+          ...context,
+          env: projectProcessEnvironment(context.env),
+        }),
+      }) as ToolDefinition,
+      images.recallTool as ToolDefinition,
+      ...customTools,
+    ],
     model: model ? compatibleRuntimeModel(model) : undefined,
     // Pi only restores the selected effort once the branch contains a message.
     thinkingLevel: savedConversationReasoningLevel(sessionManager),
@@ -3207,7 +5033,9 @@ export async function createPiSession(
     sessionManager,
     settingsManager: sessionSettings,
   });
-  stopForCheckpointFailure = () => { void session.abort().catch(() => {}); };
+  stopForCheckpointFailure = () => {
+    void session.abort().catch(() => {});
+  };
   const streamFunction = session.agent.streamFunction;
   session.agent.streamFunction = (...args) => {
     // Pi swallows extension exceptions and may call a provider with an aborted signal.
@@ -3218,24 +5046,45 @@ export async function createPiSession(
   session.agent.convertToLlm = async (messages) => {
     // Turns a coding agent ran reach Pi's model as text, not as calls of tools Pi does not have or calls differently.
     const converted = await convertToLlm(replayNativeMessages(messages));
-    return converted.map((message) => message.role === "assistant" ? normalizeAssistantMessage(message) : message);
+    return converted.map((message) =>
+      message.role === "assistant"
+        ? normalizeAssistantMessage(message)
+        : message,
+    );
   };
   installDeepSeekImageFiles(session, agentDir);
-  installSessionImageRequests(session, images, agentDir, { transportMode: responsesTransport });
+  installSessionImageRequests(session, images, agentDir, {
+    transportMode: responsesTransport,
+  });
   mcp?.host.manage(session);
-  try { await session.bindExtensions({ mode: "rpc" }); } catch (cause) { session.dispose(); throw cause; }
+  try {
+    await session.bindExtensions({ mode: "rpc" });
+  } catch (cause) {
+    session.dispose();
+    throw cause;
+  }
   // The MCP host already does this for the sessions it manages.
   if (!mcp) shutDownExtensionsOnDispose(session);
   const abort = session.abort.bind(session);
-  session.abort = async () => { toolController.abort(); await abort(); };
+  session.abort = async () => {
+    toolController.abort();
+    await abort();
+  };
   const prompt = session.prompt.bind(session);
   const followUp = session.followUp.bind(session);
   const steer = session.steer.bind(session);
   // Pi expands only one leading `/skill:`, so the session expands every Skill a message names.
-  const withSkills = (text: string) => skillBlocksPrompt(text, resourceLoader.getSkills().skills);
+  const withSkills = (text: string) =>
+    skillBlocksPrompt(text, resourceLoader.getSkills().skills);
   return Object.assign(session, {
     emitsInitialUserMessage: true,
-    prompt: async (text: string, { context, ...options }: NonNullable<Parameters<typeof prompt>[1]> & { context?: string } = {}) => {
+    prompt: async (
+      text: string,
+      {
+        context,
+        ...options
+      }: NonNullable<Parameters<typeof prompt>[1]> & { context?: string } = {},
+    ) => {
       checkpointFailure = undefined;
       toolController = new AbortController();
       turnContext = context;
@@ -3246,34 +5095,52 @@ export async function createPiSession(
       }
       assertCheckpoint();
     },
-    followUp: (text: string, images?: Parameters<typeof followUp>[1], options?: Parameters<typeof followUp>[2]) => followUp(withSkills(text), images, options),
-    steer: (text: string, images?: Parameters<typeof steer>[1], options?: Parameters<typeof steer>[2]) => steer(withSkills(text), images, options),
-    getSkills: () => skillCatalog(resourceLoader.getSkills().skills, pluginSkills),
+    followUp: (
+      text: string,
+      images?: Parameters<typeof followUp>[1],
+      options?: Parameters<typeof followUp>[2],
+    ) => followUp(withSkills(text), images, options),
+    steer: (
+      text: string,
+      images?: Parameters<typeof steer>[1],
+      options?: Parameters<typeof steer>[2],
+    ) => steer(withSkills(text), images, options),
+    getSkills: () =>
+      skillCatalog(resourceLoader.getSkills().skills, pluginSkills),
   });
 }
 
 export async function loadPiSkills(
   workspacePath: string,
-  agentDir = process.env.PI_CODING_AGENT_DIR ?? path.resolve(process.cwd(), ".data", "pi-agent"),
+  agentDir = process.env.PI_CODING_AGENT_DIR ??
+    path.resolve(process.cwd(), ".data", "pi-agent"),
   resolvePluginSkills?: () => Promise<PluginSkillRegistration[]>,
 ): Promise<SkillCatalogItem[]> {
-  const { resourceLoader, pluginSkills } = await createPiResourceLoader(workspacePath, agentDir, { resolvePluginSkills });
+  const { resourceLoader, pluginSkills } = await createPiResourceLoader(
+    workspacePath,
+    agentDir,
+    { resolvePluginSkills },
+  );
   return skillCatalog(resourceLoader.getSkills().skills, pluginSkills);
 }
 
 export async function loadPiSkillCatalog(
   workspacePath: string,
-  agentDir = process.env.PI_CODING_AGENT_DIR ?? path.resolve(process.cwd(), ".data", "pi-agent"),
+  agentDir = process.env.PI_CODING_AGENT_DIR ??
+    path.resolve(process.cwd(), ".data", "pi-agent"),
   resolvePluginSkills?: () => Promise<PluginSkillRegistration[]>,
 ): Promise<SkillCatalogItem[]> {
   await ensureOhMyGamePiEnvironment(agentDir);
-  const pluginSkills = await resolvePluginSkills?.() ?? [];
-  return skillCatalog(loadSkills({
-    cwd: workspacePath,
-    agentDir,
-    skillPaths: pluginSkills.map((skill) => skill.path),
-    includeDefaults: true,
-  }).skills, pluginSkills);
+  const pluginSkills = (await resolvePluginSkills?.()) ?? [];
+  return skillCatalog(
+    loadSkills({
+      cwd: workspacePath,
+      agentDir,
+      skillPaths: pluginSkills.map((skill) => skill.path),
+      includeDefaults: true,
+    }).skills,
+    pluginSkills,
+  );
 }
 
 async function createPiResourceLoader(
@@ -3285,29 +5152,61 @@ async function createPiResourceLoader(
     mcpFactory?: ExtensionFactory;
     checkpointFactory?: ExtensionFactory;
   } = {},
-): Promise<{ resourceLoader: DefaultResourceLoader; sessionSettings: SettingsManager; pluginSkills: PluginSkillRegistration[] }> {
+): Promise<{
+  resourceLoader: DefaultResourceLoader;
+  sessionSettings: SettingsManager;
+  pluginSkills: PluginSkillRegistration[];
+}> {
   await ensureOhMyGamePiEnvironment(agentDir);
   const persistedSettings = SettingsManager.create(workspacePath, agentDir);
-  const sessionSettings = SettingsManager.inMemory(persistedSettings.getGlobalSettings());
+  const sessionSettings = SettingsManager.inMemory(
+    persistedSettings.getGlobalSettings(),
+  );
   sessionSettings.applyOverrides(persistedSettings.getProjectSettings());
-  sessionSettings.setPackages(withoutOhMyGameManagedPiPackages(sessionSettings.getPackages()).filter(entry => {
-    const source = typeof entry === "string" ? entry : entry.source;
-    return !source.replace(/\\/g, "/").endsWith("/pi-mcp-adapter");
-  }));
-  const pluginSkills = await options.resolvePluginSkills?.() ?? [];
+  sessionSettings.setPackages(
+    withoutOhMyGameManagedPiPackages(sessionSettings.getPackages()).filter(
+      (entry) => {
+        const source = typeof entry === "string" ? entry : entry.source;
+        return !source.replace(/\\/g, "/").endsWith("/pi-mcp-adapter");
+      },
+    ),
+  );
+  const pluginSkills = (await options.resolvePluginSkills?.()) ?? [];
   const resourceLoader = new DefaultResourceLoader({
     cwd: workspacePath,
     agentDir,
     settingsManager: sessionSettings,
-    extensionFactories: [{ name: "openrouter-attribution", factory: openRouterAttributionExtension, hidden: true },
-      { name: "assistant-thinking-sanitizer", factory: assistantThinkingSanitizerExtension, hidden: true },
-      ...(options.checkpointFactory ? [{ name: "checkpoints", factory: options.checkpointFactory, hidden: true }] : []),
-      ...(options.mcpFactory ? [{ name: "plugin-mcp", factory: options.mcpFactory, hidden: true }] : [])],
+    extensionFactories: [
+      {
+        name: "openrouter-attribution",
+        factory: openRouterAttributionExtension,
+        hidden: true,
+      },
+      {
+        name: "assistant-thinking-sanitizer",
+        factory: assistantThinkingSanitizerExtension,
+        hidden: true,
+      },
+      ...(options.checkpointFactory
+        ? [
+            {
+              name: "checkpoints",
+              factory: options.checkpointFactory,
+              hidden: true,
+            },
+          ]
+        : []),
+      ...(options.mcpFactory
+        ? [{ name: "plugin-mcp", factory: options.mcpFactory, hidden: true }]
+        : []),
+    ],
     additionalSkillPaths: pluginSkills.map((skill) => skill.path),
     appendSystemPrompt: options.appendSystemPrompt
       ? [...options.appendSystemPrompt]
       : [],
-    agentsFilesOverride: ({ agentsFiles }) => ({ agentsFiles: projectContextFiles(agentsFiles, workspacePath, agentDir) }),
+    agentsFilesOverride: ({ agentsFiles }) => ({
+      agentsFiles: projectContextFiles(agentsFiles, workspacePath, agentDir),
+    }),
   });
   await resourceLoader.reload();
   return { resourceLoader, sessionSettings, pluginSkills };
@@ -3319,11 +5218,17 @@ async function createPiResourceLoader(
  * (in development, this repository), so only the workspace's own files and
  * OhMyGame's agent directory count.
  */
-export function projectContextFiles<File extends { path: string }>(files: readonly File[], workspacePath: string, agentDir: string): File[] {
+export function projectContextFiles<File extends { path: string }>(
+  files: readonly File[],
+  workspacePath: string,
+  agentDir: string,
+): File[] {
   const roots = [path.resolve(workspacePath), path.resolve(agentDir)];
   return files.filter((file) => {
     const resolved = path.resolve(file.path);
-    return roots.some((root) => resolved === root || resolved.startsWith(`${root}${path.sep}`));
+    return roots.some(
+      (root) => resolved === root || resolved.startsWith(`${root}${path.sep}`),
+    );
   });
 }
 
@@ -3331,21 +5236,29 @@ function skillCatalog(
   skills: Array<{ name: string; description: string; filePath: string }>,
   pluginSkills: readonly PluginSkillRegistration[],
 ): SkillCatalogItem[] {
-  const sources = new Map(pluginSkills.map((skill) => [path.resolve(skill.path), skill]));
+  const sources = new Map(
+    pluginSkills.map((skill) => [path.resolve(skill.path), skill]),
+  );
   return skills.map(({ name, description, filePath }) => {
     const source = sources.get(path.resolve(filePath));
     return {
       name,
       description,
-      ...(source ? {
-        pluginDisplayName: source.pluginDisplayName,
-        marketplaceDisplayName: source.marketplaceDisplayName,
-      } : {}),
+      ...(source
+        ? {
+            pluginDisplayName: source.pluginDisplayName,
+            marketplaceDisplayName: source.marketplaceDisplayName,
+          }
+        : {}),
     };
   });
 }
 
-export function lastAssistantError(messages: readonly unknown[]): ThreadItemError | undefined {
+export function lastAssistantError(
+  messages: readonly unknown[],
+): ThreadItemError | undefined {
   const message = messages.findLast(isAssistantMessage);
-  return message?.stopReason === "error" ? assistantMessageError(message) : undefined;
+  return message?.stopReason === "error"
+    ? assistantMessageError(message)
+    : undefined;
 }

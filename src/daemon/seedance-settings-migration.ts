@@ -22,7 +22,10 @@ import {
 export function migrateSeedanceSettings(directory: string, safeMode = false) {
   return migrateMediaSettings(directory, safeMode, {
     sourceFiles: ["seedance.json"],
-    hasConfiguration: report => report.regions.some(region => ["copy", "same", "target-only"].includes(region.key)),
+    hasConfiguration: (report) =>
+      report.regions.some((region) =>
+        ["copy", "same", "target-only"].includes(region.key),
+      ),
     label: "Seedance",
     snapshot,
     inspect: inspectSeedanceMigration,

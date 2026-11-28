@@ -22,13 +22,13 @@ An archive holds the project folder as it is, so unpacking it gives a folder
 that opens as the project. OhMyGame's own files are in its `.ohmygame/`
 folder, described in [runtime persistence](runtime.md#persistence):
 
-| Entry                             | Contents                                                       |
-| --------------------------------- | -------------------------------------------------------------- |
-| `ohmygame.json`                   | The project's type and plugins, as in the folder.              |
-| `.ohmygame/settings.json`         | The project's name and settings, as the project has them now.  |
+| Entry                             | Contents                                                        |
+| --------------------------------- | --------------------------------------------------------------- |
+| `ohmygame.json`                   | The project's type and plugins, as in the folder.               |
+| `.ohmygame/settings.json`         | The project's name and settings, as the project has them now.   |
 | `.ohmygame/cover.webp`, …         | The cover, frozen cover, cover mode and logo, when it has them. |
-| `.ohmygame/local/cover-auto.webp` | The last automatic cover, so the imported project has a cover. |
-| everything else                   | The project's files.                                           |
+| `.ohmygame/local/cover-auto.webp` | The last automatic cover, so the imported project has a cover.  |
+| everything else                   | The project's files.                                            |
 
 The settings file looks like this:
 

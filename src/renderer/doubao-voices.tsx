@@ -38,7 +38,12 @@ export function DoubaoVoiceSample({
   voiceId?: string;
   className?: string;
 }) {
-  return <VoiceSample url={findVolcengineTtsVoice(voiceId)?.trialUrl} className={className} />;
+  return (
+    <VoiceSample
+      url={findVolcengineTtsVoice(voiceId)?.trialUrl}
+      className={className}
+    />
+  );
 }
 
 /** Plays a provider's hosted voice sample; it spends no generation quota. */
@@ -52,7 +57,9 @@ export function VoiceSample({
   const audio = useRef<HTMLAudioElement>(undefined);
   // The sample downloads on the first press, which can take a while, so the
   // button says so instead of looking as if nothing happened.
-  const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">(
+    "idle",
+  );
   useEffect(
     () => () => {
       audio.current?.pause();
@@ -63,10 +70,13 @@ export function VoiceSample({
   );
   if (!url) return null;
   const label = t(
-    state === "playing" ? "audioStudio.stopSample"
-      : state === "loading" ? "audioStudio.loadingSample"
-      : state === "failed" ? "audioStudio.sampleFailed"
-      : "audioStudio.playSample",
+    state === "playing"
+      ? "audioStudio.stopSample"
+      : state === "loading"
+        ? "audioStudio.loadingSample"
+        : state === "failed"
+          ? "audioStudio.sampleFailed"
+          : "audioStudio.playSample",
   );
   return (
     <button
@@ -88,11 +98,14 @@ export function VoiceSample({
         sample.onended = () => setState("idle");
         setState("loading");
         void sample.play().then(
-          () => { if (audio.current === sample && !sample.paused) setState("playing"); },
+          () => {
+            if (audio.current === sample && !sample.paused) setState("playing");
+          },
           (cause: unknown) => {
             if (audio.current !== sample) return;
             // Stopped by the person before it started: not a failure.
-            if (cause instanceof DOMException && cause.name === "AbortError") return setState("idle");
+            if (cause instanceof DOMException && cause.name === "AbortError")
+              return setState("idle");
             // A failed element stays failed, so a retry downloads afresh.
             audio.current = undefined;
             setState("failed");
@@ -100,7 +113,13 @@ export function VoiceSample({
         );
       }}
     >
-      {state === "playing" ? <Stop size="sm" /> : state === "loading" ? <Spinner size="sm" /> : <Play size="sm" />}
+      {state === "playing" ? (
+        <Stop size="sm" />
+      ) : state === "loading" ? (
+        <Spinner size="sm" />
+      ) : (
+        <Play size="sm" />
+      )}
     </button>
   );
 }

@@ -25,7 +25,12 @@ import {
   X,
 } from "./icons.js";
 import { t } from "./i18n.js";
-import { Button, Disclosure, DropdownMenu, type MenuEntry } from "./ui/index.js";
+import {
+  Button,
+  Disclosure,
+  DropdownMenu,
+  type MenuEntry,
+} from "./ui/index.js";
 
 /** Named references to CLI-owned configuration directories, with the CLI's own sign-in flow. */
 export function AgentAccountProfiles({
@@ -118,7 +123,9 @@ export function AgentAccountProfiles({
       const directory = editDirectory.trim();
       const change = {
         ...(name !== editing.name ? { name } : {}),
-        ...(directory !== editing.directory ? { configDirectory: directory } : {}),
+        ...(directory !== editing.directory
+          ? { configDirectory: directory }
+          : {}),
       };
       if (Object.keys(change).length) {
         await updateAccountProfile(runtime, editing.id, change);
@@ -313,7 +320,9 @@ export function AgentAccountProfiles({
                     {...props}
                     className="icon-button settings-provider-setting-edit"
                     type="button"
-                    aria-label={t("codingAgents.profileActions", { name: label })}
+                    aria-label={t("codingAgents.profileActions", {
+                      name: label,
+                    })}
                     title={t("codingAgents.profileActions", { name: label })}
                     disabled={busy}
                   >
@@ -355,10 +364,7 @@ export function AgentAccountProfiles({
           >
             {t(working ? "common.deleting" : "common.delete")}
           </Button>
-          <Button
-            disabled={busy}
-            onClick={() => setDeleting(undefined)}
-          >
+          <Button disabled={busy} onClick={() => setDeleting(undefined)}>
             {t("common.cancel")}
           </Button>
         </div>
@@ -366,7 +372,9 @@ export function AgentAccountProfiles({
       {editing ? (
         <form
           className="agent-account-profile-form"
-          aria-label={t("codingAgents.profileEditTitle", { name: editing.name })}
+          aria-label={t("codingAgents.profileEditTitle", {
+            name: editing.name,
+          })}
           onSubmit={save}
         >
           <div className="settings-detail-inline">
@@ -387,10 +395,7 @@ export function AgentAccountProfiles({
             >
               {t("common.save")}
             </Button>
-            <Button
-              disabled={busy}
-              onClick={() => setEditing(undefined)}
-            >
+            <Button disabled={busy} onClick={() => setEditing(undefined)}>
               {t("common.cancel")}
             </Button>
           </div>
@@ -405,7 +410,9 @@ export function AgentAccountProfiles({
                 disabled={busy}
                 onChange={(event) => setEditDirectory(event.target.value)}
               />
-              <p className="settings-muted">{t("codingAgents.profileDirectoryHint")}</p>
+              <p className="settings-muted">
+                {t("codingAgents.profileDirectoryHint")}
+              </p>
             </>
           )}
         </form>
@@ -424,10 +431,7 @@ export function AgentAccountProfiles({
               disabled={busy}
               onChange={(event) => setName(event.target.value)}
             />
-            <Button
-              type="submit"
-              disabled={busy || !name.trim()}
-            >
+            <Button type="submit" disabled={busy || !name.trim()}>
               {t("common.add")}
             </Button>
           </div>

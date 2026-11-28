@@ -184,4 +184,3 @@ trusted publisher. Trusted Publishing is set up on a package that exists, so
 public`) on 2026-11-19 to create it, and has no tag; every later version goes
 through the workflow. A tag whose version is already on npm fails at the
 publish step; raise the version instead.
-

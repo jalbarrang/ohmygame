@@ -1,7 +1,10 @@
 import type { CommunityGame } from "../shared/contracts.js";
 import type { CommunityProfile } from "../shared/publish-v1.js";
 import type { AuthState } from "./auth.js";
-import { DEFAULT_COMMUNITY_FILTERS, type CommunityFilters } from "./community-filters.js";
+import {
+  DEFAULT_COMMUNITY_FILTERS,
+  type CommunityFilters,
+} from "./community-filters.js";
 
 /**
  * What the Community pages last loaded in this window. Going back to a page,
@@ -14,7 +17,10 @@ const games = new Map<string, CommunityGame>();
 let listIds: string[] | undefined;
 // A profile's total is its listed games' likes as they are now, plus any it
 // counts beyond them, so likes and removed games change it without bookkeeping.
-const profiles = new Map<string, { author: CommunityProfile["author"]; otherLikes: number; ids: string[] }>();
+const profiles = new Map<
+  string,
+  { author: CommunityProfile["author"]; otherLikes: number; ids: string[] }
+>();
 let listFilters: CommunityFilters = { ...DEFAULT_COMMUNITY_FILTERS };
 const scrollPositions = new Map<string, number>();
 
@@ -53,15 +59,24 @@ export function keepGames(current: string, list: CommunityGame[]): void {
 }
 
 /** A game from its detail, a list or a profile, whichever was read last. */
-export function cachedGame(current: string, gameId: string): CommunityGame | undefined {
+export function cachedGame(
+  current: string,
+  gameId: string,
+): CommunityGame | undefined {
   forViewer(current);
   return games.get(gameId);
 }
 
 /** Related games before the service answers: the list without this game. */
-export function cachedRelatedGames(current: string, gameId: string, limit: number): CommunityGame[] {
+export function cachedRelatedGames(
+  current: string,
+  gameId: string,
+  limit: number,
+): CommunityGame[] {
   forViewer(current);
-  return listIds ? read(listIds.filter((id) => id !== gameId).slice(0, limit)) : [];
+  return listIds
+    ? read(listIds.filter((id) => id !== gameId).slice(0, limit))
+    : [];
 }
 
 export function keepGame(current: string, ...list: CommunityGame[]): void {
@@ -69,12 +84,19 @@ export function keepGame(current: string, ...list: CommunityGame[]): void {
   keep(list);
 }
 
-export function cachedProfile(current: string, authorId: string): CommunityProfile | undefined {
+export function cachedProfile(
+  current: string,
+  authorId: string,
+): CommunityProfile | undefined {
   forViewer(current);
   const profile = profiles.get(authorId);
   if (!profile) return undefined;
   const list = read<CommunityProfile["games"][number]>(profile.ids);
-  return { author: profile.author, totalLikes: profile.otherLikes + likes(list), games: list };
+  return {
+    author: profile.author,
+    totalLikes: profile.otherLikes + likes(list),
+    games: list,
+  };
 }
 
 export function keepProfile(current: string, profile: CommunityProfile): void {
@@ -91,7 +113,11 @@ function likes(list: CommunityGame[]): number {
 }
 
 /** A change made on one page, such as a like or an edit, so the others show it too. */
-export function updateCachedGame(current: string, gameId: string, change: Partial<CommunityGame>): void {
+export function updateCachedGame(
+  current: string,
+  gameId: string,
+  change: Partial<CommunityGame>,
+): void {
   forViewer(current);
   const game = games.get(gameId);
   if (game) games.set(gameId, { ...game, ...change });
@@ -100,7 +126,8 @@ export function updateCachedGame(current: string, gameId: string, change: Partia
 export function forgetCachedGame(gameId: string): void {
   games.delete(gameId);
   listIds = listIds?.filter((id) => id !== gameId);
-  for (const profile of profiles.values()) profile.ids = profile.ids.filter((id) => id !== gameId);
+  for (const profile of profiles.values())
+    profile.ids = profile.ids.filter((id) => id !== gameId);
 }
 
 /** The list's search, sort and time filter, kept while the window is open. */

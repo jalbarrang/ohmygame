@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Background,
@@ -44,7 +51,12 @@ export interface CanvasContextMenuState {
 const EDGE_COLOR = "var(--canvas-edge-color)";
 const EDGE_OPTIONS = {
   style: { stroke: EDGE_COLOR, strokeWidth: 1.5 },
-  markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12, color: EDGE_COLOR },
+  markerEnd: {
+    type: MarkerType.ArrowClosed,
+    width: 12,
+    height: 12,
+    color: EDGE_COLOR,
+  },
 };
 // The edge options set the stroke inline, which React Flow's `.selected` CSS cannot override, so selection restyles the edge itself.
 const SELECTED_EDGE_COLOR = "var(--theme-accent)";
@@ -54,7 +66,10 @@ const SELECTED_EDGE_OPTIONS = {
 };
 const SNAP_GRID: [number, number] = [CANVAS_GRID_SIZE, CANVAS_GRID_SIZE];
 
-type EditorCanvasProps<N extends Node> = Omit<ReactFlowProps<N, Edge>, "onPaneContextMenu" | "onNodeDrag"> & {
+type EditorCanvasProps<N extends Node> = Omit<
+  ReactFlowProps<N, Edge>,
+  "onPaneContextMenu" | "onNodeDrag"
+> & {
   nodes: N[];
   /** The Add control at the start of the tool bar. */
   addControl: ReactNode;
@@ -109,9 +124,16 @@ export function EditorCanvas<N extends Node>({
   const panning = mode === "pan" || spacePanning;
   const selecting = !panning && !pickingReferences;
 
-  function openMenu(event: { preventDefault: () => void; clientX: number; clientY: number }, kind: CanvasContextMenuState["kind"], nodeId?: string): void {
+  function openMenu(
+    event: { preventDefault: () => void; clientX: number; clientY: number },
+    kind: CanvasContextMenuState["kind"],
+    nodeId?: string,
+  ): void {
     event.preventDefault();
-    const flowPosition = instance.current?.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const flowPosition = instance.current?.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
     if (!flowPosition) return;
     onOpenMenu({
       kind,
@@ -126,7 +148,9 @@ export function EditorCanvas<N extends Node>({
       ref={wrapper}
       className={`canvas-flow canvas-flow-${panning ? "pan" : "pointer"}`}
       nodes={nodes}
-      edges={edges?.map((edge) => edge.selected ? { ...edge, ...SELECTED_EDGE_OPTIONS } : edge)}
+      edges={edges?.map((edge) =>
+        edge.selected ? { ...edge, ...SELECTED_EDGE_OPTIONS } : edge,
+      )}
       defaultEdgeOptions={EDGE_OPTIONS}
       connectionLineStyle={EDGE_OPTIONS.style}
       minZoom={0.1}
@@ -149,7 +173,12 @@ export function EditorCanvas<N extends Node>({
       proOptions={{ hideAttribution: true }}
       {...props}
       deleteKeyCode={null}
-      style={{ ...style, ...(!viewportReady ? { opacity: 0, pointerEvents: "none" as const } : {}) }}
+      style={{
+        ...style,
+        ...(!viewportReady
+          ? { opacity: 0, pointerEvents: "none" as const }
+          : {}),
+      }}
       onInit={(value) => {
         instance.current = value;
         if (!needsInitialFit) setViewportReady(true);
@@ -161,17 +190,27 @@ export function EditorCanvas<N extends Node>({
         onNodeDragStart?.(event, node, dragged);
       }}
       onNodeDrag={(_event, node) => {
-        const frames = dragFrames.current ?? measureAlignmentFrames(wrapper.current);
+        const frames =
+          dragFrames.current ?? measureAlignmentFrames(wrapper.current);
         const activeFrame = frames.get(node.id);
         if (!activeFrame) return;
         const positioned = (candidate: N, frame: AlignmentFrame) => ({
-          id: candidate.id, alignmentFrame: { ...frame, x: candidate.position.x + frame.x, y: candidate.position.y + frame.y },
+          id: candidate.id,
+          alignmentFrame: {
+            ...frame,
+            x: candidate.position.x + frame.x,
+            y: candidate.position.y + frame.y,
+          },
         });
         const candidates = nodes.flatMap((candidate) => {
           const frame = frames.get(candidate.id);
-          return frame && !candidate.dragging ? [positioned(candidate, frame)] : [];
+          return frame && !candidate.dragging
+            ? [positioned(candidate, frame)]
+            : [];
         });
-        setGuides(findCanvasAlignmentGuides(positioned(node, activeFrame), candidates));
+        setGuides(
+          findCanvasAlignmentGuides(positioned(node, activeFrame), candidates),
+        );
       }}
       onNodeDragStop={(event, node, dragged) => {
         dragFrames.current = null;
@@ -179,29 +218,68 @@ export function EditorCanvas<N extends Node>({
         onNodeDragStop?.(event, node, dragged);
       }}
       // Keep a click handler in pan mode so React Flow still lets node controls receive pointer events.
-      onNodeClick={(event, node) => { if (!panning) onNodeClick?.(event, node); }}
-      onNodeDoubleClick={(event, node) => { if (!panning) onNodeDoubleClick?.(event, node); }}
+      onNodeClick={(event, node) => {
+        if (!panning) onNodeClick?.(event, node);
+      }}
+      onNodeDoubleClick={(event, node) => {
+        if (!panning) onNodeDoubleClick?.(event, node);
+      }}
       onPaneContextMenu={(event) => openMenu(event, "pane")}
       onDoubleClick={(event) => {
-        if (addOnDoubleClick && !panning && (event.target as Element).classList.contains("react-flow__pane")) openMenu(event, "add");
+        if (
+          addOnDoubleClick &&
+          !panning &&
+          (event.target as Element).classList.contains("react-flow__pane")
+        )
+          openMenu(event, "add");
       }}
-      onNodeContextMenu={(event, node) => { onNodeContextMenu?.(event, node); openMenu(event, "node", node.id); }}
+      onNodeContextMenu={(event, node) => {
+        onNodeContextMenu?.(event, node);
+        openMenu(event, "node", node.id);
+      }}
     >
-      <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="var(--canvas-grid)" />
-      {emptyHint && !nodes.some((node) => !node.hidden) ? <div className="canvas-flow-empty" role="note">
-        <strong>{emptyHint.title}</strong><span>{emptyHint.description}</span>
-      </div> : null}
+      <Background
+        variant={BackgroundVariant.Dots}
+        gap={24}
+        size={1}
+        color="var(--canvas-grid)"
+      />
+      {emptyHint && !nodes.some((node) => !node.hidden) ? (
+        <div className="canvas-flow-empty" role="note">
+          <strong>{emptyHint.title}</strong>
+          <span>{emptyHint.description}</span>
+        </div>
+      ) : null}
       <CanvasZoomVariable />
       <AlignmentGuides guides={guides} />
       <PinchZoomOverScrollingContent />
-      {needsInitialFit ? <InitialCanvasView onReady={onInitialFit} onVisible={setViewportReady} /> : null}
+      {needsInitialFit ? (
+        <InitialCanvasView
+          onReady={onInitialFit}
+          onVisible={setViewportReady}
+        />
+      ) : null}
       <Panel className="canvas-toolbar" position="bottom-center">
         {addControl}
         {selectionAction}
-        <button className={mode === "pointer" ? "is-active" : undefined} type="button" data-tooltip={t("editorCanvas.select")} aria-label={t("editorCanvas.select")} aria-pressed={mode === "pointer"} onClick={() => setMode("pointer")}>
+        <button
+          className={mode === "pointer" ? "is-active" : undefined}
+          type="button"
+          data-tooltip={t("editorCanvas.select")}
+          aria-label={t("editorCanvas.select")}
+          aria-pressed={mode === "pointer"}
+          onClick={() => setMode("pointer")}
+        >
           <MousePointer2 size="md" />
         </button>
-        <button className={mode === "pan" ? "is-active" : undefined} type="button" data-tooltip={t("editorCanvas.pan")} aria-label={t("editorCanvas.pan")} aria-pressed={mode === "pan"} onClick={() => setMode("pan")}>
+        <button
+          className={mode === "pan" ? "is-active" : undefined}
+          type="button"
+          data-tooltip={t("editorCanvas.pan")}
+          aria-label={t("editorCanvas.pan")}
+          aria-pressed={mode === "pan"}
+          onClick={() => setMode("pan")}
+        >
           <Hand size="md" />
         </button>
         <span className="canvas-toolbar-separator" aria-hidden="true" />
@@ -228,15 +306,22 @@ function PinchZoomOverScrollingContent() {
   useEffect(() => {
     if (!domNode) return;
     const pinch = (event: WheelEvent) => {
-      if (!event.ctrlKey || !(event.target instanceof Element) || !event.target.closest(".nowheel")) return;
+      if (
+        !event.ctrlKey ||
+        !(event.target instanceof Element) ||
+        !event.target.closest(".nowheel")
+      )
+        return;
       event.preventDefault();
       const bounds = domNode.getBoundingClientRect();
-      void setViewport(pinchedViewport(
-        getViewport(),
-        { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-        event,
-        { minZoom, maxZoom, mac: navigator.platform.startsWith("Mac") },
-      ));
+      void setViewport(
+        pinchedViewport(
+          getViewport(),
+          { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+          event,
+          { minZoom, maxZoom, mac: navigator.platform.startsWith("Mac") },
+        ),
+      );
     };
     domNode.addEventListener("wheel", pinch, { passive: false });
     return () => domNode.removeEventListener("wheel", pinch);
@@ -251,7 +336,10 @@ export function pinchedViewport(
   wheel: Pick<WheelEvent, "deltaY" | "deltaMode">,
   { minZoom, maxZoom, mac }: { minZoom: number; maxZoom: number; mac: boolean },
 ): { x: number; y: number; zoom: number } {
-  const delta = -wheel.deltaY * (wheel.deltaMode === 1 ? 0.05 : wheel.deltaMode ? 1 : 0.002) * (mac ? 10 : 1);
+  const delta =
+    -wheel.deltaY *
+    (wheel.deltaMode === 1 ? 0.05 : wheel.deltaMode ? 1 : 0.002) *
+    (mac ? 10 : 1);
   const zoom = Math.min(maxZoom, Math.max(minZoom, viewport.zoom * 2 ** delta));
   const scale = zoom / viewport.zoom;
   return {
@@ -262,7 +350,10 @@ export function pinchedViewport(
 }
 
 /** Wait for actual node sizes and a visible canvas before consuming a remix's fit request. */
-function InitialCanvasView({ onReady, onVisible }: {
+function InitialCanvasView({
+  onReady,
+  onVisible,
+}: {
   onReady?: (viewport: { x: number; y: number; zoom: number }) => void;
   onVisible: (ready: boolean) => void;
 }) {
@@ -278,7 +369,9 @@ function InitialCanvasView({ onReady, onVisible }: {
       onVisible(true);
       if (fitted) onReady?.(getViewport());
     });
-    return () => { disposed = true; };
+    return () => {
+      disposed = true;
+    };
   }, [initialized, width, height, fitView, getViewport, onReady, onVisible]);
   return null;
 }
@@ -290,14 +383,22 @@ export function useCanvasCenter(): () => CanvasPosition | undefined {
   return () => {
     const bounds = domNode?.getBoundingClientRect();
     if (!bounds) return undefined;
-    return screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+    return screenToFlowPosition({
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    });
   };
 }
 /**
  * A context menu at the pointer, kept inside the window. It closes on a
  * click outside, Escape, or a window resize; the items are the editor's.
  */
-export function CanvasContextMenu({ screenPosition, label, onClose, children }: {
+export function CanvasContextMenu({
+  screenPosition,
+  label,
+  onClose,
+  children,
+}: {
   screenPosition: CanvasPosition;
   label: string;
   onClose: () => void;
@@ -312,8 +413,14 @@ export function CanvasContextMenu({ screenPosition, label, onClose, children }: 
     const bounds = root.current?.getBoundingClientRect();
     if (!bounds) return;
     setPosition({
-      x: Math.max(6, Math.min(screenPosition.x, window.innerWidth - bounds.width - 6)),
-      y: Math.max(6, Math.min(screenPosition.y, window.innerHeight - bounds.height - 6)),
+      x: Math.max(
+        6,
+        Math.min(screenPosition.x, window.innerWidth - bounds.width - 6),
+      ),
+      y: Math.max(
+        6,
+        Math.min(screenPosition.y, window.innerHeight - bounds.height - 6),
+      ),
     });
     root.current?.focus();
   }, [screenPosition.x, screenPosition.y]);
@@ -322,7 +429,9 @@ export function CanvasContextMenu({ screenPosition, label, onClose, children }: 
     const closeOutside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as globalThis.Node)) onClose();
     };
-    const closeOnKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const closeOnKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
     document.addEventListener("pointerdown", closeOutside);
     window.addEventListener("keydown", closeOnKey);
     window.addEventListener("resize", onClose);
@@ -350,7 +459,12 @@ export function CanvasContextMenu({ screenPosition, label, onClose, children }: 
 }
 
 /** Which history step a key press asks for, if any. */
-export function undoShortcut(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">): "undo" | "redo" | undefined {
+export function undoShortcut(
+  event: Pick<
+    KeyboardEvent,
+    "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey"
+  >,
+): "undo" | "redo" | undefined {
   if (event.altKey || !(event.metaKey || event.ctrlKey)) return undefined;
   const key = event.key.toLowerCase();
   if (key === "z") return event.shiftKey ? "redo" : "undo";
@@ -368,13 +482,16 @@ if (typeof document !== "undefined") {
   const track = (event: Event) => {
     if (!(event.target instanceof Element)) return;
     // Within a canvas, or within the area both editors put around it, which the asset canvas focuses.
-    const canvas = event.target.closest(".react-flow") ?? event.target.closest(".canvas-surface")?.querySelector(".react-flow");
+    const canvas =
+      event.target.closest(".react-flow") ??
+      event.target.closest(".canvas-surface")?.querySelector(".react-flow");
     if (canvas) lastCanvas = canvas;
   };
   document.addEventListener("pointerdown", track, true);
   document.addEventListener("focusin", track, true);
 }
-const inSight = (element: Element) => element.isConnected && !element.closest("[hidden], .dock-parking");
+const inSight = (element: Element) =>
+  element.isConnected && !element.closest("[hidden], .dock-parking");
 
 /** Whether the canvas keys pressed now belong to the canvas in `within`. */
 export function ownsCanvasKeys(within: Element | null | undefined): boolean {
@@ -382,7 +499,8 @@ export function ownsCanvasKeys(within: Element | null | undefined): boolean {
   return !lastCanvas || !inSight(lastCanvas) || within.contains(lastCanvas);
 }
 
-const SPACE_CONTROL_SELECTOR = 'input, textarea, select, [contenteditable], button, a, summary, video, audio, [role="button"], [role="slider"], [role="textbox"], .nokey';
+const SPACE_CONTROL_SELECTOR =
+  'input, textarea, select, [contenteditable], button, a, summary, video, audio, [role="button"], [role="slider"], [role="textbox"], .nokey';
 
 /** Temporarily use the hand tool without consuming Space from node controls. */
 function useSpacePan(canvas: RefObject<HTMLDivElement | null>): boolean {
@@ -390,13 +508,36 @@ function useSpacePan(canvas: RefObject<HTMLDivElement | null>): boolean {
   useEffect(() => {
     const reset = () => setPressed(false);
     const keydown = (event: KeyboardEvent) => {
-      if ((event.code !== "Space" && event.key !== " ") || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (
+        (event.code !== "Space" && event.key !== " ") ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
       const target = event.composedPath()[0];
       const within = canvas.current;
-      if (!ownsCanvasKeys(within) || !(target instanceof Element) || (target === document.body && !lastCanvas)) return;
+      if (
+        !ownsCanvasKeys(within) ||
+        !(target instanceof Element) ||
+        (target === document.body && !lastCanvas)
+      )
+        return;
       if (target.closest(SPACE_CONTROL_SELECTOR)) return;
-      if (target !== document.body && !within?.contains(target) && target !== within?.closest(".canvas-surface")) return;
-      if ([...document.querySelectorAll('[aria-modal="true"]')].some((modal) => inSight(modal) && !within?.contains(modal))) return;
+      if (
+        target !== document.body &&
+        !within?.contains(target) &&
+        target !== within?.closest(".canvas-surface")
+      )
+        return;
+      if (
+        [...document.querySelectorAll('[aria-modal="true"]')].some(
+          (modal) => inSight(modal) && !within?.contains(modal),
+        )
+      )
+        return;
       // Capture before React Flow's Space-to-select and the editor's node activation.
       event.preventDefault();
       event.stopPropagation();
@@ -407,8 +548,12 @@ function useSpacePan(canvas: RefObject<HTMLDivElement | null>): boolean {
     };
     const focus = () => {
       const target = document.activeElement;
-      if (target?.closest(SPACE_CONTROL_SELECTOR)
-        || (!canvas.current?.contains(target) && target !== canvas.current?.closest(".canvas-surface"))) reset();
+      if (
+        target?.closest(SPACE_CONTROL_SELECTOR) ||
+        (!canvas.current?.contains(target) &&
+          target !== canvas.current?.closest(".canvas-surface"))
+      )
+        reset();
     };
     window.addEventListener("keydown", keydown, true);
     window.addEventListener("keyup", keyup, true);
@@ -427,7 +572,13 @@ function useSpacePan(canvas: RefObject<HTMLDivElement | null>): boolean {
 }
 
 /** Deletes the selection on a delete key, as React Flow does, when the keys are this canvas's. */
-function DeleteKeys({ keys, canvas }: { keys: ReactFlowProps["deleteKeyCode"]; canvas: RefObject<HTMLDivElement | null> }) {
+function DeleteKeys({
+  keys,
+  canvas,
+}: {
+  keys: ReactFlowProps["deleteKeyCode"];
+  canvas: RefObject<HTMLDivElement | null>;
+}) {
   const store = useStoreApi();
   const { deleteElements } = useReactFlow();
   const list = keys == null ? [] : Array.isArray(keys) ? keys : [keys];
@@ -435,16 +586,38 @@ function DeleteKeys({ keys, canvas }: { keys: ReactFlowProps["deleteKeyCode"]; c
   useEffect(() => {
     if (!list.length) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!list.includes(event.key) || event.repeat || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (
+        !list.includes(event.key) ||
+        event.repeat ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
       // React Flow's own test for a field the key types into.
       const target = event.composedPath?.()[0] ?? event.target;
-      if (target instanceof Element && (["INPUT", "SELECT", "TEXTAREA"].includes(target.nodeName) || target.hasAttribute("contenteditable") || target.closest(".nokey"))) return;
+      if (
+        target instanceof Element &&
+        (["INPUT", "SELECT", "TEXTAREA"].includes(target.nodeName) ||
+          target.hasAttribute("contenteditable") ||
+          target.closest(".nokey"))
+      )
+        return;
       if (!ownsCanvasKeys(canvas.current)) return;
       // A modal over the canvas has the keys, wherever focus fell inside it. One
       // left open in a panel out of sight isn't over anything.
-      if ([...document.querySelectorAll('[aria-modal="true"]')].some((modal) => inSight(modal) && !canvas.current?.contains(modal))) return;
+      if (
+        [...document.querySelectorAll('[aria-modal="true"]')].some(
+          (modal) => inSight(modal) && !canvas.current?.contains(modal),
+        )
+      )
+        return;
       const { nodes, edges } = store.getState();
-      void deleteElements({ nodes: nodes.filter((node) => node.selected), edges: edges.filter((edge) => edge.selected) });
+      void deleteElements({
+        nodes: nodes.filter((node) => node.selected),
+        edges: edges.filter((edge) => edge.selected),
+      });
       store.setState({ nodesSelectionActive: false });
     };
     document.addEventListener("keydown", onKeyDown);
@@ -454,8 +627,15 @@ function DeleteKeys({ keys, canvas }: { keys: ReactFlowProps["deleteKeyCode"]; c
 }
 
 export function isTextEntry(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement
-    && (target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type !== "checkbox" && target.type !== "radio"));
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLInputElement &&
+        target.type !== "checkbox" &&
+        target.type !== "radio"))
+  );
 }
 
 function FitViewButton() {
@@ -467,39 +647,69 @@ function FitViewButton() {
     }
     await fitView({ padding: 0.2, duration: 200 });
   }
-  return <button type="button" data-tooltip={t("editorCanvas.fit")} aria-label={t("editorCanvas.fit")} onClick={() => void fitCanvas()}><Maximize size="md" /></button>;
+  return (
+    <button
+      type="button"
+      data-tooltip={t("editorCanvas.fit")}
+      aria-label={t("editorCanvas.fit")}
+      onClick={() => void fitCanvas()}
+    >
+      <Maximize size="md" />
+    </button>
+  );
 }
 
 function AlignmentGuides({ guides }: { guides?: CanvasAlignmentGuides }) {
   const { zoom } = useViewport();
   if (!guides) return null;
   const lineWidth = 1 / zoom;
-  return <ViewportPortal>
-    {guides.vertical.map((guide) => <div
-      key={`vertical:${guide.x}`}
-      className="canvas-alignment-guide is-vertical"
-      data-axis="vertical"
-      style={{ left: guide.x - lineWidth / 2, top: guide.from, width: lineWidth, height: guide.to - guide.from }}
-    />)}
-    {guides.horizontal.map((guide) => <div
-      key={`horizontal:${guide.y}`}
-      className="canvas-alignment-guide is-horizontal"
-      data-axis="horizontal"
-      style={{ left: guide.from, top: guide.y - lineWidth / 2, width: guide.to - guide.from, height: lineWidth }}
-    />)}
-  </ViewportPortal>;
+  return (
+    <ViewportPortal>
+      {guides.vertical.map((guide) => (
+        <div
+          key={`vertical:${guide.x}`}
+          className="canvas-alignment-guide is-vertical"
+          data-axis="vertical"
+          style={{
+            left: guide.x - lineWidth / 2,
+            top: guide.from,
+            width: lineWidth,
+            height: guide.to - guide.from,
+          }}
+        />
+      ))}
+      {guides.horizontal.map((guide) => (
+        <div
+          key={`horizontal:${guide.y}`}
+          className="canvas-alignment-guide is-horizontal"
+          data-axis="horizontal"
+          style={{
+            left: guide.from,
+            top: guide.y - lineWidth / 2,
+            width: guide.to - guide.from,
+            height: lineWidth,
+          }}
+        />
+      ))}
+    </ViewportPortal>
+  );
 }
 
 function measureAlignmentFrames(canvas: HTMLElement | null) {
   const zoom = canvasViewportZoom(canvas);
   const frames = new Map<string, AlignmentFrame>();
-  for (const root of canvas?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? []) {
+  for (const root of canvas?.querySelectorAll<HTMLElement>(
+    ".react-flow__node[data-id]",
+  ) ?? []) {
     const frame = root.querySelector<HTMLElement>("[data-alignment-frame]");
     if (!frame) continue;
-    const outer = root.getBoundingClientRect(), inner = frame.getBoundingClientRect();
+    const outer = root.getBoundingClientRect(),
+      inner = frame.getBoundingClientRect();
     frames.set(root.dataset.id!, {
-      x: (inner.left - outer.left) / zoom, y: (inner.top - outer.top) / zoom,
-      width: inner.width / zoom, height: inner.height / zoom,
+      x: (inner.left - outer.left) / zoom,
+      y: (inner.top - outer.top) / zoom,
+      width: inner.width / zoom,
+      height: inner.height / zoom,
     });
   }
   return frames;
@@ -523,9 +733,30 @@ function ZoomControls() {
   const { zoom } = useViewport();
   return (
     <>
-      <button type="button" data-tooltip={t("editorCanvas.zoomOut")} aria-label={t("editorCanvas.zoomOut")} onClick={() => void zoomOut()}><Minus size="md" /></button>
-      <button className="canvas-zoom-value" type="button" data-tooltip={t("editorCanvas.resetZoom")} onClick={() => void zoomTo(1)}>{Math.round(zoom * 100)}%</button>
-      <button type="button" data-tooltip={t("editorCanvas.zoomIn")} aria-label={t("editorCanvas.zoomIn")} onClick={() => void zoomIn()}><Plus size="md" /></button>
+      <button
+        type="button"
+        data-tooltip={t("editorCanvas.zoomOut")}
+        aria-label={t("editorCanvas.zoomOut")}
+        onClick={() => void zoomOut()}
+      >
+        <Minus size="md" />
+      </button>
+      <button
+        className="canvas-zoom-value"
+        type="button"
+        data-tooltip={t("editorCanvas.resetZoom")}
+        onClick={() => void zoomTo(1)}
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      <button
+        type="button"
+        data-tooltip={t("editorCanvas.zoomIn")}
+        aria-label={t("editorCanvas.zoomIn")}
+        onClick={() => void zoomIn()}
+      >
+        <Plus size="md" />
+      </button>
     </>
   );
 }

@@ -21,7 +21,9 @@ export async function migrateMediaSettingsAtStartup(
   // These transactions share configuration and preferences with image/video.
   // Recover even in safe mode or before a 3D package is approved for activation.
   for (const provider of ["meshy", "tripo", "hyper3d"] as const)
-    await model3DSettingsTransaction(provider).recoverInterruptedSettings(directory);
+    await model3DSettingsTransaction(provider).recoverInterruptedSettings(
+      directory,
+    );
   const minimax = await migrateMinimaxSettings(directory, safeMode);
   const seedance = await migrateSeedanceSettings(directory, safeMode);
   const elevenlabs = await migrateElevenLabsSettings(directory, safeMode);

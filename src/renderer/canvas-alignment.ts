@@ -3,9 +3,16 @@ export interface CanvasAlignmentNode {
   alignmentFrame?: { x: number; y: number; width: number; height: number };
 }
 
-interface GuideRange { from: number; to: number }
-interface VerticalGuide extends GuideRange { x: number }
-interface HorizontalGuide extends GuideRange { y: number }
+interface GuideRange {
+  from: number;
+  to: number;
+}
+interface VerticalGuide extends GuideRange {
+  x: number;
+}
+interface HorizontalGuide extends GuideRange {
+  y: number;
+}
 
 export interface CanvasAlignmentGuides {
   vertical: VerticalGuide[];
@@ -23,7 +30,10 @@ interface NodeBounds {
 
 export const CANVAS_GRID_SIZE = 10;
 
-export function snapCanvasPosition(position: { x: number; y: number }): { x: number; y: number } {
+export function snapCanvasPosition(position: { x: number; y: number }): {
+  x: number;
+  y: number;
+} {
   return {
     x: Math.round(position.x / CANVAS_GRID_SIZE) * CANVAS_GRID_SIZE,
     y: Math.round(position.y / CANVAS_GRID_SIZE) * CANVAS_GRID_SIZE,
@@ -48,17 +58,27 @@ export function findCanvasAlignmentGuides(
   const activeBounds = nodeBounds(active);
   if (!activeBounds) return undefined;
 
-  const verticalMatches = new Map<VerticalAnchor, AlignmentMatch<VerticalGuide>>();
-  const horizontalMatches = new Map<HorizontalAnchor, AlignmentMatch<HorizontalGuide>>();
+  const verticalMatches = new Map<
+    VerticalAnchor,
+    AlignmentMatch<VerticalGuide>
+  >();
+  const horizontalMatches = new Map<
+    HorizontalAnchor,
+    AlignmentMatch<HorizontalGuide>
+  >();
 
   for (const candidate of candidates) {
     if (candidate.id === active.id) continue;
     const candidateBounds = nodeBounds(candidate);
     if (!candidateBounds) continue;
 
-    const nodeYDistance = Math.abs(activeBounds.centerY - candidateBounds.centerY);
+    const nodeYDistance = Math.abs(
+      activeBounds.centerY - candidateBounds.centerY,
+    );
     for (const key of VERTICAL_ANCHORS) {
-      const alignmentDistance = Math.abs(activeBounds[key] - candidateBounds[key]);
+      const alignmentDistance = Math.abs(
+        activeBounds[key] - candidateBounds[key],
+      );
       const current = verticalMatches.get(key);
       if (!isCloserMatch(current, alignmentDistance, nodeYDistance)) continue;
       verticalMatches.set(key, {
@@ -72,9 +92,13 @@ export function findCanvasAlignmentGuides(
       });
     }
 
-    const nodeXDistance = Math.abs(activeBounds.centerX - candidateBounds.centerX);
+    const nodeXDistance = Math.abs(
+      activeBounds.centerX - candidateBounds.centerX,
+    );
     for (const key of HORIZONTAL_ANCHORS) {
-      const alignmentDistance = Math.abs(activeBounds[key] - candidateBounds[key]);
+      const alignmentDistance = Math.abs(
+        activeBounds[key] - candidateBounds[key],
+      );
       const current = horizontalMatches.get(key);
       if (!isCloserMatch(current, alignmentDistance, nodeXDistance)) continue;
       horizontalMatches.set(key, {
@@ -89,21 +113,41 @@ export function findCanvasAlignmentGuides(
     }
   }
 
-  const vertical = mergeCoincidentGuides([...verticalMatches.values()].map(({ guide }) => guide), (guide) => guide.x);
-  const horizontal = mergeCoincidentGuides([...horizontalMatches.values()].map(({ guide }) => guide), (guide) => guide.y);
-  return vertical.length || horizontal.length ? { vertical, horizontal } : undefined;
+  const vertical = mergeCoincidentGuides(
+    [...verticalMatches.values()].map(({ guide }) => guide),
+    (guide) => guide.x,
+  );
+  const horizontal = mergeCoincidentGuides(
+    [...horizontalMatches.values()].map(({ guide }) => guide),
+    (guide) => guide.y,
+  );
+  return vertical.length || horizontal.length
+    ? { vertical, horizontal }
+    : undefined;
 }
 
-function isCloserMatch<TGuide extends GuideRange>(current: AlignmentMatch<TGuide> | undefined, alignmentDistance: number, nodeDistance: number): boolean {
+function isCloserMatch<TGuide extends GuideRange>(
+  current: AlignmentMatch<TGuide> | undefined,
+  alignmentDistance: number,
+  nodeDistance: number,
+): boolean {
   if (alignmentDistance > ALIGNMENT_THRESHOLD) return false;
   if (!current || alignmentDistance < current.alignmentDistance) return true;
-  return alignmentDistance === current.alignmentDistance && nodeDistance < current.nodeDistance;
+  return (
+    alignmentDistance === current.alignmentDistance &&
+    nodeDistance < current.nodeDistance
+  );
 }
 
-function mergeCoincidentGuides<T extends GuideRange>(guides: T[], coordinate: (guide: T) => number): T[] {
+function mergeCoincidentGuides<T extends GuideRange>(
+  guides: T[],
+  coordinate: (guide: T) => number,
+): T[] {
   const result: T[] = [];
   for (const guide of guides) {
-    const existing = result.find((candidate) => Math.abs(coordinate(candidate) - coordinate(guide)) <= 0.5);
+    const existing = result.find(
+      (candidate) => Math.abs(coordinate(candidate) - coordinate(guide)) <= 0.5,
+    );
     if (existing) {
       existing.from = Math.min(existing.from, guide.from);
       existing.to = Math.max(existing.to, guide.to);
@@ -117,6 +161,21 @@ function mergeCoincidentGuides<T extends GuideRange>(guides: T[], coordinate: (g
 function nodeBounds(node: CanvasAlignmentNode): NodeBounds | undefined {
   if (!node.alignmentFrame) return undefined;
   const { x, y, width, height } = node.alignmentFrame;
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
-  return { left: x, centerX: x + width / 2, right: x + width, top: y, centerY: y + height / 2, bottom: y + height };
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  )
+    return undefined;
+  return {
+    left: x,
+    centerX: x + width / 2,
+    right: x + width,
+    top: y,
+    centerY: y + height / 2,
+    bottom: y + height,
+  };
 }

@@ -34,11 +34,17 @@ const CONTENT_TYPES: Record<string, string> = {
  * access token, so the path is their only credential.
  */
 export class LoopbackFileServer {
-  readonly #mounts = new Map<string, { directory: string; onEntry?: () => void }>();
+  readonly #mounts = new Map<
+    string,
+    { directory: string; onEntry?: () => void }
+  >();
   #server: Promise<{ server: Server; port: number }> | undefined;
 
   /** Serves `directory` and returns the URL of its root, ending in a slash. */
-  async mount(directory: string, onEntry?: () => void): Promise<{ token: string; url: string }> {
+  async mount(
+    directory: string,
+    onEntry?: () => void,
+  ): Promise<{ token: string; url: string }> {
     const token = randomBytes(24).toString("base64url");
     this.#mounts.set(token, { directory, onEntry });
     const { port } = await this.#listen();
@@ -56,7 +62,9 @@ export class LoopbackFileServer {
     if (!listening) return;
     const { server } = await listening.catch(() => ({ server: undefined }));
     server?.closeAllConnections();
-    await new Promise<void>((resolve) => server ? server.close(() => resolve()) : resolve());
+    await new Promise<void>((resolve) =>
+      server ? server.close(() => resolve()) : resolve(),
+    );
   }
 
   #listen(): Promise<{ server: Server; port: number }> {
@@ -64,9 +72,15 @@ export class LoopbackFileServer {
       const server = createServer((request, response) => {
         const destination = request.headers["sec-fetch-dest"];
         const speculative = `${request.headers.purpose ?? ""} ${request.headers["sec-purpose"] ?? ""}`;
-        const navigation = (!destination || ["document", "iframe", "frame"].includes(String(destination)))
-          && !/prefetch|prerender/i.test(speculative);
-        void this.#serve(request.method ?? "GET", request.url ?? "/", navigation).then(({ status, type, body }) => {
+        const navigation =
+          (!destination ||
+            ["document", "iframe", "frame"].includes(String(destination))) &&
+          !/prefetch|prerender/i.test(speculative);
+        void this.#serve(
+          request.method ?? "GET",
+          request.url ?? "/",
+          navigation,
+        ).then(({ status, type, body }) => {
           response.writeHead(status, {
             "content-type": type,
             "cache-control": "no-store",
@@ -76,14 +90,29 @@ export class LoopbackFileServer {
         });
       });
       server.once("error", reject);
-      server.listen(0, "127.0.0.1", () => resolve({ server, port: (server.address() as AddressInfo).port }));
+      server.listen(0, "127.0.0.1", () =>
+        resolve({ server, port: (server.address() as AddressInfo).port }),
+      );
     });
     return this.#server;
   }
 
-  async #serve(method: string, url: string, navigation: boolean): Promise<{ status: number; type: string; body: Buffer | string }> {
-    const notFound = { status: 404, type: "text/plain; charset=utf-8", body: "Not found" };
-    if (method !== "GET" && method !== "HEAD") return { status: 405, type: "text/plain; charset=utf-8", body: "Method not allowed" };
+  async #serve(
+    method: string,
+    url: string,
+    navigation: boolean,
+  ): Promise<{ status: number; type: string; body: Buffer | string }> {
+    const notFound = {
+      status: 404,
+      type: "text/plain; charset=utf-8",
+      body: "Not found",
+    };
+    if (method !== "GET" && method !== "HEAD")
+      return {
+        status: 405,
+        type: "text/plain; charset=utf-8",
+        body: "Method not allowed",
+      };
     let pathname: string;
     try {
       pathname = decodeURIComponent(new URL(url, "http://127.0.0.1").pathname);
@@ -94,16 +123,41 @@ export class LoopbackFileServer {
     const mount = this.#mounts.get(token);
     const directory = mount?.directory;
     // A directory URL (".../") serves its index.html.
-    const segments = rest.length && rest[rest.length - 1] === "" ? [...rest.slice(0, -1), "index.html"] : rest;
-    if (!directory || !segments.length || segments.some((segment) => !segment || segment === "." || segment === "..")) return notFound;
+    const segments =
+      rest.length && rest[rest.length - 1] === ""
+        ? [...rest.slice(0, -1), "index.html"]
+        : rest;
+    if (
+      !directory ||
+      !segments.length ||
+      segments.some(
+        (segment) => !segment || segment === "." || segment === "..",
+      )
+    )
+      return notFound;
     const file = path.join(directory, ...segments);
     if (path.relative(directory, file).startsWith("..")) return notFound;
     try {
       const body = await readFile(file);
-      if (method === "GET" && navigation && segments.length === 1 && segments[0] === "index.html") {
-        try { mount?.onEntry?.(); } catch { /* Counting must not prevent serving the file. */ }
+      if (
+        method === "GET" &&
+        navigation &&
+        segments.length === 1 &&
+        segments[0] === "index.html"
+      ) {
+        try {
+          mount?.onEntry?.();
+        } catch {
+          /* Counting must not prevent serving the file. */
+        }
       }
-      return { status: 200, type: CONTENT_TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream", body };
+      return {
+        status: 200,
+        type:
+          CONTENT_TYPES[path.extname(file).toLowerCase()] ??
+          "application/octet-stream",
+        body,
+      };
     } catch {
       return notFound;
     }

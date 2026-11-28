@@ -11,7 +11,12 @@ Every save lands in the browser's `localStorage` first. When the game's
 `manifest.json` names a game service, saves also go there:
 
 ```json
-{ "cloud": { "serverUrl": "https://games.ohmygame.example/", "gameId": "<OhMyGame game ID>" } }
+{
+  "cloud": {
+    "serverUrl": "https://games.ohmygame.example/",
+    "gameId": "<OhMyGame game ID>"
+  }
+}
 ```
 
 - Publishing to OhMyGame writes `cloud` for builds that have a `manifest.json`,
@@ -62,17 +67,17 @@ All routes take `Authorization: Bearer <token>` and answer errors as
 `{ "error": "<message>", "code": "<code>" }`. Names of saves and leaderboards are 1
 to 64 letters, digits, dots, dashes or underscores.
 
-| Route                                                   | Answer                                                            |
-| ------------------------------------------------------- | ----------------------------------------------------------------- |
-| `GET /v1/games/:gameId/saves`                           | `[{ key, version, updatedAt, bytes }]`                            |
-| `GET /v1/games/:gameId/saves/:key`                      | `{ key, value, version, updatedAt }`, or 404                      |
-| `PUT /v1/games/:gameId/saves/:key` `{ value, ifVersion? }` | The saved record. `ifVersion: 0` writes only a new key.        |
-| `DELETE /v1/games/:gameId/saves/:key`                   | 204                                                               |
-| `POST /v1/games/:gameId/leaderboards/:board/scores` `{ score, order? }` | `{ score, at, rank, public, improved }`, the player's best |
-| `GET /v1/games/:gameId/leaderboards/:board?limit&offset` | `[{ rank, playerId, name, score, at }]`, public entries only     |
-| `GET /v1/games/:gameId/leaderboards/:board/me`          | `{ score, at, rank, public }`, or 404 before a first score        |
-| `POST /v1/games/:gameId/merge-guest` `{ guestToken }`   | `{ saves, scores, kept }`. An account's token only; see below.    |
-| `DELETE /v1/admin/accounts/:accountId`                  | 204. Needs the operator token; removes the account's data everywhere. |
+| Route                                                                   | Answer                                                                |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `GET /v1/games/:gameId/saves`                                           | `[{ key, version, updatedAt, bytes }]`                                |
+| `GET /v1/games/:gameId/saves/:key`                                      | `{ key, value, version, updatedAt }`, or 404                          |
+| `PUT /v1/games/:gameId/saves/:key` `{ value, ifVersion? }`              | The saved record. `ifVersion: 0` writes only a new key.               |
+| `DELETE /v1/games/:gameId/saves/:key`                                   | 204                                                                   |
+| `POST /v1/games/:gameId/leaderboards/:board/scores` `{ score, order? }` | `{ score, at, rank, public, improved }`, the player's best            |
+| `GET /v1/games/:gameId/leaderboards/:board?limit&offset`                | `[{ rank, playerId, name, score, at }]`, public entries only          |
+| `GET /v1/games/:gameId/leaderboards/:board/me`                          | `{ score, at, rank, public }`, or 404 before a first score            |
+| `POST /v1/games/:gameId/merge-guest` `{ guestToken }`                   | `{ saves, scores, kept }`. An account's token only; see below.        |
+| `DELETE /v1/admin/accounts/:accountId`                                  | 204. Needs the operator token; removes the account's data everywhere. |
 
 A board keeps each player's best score, in the order of its first score:
 `"desc"` (the default) ranks higher scores first and `"asc"` lower ones, such as
@@ -102,12 +107,12 @@ each board the account keeps the better score of the two, or their sum on a
 The guest's data in other games stays theirs. A self-hosted `ServerStore`
 implements it as `mergeGuest`.
 
-| Limit                                  | Value | Error            |
-| -------------------------------------- | ----- | ---------------- |
-| Saves per player in a game             | 32    | `quota_exceeded` |
-| Size of a save's JSON                  | 64 KB | `quota_exceeded` |
-| Scores per player in a game, a minute  | 10    | `rate_limited`   |
-| Requests per player, a minute          | 120   | `rate_limited`   |
+| Limit                                 | Value | Error            |
+| ------------------------------------- | ----- | ---------------- |
+| Saves per player in a game            | 32    | `quota_exceeded` |
+| Size of a save's JSON                 | 64 KB | `quota_exceeded` |
+| Scores per player in a game, a minute | 10    | `rate_limited`   |
+| Requests per player, a minute         | 120   | `rate_limited`   |
 
 The SDK turns these into `OhMyGameError` codes of the same names, `conflict` for
 a stale `ifVersion` or another order, and `offline` when the service cannot be

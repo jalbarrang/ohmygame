@@ -190,7 +190,9 @@ export class VolcengineSeedAudioProvider {
         body: JSON.stringify({
           model: MODEL_ID,
           text_prompt: textPrompt,
-          ...(input.voiceId ? { references: [{ speaker: input.voiceId }] } : {}),
+          ...(input.voiceId
+            ? { references: [{ speaker: input.voiceId }] }
+            : {}),
           audio_config: {
             format,
             sample_rate: sampleRate,

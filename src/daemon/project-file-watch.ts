@@ -9,12 +9,16 @@ const DEBOUNCE_MS = 500;
 /** Folders whose changes no plugin hears about: tools' own state, and dependencies. */
 const IGNORED = new Set([".git", "node_modules", ".ohmygame"]);
 
-export type FileChangeListener = (folder: string, change: { paths: string[]; truncated?: boolean }) => void;
+export type FileChangeListener = (
+  folder: string,
+  change: { paths: string[]; truncated?: boolean },
+) => void;
 
 /** A changed path as plugins see it, or undefined for one they don't hear about. */
 export function watchedPath(name: string): string | undefined {
   const path = name.replaceAll("\\", "/").replace(/^\.\/+/, "");
-  if (!path || path.split("/").some((segment) => IGNORED.has(segment))) return undefined;
+  if (!path || path.split("/").some((segment) => IGNORED.has(segment)))
+    return undefined;
   return path;
 }
 
@@ -31,7 +35,10 @@ export class ProjectFileWatches {
   readonly #listener: FileChangeListener;
   readonly #debounceMs: number;
 
-  constructor(listener: FileChangeListener, options: { debounceMs?: number } = {}) {
+  constructor(
+    listener: FileChangeListener,
+    options: { debounceMs?: number } = {},
+  ) {
     this.#listener = listener;
     this.#debounceMs = options.debounceMs ?? DEBOUNCE_MS;
   }
@@ -49,7 +56,11 @@ export class ProjectFileWatches {
     if (this.#watches.has(folder)) return;
     let watcher: FSWatcher;
     try {
-      watcher = watch(folder, { recursive: true, persistent: false }, (_event, name) => this.#changed(folder, watcher, name));
+      watcher = watch(
+        folder,
+        { recursive: true, persistent: false },
+        (_event, name) => this.#changed(folder, watcher, name),
+      );
     } catch {
       // A folder that can't be watched still works; plugins just don't hear about its files.
       return;

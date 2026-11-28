@@ -16,9 +16,15 @@ export const stonesRules = defineGame({
   moves: {
     take(G, ctx, args: { count: 1 | 2 | 3 }) {
       const { count } = args;
-      if (Object.keys(args).length !== 1 || !Number.isInteger(count) || count < 1 || count > 3)
+      if (
+        Object.keys(args).length !== 1 ||
+        !Number.isInteger(count) ||
+        count < 1 ||
+        count > 3
+      )
         throw new Error("Take one to three stones.");
-      if (count > G.remaining) throw new Error("There are not enough stones remaining.");
+      if (count > G.remaining)
+        throw new Error("There are not enough stones remaining.");
       G.remaining -= count;
       G.lastTaker = ctx.playerId;
     },

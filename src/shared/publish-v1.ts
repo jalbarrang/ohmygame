@@ -64,10 +64,11 @@ interface PublishCommunityListingBase {
   updatedAt: string;
 }
 
-export type PublishCommunityListing = PublishCommunityListingBase & (
-  | { status: "listed"; listedAt: string }
-  | { status: "unlisted"; listedAt: null }
-);
+export type PublishCommunityListing = PublishCommunityListingBase &
+  (
+    | { status: "listed"; listedAt: string }
+    | { status: "unlisted"; listedAt: null }
+  );
 
 export interface PublishCommunityGame {
   id: string;
@@ -169,12 +170,27 @@ export function normalizeGameName(value: string): string {
 }
 
 /** The address to share: the game's page, or the bare game from a Cloud without pages. */
-export function gameShareUrl(game: { playUrl: string; pageUrl?: string }): string {
+export function gameShareUrl(game: {
+  playUrl: string;
+  pageUrl?: string;
+}): string {
   return game.pageUrl ?? game.playUrl;
 }
 
 /** What a project keeps of the game it published. */
-export function publicationOf(game: Pick<PublishCommunityGame, "id" | "deploymentId" | "playUrl" | "publishedAt" | "title" | "description" | "name" | "pageUrl">): PublicationState {
+export function publicationOf(
+  game: Pick<
+    PublishCommunityGame,
+    | "id"
+    | "deploymentId"
+    | "playUrl"
+    | "publishedAt"
+    | "title"
+    | "description"
+    | "name"
+    | "pageUrl"
+  >,
+): PublicationState {
   return {
     gameId: game.id,
     deploymentId: game.deploymentId,
@@ -195,14 +211,24 @@ export interface GameRename {
 }
 
 /** Whether a game has its page on the site, <site>/g/<name>, rather than only its bare play address. */
-export function hasGamePage(game: { name?: string; pageUrl?: string }): boolean {
+export function hasGamePage(game: {
+  name?: string;
+  pageUrl?: string;
+}): boolean {
   return Boolean(game.name && game.pageUrl?.endsWith(`/g/${game.name}`));
 }
 
 /** A publication with the game's new page name, if it is still that game's. */
-export function withRename(publication: PublicationState, renamed: GameRename): PublicationState {
+export function withRename(
+  publication: PublicationState,
+  renamed: GameRename,
+): PublicationState {
   if (publication.gameId !== renamed.gameId) return publication;
-  return { ...publication, ...(renamed.name ? { name: renamed.name } : {}), ...(renamed.pageUrl ? { pageUrl: renamed.pageUrl } : {}) };
+  return {
+    ...publication,
+    ...(renamed.name ? { name: renamed.name } : {}),
+    ...(renamed.pageUrl ? { pageUrl: renamed.pageUrl } : {}),
+  };
 }
 
 /** An address as people read it: ohmygame.ai/g/zombie for https://www.ohmygame.ai/g/zombie. */
@@ -214,7 +240,6 @@ export interface CreatePublishDeploymentResult {
   deployment: PublishDeployment;
   game: PublishGame;
 }
-
 
 export type PublishErrorCode =
   | "authentication_required"

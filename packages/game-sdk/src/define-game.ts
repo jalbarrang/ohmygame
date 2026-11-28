@@ -30,7 +30,11 @@ export interface MoveContext extends GameContext {
  * Change G in place or return a new one. Throw an Error to reject the move; its message
  * reaches the player.
  */
-export type MoveFunction<G, Args> = (G: G, ctx: MoveContext, args: Args) => G | void;
+export type MoveFunction<G, Args> = (
+  G: G,
+  ctx: MoveContext,
+  args: Args,
+) => G | void;
 
 export interface MoveOptions<G, Args> {
   run: MoveFunction<G, Args>;
@@ -52,7 +56,10 @@ export interface GameResult {
   draw?: boolean;
 }
 
-export interface GameDefinition<G extends object, Moves extends Record<string, MoveDefinition<G>>> {
+export interface GameDefinition<
+  G extends object,
+  Moves extends Record<string, MoveDefinition<G>>,
+> {
   /** Seats the rules support. A match starts once at least min players are connected. */
   players: { min: number; max: number };
   /**
@@ -75,13 +82,18 @@ export interface GameDefinition<G extends object, Moves extends Record<string, M
    */
   timeout?(G: G, ctx: MoveContext): G | void;
   /** Reserved for bots and automated testing; the service does not call it yet. */
-  legalMoves?(G: G, ctx: GameContext, playerId: string): { move: keyof Moves & string; args?: object }[];
+  legalMoves?(
+    G: G,
+    ctx: GameContext,
+    playerId: string,
+  ): { move: keyof Moves & string; args?: object }[];
 }
 
 /** Checks the shape of the rules and returns them unchanged, with their types inferred. */
-export function defineGame<G extends object, Moves extends Record<string, MoveDefinition<G>>>(
-  definition: GameDefinition<G, Moves>,
-): GameDefinition<G, Moves> {
+export function defineGame<
+  G extends object,
+  Moves extends Record<string, MoveDefinition<G>>,
+>(definition: GameDefinition<G, Moves>): GameDefinition<G, Moves> {
   return definition;
 }
 
@@ -116,7 +128,11 @@ export interface PlayerAction<Action> {
  * heading, in G. Something that happens once, such as firing or jumping, is an action:
  * tick reads each action exactly once.
  */
-export interface RealtimeGameDefinition<G extends object, Input extends object, Action extends object = never> {
+export interface RealtimeGameDefinition<
+  G extends object,
+  Input extends object,
+  Action extends object = never,
+> {
   /** Seats the rules support. A round starts once at least min players are connected. */
   players: { min: number; max: number };
   /** Milliseconds between ticks, 20 to 1000. Defaults to 50. */
@@ -157,40 +173,62 @@ export interface RealtimeGameDefinition<G extends object, Input extends object, 
   /** Checked after every tick. A result ends the round; a drop-in room then starts another. */
   endIf?(G: G, ctx: RealtimeGameContext): GameResult | undefined;
   /** What one player may see. playerId is undefined for a spectator. */
-  playerView?(G: G, ctx: RealtimeGameContext, playerId: string | undefined): object;
+  playerView?(
+    G: G,
+    ctx: RealtimeGameContext,
+    playerId: string | undefined,
+  ): object;
 }
 
 /** Checks the shape of realtime rules and returns them unchanged, with their types inferred. */
-export function defineRealtimeGame<G extends object, Input extends object, Action extends object = never>(
+export function defineRealtimeGame<
+  G extends object,
+  Input extends object,
+  Action extends object = never,
+>(
   definition: RealtimeGameDefinition<G, Input, Action>,
 ): RealtimeGameDefinition<G, Input, Action> {
   return definition;
 }
 
 /** Whether rules are realtime rules from defineRealtimeGame. */
-export function isRealtimeGameDefinition(value: unknown): value is RealtimeGameDefinition<object, object, object> {
-  return typeof value === "object" && value !== null && typeof (value as { tick?: unknown }).tick === "function";
+export function isRealtimeGameDefinition(
+  value: unknown,
+): value is RealtimeGameDefinition<object, object, object> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { tick?: unknown }).tick === "function"
+  );
 }
 
 /** The input client.sendInput takes for a game: what its rules' input function returns. */
-export type ClientInput<Game> = Game extends { input(value: never, playerId: never): infer Input extends object }
+export type ClientInput<Game> = Game extends {
+  input(value: never, playerId: never): infer Input extends object;
+}
   ? Input
   : Record<string, unknown>;
 
 /** The action client.sendAction takes for a game: what its rules' action function returns. */
-export type ClientAction<Game> = Game extends { action?(value: never, playerId: never): infer Action extends object }
+export type ClientAction<Game> = Game extends {
+  action?(value: never, playerId: never): infer Action extends object;
+}
   ? Action
   : Record<string, unknown>;
 
 // A move is a function or { run }; its third parameter is the move's arguments.
-type MoveArgs<M> = M extends { run: (G: never, ctx: never, args: infer A) => unknown }
+type MoveArgs<M> = M extends {
+  run: (G: never, ctx: never, args: infer A) => unknown;
+}
   ? A
   : M extends (G: never, ctx: never, args: infer A) => unknown
     ? A
     : never;
 
 /** client.moves for a game: one function per move, taking that move's arguments. */
-export type ClientMoves<Game> = Game extends { moves: infer Moves extends object }
+export type ClientMoves<Game> = Game extends {
+  moves: infer Moves extends object;
+}
   ? {
       [K in keyof Moves & string]: unknown extends MoveArgs<Moves[K]>
         ? (args?: Record<string, unknown>) => string

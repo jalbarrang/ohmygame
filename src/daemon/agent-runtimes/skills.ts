@@ -74,8 +74,13 @@ export async function skillFolders(root: string): Promise<string[]> {
  * The Skills a message names as `$name`, anywhere and any number, in the order
  * they first appear. Only names the agent has count, so `$5` stays text.
  */
-export function invokedSkills(text: string, available: Iterable<string>): string[] {
-  return [...new Set(skillMentionRanges(text, available).map((range) => range.name))];
+export function invokedSkills(
+  text: string,
+  available: Iterable<string>,
+): string[] {
+  return [
+    ...new Set(skillMentionRanges(text, available).map((range) => range.name)),
+  ];
 }
 
 /** Asks an agent that loads Skills itself, with its Skill tool, to load the named ones. */

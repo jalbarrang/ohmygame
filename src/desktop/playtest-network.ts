@@ -25,7 +25,9 @@ export class SwitchableProxy {
     return (this.#server.address() as net.AddressInfo).port;
   }
 
-  get online(): boolean { return this.#online; }
+  get online(): boolean {
+    return this.#online;
+  }
 
   setOnline(online: boolean): void {
     this.#online = online;
@@ -80,7 +82,8 @@ export class SwitchableProxy {
     });
     upstream.on("error", () => {
       // Connection refused, before anything was piped.
-      if (!connected && client.writable) client.end(Buffer.from([5, 5, 0, 1, 0, 0, 0, 0, 0, 0]));
+      if (!connected && client.writable)
+        client.end(Buffer.from([5, 5, 0, 1, 0, 0, 0, 0, 0, 0]));
       end();
     });
     upstream.once("close", end);
@@ -89,8 +92,11 @@ export class SwitchableProxy {
 }
 
 /** Where a SOCKS5 CONNECT request goes, or undefined for any other request. */
-export function socksDestination(request: Buffer): { host: string; port: number } | undefined {
-  if (request.length < 7 || request[0] !== 5 || request[1] !== 1) return undefined;
+export function socksDestination(
+  request: Buffer,
+): { host: string; port: number } | undefined {
+  if (request.length < 7 || request[0] !== 5 || request[1] !== 1)
+    return undefined;
   const type = request[3];
   let host: string;
   let offset: number;
@@ -104,7 +110,8 @@ export function socksDestination(request: Buffer): { host: string; port: number 
     offset = 5 + length;
   } else if (type === 4 && request.length >= 22) {
     const words: string[] = [];
-    for (let index = 4; index < 20; index += 2) words.push(request.readUInt16BE(index).toString(16));
+    for (let index = 4; index < 20; index += 2)
+      words.push(request.readUInt16BE(index).toString(16));
     host = words.join(":");
     offset = 20;
   } else {

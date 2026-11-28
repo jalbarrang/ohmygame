@@ -28,7 +28,10 @@ interface StoredConfiguration {
 }
 
 /** Whose configuration it is: a plugin, or a connection (`connection:<id>`) whose fields are all generated. */
-export type ConfigurationOwner = { id: string; configuration?: Record<string, PluginConfigurationField> };
+export type ConfigurationOwner = {
+  id: string;
+  configuration?: Record<string, PluginConfigurationField>;
+};
 
 export class PluginConfigurationError extends Error {
   readonly statusCode = 400;
@@ -208,10 +211,11 @@ export class PluginConfigurationStore {
     return this.view(plugin);
   }
   async remove(pluginId: string): Promise<void> {
-    await this.#mutate(next => this.#remove(next, pluginId));
+    await this.#mutate((next) => this.#remove(next, pluginId));
   }
   #remove(next: StoredConfiguration, pluginId: string): void {
-    for (const ref of Object.values(next.plugins[pluginId]?.secretRefs ?? {})) delete next.credentials[ref];
+    for (const ref of Object.values(next.plugins[pluginId]?.secretRefs ?? {}))
+      delete next.credentials[ref];
     delete next.plugins[pluginId];
     if (next.extraFields) delete next.extraFields[pluginId];
     for (const [key, ref] of Object.entries(next.serverOverrides ?? {})) {

@@ -9,14 +9,14 @@ repeated screenshots made requests tens of megabytes larger on every turn.
 
 ## Request policies
 
-| Route | Transport and images |
-| --- | --- |
-| Official OpenAI Responses, ChatGPT subscription | WebSocket with connection-local incremental input; budgeted full replay on reconnect or HTTP/SSE fallback. No Files API probe. |
-| Official OpenAI Responses, Platform API key | The same WebSocket transport plus cached vision file uploads. Bounded inline fallback when uploads are unavailable. |
-| Custom Responses endpoints | HTTP/SSE by default, with optional WebSocket and connection-local input reuse. Inline image budgets apply; official Files APIs are never probed. |
-| Official DeepSeek | The existing original-image Files adapter and its limits are preserved. No preview conversion or generic image omission. |
-| Other providers and custom compatible APIs | Budgeted inline images through Pi's existing adapter. OpenAI-specific capabilities are not assumed. |
-| Legacy OpenAI Codex | Pi's existing transport, with conservative full-input budgeting before it chooses a WebSocket delta. |
+| Route                                           | Transport and images                                                                                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Official OpenAI Responses, ChatGPT subscription | WebSocket with connection-local incremental input; budgeted full replay on reconnect or HTTP/SSE fallback. No Files API probe.                   |
+| Official OpenAI Responses, Platform API key     | The same WebSocket transport plus cached vision file uploads. Bounded inline fallback when uploads are unavailable.                              |
+| Custom Responses endpoints                      | HTTP/SSE by default, with optional WebSocket and connection-local input reuse. Inline image budgets apply; official Files APIs are never probed. |
+| Official DeepSeek                               | The existing original-image Files adapter and its limits are preserved. No preview conversion or generic image omission.                         |
+| Other providers and custom compatible APIs      | Budgeted inline images through Pi's existing adapter. OpenAI-specific capabilities are not assumed.                                              |
+| Legacy OpenAI Codex                             | Pi's existing transport, with conservative full-input budgeting before it chooses a WebSocket delta.                                             |
 
 The official OpenAI route is exactly `https://api.openai.com/v1/responses`.
 Network proxies remain supported through the application's Undici dispatcher;

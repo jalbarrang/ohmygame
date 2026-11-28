@@ -215,12 +215,12 @@ and the [maintainer guide](docs/maintaining.md#review-and-merge).
 
 Match the surrounding style when editing an existing file and keep formatting
 changes limited to the parts you touch. The repository has not been fully
-formatted with Prettier; whole-file checks are not required for existing files.
+formatted with oxfmt; whole-file checks are not required for existing files.
 
-Use the repository's Prettier configuration for new supported files:
+Use the repository's oxfmt configuration for new supported files:
 
 ```bash
-bunx --bun --no-install prettier --check <new files>
+bunx --bun --no-install oxfmt --check <new files>
 ```
 
 Keep broad formatting cleanup in a separate PR. CI does not enforce

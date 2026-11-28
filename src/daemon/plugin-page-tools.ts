@@ -22,7 +22,10 @@ export interface PageToolCall {
 
 /** Why a page tool call failed, with the status a route answers with. */
 export class PageToolError extends Error {
-  constructor(message: string, readonly statusCode: 409 | 502 | 504) {
+  constructor(
+    message: string,
+    readonly statusCode: 409 | 502 | 504,
+  ) {
     super(message);
   }
 }
@@ -32,10 +35,19 @@ export class PageToolError extends Error {
  * and only the window that claimed it answers after that; `declined` says why
  * a window can't take it, such as the panel being hidden there.
  */
-export type PageToolAnswer = { started: true } | { declined: string } | { progress: string } | { result: unknown } | { error: string };
+export type PageToolAnswer =
+  | { started: true }
+  | { declined: string }
+  | { progress: string }
+  | { result: unknown }
+  | { error: string };
 
 export interface PluginPageToolsOptions {
-  publish<T extends "plugin.page.tool" | "plugin.page.tool.cancel">(projectId: string, type: T, data: RuntimeEventData[T]): void;
+  publish<T extends "plugin.page.tool" | "plugin.page.tool.cancel">(
+    projectId: string,
+    type: T,
+    data: RuntimeEventData[T],
+  ): void;
   /** How many windows of the app have the project open, each of which may take a call. */
   windows(projectId: string): number;
 }
@@ -55,28 +67,44 @@ export class PluginPageTools {
   constructor(private readonly options: PluginPageToolsOptions) {
     this.#claims = new WindowClaims({
       windows: options.windows,
-      cancel: (projectId, request) => options.publish(projectId, "plugin.page.tool.cancel", { request }),
-      error: (kind, message) => new PageToolError(message, kind === "failed" ? 502 : kind === "unclaimed" || kind === "timeout" ? 504 : 409),
+      cancel: (projectId, request) =>
+        options.publish(projectId, "plugin.page.tool.cancel", { request }),
+      error: (kind, message) =>
+        new PageToolError(
+          message,
+          kind === "failed"
+            ? 502
+            : kind === "unclaimed" || kind === "timeout"
+              ? 504
+              : 409,
+        ),
     });
   }
 
   call(call: PageToolCall): Promise<unknown> {
-    if (call.signal?.aborted) return Promise.reject(new PageToolError("Cancelled", 409));
+    if (call.signal?.aborted)
+      return Promise.reject(new PageToolError("Cancelled", 409));
     if (!this.options.windows(call.projectId))
-      return Promise.reject(new PageToolError(`${call.plugin}'s ${call.tool} runs in its panel, so the project must be open in OhMyGame. Ask the person to open it.`, 409));
+      return Promise.reject(
+        new PageToolError(
+          `${call.plugin}'s ${call.tool} runs in its panel, so the project must be open in OhMyGame. Ask the person to open it.`,
+          409,
+        ),
+      );
     return this.#claims.request(call.projectId, call, {
       startMs: PAGE_TOOL_START_MS,
       unclaimed: `No window of OhMyGame took ${call.plugin}'s ${call.tool}. The project may not be showing there.`,
       ...(call.signal ? { signal: call.signal } : {}),
-      publish: (request, expires) => this.options.publish(call.projectId, "plugin.page.tool", {
-        request,
-        plugin: call.plugin,
-        version: call.version,
-        panel: call.panel,
-        tool: call.tool,
-        input: call.input,
-        expires,
-      }),
+      publish: (request, expires) =>
+        this.options.publish(call.projectId, "plugin.page.tool", {
+          request,
+          plugin: call.plugin,
+          version: call.version,
+          panel: call.panel,
+          tool: call.tool,
+          input: call.input,
+          expires,
+        }),
     });
   }
 
@@ -88,21 +116,32 @@ export class PluginPageTools {
     if ("started" in answer) {
       const call = this.#claims.detail(projectId, request);
       const ms = call?.timeoutMs ?? PAGE_TOOL_DEFAULT_MS;
-      return !!call && this.#claims.claim(projectId, request, ms, `${call.plugin}'s ${call.tool} didn't answer in ${Math.round(ms / 1000)} seconds`);
+      return (
+        !!call &&
+        this.#claims.claim(
+          projectId,
+          request,
+          ms,
+          `${call.plugin}'s ${call.tool} didn't answer in ${Math.round(ms / 1000)} seconds`,
+        )
+      );
     }
-    if ("declined" in answer) return this.#claims.decline(projectId, request, answer.declined);
+    if ("declined" in answer)
+      return this.#claims.decline(projectId, request, answer.declined);
     if ("progress" in answer) {
       const call = this.#claims.detail(projectId, request);
       call?.onProgress?.(answer.progress);
       return !!call;
     }
-    if ("error" in answer) return this.#claims.fail(projectId, request, answer.error);
+    if ("error" in answer)
+      return this.#claims.fail(projectId, request, answer.error);
     return this.#claims.resolve(projectId, request, answer.result);
   }
 
   /** Whether one of a panel's tools is running in a project, so the panel's file changes are the caller's. */
   running(projectId: string, plugin: string, panel: string): boolean {
-    for (const call of this.#claims.claimed(projectId)) if (call.plugin === plugin && call.panel === panel) return true;
+    for (const call of this.#claims.claimed(projectId))
+      if (call.plugin === plugin && call.panel === panel) return true;
     return false;
   }
 }

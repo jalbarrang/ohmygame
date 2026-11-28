@@ -76,17 +76,43 @@ export interface ScoreResult extends PlayerScore {
 }
 
 /** Codes the service sends with an error, beside its message. */
-export type CloudErrorCode = "quota_exceeded" | "rate_limited" | "conflict" | "not_found" | "invalid_request" | "not_authorized" | typeof GUEST_TOKEN_REFUSED;
+export type CloudErrorCode =
+  | "quota_exceeded"
+  | "rate_limited"
+  | "conflict"
+  | "not_found"
+  | "invalid_request"
+  | "not_authorized"
+  | typeof GUEST_TOKEN_REFUSED;
 
-export function isCloudConfig(value: unknown, options: { allowLocalhost?: boolean } = {}): value is CloudConfig {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+export function isCloudConfig(
+  value: unknown,
+  options: { allowLocalhost?: boolean } = {},
+): value is CloudConfig {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return false;
   const { serverUrl, gameId, ...rest } = value as Record<string, unknown>;
-  if (Object.keys(rest).length || typeof serverUrl !== "string" || typeof gameId !== "string") return false;
+  if (
+    Object.keys(rest).length ||
+    typeof serverUrl !== "string" ||
+    typeof gameId !== "string"
+  )
+    return false;
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(gameId)) return false;
   try {
     const url = new URL(serverUrl);
-    const local = options.allowLocalhost === true && url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    return (url.protocol === "https:" || local) && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
+    const local =
+      options.allowLocalhost === true &&
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    return (
+      (url.protocol === "https:" || local) &&
+      !url.username &&
+      !url.password &&
+      url.pathname === "/" &&
+      !url.search &&
+      !url.hash
+    );
   } catch {
     return false;
   }

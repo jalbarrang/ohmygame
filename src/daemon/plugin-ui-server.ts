@@ -4,7 +4,10 @@ import { lstat, realpath, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { PLUGIN_UI_MAJORS, PLUGIN_UI_PREVIEW_MAJORS } from "../shared/plugin-ui-versions.js";
+import {
+  PLUGIN_UI_MAJORS,
+  PLUGIN_UI_PREVIEW_MAJORS,
+} from "../shared/plugin-ui-versions.js";
 import type { PluginIndex } from "./plugin-index.js";
 import { MIME } from "./preview-static.js";
 
@@ -46,9 +49,18 @@ export interface PluginUiServer {
    */
   modulesToken(key: string, owner: string, resolve: ModulesResolver): string;
   /** Where a panel's page is in a plugin a project carries; `revision` makes a changed page load again. */
-  copyPanelUrl(projectId: string, entry: { id: string; digest: string; manifest: PluginManifest }, panel: string): string | undefined;
+  copyPanelUrl(
+    projectId: string,
+    entry: { id: string; digest: string; manifest: PluginManifest },
+    panel: string,
+  ): string | undefined;
   /** Where a draft's panel's page is, in its workspace; `revision` makes a changed page load again. */
-  draftPanelUrl(setupId: string, manifest: PluginManifest, panel: string, revision: string): string | undefined;
+  draftPanelUrl(
+    setupId: string,
+    manifest: PluginManifest,
+    panel: string,
+    revision: string,
+  ): string | undefined;
   close(): Promise<void>;
 }
 
@@ -62,9 +74,14 @@ export async function startPluginUiServer({
 }: {
   index: PluginIndex;
   /** The plugin a project carries, while the project uses it. */
-  projectCopy?: (projectId: string, id: string) => Promise<{ root: string; manifest: PluginManifest } | undefined>;
+  projectCopy?: (
+    projectId: string,
+    id: string,
+  ) => Promise<{ root: string; manifest: PluginManifest } | undefined>;
   /** A Plugin Builder workspace's draft as it stands, when it passes its checks. */
-  draftPackage?: (setupId: string) => Promise<{ root: string; manifest: PluginManifest } | undefined>;
+  draftPackage?: (
+    setupId: string,
+  ) => Promise<{ root: string; manifest: PluginManifest } | undefined>;
   /** The `@ohmygame/plugin-ui` package folder. */
   sdkDirectory: string;
   /** The app's origins, the only pages that may frame plugin pages. */
@@ -74,7 +91,14 @@ export async function startPluginUiServer({
   let origin = "";
   // Project modules by an unguessable token, which only the app hands a page:
   // the page server has no sign-in, and a project's code is the person's.
-  const modules = new Map<string, { owner: string; resolve: ModulesResolver; checked?: { at: number; value: ReturnType<ModulesResolver> } }>();
+  const modules = new Map<
+    string,
+    {
+      owner: string;
+      resolve: ModulesResolver;
+      checked?: { at: number; value: ReturnType<ModulesResolver> };
+    }
+  >();
   const tokens = new Map<string, string>();
   /**
    * Where a token's modules are, checked again at most once a second, as one
@@ -84,14 +108,19 @@ export async function startPluginUiServer({
     const found = modules.get(token);
     if (!found) return undefined;
     if (!found.checked || Date.now() - found.checked.at >= 1_000)
-      found.checked = { at: Date.now(), value: found.resolve().catch(() => undefined) };
+      found.checked = {
+        at: Date.now(),
+        value: found.resolve().catch(() => undefined),
+      };
     return found.checked.value;
   };
   const policy = (base: string, preview: boolean, modules?: string) =>
     [
       "default-src 'none'",
       // Components in preview load only for a plugin that opts in.
-      `script-src ${base} ${modules ? `${modules} ` : ""}${origin}/_ohmygame/plugin-ui.js ${[...UI_MAJORS]
+      `script-src ${base} ${modules ? `${modules} ` : ""}${origin}/_ohmygame/plugin-ui.js ${[
+        ...UI_MAJORS,
+      ]
         .filter((major) => preview || !PLUGIN_UI_PREVIEW_MAJORS.has(major))
         .map((major) => `${origin}/_ohmygame/ui/${major}/`)
         .join(" ")}`.trimEnd(),
@@ -109,14 +138,23 @@ export async function startPluginUiServer({
   const server = createServer((incoming, outgoing) => {
     void (async () => {
       // A page's fetch with headers of its own asks first; it may read, as a plain fetch may.
-      if (incoming.method === "OPTIONS" && incoming.headers.origin === "null" && incoming.headers["access-control-request-method"] && ["GET", "HEAD"].includes(incoming.headers["access-control-request-method"])) {
+      if (
+        incoming.method === "OPTIONS" &&
+        incoming.headers.origin === "null" &&
+        incoming.headers["access-control-request-method"] &&
+        ["GET", "HEAD"].includes(
+          incoming.headers["access-control-request-method"],
+        )
+      ) {
         const headers = incoming.headers["access-control-request-headers"];
-        outgoing.writeHead(204, {
-          "access-control-allow-origin": "null",
-          "access-control-allow-methods": "GET, HEAD",
-          ...(headers ? { "access-control-allow-headers": headers } : {}),
-          "access-control-max-age": "600",
-        }).end();
+        outgoing
+          .writeHead(204, {
+            "access-control-allow-origin": "null",
+            "access-control-allow-methods": "GET, HEAD",
+            ...(headers ? { "access-control-allow-headers": headers } : {}),
+            "access-control-max-age": "600",
+          })
+          .end();
         return;
       }
       if (incoming.method !== "GET" && incoming.method !== "HEAD") {
@@ -127,7 +165,11 @@ export async function startPluginUiServer({
         new URL(incoming.url ?? "/", "http://localhost").pathname,
       );
       const parts = pathname.split("/").slice(1);
-      if (parts.some((part) => !part || part.startsWith(".") || part.includes("\\"))) {
+      if (
+        parts.some(
+          (part) => !part || part.startsWith(".") || part.includes("\\"),
+        )
+      ) {
         outgoing.writeHead(404).end();
         return;
       }
@@ -139,7 +181,12 @@ export async function startPluginUiServer({
         const [, first, major, name] = parts;
         if (parts.length === 2 && SDK_FILES.has(first!))
           file = path.join(sdkDirectory, SDK_SOURCES[first!]!);
-        else if (parts.length === 4 && first === "ui" && UI_MAJORS.has(major!) && UI_FILE.test(name!))
+        else if (
+          parts.length === 4 &&
+          first === "ui" &&
+          UI_MAJORS.has(major!) &&
+          UI_FILE.test(name!)
+        )
           file = path.join(sdkDirectory, "ui", major!, name!);
         else {
           outgoing.writeHead(404).end();
@@ -148,7 +195,10 @@ export async function startPluginUiServer({
       } else if (parts[0] === "_copy") {
         const [, projectId, publisher, name, ...rest] = parts;
         const relative = rest.join("/");
-        const copy = projectId && publisher && name && rest.length ? await projectCopy(projectId, `${publisher}/${name}`) : undefined;
+        const copy =
+          projectId && publisher && name && rest.length
+            ? await projectCopy(projectId, `${publisher}/${name}`)
+            : undefined;
         if (!copy || !servable(copy.manifest, relative)) {
           outgoing.writeHead(404).end();
           return;
@@ -156,13 +206,23 @@ export async function startPluginUiServer({
         file = await packageFile(copy.root, rest);
         // The project's, like a draft: not a published package.
         readers = "null";
-        csp = policy(`${origin}/_copy/${projectId}/${publisher}/${name}/`, copy.manifest.ui?.preview === true, modulesSource(incoming.url, `${publisher}/${name}`));
+        csp = policy(
+          `${origin}/_copy/${projectId}/${publisher}/${name}/`,
+          copy.manifest.ui?.preview === true,
+          modulesSource(incoming.url, `${publisher}/${name}`),
+        );
       } else if (parts[0] === "_modules") {
         // The revision is the page's own, so a page imports a changed module, and what it imports, again.
         const [, token, revision, ...rest] = parts;
-        const allowed = token && revision && rest.length && MODULE_FILE.test(rest.at(-1)!) ? await located(token) : undefined;
+        const allowed =
+          token && revision && rest.length && MODULE_FILE.test(rest.at(-1)!)
+            ? await located(token)
+            : undefined;
         const relative = rest.join("/");
-        if (!allowed || !allowed.folders.some((folder) => relative.startsWith(`${folder}/`))) {
+        if (
+          !allowed ||
+          !allowed.folders.some((folder) => relative.startsWith(`${folder}/`))
+        ) {
           outgoing.writeHead(404).end();
           return;
         }
@@ -171,7 +231,8 @@ export async function startPluginUiServer({
       } else if (parts[0] === "_draft") {
         const [, setupId, ...rest] = parts;
         const relative = rest.join("/");
-        const draft = setupId && rest.length ? await draftPackage(setupId) : undefined;
+        const draft =
+          setupId && rest.length ? await draftPackage(setupId) : undefined;
         if (!draft || !servable(draft.manifest, relative)) {
           outgoing.writeHead(404).end();
           return;
@@ -179,7 +240,11 @@ export async function startPluginUiServer({
         file = await packageFile(draft.root, rest);
         // A draft is the person's work in progress, not a published package.
         readers = "null";
-        csp = policy(`${origin}/_draft/${setupId}/`, draft.manifest.ui?.preview === true, modulesSource(incoming.url, `_draft/${setupId}`));
+        csp = policy(
+          `${origin}/_draft/${setupId}/`,
+          draft.manifest.ui?.preview === true,
+          modulesSource(incoming.url, `_draft/${setupId}`),
+        );
       } else {
         const [publisher, name, version, ...rest] = parts;
         const entry =
@@ -232,8 +297,12 @@ export async function startPluginUiServer({
    * each import, so a check that fails while the page loads never locks it out.
    */
   function modulesSource(url: string | undefined, owner: string) {
-    const token = new URL(url ?? "/", "http://localhost").searchParams.get("modules");
-    return token && modules.get(token)?.owner === owner ? `${origin}/_modules/${token}/` : undefined;
+    const token = new URL(url ?? "/", "http://localhost").searchParams.get(
+      "modules",
+    );
+    return token && modules.get(token)?.owner === owner
+      ? `${origin}/_modules/${token}/`
+      : undefined;
   }
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -261,13 +330,17 @@ export async function startPluginUiServer({
       return token;
     },
     copyPanelUrl(projectId, entry, panel) {
-      const declared = entry.manifest.contributes?.panels?.find((item) => item.id === panel);
+      const declared = entry.manifest.contributes?.panels?.find(
+        (item) => item.id === panel,
+      );
       return declared
         ? `${origin}/_copy/${encodeURIComponent(projectId)}/${entry.id}/${declared.entry.replace(/^\.\//, "")}?revision=${entry.digest.slice(0, 16)}`
         : undefined;
     },
     draftPanelUrl: (setupId, manifest, panel, revision) => {
-      const declared = manifest.contributes?.panels?.find((item) => item.id === panel);
+      const declared = manifest.contributes?.panels?.find(
+        (item) => item.id === panel,
+      );
       return declared
         ? `${origin}/_draft/${encodeURIComponent(setupId)}/${declared.entry.replace(/^\.\//, "")}?revision=${revision}`
         : undefined;
@@ -283,13 +356,18 @@ export async function startPluginUiServer({
 type PluginManifest = NonNullable<ReturnType<PluginIndex["get"]>>["manifest"];
 
 /** Where a page's project modules are: the project's folder and the folders in it it may import from. */
-export type ModulesResolver = () => Promise<{ root: string; folders: string[] } | undefined>;
+export type ModulesResolver = () => Promise<
+  { root: string; folders: string[] } | undefined
+>;
 
 /**
  * A file of a package by the parts of its path. A link could point anywhere;
  * plugin pages are plain files and folders, so no part of the path may be a link.
  */
-async function packageFile(packageRoot: string, parts: readonly string[]): Promise<string> {
+async function packageFile(
+  packageRoot: string,
+  parts: readonly string[],
+): Promise<string> {
   let file = await realpath(packageRoot);
   for (const part of parts) {
     file = path.join(file, part);
@@ -299,13 +377,12 @@ async function packageFile(packageRoot: string, parts: readonly string[]): Promi
 }
 
 /** A declared panel's folder and the package's assets; never the manifest or native code. */
-function servable(
-  manifest: PluginManifest,
-  relative: string,
-): boolean {
+function servable(manifest: PluginManifest, relative: string): boolean {
   if (relative.startsWith("assets/")) return true;
   return (manifest.contributes?.panels ?? []).some((panel) => {
     const folder = path.posix.dirname(panel.entry.replace(/^\.\//, ""));
-    return folder === "." ? relative === panel.entry.replace(/^\.\//, "") : relative.startsWith(`${folder}/`);
+    return folder === "."
+      ? relative === panel.entry.replace(/^\.\//, "")
+      : relative.startsWith(`${folder}/`);
   });
 }

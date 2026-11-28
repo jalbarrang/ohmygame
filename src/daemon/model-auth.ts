@@ -31,7 +31,9 @@ interface AuthOperation {
 }
 
 type NewModelAuthEvent = ModelAuthEvent extends infer Event
-  ? Event extends ModelAuthEvent ? Omit<Event, "id" | "operationId"> : never
+  ? Event extends ModelAuthEvent
+    ? Omit<Event, "id" | "operationId">
+    : never
   : never;
 
 export class ModelAuthManager {
@@ -43,33 +45,49 @@ export class ModelAuthManager {
       /** Stable installation ID; Sign in with ChatGPT sends it to OpenAI as the agent host ID. */
       getDeviceId?: () => string;
       /** Runs after a sign-in or sign-out changes a provider's stored credential. */
-      onCredentialsChanged?: (runtime: ModelRuntime, providerId: string) => Promise<void>;
+      onCredentialsChanged?: (
+        runtime: ModelRuntime,
+        providerId: string,
+      ) => Promise<void>;
     } = {},
   ) {}
 
   async providers(): Promise<ModelProviderSummary[]> {
     const runtime = await this.getRuntime();
-    const credentials = new Map((await runtime.listCredentials()).map((credential) => [credential.providerId, credential.type]));
-    return runtime.getProviders().flatMap((provider) => {
-      const methods: ModelProviderSummary["methods"] = [];
-      if (provider.auth.oauth) {
-        methods.push({ type: "oauth", label: provider.auth.oauth.loginLabel ?? provider.auth.oauth.name });
-      }
-      if (provider.auth.apiKey?.login) {
-        methods.push({ type: "api_key", label: provider.auth.apiKey.name });
-      }
-      const status = runtime.getProviderAuthStatus(provider.id);
-      if (!status.configured && methods.length === 0) return [];
-      const credentialType = credentials.get(provider.id);
-      return [{
-        id: provider.id,
-        name: provider.name,
-        configured: status.configured,
-        ...(status.label ? { source: status.label } : {}),
-        ...(credentialType ? { credentialType } : {}),
-        methods,
-      }];
-    }).sort((left, right) => left.name.localeCompare(right.name));
+    const credentials = new Map(
+      (await runtime.listCredentials()).map((credential) => [
+        credential.providerId,
+        credential.type,
+      ]),
+    );
+    return runtime
+      .getProviders()
+      .flatMap((provider) => {
+        const methods: ModelProviderSummary["methods"] = [];
+        if (provider.auth.oauth) {
+          methods.push({
+            type: "oauth",
+            label: provider.auth.oauth.loginLabel ?? provider.auth.oauth.name,
+          });
+        }
+        if (provider.auth.apiKey?.login) {
+          methods.push({ type: "api_key", label: provider.auth.apiKey.name });
+        }
+        const status = runtime.getProviderAuthStatus(provider.id);
+        if (!status.configured && methods.length === 0) return [];
+        const credentialType = credentials.get(provider.id);
+        return [
+          {
+            id: provider.id,
+            name: provider.name,
+            configured: status.configured,
+            ...(status.label ? { source: status.label } : {}),
+            ...(credentialType ? { credentialType } : {}),
+            methods,
+          },
+        ];
+      })
+      .sort((left, right) => left.name.localeCompare(right.name));
   }
 
   async start(providerId: string, method: ModelAuthMethod): Promise<string> {
@@ -77,8 +95,13 @@ export class ModelAuthManager {
     const runtime = await this.getRuntime();
     const provider = runtime.getProvider(providerId);
     if (!provider) throw new ModelAuthError("Model provider not found", 404);
-    if (method === "oauth" && !provider.auth.oauth) throw new ModelAuthError("OAuth is not available for this provider", 400);
-    if (method === "api_key" && !provider.auth.apiKey?.login) throw new ModelAuthError("API key setup is not available for this provider", 400);
+    if (method === "oauth" && !provider.auth.oauth)
+      throw new ModelAuthError("OAuth is not available for this provider", 400);
+    if (method === "api_key" && !provider.auth.apiKey?.login)
+      throw new ModelAuthError(
+        "API key setup is not available for this provider",
+        400,
+      );
 
     const operation: AuthOperation = {
       id: randomUUID(),
@@ -92,22 +115,34 @@ export class ModelAuthManager {
     this.#operations.set(operation.id, operation);
     const interaction: PiInteraction = {
       signal: operation.controller.signal,
-      notify: (notification) => this.#publish(operation, {
-        type: "notification",
-        notification: publicNotification(notification),
-      }),
+      notify: (notification) =>
+        this.#publish(operation, {
+          type: "notification",
+          notification: publicNotification(notification),
+        }),
       prompt: (prompt) => this.#prompt(operation, prompt),
     };
     const { getDeviceId, onCredentialsChanged } = this.options;
-    void runtime.login(providerId, method, interaction, getDeviceId ? { getDeviceId } : undefined).then(
-      async () => {
-        await onCredentialsChanged?.(runtime, providerId);
-        this.#finish(operation, { type: "completed" });
-      },
-      (error) => this.#finish(operation, operation.controller.signal.aborted
-        ? { type: "cancelled" }
-        : { type: "error", error: errorMessage(error) }),
-    );
+    void runtime
+      .login(
+        providerId,
+        method,
+        interaction,
+        getDeviceId ? { getDeviceId } : undefined,
+      )
+      .then(
+        async () => {
+          await onCredentialsChanged?.(runtime, providerId);
+          this.#finish(operation, { type: "completed" });
+        },
+        (error) =>
+          this.#finish(
+            operation,
+            operation.controller.signal.aborted
+              ? { type: "cancelled" }
+              : { type: "error", error: errorMessage(error) },
+          ),
+      );
     return operation.id;
   }
 
@@ -116,7 +151,10 @@ export class ModelAuthManager {
     return operation.events.filter((event) => event.id > cursor);
   }
 
-  subscribe(operationId: string, listener: (event: ModelAuthEvent) => void): () => void {
+  subscribe(
+    operationId: string,
+    listener: (event: ModelAuthEvent) => void,
+  ): () => void {
     const operation = this.#operation(operationId);
     operation.subscribers.add(listener);
     return () => operation.subscribers.delete(listener);
@@ -124,9 +162,20 @@ export class ModelAuthManager {
 
   respond(operationId: string, promptId: string, value: string): void {
     const operation = this.#operation(operationId);
-    if (!operation.pending || operation.pending.id !== promptId) throw new ModelAuthError("Authentication prompt is no longer active", 409);
-    if (operation.method === "api_key" && operation.pending.secret && !/^[\x21-\x7E]+$/.test(value.trim())) {
-      throw new ModelAuthError("API key must contain only printable ASCII characters", 400);
+    if (!operation.pending || operation.pending.id !== promptId)
+      throw new ModelAuthError(
+        "Authentication prompt is no longer active",
+        409,
+      );
+    if (
+      operation.method === "api_key" &&
+      operation.pending.secret &&
+      !/^[\x21-\x7E]+$/.test(value.trim())
+    ) {
+      throw new ModelAuthError(
+        "API key must contain only printable ASCII characters",
+        400,
+      );
     }
     const pending = operation.pending;
     operation.pending = undefined;
@@ -143,7 +192,8 @@ export class ModelAuthManager {
 
   async logout(providerId: string): Promise<void> {
     const runtime = await this.getRuntime();
-    if (!runtime.getProvider(providerId)) throw new ModelAuthError("Model provider not found", 404);
+    if (!runtime.getProvider(providerId))
+      throw new ModelAuthError("Model provider not found", 404);
     await runtime.logout(providerId);
     await this.options.onCredentialsChanged?.(runtime, providerId);
   }
@@ -155,23 +205,44 @@ export class ModelAuthManager {
   }
 
   #prompt(operation: AuthOperation, prompt: PiPrompt): Promise<string> {
-    if (operation.finished || operation.controller.signal.aborted) return Promise.reject(new Error("Authentication cancelled"));
-    if (operation.pending) return Promise.reject(new Error("Authentication already has an active prompt"));
+    if (operation.finished || operation.controller.signal.aborted)
+      return Promise.reject(new Error("Authentication cancelled"));
+    if (operation.pending)
+      return Promise.reject(
+        new Error("Authentication already has an active prompt"),
+      );
     const promptId = randomUUID();
     return new Promise<string>((resolve, reject) => {
-      operation.pending = { id: promptId, secret: prompt.type === "secret", resolve, reject };
-      this.#publish(operation, { type: "prompt", promptId, prompt: publicPrompt(prompt, operation) });
-      prompt.signal?.addEventListener("abort", () => {
-        if (operation.pending?.id !== promptId) return;
-        operation.pending = undefined;
-        reject(new Error("Authentication prompt cancelled"));
-      }, { once: true });
+      operation.pending = {
+        id: promptId,
+        secret: prompt.type === "secret",
+        resolve,
+        reject,
+      };
+      this.#publish(operation, {
+        type: "prompt",
+        promptId,
+        prompt: publicPrompt(prompt, operation),
+      });
+      prompt.signal?.addEventListener(
+        "abort",
+        () => {
+          if (operation.pending?.id !== promptId) return;
+          operation.pending = undefined;
+          reject(new Error("Authentication prompt cancelled"));
+        },
+        { once: true },
+      );
     });
   }
 
   #publish(operation: AuthOperation, event: NewModelAuthEvent): void {
     if (operation.finished) return;
-    const published = { ...event, id: operation.events.length + 1, operationId: operation.id } as ModelAuthEvent;
+    const published = {
+      ...event,
+      id: operation.events.length + 1,
+      operationId: operation.id,
+    } as ModelAuthEvent;
     operation.events.push(published);
     for (const subscriber of operation.subscribers) subscriber(published);
   }
@@ -185,7 +256,8 @@ export class ModelAuthManager {
 
   #operation(id: string): AuthOperation {
     const operation = this.#operations.get(id);
-    if (!operation) throw new ModelAuthError("Authentication operation not found", 404);
+    if (!operation)
+      throw new ModelAuthError("Authentication operation not found", 404);
     return operation;
   }
 
@@ -194,19 +266,30 @@ export class ModelAuthManager {
     for (const [id, operation] of this.#operations) {
       if (operation.finished) this.#operations.delete(id);
     }
-    if (this.#operations.size >= 32) throw new ModelAuthError("Too many authentication operations", 429);
+    if (this.#operations.size >= 32)
+      throw new ModelAuthError("Too many authentication operations", 429);
   }
 }
 
 export class ModelAuthError extends Error {
-  constructor(message: string, readonly statusCode: number) {
+  constructor(
+    message: string,
+    readonly statusCode: number,
+  ) {
     super(message);
   }
 }
 
-function publicPrompt(prompt: PiPrompt, operation: AuthOperation): ModelAuthPrompt {
+function publicPrompt(
+  prompt: PiPrompt,
+  operation: AuthOperation,
+): ModelAuthPrompt {
   if (prompt.type === "select") {
-    return { type: prompt.type, message: prompt.message, options: prompt.options.map((option) => ({ ...option })) };
+    return {
+      type: prompt.type,
+      message: prompt.message,
+      options: prompt.options.map((option) => ({ ...option })),
+    };
   }
   return {
     type: prompt.type,
@@ -217,18 +300,24 @@ function publicPrompt(prompt: PiPrompt, operation: AuthOperation): ModelAuthProm
 }
 
 function isOptionalPrompt(prompt: PiPrompt, operation: AuthOperation): boolean {
-  return operation.providerId === "github-copilot"
-    && operation.method === "oauth"
-    && prompt.type === "text"
-    && !operation.events.some((event) => event.type === "prompt");
+  return (
+    operation.providerId === "github-copilot" &&
+    operation.method === "oauth" &&
+    prompt.type === "text" &&
+    !operation.events.some((event) => event.type === "prompt")
+  );
 }
 
-function publicNotification(notification: PiNotification): ModelAuthNotification {
+function publicNotification(
+  notification: PiNotification,
+): ModelAuthNotification {
   if (notification.type === "info") {
     return {
       type: notification.type,
       message: notification.message,
-      ...(notification.links ? { links: notification.links.map((link) => ({ ...link })) } : {}),
+      ...(notification.links
+        ? { links: notification.links.map((link) => ({ ...link })) }
+        : {}),
     };
   }
   return { ...notification };

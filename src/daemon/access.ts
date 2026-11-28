@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 
-export function matchesBearerToken(authorization: string | undefined, expectedToken: string): boolean {
+export function matchesBearerToken(
+  authorization: string | undefined,
+  expectedToken: string,
+): boolean {
   const token = authorization?.match(/^Bearer (.+)$/i)?.[1];
   if (!token) return false;
   const actual = Buffer.from(token);

@@ -56,7 +56,11 @@ export async function fixPixelArt(bytes: Buffer): Promise<PixelArtFixResult> {
       413,
     );
 
-  const working = await workingImage(source.data, source.info.width, source.info.height);
+  const working = await workingImage(
+    source.data,
+    source.info.width,
+    source.info.height,
+  );
   const result = perfectPixel(working);
   if (!result)
     throw new PixelArtFixerError(
@@ -96,12 +100,21 @@ async function workingImage(
   width: number,
   height: number,
 ): Promise<{ data: Buffer; width: number; height: number }> {
-  let image: { data: Buffer; width: number; height: number } = { data: Buffer.from(data), width, height };
+  let image: { data: Buffer; width: number; height: number } = {
+    data: Buffer.from(data),
+    width,
+    height,
+  };
   if (Math.min(width, height) < SMALL_SIDE) {
     const factor = Math.ceil((SMALL_TARGET + 1) / Math.min(width, height));
     image = {
       data: await sharp(data, { raw: { width, height, channels: 4 } })
-        .resize({ width: width * factor, height: height * factor, fit: "fill", kernel: "nearest" })
+        .resize({
+          width: width * factor,
+          height: height * factor,
+          fit: "fill",
+          kernel: "nearest",
+        })
         .raw()
         .toBuffer(),
       width: width * factor,
@@ -110,10 +123,15 @@ async function workingImage(
   }
   if (Math.max(image.width, image.height) > WORKING_MAX_SIDE) {
     const factor = WORKING_MAX_SIDE / Math.max(image.width, image.height);
-    image = bilinear(image, Math.round(image.width * factor), Math.round(image.height * factor));
+    image = bilinear(
+      image,
+      Math.round(image.width * factor),
+      Math.round(image.height * factor),
+    );
   }
   for (let at = 0; at < image.data.length; at += 4)
-    if (image.data[at + 3] === 0) image.data[at] = image.data[at + 1] = image.data[at + 2] = 0;
+    if (image.data[at + 3] === 0)
+      image.data[at] = image.data[at + 1] = image.data[at + 2] = 0;
   return image;
 }
 
@@ -126,22 +144,29 @@ function bilinear(
   const scaleX = source.width / width;
   const scaleY = source.height / height;
   for (let y = 0; y < height; y++) {
-    const sourceY = Math.min(source.height - 1, Math.max(0, (y + 0.5) * scaleY - 0.5));
+    const sourceY = Math.min(
+      source.height - 1,
+      Math.max(0, (y + 0.5) * scaleY - 0.5),
+    );
     const top = Math.floor(sourceY);
     const bottom = Math.min(source.height - 1, top + 1);
     const weightY = sourceY - top;
     for (let x = 0; x < width; x++) {
-      const sourceX = Math.min(source.width - 1, Math.max(0, (x + 0.5) * scaleX - 0.5));
+      const sourceX = Math.min(
+        source.width - 1,
+        Math.max(0, (x + 0.5) * scaleX - 0.5),
+      );
       const left = Math.floor(sourceX);
       const right = Math.min(source.width - 1, left + 1);
       const weightX = sourceX - left;
       for (let channel = 0; channel < 4; channel++) {
-        const at = (column: number, row: number) => source.data[(row * source.width + column) * 4 + channel]!;
+        const at = (column: number, row: number) =>
+          source.data[(row * source.width + column) * 4 + channel]!;
         data[(y * width + x) * 4 + channel] = Math.round(
           at(left, top) * (1 - weightX) * (1 - weightY) +
-          at(right, top) * weightX * (1 - weightY) +
-          at(left, bottom) * (1 - weightX) * weightY +
-          at(right, bottom) * weightX * weightY,
+            at(right, top) * weightX * (1 - weightY) +
+            at(left, bottom) * (1 - weightX) * weightY +
+            at(right, bottom) * weightX * weightY,
         );
       }
     }
@@ -165,16 +190,21 @@ function mergeNearColours(data: Uint8Array): void {
   const kept: number[] = [];
   const target = new Map<number, number>();
   for (const [key] of [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])) {
-    const match = kept.find((candidate) =>
-      ((candidate >> 16) - (key >> 16)) ** 2 +
-      (((candidate >> 8) & 0xff) - ((key >> 8) & 0xff)) ** 2 +
-      ((candidate & 0xff) - (key & 0xff)) ** 2 <= MERGE_DISTANCE ** 2);
+    const match = kept.find(
+      (candidate) =>
+        ((candidate >> 16) - (key >> 16)) ** 2 +
+          (((candidate >> 8) & 0xff) - ((key >> 8) & 0xff)) ** 2 +
+          ((candidate & 0xff) - (key & 0xff)) ** 2 <=
+        MERGE_DISTANCE ** 2,
+    );
     if (match === undefined) kept.push(key);
     target.set(key, match ?? key);
   }
   for (let at = 0; at < data.length; at += 4) {
     if (!data[at + 3]) continue;
-    const colour = target.get((data[at]! << 16) | (data[at + 1]! << 8) | data[at + 2]!)!;
+    const colour = target.get(
+      (data[at]! << 16) | (data[at + 1]! << 8) | data[at + 2]!,
+    )!;
     data[at] = colour >> 16;
     data[at + 1] = (colour >> 8) & 0xff;
     data[at + 2] = colour & 0xff;

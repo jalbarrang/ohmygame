@@ -379,7 +379,11 @@ function useListKeys(
   const [active, setActive] = useState(-1);
   // The next enabled option in that direction, or `from` when there is none.
   const step = (from: number, direction: 1 | -1) => {
-    for (let index = from + direction; index >= 0 && index < options.length; index += direction)
+    for (
+      let index = from + direction;
+      index >= 0 && index < options.length;
+      index += direction
+    )
       if (!options[index]?.disabled) return index;
     return from;
   };

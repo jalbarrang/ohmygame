@@ -109,7 +109,9 @@ function useDismiss(
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        const focused = refs.some((ref) => ref.current?.contains(document.activeElement));
+        const focused = refs.some((ref) =>
+          ref.current?.contains(document.activeElement),
+        );
         onClose();
         if (focused) refs[0]?.current?.focus();
       }
@@ -190,7 +192,9 @@ export function Tooltip({
   const hide = () => setOpen(false);
   useEffect(() => {
     if (!open) return;
-    const dismiss = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
     document.addEventListener("keydown", dismiss);
     return () => document.removeEventListener("keydown", dismiss);
   }, [open]);
@@ -208,7 +212,9 @@ export function Tooltip({
         // A click that does something hides the tip; on a mark that only
         // explains, such as a help icon, it shows it.
         onClick: (event: React.MouseEvent) => {
-          const onClick = children.props.onClick as ((event: React.MouseEvent) => void) | undefined;
+          const onClick = children.props.onClick as
+            | ((event: React.MouseEvent) => void)
+            | undefined;
           if (!onClick && !children.props.href) return show();
           hide();
           onClick?.(event);
@@ -260,7 +266,9 @@ function MenuList({
 }) {
   const list = useRef<HTMLDivElement>(null);
   // Labels line up past an icon column only when some item has an icon.
-  const hasIcons = items.some((item) => typeof item === "object" && "label" in item && item.icon);
+  const hasIcons = items.some(
+    (item) => typeof item === "object" && "label" in item && item.icon,
+  );
   useEffect(() => {
     list.current
       ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
@@ -293,7 +301,13 @@ function MenuList({
           <button
             key={index}
             type="button"
-            role={item.checked === undefined ? "menuitem" : item.radio ? "menuitemradio" : "menuitemcheckbox"}
+            role={
+              item.checked === undefined
+                ? "menuitem"
+                : item.radio
+                  ? "menuitemradio"
+                  : "menuitemcheckbox"
+            }
             aria-checked={item.checked}
             disabled={item.disabled}
             className={`ui-menu-item${item.danger ? " is-danger" : ""}${item.description ? " has-description" : ""}`}
@@ -435,9 +449,19 @@ export function ContextMenu({
 // closes alone; with focus outside them all, the last opened answers.
 const openModals: RefObject<HTMLDivElement | null>[] = [];
 
-function modalFor(target: EventTarget | null): RefObject<HTMLDivElement | null> | undefined {
-  const holding = openModals.filter((modal) => target instanceof Node && modal.current?.contains(target));
-  return holding.find((modal) => holding.every((other) => other === modal || !modal.current?.contains(other.current))) ?? openModals.at(-1);
+function modalFor(
+  target: EventTarget | null,
+): RefObject<HTMLDivElement | null> | undefined {
+  const holding = openModals.filter(
+    (modal) => target instanceof Node && modal.current?.contains(target),
+  );
+  return (
+    holding.find((modal) =>
+      holding.every(
+        (other) => other === modal || !modal.current?.contains(other.current),
+      ),
+    ) ?? openModals.at(-1)
+  );
 }
 
 /** Focus, Esc and Tab handling for a modal panel, nested modals included. */
@@ -453,8 +477,13 @@ export function useModal(open: boolean, onClose: () => void) {
     const previous = document.activeElement as HTMLElement | null;
     // Content that focused its own field on mount keeps it.
     if (!panel.current?.contains(document.activeElement)) {
-      const target = panel.current?.querySelector<HTMLElement>("[data-modal-initial-focus]")
-        ?? panel.current?.querySelector<HTMLElement>("[autofocus], input, textarea, select, button:not(.ui-dialog-close)");
+      const target =
+        panel.current?.querySelector<HTMLElement>(
+          "[data-modal-initial-focus]",
+        ) ??
+        panel.current?.querySelector<HTMLElement>(
+          "[autofocus], input, textarea, select, button:not(.ui-dialog-close)",
+        );
       (target ?? panel.current)?.focus();
     }
     const onKey = (event: KeyboardEvent) => {
@@ -469,7 +498,12 @@ export function useModal(open: boolean, onClose: () => void) {
         ...panel.current.querySelectorAll<HTMLElement>(
           "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
         ),
-      ].filter((el) => !el.hasAttribute("disabled") && el.getAttribute("tabindex") !== "-1" && !el.closest("[hidden]"));
+      ].filter(
+        (el) =>
+          !el.hasAttribute("disabled") &&
+          el.getAttribute("tabindex") !== "-1" &&
+          !el.closest("[hidden]"),
+      );
       const first = focusable[0],
         last = focusable.at(-1);
       // From the panel itself, or after a menu closed and left focus nowhere,
@@ -540,7 +574,11 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={id}
       >
-        {media ? <div className="ui-dialog-media" aria-hidden="true">{media}</div> : null}
+        {media ? (
+          <div className="ui-dialog-media" aria-hidden="true">
+            {media}
+          </div>
+        ) : null}
         <div className="ui-dialog-head">
           <div>
             <h2 id={id} className="ui-dialog-title">
@@ -602,11 +640,17 @@ export function CommandMenu({
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const matching = needle
-      ? commands.filter((command) => `${command.label} ${command.group} ${command.keywords ?? ""}`.toLowerCase().includes(needle))
+      ? commands.filter((command) =>
+          `${command.label} ${command.group} ${command.keywords ?? ""}`
+            .toLowerCase()
+            .includes(needle),
+        )
       : commands;
     // Grouped in the order the groups first appear, so the list reads top to bottom.
     const groups = [...new Set(matching.map((command) => command.group))];
-    return groups.flatMap((group) => matching.filter((command) => command.group === group));
+    return groups.flatMap((group) =>
+      matching.filter((command) => command.group === group),
+    );
   }, [commands, query]);
   useEffect(() => {
     if (!open) return;
@@ -615,7 +659,9 @@ export function CommandMenu({
   }, [open]);
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
-    list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView?.({ block: "nearest" });
+    list.current
+      ?.querySelector<HTMLElement>(`[data-index="${active}"]`)
+      ?.scrollIntoView?.({ block: "nearest" });
   }, [active]);
   if (!open) return null;
   const run = (command?: Command) => {
@@ -631,7 +677,13 @@ export function CommandMenu({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div ref={panel} className="ui-command" role="dialog" aria-modal="true" aria-label={t("commandMenu.label")}>
+      <div
+        ref={panel}
+        className="ui-command"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("commandMenu.label")}
+      >
         <div className="ui-command-input">
           <Search size="md" aria-hidden="true" />
           <input
@@ -641,7 +693,9 @@ export function CommandMenu({
             role="combobox"
             aria-expanded="true"
             aria-controls={`${id}-list`}
-            aria-activedescendant={filtered[active] ? option(active) : undefined}
+            aria-activedescendant={
+              filtered[active] ? option(active) : undefined
+            }
             aria-autocomplete="list"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -651,10 +705,16 @@ export function CommandMenu({
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
                 setActive((index) => Math.max(0, index - 1));
-              } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              } else if (
+                event.key === "Enter" &&
+                !event.nativeEvent.isComposing
+              ) {
                 event.preventDefault();
                 run(filtered[active]);
-              } else if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              } else if (
+                event.key === "Escape" &&
+                !event.nativeEvent.isComposing
+              ) {
                 // Closes the menu before Escape reaches a dialog beneath that
                 // listens for it on the document or window.
                 event.preventDefault();
@@ -665,25 +725,43 @@ export function CommandMenu({
           />
           <Kbd>Esc</Kbd>
         </div>
-        <div ref={list} id={`${id}-list`} className="ui-command-list" role="listbox" aria-label={t("commandMenu.label")}>
-          {filtered.length ? filtered.map((command, index) => (
-            <Fragment key={command.id}>
-              {command.group !== filtered[index - 1]?.group ? <div className="ui-command-heading" role="presentation">{command.group}</div> : null}
-              <div
-                id={option(index)}
-                data-index={index}
-                role="option"
-                aria-selected={index === active}
-                className={`ui-command-item${index === active ? " is-active" : ""}`}
-                onPointerMove={() => setActive(index)}
-                onClick={() => run(command)}
-              >
-                <span className="ui-command-icon" aria-hidden="true">{command.icon}</span>
-                <span className="ui-command-label">{command.label}</span>
-                {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
-              </div>
-            </Fragment>
-          )) : <p className="ui-command-empty">{t("commandMenu.empty", { query: query.trim() })}</p>}
+        <div
+          ref={list}
+          id={`${id}-list`}
+          className="ui-command-list"
+          role="listbox"
+          aria-label={t("commandMenu.label")}
+        >
+          {filtered.length ? (
+            filtered.map((command, index) => (
+              <Fragment key={command.id}>
+                {command.group !== filtered[index - 1]?.group ? (
+                  <div className="ui-command-heading" role="presentation">
+                    {command.group}
+                  </div>
+                ) : null}
+                <div
+                  id={option(index)}
+                  data-index={index}
+                  role="option"
+                  aria-selected={index === active}
+                  className={`ui-command-item${index === active ? " is-active" : ""}`}
+                  onPointerMove={() => setActive(index)}
+                  onClick={() => run(command)}
+                >
+                  <span className="ui-command-icon" aria-hidden="true">
+                    {command.icon}
+                  </span>
+                  <span className="ui-command-label">{command.label}</span>
+                  {command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
+                </div>
+              </Fragment>
+            ))
+          ) : (
+            <p className="ui-command-empty">
+              {t("commandMenu.empty", { query: query.trim() })}
+            </p>
+          )}
         </div>
       </div>
     </div>,

@@ -86,19 +86,19 @@ asks nothing; in a later file `standard` becomes the agent's usual mode and
 `full` the one that asks nothing. Files are saved as version 2 with the agent's
 own mode, which is kept.
 
-| API                                                       | Contract                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /models`                                             | Pi/API language models and Pi default; unchanged for one-off generation        |
-| `GET /models?runtimes=1`                                  | Conversation catalog including enabled native models; reports loading runtimes |
+| API                                                       | Contract                                                                               |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `GET /models`                                             | Pi/API language models and Pi default; unchanged for one-off generation                |
+| `GET /models?runtimes=1`                                  | Conversation catalog including enabled native models; reports loading runtimes         |
 | `GET /models?runtimes=1&background=1`                     | Cached native models with discovery in the background; poll while runtimes are loading |
-| `PUT /models/default`                                     | Save the selected default; retain native effort with a native model            |
-| `PUT /projects/:p/conversations/:c/model`                 | Change the conversation model and derive its runtime                           |
-| `PUT /projects/:p/conversations/:c/reasoning`             | Validate Pi reasoning or native effort for the selected model                  |
-| `GET /agent-runtimes`                                     | Discovery/status; `?recheck=1` refreshes probes                                |
-| `PATCH /agent-runtimes/:id`                               | Enablement, permissions, executable override                       |
-| `POST /agent-runtimes/:id/recheck`                        | Refresh one runtime                                                            |
-| `POST /agent-runtimes/:id/login`                          | Return the CLI's login URL or terminal command                                 |
-| `POST /projects/:p/conversations/:c/approvals/:requestId` | Answer a pending approval                                                      |
+| `PUT /models/default`                                     | Save the selected default; retain native effort with a native model                    |
+| `PUT /projects/:p/conversations/:c/model`                 | Change the conversation model and derive its runtime                                   |
+| `PUT /projects/:p/conversations/:c/reasoning`             | Validate Pi reasoning or native effort for the selected model                          |
+| `GET /agent-runtimes`                                     | Discovery/status; `?recheck=1` refreshes probes                                        |
+| `PATCH /agent-runtimes/:id`                               | Enablement, permissions, executable override                                           |
+| `POST /agent-runtimes/:id/recheck`                        | Refresh one runtime                                                                    |
+| `POST /agent-runtimes/:id/login`                          | Return the CLI's login URL or terminal command                                         |
+| `POST /projects/:p/conversations/:c/approvals/:requestId` | Answer a pending approval                                                              |
 
 Discovery is lazy; Pi requests do not wait for it. An explicit executable wins.
 Otherwise choose the newest installed SemVer among PATH, login-shell PATH,
@@ -324,11 +324,11 @@ user-visible timeout policy and deliberately unsupported input types.
 
 ## Runtime transports and compatibility
 
-| Runtime     | Interactive transport and tools                                                        | Real acceptance version |
-| ----------- | -------------------------------------------------------------------------------------- | --------------------- |
-| Claude Code | Long-lived stream-json stdin/stdout; control requests and MCP tool callbacks           | 2.1.302               |
-| Codex       | App Server JSON-RPC; native `dynamicTools`, approval responses, thread/turn lifecycle  | 0.163.0               |
-| OpenCode    | Private authenticated `serve --stdio`; v2 HTTP API, SSE events, daemon MCP endpoint | 2.1.0 |
+| Runtime     | Interactive transport and tools                                                       | Real acceptance version |
+| ----------- | ------------------------------------------------------------------------------------- | ----------------------- |
+| Claude Code | Long-lived stream-json stdin/stdout; control requests and MCP tool callbacks          | 2.1.302                 |
+| Codex       | App Server JSON-RPC; native `dynamicTools`, approval responses, thread/turn lifecycle | 0.163.0                 |
+| OpenCode    | Private authenticated `serve --stdio`; v2 HTTP API, SSE events, daemon MCP endpoint   | 2.1.0                   |
 
 These versions record real acceptance, not minimum versions or certification of
 all later releases. Discovery checks required protocol capabilities; real drivers

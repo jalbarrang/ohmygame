@@ -88,7 +88,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       );
     else if (
       !values["data-dir"] ||
-      (values.provider !== "meshy" && values.provider !== "tripo" && values.provider !== "hyper3d")
+      (values.provider !== "meshy" &&
+        values.provider !== "tripo" &&
+        values.provider !== "hyper3d")
     ) {
       console.error(
         "Required: --provider <meshy|tripo|hyper3d> --data-dir <copied-app-data-directory>",

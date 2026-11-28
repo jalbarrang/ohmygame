@@ -52,31 +52,60 @@ export function readGeneralPreferences(): GeneralPreferences {
   return {
     openTo: openTo === "last" ? "last" : DEFAULTS.openTo,
     sendKey: sendKey === "mod-enter" ? "mod-enter" : DEFAULTS.sendKey,
-    runNotifications: readFlag(KEYS.runNotifications, DEFAULTS.runNotifications),
+    runNotifications: readFlag(
+      KEYS.runNotifications,
+      DEFAULTS.runNotifications,
+    ),
     runSound: readFlag(KEYS.runSound, DEFAULTS.runSound),
     keepAwake: readFlag(KEYS.keepAwake, DEFAULTS.keepAwake),
     autoUpdate: readFlag(KEYS.autoUpdate, DEFAULTS.autoUpdate),
     // Anything else, as from a later version, shows the block.
-    homeContinue: homeContinue === "collapsed" ? homeContinue : DEFAULTS.homeContinue,
+    homeContinue:
+      homeContinue === "collapsed" ? homeContinue : DEFAULTS.homeContinue,
   };
 }
 
-export function setGeneralPreference<K extends keyof GeneralPreferences>(key: K, value: GeneralPreferences[K]): void {
-  const stored = value === DEFAULTS[key] ? undefined : typeof value === "boolean" ? (value ? "on" : "off") : String(value);
+export function setGeneralPreference<K extends keyof GeneralPreferences>(
+  key: K,
+  value: GeneralPreferences[K],
+): void {
+  const stored =
+    value === DEFAULTS[key]
+      ? undefined
+      : typeof value === "boolean"
+        ? value
+          ? "on"
+          : "off"
+        : String(value);
   writeStored(KEYS[key], stored);
   if (key === "autoUpdate") applyAutoUpdate(value as boolean);
   window.dispatchEvent(new Event(GENERAL_PREFERENCES_EVENT));
 }
 
 /** Tells the desktop app whether to update by itself; it asks again each launch. */
-export function applyAutoUpdate(enabled = readGeneralPreferences().autoUpdate): void {
-  void window.ohMyGameDesktop?.updates?.setAutomatic?.(enabled).catch(() => undefined);
+export function applyAutoUpdate(
+  enabled = readGeneralPreferences().autoUpdate,
+): void {
+  void window.ohMyGameDesktop?.updates
+    ?.setAutomatic?.(enabled)
+    .catch(() => undefined);
 }
 
 /** Whether a key press in a message box sends the message. */
-export function sendsMessage(event: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }, sendKey = readGeneralPreferences().sendKey): boolean {
+export function sendsMessage(
+  event: {
+    key: string;
+    shiftKey: boolean;
+    metaKey: boolean;
+    ctrlKey: boolean;
+    altKey: boolean;
+  },
+  sendKey = readGeneralPreferences().sendKey,
+): boolean {
   if (event.key !== "Enter" || event.shiftKey || event.altKey) return false;
-  const modifier = navigator.platform.toLowerCase().includes("mac") ? event.metaKey : event.ctrlKey;
+  const modifier = navigator.platform.toLowerCase().includes("mac")
+    ? event.metaKey
+    : event.ctrlKey;
   return sendKey === "enter" || modifier;
 }
 
@@ -85,7 +114,8 @@ export function rememberLastProject(projectId: string): void {
 }
 
 export function forgetLastProject(projectId: string): void {
-  if (readStored(LAST_PROJECT_KEY) === projectId) writeStored(LAST_PROJECT_KEY, undefined);
+  if (readStored(LAST_PROJECT_KEY) === projectId)
+    writeStored(LAST_PROJECT_KEY, undefined);
 }
 
 /** The project to reopen at launch, when the person asked for that and one was open. */
@@ -100,7 +130,11 @@ function readFlag(key: string, fallback: boolean): boolean {
 }
 
 function readStored(key: string): string | null {
-  try { return localStorage.getItem(key); } catch { return null; }
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 function writeStored(key: string, value: string | undefined): void {

@@ -10,7 +10,9 @@ export async function imageToWebP(file: File): Promise<Blob> {
     const context = canvas.getContext("2d");
     if (!context) throw new Error(t("publish.coverProcessFailed"));
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const cover = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
+    const cover = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", 0.86),
+    );
     if (!cover) throw new Error(t("publish.coverProcessFailed"));
     return cover;
   } finally {
@@ -27,8 +29,20 @@ export async function imageToLogo(file: File): Promise<Blob> {
     canvas.width = canvas.height = Math.min(256, side);
     const context = canvas.getContext("2d");
     if (!context) throw new Error(t("publish.coverProcessFailed"));
-    context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
-    const logo = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
+    context.drawImage(
+      image,
+      (image.width - side) / 2,
+      (image.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+    const logo = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", 0.9),
+    );
     if (!logo) throw new Error(t("publish.coverProcessFailed"));
     return logo;
   } finally {

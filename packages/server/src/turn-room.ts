@@ -49,7 +49,11 @@ import {
 } from "@ohmygame/game-sdk/protocol";
 import type { MultiplayerIdentity } from "./auth.js";
 import { nextTurn, tickMsOf } from "./game.js";
-import { describePlayerRange, finishMatch, type GameAdapter } from "./adapters.js";
+import {
+  describePlayerRange,
+  finishMatch,
+  type GameAdapter,
+} from "./adapters.js";
 import type { RoomStore, StoredRoom } from "./store.js";
 import type { ServerStore } from "./game-data.js";
 import {
@@ -67,13 +71,19 @@ export interface RoomIdentity extends MultiplayerIdentity {
 }
 
 /** A request for the hosting player, before the room adds its ID, state and clock. */
-type HostAsk = HostRequest extends infer Request ? (Request extends HostRequest ? Omit<Request, "requestId" | "state" | "now"> : never) : never;
+type HostAsk = HostRequest extends infer Request
+  ? Request extends HostRequest
+    ? Omit<Request, "requestId" | "state" | "now">
+    : never
+  : never;
 
 /** A small plain object, as a hosting player's message must be. */
 function hostMessage(value: unknown): Record<string, unknown> | undefined {
   if (!isRecord(value)) return undefined;
   try {
-    return JSON.stringify(value).length <= HOST_MESSAGE_MAX_BYTES ? value : undefined;
+    return JSON.stringify(value).length <= HOST_MESSAGE_MAX_BYTES
+      ? value
+      : undefined;
   } catch {
     return undefined;
   }
@@ -87,8 +97,12 @@ function isHostState(value: unknown): value is MultiplayerGameState {
     typeof value.winnerPlayerId === "string" &&
     typeof value.turnDeadline === "number" &&
     Array.isArray(value.players) &&
-    value.players.every((player) => isRecord(player) && typeof player.playerId === "string") &&
-    (value.winnerPlayerIds === undefined || (Array.isArray(value.winnerPlayerIds) && value.winnerPlayerIds.every((id) => typeof id === "string"))) &&
+    value.players.every(
+      (player) => isRecord(player) && typeof player.playerId === "string",
+    ) &&
+    (value.winnerPlayerIds === undefined ||
+      (Array.isArray(value.winnerPlayerIds) &&
+        value.winnerPlayerIds.every((id) => typeof id === "string"))) &&
     (value.game === undefined || isRecord(value.game))
   );
 }
@@ -105,7 +119,10 @@ export interface RoomServices {
   /** How long a finished drop-in round shows its result before the next one starts. */
   roundRestartMs: number;
   /** Where finished matches go when the rules name a matchBoard and the service keeps game data. */
-  results?: { store: ServerStore; allowGame?(gameId: string): boolean | Promise<boolean> };
+  results?: {
+    store: ServerStore;
+    allowGame?(gameId: string): boolean | Promise<boolean>;
+  };
 }
 export const ROOM_IDLE_MS = 30 * 60 * 1000;
 export const ROUND_RESTART_MS = 3000;
@@ -159,7 +176,10 @@ interface LockstepRound {
   /** Each player's latest input and the frame it first counted in. */
   inputs: Map<string, { input: RealtimeInput; frame: number }>;
   /** Inputs waiting for the frame their page showed them in. */
-  pending: Map<string, { frame: number; inputId: number; input: RealtimeInput }[]>;
+  pending: Map<
+    string,
+    { frame: number; inputId: number; input: RealtimeInput }[]
+  >;
   /** Seat changes for the next frame. */
   events: LockstepEvent[];
   /** The seats as the frames sent so far leave them. */
@@ -175,7 +195,10 @@ export class GameRoom extends Room {
   private record!: StoredRoom;
   private readonly controls = new Map<string, string>();
   /** Messages each player sent in the current second, against ROOM_MESSAGES_PER_SECOND. */
-  private readonly messagesSent = new Map<string, { second: number; count: number }>();
+  private readonly messagesSent = new Map<
+    string,
+    { second: number; count: number }
+  >();
   /**
    * Connections that look open to the service while their player reconnects, such as a
    * page refreshed before its old socket's close arrived. Colyseus closes them with
@@ -196,7 +219,10 @@ export class GameRoom extends Room {
   private finishedAt = 0;
   /** The connection whose browser runs the rules, in a hosted room. */
   private hostSession?: string;
-  private readonly hostWaits = new Map<string, (reply: HostReply | undefined) => void>();
+  private readonly hostWaits = new Map<
+    string,
+    (reply: HostReply | undefined) => void
+  >();
   /** Hosted rooms apply one change of the rules at a time, in order. */
   private hostQueue: Promise<void> = Promise.resolve();
   private hostTimeoutPending = false;
@@ -263,14 +289,18 @@ export class GameRoom extends Room {
         members: [],
         inviteCodeHash: hashInviteCode(this.inviteCode),
         creationKeyHash: hashInviteCode(
-          typeof options.creationKey === "string" ? options.creationKey : randomUUID(),
+          typeof options.creationKey === "string"
+            ? options.creationKey
+            : randomUUID(),
         ),
         updatedAt: now,
       };
     }
     if (!this.services.reserve(this.roomId))
       throw Object.assign(
-        new Error("The multiplayer service has reached its room limit. Try again shortly."),
+        new Error(
+          "The multiplayer service has reached its room limit. Try again shortly.",
+        ),
         { code: MULTIPLAYER_ROOM_LIMIT_CODE },
       );
     this.maxClients = config.maxClients;
@@ -297,16 +327,31 @@ export class GameRoom extends Room {
     });
     // A page that missed a tick's changes, or has none to apply them to, asks for the whole room.
     this.onMessage("snapshot.request", (client) => {
-      client.send("snapshot", this.snapshotFor(this.controls.get(client.sessionId)));
+      client.send(
+        "snapshot",
+        this.snapshotFor(this.controls.get(client.sessionId)),
+      );
     });
-    this.onMessage("host.reply", (client, value: unknown) => this.hostReply(client, value));
-    this.onMessage("host.state", (client, value: unknown) => this.hostState(client, value));
+    this.onMessage("host.reply", (client, value: unknown) =>
+      this.hostReply(client, value),
+    );
+    this.onMessage("host.state", (client, value: unknown) =>
+      this.hostState(client, value),
+    );
     this.onMessage("host.inputError", (client, value: unknown) => {
       const message = hostMessage(value);
-      if (client.sessionId !== this.hostSession || typeof message?.playerId !== "string" || typeof message.message !== "string") return;
+      if (
+        client.sessionId !== this.hostSession ||
+        typeof message?.playerId !== "string" ||
+        typeof message.message !== "string"
+      )
+        return;
       for (const connection of this.clients)
         if (this.controls.get(connection.sessionId) === message.playerId)
-          connection.send("input.error", { code: "invalid_command", message: message.message.slice(0, 300) });
+          connection.send("input.error", {
+            code: "invalid_command",
+            message: message.message.slice(0, 300),
+          });
     });
     this.onMessage("command", (client, value: unknown) =>
       this.command(client, value),
@@ -317,19 +362,36 @@ export class GameRoom extends Room {
     this.onMessage("action", (client, value: unknown) =>
       this.action(client, value),
     );
-    this.onMessage("lockstep.input", (client, value: unknown) => this.lockstepInput(client, value));
+    this.onMessage("lockstep.input", (client, value: unknown) =>
+      this.lockstepInput(client, value),
+    );
     // Pages measure their round trip: lockstep pages to run ahead by the right amount, and
     // realtime and owner pages to time what they send to reach this room just before its tick.
     this.onMessage("ping", (client, value: unknown) => {
-      if (typeof value === "number" && Number.isFinite(value)) client.send("pong", value);
+      if (typeof value === "number" && Number.isFinite(value))
+        client.send("pong", value);
     });
-    this.onMessage("lockstep.finish", (client, value: unknown) => this.lockstepFinish(client, value));
-    this.onMessage("owner.state", (client, value: unknown) => this.ownerState(client, value));
-    this.onMessage("owner.shared", (client, value: unknown) => this.ownerShared(client, value));
-    this.onMessage("owner.emit", (client, value: unknown) => this.emitMessage(client, value));
-    this.onMessage("owner.finish", (client, value: unknown) => this.ownerFinish(client, value));
-    this.onMessage("p2p.signal", (client, value: unknown) => this.p2pSignal(client, value));
-    this.onMessage("lockstep.checkpoint", (client, value: unknown) => this.lockstepCheckpoint(client, value));
+    this.onMessage("lockstep.finish", (client, value: unknown) =>
+      this.lockstepFinish(client, value),
+    );
+    this.onMessage("owner.state", (client, value: unknown) =>
+      this.ownerState(client, value),
+    );
+    this.onMessage("owner.shared", (client, value: unknown) =>
+      this.ownerShared(client, value),
+    );
+    this.onMessage("owner.emit", (client, value: unknown) =>
+      this.emitMessage(client, value),
+    );
+    this.onMessage("owner.finish", (client, value: unknown) =>
+      this.ownerFinish(client, value),
+    );
+    this.onMessage("p2p.signal", (client, value: unknown) =>
+      this.p2pSignal(client, value),
+    );
+    this.onMessage("lockstep.checkpoint", (client, value: unknown) =>
+      this.lockstepCheckpoint(client, value),
+    );
     this.clock.setInterval(() => this.maintenance(), 1000);
     // A hosted realtime room runs no tick: the hosting player's browser does.
     if (config.mode === "realtime" && !this.hosted)
@@ -364,7 +426,8 @@ export class GameRoom extends Room {
       throw new Error("The room owner has not joined yet.");
     let player =
       known && state.players.find((p) => p.playerId === known.playerId);
-    const held = known && [...this.controls].find(([, id]) => id === known.playerId)?.[0];
+    const held =
+      known && [...this.controls].find(([, id]) => id === known.playerId)?.[0];
     const dropped = held ? this.reconnections.get(held) : undefined;
     if (!dropped && (player?.connected || held))
       throw new Error("This player already controls the room in another tab.");
@@ -373,7 +436,9 @@ export class GameRoom extends Room {
       // lost its saved room: it takes the seat the dropped connection was holding.
       this.controls.delete(held);
       this.reconnections.delete(held);
-      dropped.reject(new Error("The player joined again on another connection."));
+      dropped.reject(
+        new Error("The player joined again on another connection."),
+      );
     }
     const members = this.record.members.map((member) => ({ ...member }));
     if (!player) {
@@ -394,7 +459,8 @@ export class GameRoom extends Room {
       if (!known) members.push({ playerId, userId: identity.userId });
       if (!state.ownerId && !this.dropIn) state.ownerId = playerId;
       if (this.hosted) {
-        if (state.phase === "playing") this.hostTask({ kind: "join", playerId });
+        if (state.phase === "playing")
+          this.hostTask({ kind: "join", playerId });
       } else if (this.services.adapter.onPlayerJoin)
         state = this.services.adapter.onPlayerJoin(state, playerId, Date.now());
     } else player.connected = true;
@@ -421,7 +487,9 @@ export class GameRoom extends Room {
 
   /** A reconnection: Colyseus closes a connection it still holds for the token before giving the seat on. */
   checkReconnectionToken(reconnectionToken: string): string {
-    const stale = this.clients.find((client) => client.reconnectionToken === reconnectionToken);
+    const stale = this.clients.find(
+      (client) => client.reconnectionToken === reconnectionToken,
+    );
     if (stale) this.superseded.add(stale.sessionId);
     return super.checkReconnectionToken(reconnectionToken);
   }
@@ -469,18 +537,25 @@ export class GameRoom extends Room {
     this.sendOwner(client);
     client.send("ready", {
       playerId,
-      protocolVersion: (client.auth as RoomIdentity | undefined)?.protocolVersion ?? MULTIPLAYER_PROTOCOL_VERSIONS.min,
+      protocolVersion:
+        (client.auth as RoomIdentity | undefined)?.protocolVersion ??
+        MULTIPLAYER_PROTOCOL_VERSIONS.min,
       ...this.tickInfo(),
       // Anyone in a drop-in room can invite a friend to it; elsewhere the owner can.
       inviteCode:
-        playerId && (this.dropIn || playerId === this.record.snapshot.state.ownerId)
+        playerId &&
+        (this.dropIn || playerId === this.record.snapshot.state.ownerId)
           ? this.inviteCode || undefined
           : undefined,
     });
     client.send("snapshot", this.snapshotFor(playerId));
     // A host that reconnected stopped running the rules when it dropped.
     if (this.hosted && client.sessionId === this.hostSession)
-      client.send("host", { active: true, state: this.record.snapshot.state, tickMs: this.services.adapter.tickMs });
+      client.send("host", {
+        active: true,
+        state: this.record.snapshot.state,
+        tickMs: this.services.adapter.tickMs,
+      });
   }
   onLeave(client: Client): void {
     const id = this.controls.get(client.sessionId);
@@ -501,9 +576,15 @@ export class GameRoom extends Room {
       if (!state.players.length) state.phase = "closed";
       else {
         if (this.hosted) {
-          if (state.phase === "playing") this.hostTask({ kind: "leave", playerId: id });
-        } else if (this.services.adapter.onPlayerLeave) next = this.services.adapter.onPlayerLeave(state, id, Date.now());
-        if (this.dropIn && next.phase === "playing" && !this.enoughPlayers(next))
+          if (state.phase === "playing")
+            this.hostTask({ kind: "leave", playerId: id });
+        } else if (this.services.adapter.onPlayerLeave)
+          next = this.services.adapter.onPlayerLeave(state, id, Date.now());
+        if (
+          this.dropIn &&
+          next.phase === "playing" &&
+          !this.enoughPlayers(next)
+        )
           next = { ...next, phase: "lobby" };
       }
     }
@@ -528,7 +609,14 @@ export class GameRoom extends Room {
 
   /** Whether every seat and spectator sees the whole state, so one snapshot serves them all. */
   private get sharedSnapshot(): boolean {
-    return !this.services.adapter.viewFor && !(this.hosted && this.record.views && this.record.snapshot.state.game !== undefined);
+    return (
+      !this.services.adapter.viewFor &&
+      !(
+        this.hosted &&
+        this.record.views &&
+        this.record.snapshot.state.game !== undefined
+      )
+    );
   }
   /** What one seat may see; without a seat, what a spectator may see. */
   snapshotFor(playerId: string | undefined): MultiplayerSnapshot {
@@ -536,10 +624,15 @@ export class GameRoom extends Room {
     const views = this.record.views;
     if (this.hosted && views && snapshot.state.game !== undefined) {
       const game = views[playerId ?? ""] ?? views[""];
-      return { ...snapshot, state: { ...snapshot.state, game: structuredClone(game) ?? {} } };
+      return {
+        ...snapshot,
+        state: { ...snapshot.state, game: structuredClone(game) ?? {} },
+      };
     }
     const { viewFor } = this.services.adapter;
-    return viewFor ? { ...snapshot, state: viewFor(snapshot.state, playerId) } : snapshot;
+    return viewFor
+      ? { ...snapshot, state: viewFor(snapshot.state, playerId) }
+      : snapshot;
   }
   authorizedSnapshot(userId: string): MultiplayerSnapshot {
     const member = this.record.members.find(
@@ -565,7 +658,9 @@ export class GameRoom extends Room {
       throw new Error("The room belongs to a different game deployment.");
     // onAuth already negotiated; a version outside the range never reaches a room.
     if (negotiateProtocolVersion(options) === undefined)
-      throw Object.assign(new Error(describeProtocolMismatch(options)), { code: MULTIPLAYER_PROTOCOL_UNSUPPORTED_CODE });
+      throw Object.assign(new Error(describeProtocolMismatch(options)), {
+        code: MULTIPLAYER_PROTOCOL_UNSUPPORTED_CODE,
+      });
   }
   private validateIdentity(client: Client): void {
     const id = this.controls.get(client.sessionId);
@@ -621,7 +716,10 @@ export class GameRoom extends Room {
     }
     if (value.expectedSequence !== this.record.snapshot.sequence) {
       reject("sequence_conflict", "The room state changed. Try again.");
-      client.send("snapshot", this.snapshotFor(this.controls.get(client.sessionId)));
+      client.send(
+        "snapshot",
+        this.snapshotFor(this.controls.get(client.sessionId)),
+      );
       return;
     }
     // Only closing the room needs no rules; the hosting player applies every other command.
@@ -633,12 +731,27 @@ export class GameRoom extends Room {
             reject("sequence_conflict", "The room state changed. Try again.");
             return;
           }
-          const reply = await this.askHost({ kind: "command", playerId: id, command: value });
-          if (reply.error !== undefined || !reply.state) throw new Error(reply.error ?? "The rules refused the command.");
-          this.accepted(client, id, value, commandId, mergeHostState(reply.state, this.record.snapshot.state, base), reply.views);
+          const reply = await this.askHost({
+            kind: "command",
+            playerId: id,
+            command: value,
+          });
+          if (reply.error !== undefined || !reply.state)
+            throw new Error(reply.error ?? "The rules refused the command.");
+          this.accepted(
+            client,
+            id,
+            value,
+            commandId,
+            mergeHostState(reply.state, this.record.snapshot.state, base),
+            reply.views,
+          );
         } catch (cause) {
           reject(
-            this.record.snapshot.state.currentPlayerId !== id && value.type === "action" ? "not_your_turn" : "invalid_command",
+            this.record.snapshot.state.currentPlayerId !== id &&
+              value.type === "action"
+              ? "not_your_turn"
+              : "invalid_command",
             cause instanceof Error ? cause.message : "The command failed.",
           );
         }
@@ -648,9 +761,13 @@ export class GameRoom extends Room {
     try {
       const adapter = this.services.adapter;
       if (value.type === "start" || value.type === "restart") {
-        const connected = this.record.snapshot.state.players.filter((p) => p.connected).length;
+        const connected = this.record.snapshot.state.players.filter(
+          (p) => p.connected,
+        ).length;
         if (connected < adapter.players.min)
-          throw new Error(`This game needs ${describePlayerRange(adapter.players)} connected players to start.`);
+          throw new Error(
+            `This game needs ${describePlayerRange(adapter.players)} connected players to start.`,
+          );
       }
       adapter.validateCommand(this.record.snapshot.state, id, value);
       let state = adapter.applyCommand(this.record.snapshot.state, id, value);
@@ -732,7 +849,9 @@ export class GameRoom extends Room {
   }
   /** Realtime clients pace their input by the room's tick. */
   private tickInfo(): { tickMs?: number } {
-    return this.services.config.mode === "realtime" ? { tickMs: this.tickMs } : {};
+    return this.services.config.mode === "realtime"
+      ? { tickMs: this.tickMs }
+      : {};
   }
   private input(client: Client, value: unknown): void {
     const id = this.controls.get(client.sessionId);
@@ -751,7 +870,12 @@ export class GameRoom extends Room {
       // Every player's rules read and check it, from the next frame.
       this.lastInputId.set(id, inputId);
       const lock = this.lockstepRound;
-      if (lock) this.lockstepQueue(client, id, { frame: lock.frame + 1, inputId, input });
+      if (lock)
+        this.lockstepQueue(client, id, {
+          frame: lock.frame + 1,
+          inputId,
+          input,
+        });
       this.record.updatedAt = Date.now();
       return;
     }
@@ -764,7 +888,9 @@ export class GameRoom extends Room {
     try {
       this.services.adapter.validateInput?.(input, id);
     } catch (cause) {
-      return reject(cause instanceof Error ? cause.message : "The input is invalid.");
+      return reject(
+        cause instanceof Error ? cause.message : "The input is invalid.",
+      );
     }
     this.lastInputId.set(id, inputId);
     this.playerInputs.set(id, { input, at: Date.now() });
@@ -775,17 +901,29 @@ export class GameRoom extends Room {
     const reject = (message: string) =>
       client.send("input.error", { code: "invalid_command", message });
     const { validateAction } = this.services.adapter;
-    if (!id || !isRealtimeAction(value) || this.services.config.mode !== "realtime")
+    if (
+      !id ||
+      !isRealtimeAction(value) ||
+      this.services.config.mode !== "realtime"
+    )
       return reject("The action is invalid.");
     if (this.hosted) {
-      if (this.record.snapshot.state.phase !== "playing") return reject("The round is not running.");
-      this.hostConnection()?.send("host.action", { playerId: id, action: value });
+      if (this.record.snapshot.state.phase !== "playing")
+        return reject("The round is not running.");
+      this.hostConnection()?.send("host.action", {
+        playerId: id,
+        action: value,
+      });
       return;
     }
     if (this.lockstep) {
       // Every player's rules read and check it; the page checked it before sending.
-      if (this.record.snapshot.state.phase !== "playing" || !this.lockstepRound) return reject("The round is not running.");
-      if (this.actions.filter((entry) => entry.playerId === id).length >= REALTIME_ACTIONS_PER_TICK)
+      if (this.record.snapshot.state.phase !== "playing" || !this.lockstepRound)
+        return reject("The round is not running.");
+      if (
+        this.actions.filter((entry) => entry.playerId === id).length >=
+        REALTIME_ACTIONS_PER_TICK
+      )
         return reject("Too many actions at once. Send fewer actions per tick.");
       this.actions.push({ playerId: id, action: value });
       this.record.updatedAt = Date.now();
@@ -794,12 +932,17 @@ export class GameRoom extends Room {
     if (!validateAction) return reject("This game takes no actions.");
     if (this.record.snapshot.state.phase !== "playing")
       return reject("The round is not running.");
-    if (this.actions.filter((entry) => entry.playerId === id).length >= REALTIME_ACTIONS_PER_TICK)
+    if (
+      this.actions.filter((entry) => entry.playerId === id).length >=
+      REALTIME_ACTIONS_PER_TICK
+    )
       return reject("Too many actions at once. Send fewer actions per tick.");
     try {
       validateAction(value, id);
     } catch (cause) {
-      return reject(cause instanceof Error ? cause.message : "The action is invalid.");
+      return reject(
+        cause instanceof Error ? cause.message : "The action is invalid.",
+      );
     }
     this.actions.push({ playerId: id, action: value });
   }
@@ -832,10 +975,15 @@ export class GameRoom extends Room {
     // Each seat's newest input is the one this tick read: a page that predicts its own
     // player replays the inputs after it. A tick that only moved an ack still goes out, or
     // a page pushing against a wall would keep inputs it can never drop.
-    const acks = state.players.map((player) => this.lastInputId.get(player.playerId) ?? -1);
+    const acks = state.players.map(
+      (player) => this.lastInputId.get(player.playerId) ?? -1,
+    );
     // A snapshot from anything but a tick carries no acks; it counts as none read.
-    const acked = this.record.snapshot.acks ?? this.record.snapshot.state.players.map(() => -1);
-    if (sameJson(state, this.record.snapshot.state) && sameJson(acks, acked)) return;
+    const acked =
+      this.record.snapshot.acks ??
+      this.record.snapshot.state.players.map(() => -1);
+    if (sameJson(state, this.record.snapshot.state) && sameJson(acks, acked))
+      return;
     // Realtime games close on service restart, so only the terminal state needs a disk write.
     this.commit(
       state,
@@ -850,7 +998,10 @@ export class GameRoom extends Room {
   }
   /** Whether enough seats are connected for the rules to play a round. */
   private enoughPlayers(state: MultiplayerGameState): boolean {
-    return state.players.filter((p) => p.connected).length >= this.services.adapter.players.min;
+    return (
+      state.players.filter((p) => p.connected).length >=
+      this.services.adapter.players.min
+    );
   }
   /** A drop-in room starts a round by itself; finished is the round before, when it restarts. */
   private startRound(
@@ -858,7 +1009,12 @@ export class GameRoom extends Room {
     now = Date.now(),
     finished?: MultiplayerGameState,
   ): MultiplayerGameState {
-    const next: MultiplayerGameState = { ...state, phase: "playing", winnerPlayerId: "", currentPlayerId: "" };
+    const next: MultiplayerGameState = {
+      ...state,
+      phase: "playing",
+      winnerPlayerId: "",
+      currentPlayerId: "",
+    };
     delete next.winnerPlayerIds;
     return this.roundStarted(next, now, finished);
   }
@@ -879,13 +1035,24 @@ export class GameRoom extends Room {
    * Starts a lockstep round: every page sets it up from this state, seed and clock, and the
    * last round's game. The room keeps no game while it runs.
    */
-  private beginLockstep(state: MultiplayerGameState, now: number, finished?: MultiplayerGameState): MultiplayerGameState {
+  private beginLockstep(
+    state: MultiplayerGameState,
+    now: number,
+    finished?: MultiplayerGameState,
+  ): MultiplayerGameState {
     this.lockstepRound = undefined;
-    const start: MultiplayerGameState = { ...structuredClone(state), seed: randomBytes(4).readUInt32LE(0) };
+    const start: MultiplayerGameState = {
+      ...structuredClone(state),
+      seed: randomBytes(4).readUInt32LE(0),
+    };
     delete start.game;
     this.lockstepRound = {
       round: ++this.lockRounds,
-      start: { state: start, startedAt: now, ...(finished?.game ? { previous: structuredClone(finished.game) } : {}) },
+      start: {
+        state: start,
+        startedAt: now,
+        ...(finished?.game ? { previous: structuredClone(finished.game) } : {}),
+      },
       frame: 0,
       frames: [],
       inputs: new Map(),
@@ -958,7 +1125,10 @@ export class GameRoom extends Room {
     const next = { ...round.states.get(id), ...value.set };
     for (const key of value.delete ?? []) delete next[key];
     if (JSON.stringify(next).length > OWNER_STATE_MAX_LENGTH) {
-      client.send("input.error", { code: "invalid_command", message: `A player's state must be at most ${OWNER_STATE_MAX_LENGTH} characters of JSON.` });
+      client.send("input.error", {
+        code: "invalid_command",
+        message: `A player's state must be at most ${OWNER_STATE_MAX_LENGTH} characters of JSON.`,
+      });
       return;
     }
     round.states.set(id, next);
@@ -972,7 +1142,11 @@ export class GameRoom extends Room {
       removed.add(key);
     }
     const seq = round.seqs.get(id);
-    round.dirty.set(id, { ...(Object.keys(set).length ? { set } : {}), ...(removed.size ? { delete: [...removed] } : {}), ...(seq !== undefined ? { seq } : {}) });
+    round.dirty.set(id, {
+      ...(Object.keys(set).length ? { set } : {}),
+      ...(removed.size ? { delete: [...removed] } : {}),
+      ...(seq !== undefined ? { seq } : {}),
+    });
     this.record.updatedAt = Date.now();
   }
   /**
@@ -983,16 +1157,32 @@ export class GameRoom extends Room {
     const id = this.controls.get(client.sessionId);
     const round = this.ownerRound;
     const request = isRecord(value) ? value : undefined;
-    const requestId = typeof request?.requestId === "string" && request.requestId.length <= 64 ? request.requestId : undefined;
+    const requestId =
+      typeof request?.requestId === "string" && request.requestId.length <= 64
+        ? request.requestId
+        : undefined;
     if (!requestId) return;
-    const answer = (ok: boolean) => client.send("owner.shared.result", { requestId, ok });
+    const answer = (ok: boolean) =>
+      client.send("owner.shared.result", { requestId, ok });
     const changes = request!.changes;
-    if (!id || !round || !round.players.has(id) || !Array.isArray(changes) || !changes.length || changes.length > OWNER_SHARED_MAX_CHANGES || !changes.every(isOwnerSharedChange))
+    if (
+      !id ||
+      !round ||
+      !round.players.has(id) ||
+      !Array.isArray(changes) ||
+      !changes.length ||
+      changes.length > OWNER_SHARED_MAX_CHANGES ||
+      !changes.every(isOwnerSharedChange)
+    )
       return answer(false);
     for (const change of changes) {
       const has = round.shared.has(change.key);
       if (change.expectAbsent && has) return answer(false);
-      if (change.expect !== undefined && (!has || !sameJson(round.shared.get(change.key), change.expect))) return answer(false);
+      if (
+        change.expect !== undefined &&
+        (!has || !sameJson(round.shared.get(change.key), change.expect))
+      )
+        return answer(false);
     }
     const after = new Map(round.shared);
     for (const change of changes) {
@@ -1004,7 +1194,11 @@ export class GameRoom extends Room {
     const update: OwnerSharedUpdate = {
       round: round.round,
       by: id,
-      changes: changes.map((change) => (change.value === undefined ? { key: change.key } : { key: change.key, value: change.value })),
+      changes: changes.map((change) =>
+        change.value === undefined
+          ? { key: change.key }
+          : { key: change.key, value: change.value },
+      ),
     };
     // Everyone, the requester too, learns of the change before the requester hears it worked.
     this.broadcast("owner.shared", update);
@@ -1019,14 +1213,26 @@ export class GameRoom extends Room {
    */
   private emitMessage(client: Client, value: unknown): void {
     const id = this.controls.get(client.sessionId);
-    if (!id || !isOwnerEmit(value) || !this.record.snapshot.state.players.some((player) => player.playerId === id)) return;
+    if (
+      !id ||
+      !isOwnerEmit(value) ||
+      !this.record.snapshot.state.players.some(
+        (player) => player.playerId === id,
+      )
+    )
+      return;
     const second = Math.floor(Date.now() / 1000);
     const sent = this.messagesSent.get(id);
     const count = sent?.second === second ? sent.count + 1 : 1;
     this.messagesSent.set(id, { second, count });
     if (count > ROOM_MESSAGES_PER_SECOND) return;
-    const event: OwnerMessageEvent = { from: id, id: value.id, message: value.message };
-    for (const other of this.clients) if (other !== client) other.send("owner.message", event);
+    const event: OwnerMessageEvent = {
+      from: id,
+      id: value.id,
+      message: value.message,
+    };
+    for (const other of this.clients)
+      if (other !== client) other.send("owner.message", event);
   }
   /**
    * Connection setup from one page to another player's, passed on unread: in an owner room
@@ -1034,19 +1240,43 @@ export class GameRoom extends Room {
    */
   private p2pSignal(client: Client, value: unknown): void {
     const from = this.controls.get(client.sessionId);
-    if (!from || !this.owner || !isP2PSignal(value) || value.to === from) return;
+    if (!from || !this.owner || !isP2PSignal(value) || value.to === from)
+      return;
     for (const other of this.clients)
-      if (this.controls.get(other.sessionId) === value.to) other.send("p2p.signal", { from, data: value.data });
+      if (this.controls.get(other.sessionId) === value.to)
+        other.send("p2p.signal", { from, data: value.data });
   }
   /** A page says the round is over; the first to say so decides the winners, among the seats. */
   private ownerFinish(client: Client, value: unknown): void {
     const id = this.controls.get(client.sessionId);
-    if (!id || !this.ownerRound || this.record.snapshot.state.phase !== "playing" || !isRecord(value) || !Array.isArray(value.winners)) return;
-    const seats = new Set(this.record.snapshot.state.players.map((player) => player.playerId));
-    const winners = [...new Set(value.winners.filter((winner): winner is string => typeof winner === "string" && seats.has(winner)))];
+    if (
+      !id ||
+      !this.ownerRound ||
+      this.record.snapshot.state.phase !== "playing" ||
+      !isRecord(value) ||
+      !Array.isArray(value.winners)
+    )
+      return;
+    const seats = new Set(
+      this.record.snapshot.state.players.map((player) => player.playerId),
+    );
+    const winners = [
+      ...new Set(
+        value.winners.filter(
+          (winner): winner is string =>
+            typeof winner === "string" && seats.has(winner),
+        ),
+      ),
+    ];
     const state = structuredClone(this.record.snapshot.state);
     finishMatch(state, winners);
-    this.commit(state, "room.finished", { reason: "round_end" }, undefined, true);
+    this.commit(
+      state,
+      "room.finished",
+      { reason: "round_end" },
+      undefined,
+      true,
+    );
   }
   /** Numbers the next frame of a lockstep round and sends it to everyone. */
   private lockstepTick(): void {
@@ -1070,7 +1300,11 @@ export class GameRoom extends Room {
     for (const [id, held] of lock.inputs)
       if (lock.frame - held.frame > lifetime) lock.inputs.delete(id);
       else inputs[id] = held.input;
-    const frame: LockstepFrame = { round: lock.round, frame: lock.frame, inputs };
+    const frame: LockstepFrame = {
+      round: lock.round,
+      frame: lock.frame,
+      inputs,
+    };
     if (this.actions.length) frame.actions = this.actions;
     if (lock.events.length) frame.events = lock.events;
     if (Object.keys(acks).length) frame.acks = acks;
@@ -1086,36 +1320,64 @@ export class GameRoom extends Room {
   private lockstepInput(client: Client, value: unknown): void {
     const id = this.controls.get(client.sessionId);
     const lock = this.lockstepRound;
-    if (!id || !lock || !isLockstepInput(value) || this.record.snapshot.state.phase !== "playing") return;
+    if (
+      !id ||
+      !lock ||
+      !isLockstepInput(value) ||
+      this.record.snapshot.state.phase !== "playing"
+    )
+      return;
     if (value.inputId <= (this.lastInputId.get(id) ?? -1)) return;
     this.lastInputId.set(id, value.inputId);
     const latest = lock.frame + Math.ceil(LOCKSTEP_MAX_LEAD_MS / this.tickMs);
     const frame = Math.min(Math.max(value.frame, lock.frame + 1), latest);
-    this.lockstepQueue(client, id, { frame, inputId: value.inputId, input: value.input });
+    this.lockstepQueue(client, id, {
+      frame,
+      inputId: value.inputId,
+      input: value.input,
+    });
     this.record.updatedAt = Date.now();
   }
   /**
    * Keeps an input for the frame it counts in, and passes it on to everyone else at once
    * with that frame, so their pages guess ahead with it instead of waiting for the frame.
    */
-  private lockstepQueue(client: Client, playerId: string, entry: { frame: number; inputId: number; input: RealtimeInput }): void {
+  private lockstepQueue(
+    client: Client,
+    playerId: string,
+    entry: { frame: number; inputId: number; input: RealtimeInput },
+  ): void {
     const lock = this.lockstepRound!;
-    lock.pending.set(playerId, [...(lock.pending.get(playerId) ?? []), entry].slice(-LOCKSTEP_MAX_PENDING));
+    lock.pending.set(
+      playerId,
+      [...(lock.pending.get(playerId) ?? []), entry].slice(
+        -LOCKSTEP_MAX_PENDING,
+      ),
+    );
     const early: LockstepEarlyInput = { round: lock.round, playerId, ...entry };
-    for (const other of this.clients) if (other !== client) other.send("lockstep.early", early);
+    for (const other of this.clients)
+      if (other !== client) other.send("lockstep.early", early);
   }
   /** Seats that changed during a lockstep round reach every page in the next frame. */
   private lockstepSeats(players: MultiplayerPlayer[]): void {
     const lock = this.lockstepRound!;
-    const before = new Map(lock.players.map((player) => [player.playerId, player]));
+    const before = new Map(
+      lock.players.map((player) => [player.playerId, player]),
+    );
     const after = new Set(players.map((player) => player.playerId));
     for (const player of lock.players)
-      if (!after.has(player.playerId)) lock.events.push({ type: "leave", playerId: player.playerId });
+      if (!after.has(player.playerId))
+        lock.events.push({ type: "leave", playerId: player.playerId });
     for (const player of players) {
       const was = before.get(player.playerId);
-      if (!was) lock.events.push({ type: "join", player: structuredClone(player) });
+      if (!was)
+        lock.events.push({ type: "join", player: structuredClone(player) });
       else if (was.connected !== player.connected)
-        lock.events.push({ type: "connected", playerId: player.playerId, connected: player.connected });
+        lock.events.push({
+          type: "connected",
+          playerId: player.playerId,
+          connected: player.connected,
+        });
     }
     lock.players = structuredClone(players);
   }
@@ -1149,7 +1411,13 @@ export class GameRoom extends Room {
     // As from a hosting player: the room keeps its seats, owner and connections.
     const state = mergeHostState(report.state, this.record.snapshot.state);
     delete state.seed;
-    this.commit(state, "room.finished", { reason: "round_end" }, undefined, true);
+    this.commit(
+      state,
+      "room.finished",
+      { reason: "round_end" },
+      undefined,
+      true,
+    );
   }
   /** A page's state partway through the round, for players who arrive later. */
   private lockstepCheckpoint(client: Client, value: unknown): void {
@@ -1183,7 +1451,9 @@ export class GameRoom extends Room {
         return;
       }
       this.commit(
-        this.enoughPlayers(state) ? this.startRound(state, now, this.record.snapshot.state) : { ...state, phase: "lobby" },
+        this.enoughPlayers(state)
+          ? this.startRound(state, now, this.record.snapshot.state)
+          : { ...state, phase: "lobby" },
         "state.updated",
         { reason: "round_restart" },
       );
@@ -1209,7 +1479,8 @@ export class GameRoom extends Room {
         return;
       }
       let state = structuredClone(this.record.snapshot.state);
-      if (this.services.adapter.onTurnTimeout) state = this.services.adapter.onTurnTimeout(state, now);
+      if (this.services.adapter.onTurnTimeout)
+        state = this.services.adapter.onTurnTimeout(state, now);
       else nextTurn(state, now);
       this.commit(
         state,
@@ -1225,20 +1496,29 @@ export class GameRoom extends Room {
    * Counts a finished match for its winners on the rules' match board. A failure costs
    * the leaderboard one result and never the match, so it is only logged.
    */
-  private async recordResult(state: MultiplayerGameState, now: number): Promise<void> {
+  private async recordResult(
+    state: MultiplayerGameState,
+    now: number,
+  ): Promise<void> {
     const board = this.services.adapter.matchBoard;
     const results = this.services.results;
-    const winners = state.winnerPlayerIds ?? (state.winnerPlayerId ? [state.winnerPlayerId] : []);
+    const winners =
+      state.winnerPlayerIds ??
+      (state.winnerPlayerId ? [state.winnerPlayerId] : []);
     if (!board || !results || !winners.length) return;
     const { gameId } = this.services.config;
     try {
       if (results.allowGame && !(await results.allowGame(gameId))) return;
       for (const playerId of winners) {
-        const userId = this.record.members.find((member) => member.playerId === playerId)?.userId;
+        const userId = this.record.members.find(
+          (member) => member.playerId === playerId,
+        )?.userId;
         if (!userId) continue;
         await results.store.addScore(gameId, board, {
           playerId: userId,
-          name: state.players.find((player) => player.playerId === playerId)?.displayName ?? "Player",
+          name:
+            state.players.find((player) => player.playerId === playerId)
+              ?.displayName ?? "Player",
           delta: 1,
           // As with submitted scores, only signed-in players appear publicly.
           public: userId.startsWith("account:"),
@@ -1265,7 +1545,12 @@ export class GameRoom extends Room {
      * views and fromHost: a hosting player's answer. tick: a realtime tick, which the snapshot
      * alone reports; acks: the inputId each seat's tick read, in seat order.
      */
-    host: { views?: HostViews; fromHost?: boolean; tick?: boolean; acks?: number[] } = {},
+    host: {
+      views?: HostViews;
+      fromHost?: boolean;
+      tick?: boolean;
+      acks?: number[];
+    } = {},
   ): void {
     const now = Date.now();
     const previous = this.record.snapshot;
@@ -1277,7 +1562,10 @@ export class GameRoom extends Room {
       if (state.phase !== "playing") this.ownerRound = undefined;
       else this.ownerSeats(state.players);
     }
-    if (state.phase === "finished" && this.record.snapshot.state.phase !== "finished") {
+    if (
+      state.phase === "finished" &&
+      this.record.snapshot.state.phase !== "finished"
+    ) {
       this.finishedAt = now;
       void this.recordResult(state, now);
     }
@@ -1315,7 +1603,10 @@ export class GameRoom extends Room {
     } else if (this.sharedSnapshot) this.broadcast("snapshot", record.snapshot);
     else
       for (const client of this.clients)
-        client.send("snapshot", this.snapshotFor(this.controls.get(client.sessionId)));
+        client.send(
+          "snapshot",
+          this.snapshotFor(this.controls.get(client.sessionId)),
+        );
     // A realtime tick changes the state many times a second; its snapshot says it all, and an
     // event beside each would add about a sixth to what every player receives.
     if (!(host.tick && type === "state.updated"))
@@ -1328,13 +1619,21 @@ export class GameRoom extends Room {
         payload,
       });
     // A hosting player's realtime loop learns of changes it did not make, such as a seat taken.
-    if (this.hosted && this.services.config.mode === "realtime" && !host.fromHost)
-      this.hostConnection()?.send("host.sync", { state: record.snapshot.state });
+    if (
+      this.hosted &&
+      this.services.config.mode === "realtime" &&
+      !host.fromHost
+    )
+      this.hostConnection()?.send("host.sync", {
+        state: record.snapshot.state,
+      });
   }
 
   /** The hosting player's connection, if they are still connected. */
   private hostConnection(): Client | undefined {
-    return this.hostSession ? this.clients.find((client) => client.sessionId === this.hostSession) : undefined;
+    return this.hostSession
+      ? this.clients.find((client) => client.sessionId === this.hostSession)
+      : undefined;
   }
   /**
    * Whether a player is on line to run the rules. A dropped connection stays among the
@@ -1342,7 +1641,11 @@ export class GameRoom extends Room {
    */
   private hostAvailable(): boolean {
     return this.record.snapshot.state.players.some(
-      (player) => player.connected && this.clients.some((client) => this.controls.get(client.sessionId) === player.playerId),
+      (player) =>
+        player.connected &&
+        this.clients.some(
+          (client) => this.controls.get(client.sessionId) === player.playerId,
+        ),
     );
   }
   /**
@@ -1350,49 +1653,91 @@ export class GameRoom extends Room {
    * A new host gets the room's full state; the old one is told to stop.
    */
   private assignHost(unresponsive?: string): void {
-    if (this.shuttingDown || this.record.snapshot.state.phase === "closed") return;
+    if (this.shuttingDown || this.record.snapshot.state.phase === "closed")
+      return;
     const state = this.record.snapshot.state;
     const connection = (playerId: string) =>
-      this.clients.find((client) => this.controls.get(client.sessionId) === playerId && client.sessionId !== unresponsive);
+      this.clients.find(
+        (client) =>
+          this.controls.get(client.sessionId) === playerId &&
+          client.sessionId !== unresponsive,
+      );
     // A dropped connection stays among the clients while its seat waits for it, so ask the seat.
     const current = this.hostConnection();
-    const currentPlayer = current && state.players.find((player) => player.playerId === this.controls.get(current.sessionId));
+    const currentPlayer =
+      current &&
+      state.players.find(
+        (player) => player.playerId === this.controls.get(current.sessionId),
+      );
     const next =
       current && currentPlayer?.connected && current.sessionId !== unresponsive
         ? current
-        : (state.ownerId ? connection(state.ownerId) : undefined) ??
-          state.players.filter((player) => player.connected).map((player) => connection(player.playerId)).find((client) => client);
+        : ((state.ownerId ? connection(state.ownerId) : undefined) ??
+          state.players
+            .filter((player) => player.connected)
+            .map((player) => connection(player.playerId))
+            .find((client) => client));
     if (next?.sessionId === this.hostSession) return;
     current?.send("host", { active: false });
     this.hostSession = next?.sessionId;
     // A request the old host never answered goes to the new one.
     for (const [, resolve] of this.hostWaits) resolve(undefined);
-    next?.send("host", { active: true, state: this.record.snapshot.state, tickMs: this.services.adapter.tickMs });
+    next?.send("host", {
+      active: true,
+      state: this.record.snapshot.state,
+      tickMs: this.services.adapter.tickMs,
+    });
     const hostPlayerId = next ? this.controls.get(next.sessionId) : undefined;
     if (hostPlayerId !== state.hostPlayerId) {
       const updated = { ...structuredClone(state) };
       if (hostPlayerId) updated.hostPlayerId = hostPlayerId;
       else delete updated.hostPlayerId;
-      this.commit(updated, "state.updated", { hostPlayerId: hostPlayerId ?? "" }, undefined, true, false);
+      this.commit(
+        updated,
+        "state.updated",
+        { hostPlayerId: hostPlayerId ?? "" },
+        undefined,
+        true,
+        false,
+      );
     }
   }
   /**
    * Asks the hosting player to apply a request. One who does not answer in time loses the
    * role to the next connected player, who is asked instead.
    */
-  private async askHost(ask: HostAsk, state?: MultiplayerGameState): Promise<HostReply> {
-    for (let attempt = 0; attempt <= this.services.config.maxClients; attempt++) {
-      const host = this.hostConnection() ?? (this.assignHost(), this.hostConnection());
-      if (!host) throw new Error("No connected player can run the game's rules right now.");
+  private async askHost(
+    ask: HostAsk,
+    state?: MultiplayerGameState,
+  ): Promise<HostReply> {
+    for (
+      let attempt = 0;
+      attempt <= this.services.config.maxClients;
+      attempt++
+    ) {
+      const host =
+        this.hostConnection() ?? (this.assignHost(), this.hostConnection());
+      if (!host)
+        throw new Error(
+          "No connected player can run the game's rules right now.",
+        );
       const requestId = randomUUID();
       const reply = await new Promise<HostReply | undefined>((resolve) => {
-        const timer = this.clock.setTimeout(() => resolve(undefined), HOST_REPLY_MS);
+        const timer = this.clock.setTimeout(
+          () => resolve(undefined),
+          HOST_REPLY_MS,
+        );
         this.hostWaits.set(requestId, (value) => {
           timer.clear();
           this.hostWaits.delete(requestId);
           resolve(value);
         });
-        host.send("host.request", { ...ask, requestId, state: state ?? this.record.snapshot.state, now: Date.now() } as HostRequest);
+        host.send("host.request", {
+          ...ask,
+          requestId,
+          state: state ?? this.record.snapshot.state,
+          now: Date.now(),
+        } as HostRequest);
       });
       this.hostWaits.delete(requestId);
       if (reply) return reply;
@@ -1402,22 +1747,51 @@ export class GameRoom extends Room {
   }
   private hostReply(client: Client, value: unknown): void {
     const reply = hostMessage(value);
-    if (client.sessionId !== this.hostSession || typeof reply?.requestId !== "string") return;
+    if (
+      client.sessionId !== this.hostSession ||
+      typeof reply?.requestId !== "string"
+    )
+      return;
     const valid =
       (reply.error === undefined || typeof reply.error === "string") &&
       (reply.state === undefined || isHostState(reply.state)) &&
       (reply.views === undefined || isHostViews(reply.views));
-    this.hostWaits.get(reply.requestId)?.(valid ? (reply as unknown as HostReply) : { requestId: reply.requestId, error: "The host sent an invalid answer." });
+    this.hostWaits.get(reply.requestId)?.(
+      valid
+        ? (reply as unknown as HostReply)
+        : {
+            requestId: reply.requestId,
+            error: "The host sent an invalid answer.",
+          },
+    );
   }
   /** Runs a request that changes the game through the hosting player's rules, after any before it. */
-  private hostTask(ask: HostAsk, type: MultiplayerEventType = "state.updated", done?: () => void): void {
+  private hostTask(
+    ask: HostAsk,
+    type: MultiplayerEventType = "state.updated",
+    done?: () => void,
+  ): void {
     this.hostQueue = this.hostQueue.then(async () => {
       try {
         const base = this.record.snapshot.state;
         const reply = await this.askHost(ask);
-        if (!reply.state || this.record.snapshot.state.phase === "closed") return;
-        const state = mergeHostState(reply.state, this.record.snapshot.state, base);
-        this.commit(state, state.phase === "finished" ? "room.finished" : type, { reason: ask.kind }, undefined, true, ask.kind !== "timeout", this.record.members, reply.views ? { views: reply.views } : {});
+        if (!reply.state || this.record.snapshot.state.phase === "closed")
+          return;
+        const state = mergeHostState(
+          reply.state,
+          this.record.snapshot.state,
+          base,
+        );
+        this.commit(
+          state,
+          state.phase === "finished" ? "room.finished" : type,
+          { reason: ask.kind },
+          undefined,
+          true,
+          ask.kind !== "timeout",
+          this.record.members,
+          reply.views ? { views: reply.views } : {},
+        );
       } catch (cause) {
         console.error(`The hosting player could not apply ${ask.kind}`, cause);
       } finally {
@@ -1432,18 +1806,44 @@ export class GameRoom extends Room {
     this.hostQueue = this.hostQueue.then(async () => {
       try {
         const state = this.record.snapshot.state;
-        if (state.phase === "playing" || state.phase === "closed" || !this.enoughPlayers(state)) return;
+        if (
+          state.phase === "playing" ||
+          state.phase === "closed" ||
+          !this.enoughPlayers(state)
+        )
+          return;
         this.playerInputs.clear();
         this.actions = [];
-        const base: MultiplayerGameState = { ...structuredClone(state), phase: "playing", winnerPlayerId: "", currentPlayerId: "" };
+        const base: MultiplayerGameState = {
+          ...structuredClone(state),
+          phase: "playing",
+          winnerPlayerId: "",
+          currentPlayerId: "",
+        };
         delete base.winnerPlayerIds;
-        const reply = await this.askHost({ kind: "round", ...(finished ? { finished } : {}) }, base);
+        const reply = await this.askHost(
+          { kind: "round", ...(finished ? { finished } : {}) },
+          base,
+        );
         if (!reply.state) return;
         const current = this.record.snapshot.state;
         if (current.phase !== state.phase) return;
         // The room decided the round starts; the rules set up its game.
-        const next = mergeHostState({ ...reply.state, phase: "playing" }, { ...current, phase: "playing" }, { ...current, phase: "playing" });
-        this.commit(next, "state.updated", { reason: "round_start" }, undefined, true, true, this.record.members, reply.views ? { views: reply.views } : {});
+        const next = mergeHostState(
+          { ...reply.state, phase: "playing" },
+          { ...current, phase: "playing" },
+          { ...current, phase: "playing" },
+        );
+        this.commit(
+          next,
+          "state.updated",
+          { reason: "round_start" },
+          undefined,
+          true,
+          true,
+          this.record.members,
+          reply.views ? { views: reply.views } : {},
+        );
       } catch (cause) {
         console.error("The hosting player could not start a round", cause);
       } finally {
@@ -1465,11 +1865,20 @@ export class GameRoom extends Room {
     const state = mergeHostState(message.state, this.record.snapshot.state);
     if (sameJson(state, this.record.snapshot.state)) return;
     // Like the service's own tick, only the end of a round needs a disk write.
-    this.commit(state, state.phase === "finished" ? "room.finished" : "state.updated", {}, undefined, state.phase === "finished", true, this.record.members, {
-      ...(message.views ? { views: message.views as HostViews } : {}),
-      fromHost: true,
-      tick: true,
-    });
+    this.commit(
+      state,
+      state.phase === "finished" ? "room.finished" : "state.updated",
+      {},
+      undefined,
+      state.phase === "finished",
+      true,
+      this.record.members,
+      {
+        ...(message.views ? { views: message.views as HostViews } : {}),
+        fromHost: true,
+        tick: true,
+      },
+    );
   }
 }
 

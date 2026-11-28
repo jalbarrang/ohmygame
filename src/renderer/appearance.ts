@@ -10,7 +10,9 @@ let stopWatchingSystemAppearance: (() => void) | undefined;
 
 export function readAppearance(): Appearance {
   const stored = localStorage.getItem(APPEARANCE_STORAGE_KEY);
-  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+  return stored === "light" || stored === "dark" || stored === "system"
+    ? stored
+    : "system";
 }
 
 export function setAppearance(appearance: Appearance): void {
@@ -22,20 +24,29 @@ export function setAppearance(appearance: Appearance): void {
  * Applies the appearance to this page and, unless `desktop` is false, tells the
  * desktop app, which themes its windows to match.
  */
-export function applyAppearance(appearance: Appearance, { desktop = true }: { desktop?: boolean } = {}): void {
+export function applyAppearance(
+  appearance: Appearance,
+  { desktop = true }: { desktop?: boolean } = {},
+): void {
   stopWatchingSystemAppearance?.();
   stopWatchingSystemAppearance = undefined;
 
   const root = document.documentElement;
-  if (desktop) void window.ohMyGameDesktop?.setAppearance(appearance).catch(() => undefined);
-  const apply = () => { root.dataset.appearance = resolveAppearance(appearance); };
+  if (desktop)
+    void window.ohMyGameDesktop
+      ?.setAppearance(appearance)
+      .catch(() => undefined);
+  const apply = () => {
+    root.dataset.appearance = resolveAppearance(appearance);
+  };
   apply();
 
   if (appearance !== "system") return;
   const media = window.matchMedia(SYSTEM_DARK_QUERY);
   const onChange = () => apply();
   media.addEventListener("change", onChange);
-  stopWatchingSystemAppearance = () => media.removeEventListener("change", onChange);
+  stopWatchingSystemAppearance = () =>
+    media.removeEventListener("change", onChange);
 }
 
 function resolveAppearance(appearance: Appearance): ResolvedAppearance {
@@ -72,8 +83,14 @@ const PLUGIN_THEME_STYLE_ID = "ohmygame-plugin-theme";
 
 export function readPluginTheme(): PluginTheme | undefined {
   try {
-    const value = JSON.parse(readStored(PLUGIN_THEME_STORAGE_KEY) ?? "null") as unknown;
-    return value && typeof value === "object" && typeof (value as PluginTheme).id === "string" ? value as PluginTheme : undefined;
+    const value = JSON.parse(
+      readStored(PLUGIN_THEME_STORAGE_KEY) ?? "null",
+    ) as unknown;
+    return value &&
+      typeof value === "object" &&
+      typeof (value as PluginTheme).id === "string"
+      ? (value as PluginTheme)
+      : undefined;
   } catch {
     return undefined;
   }
@@ -83,14 +100,22 @@ export function readPluginTheme(): PluginTheme | undefined {
 export function setPluginTheme(theme: PluginTheme | undefined): void {
   writeStored(PALETTE_STORAGE_KEY, undefined);
   applyPalette("neutral");
-  writeStored(PLUGIN_THEME_STORAGE_KEY, theme ? JSON.stringify(theme) : undefined);
+  writeStored(
+    PLUGIN_THEME_STORAGE_KEY,
+    theme ? JSON.stringify(theme) : undefined,
+  );
   applyPluginTheme(theme);
 }
 
 /** The theme's values for one appearance that name a theme token. */
-export function pluginThemeValues(theme: Pick<PluginTheme, "dark" | "light">, appearance: "dark" | "light"): Array<[string, string]> {
+export function pluginThemeValues(
+  theme: Pick<PluginTheme, "dark" | "light">,
+  appearance: "dark" | "light",
+): Array<[string, string]> {
   const tokens = new Set<string>(THEME_TOKENS);
-  return Object.entries(theme[appearance] ?? {}).filter(([token, value]) => tokens.has(token) && typeof value === "string");
+  return Object.entries(theme[appearance] ?? {}).filter(
+    ([token, value]) => tokens.has(token) && typeof value === "string",
+  );
 }
 
 export function applyPluginTheme(theme: PluginTheme | undefined): void {
@@ -106,7 +131,12 @@ export function applyPluginTheme(theme: PluginTheme | undefined): void {
     if (!values.length) continue;
     // Set one by one: a value the browser can't read is dropped, and none can reach past its rule.
     // The code view sets its own syntax colours, so the theme's are set there too.
-    const rule = sheet.cssRules[sheet.insertRule(`:root[data-appearance="${appearance}"], :root[data-appearance="${appearance}"] .workspace-code {}`, sheet.cssRules.length)] as CSSStyleRule;
+    const rule = sheet.cssRules[
+      sheet.insertRule(
+        `:root[data-appearance="${appearance}"], :root[data-appearance="${appearance}"] .workspace-code {}`,
+        sheet.cssRules.length,
+      )
+    ] as CSSStyleRule;
     for (const [token, value] of values) rule.style.setProperty(token, value);
   }
 }
@@ -117,14 +147,19 @@ export function applyPluginTheme(theme: PluginTheme | undefined): void {
  * unless that plugin is `ended`, turned off or removed by the person: safe
  * mode and a plugin that fails to load offer nothing for a while.
  */
-export async function syncPluginTheme(load: () => Promise<PluginTheme[]>, ended?: string): Promise<void> {
+export async function syncPluginTheme(
+  load: () => Promise<PluginTheme[]>,
+  ended?: string,
+): Promise<void> {
   const current = readPluginTheme();
   if (!current) return;
   const themes = await load().catch(() => undefined);
   // The person may have chosen something else meanwhile.
-  if (!themes || JSON.stringify(readPluginTheme()) !== JSON.stringify(current)) return;
+  if (!themes || JSON.stringify(readPluginTheme()) !== JSON.stringify(current))
+    return;
   const now = themes.find((theme) => theme.id === current.id);
-  if (now && JSON.stringify(now) !== JSON.stringify(current)) setPluginTheme(now);
+  if (now && JSON.stringify(now) !== JSON.stringify(current))
+    setPluginTheme(now);
   else if (!now && current.plugin === ended) setPluginTheme(undefined);
   else applyPluginTheme(now);
 }
@@ -149,7 +184,11 @@ export function applyChatFont(font: ChatFont): void {
 }
 
 function readStored(key: string): string | null {
-  try { return localStorage.getItem(key); } catch { return null; }
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 function writeStored(key: string, value: string | undefined): void {

@@ -1,4 +1,8 @@
-import { MULTIPLAYER_MAX_CLIENTS, type MultiplayerGameState, type RealtimeInput } from "@ohmygame/game-sdk/protocol";
+import {
+  MULTIPLAYER_MAX_CLIENTS,
+  type MultiplayerGameState,
+  type RealtimeInput,
+} from "@ohmygame/game-sdk/protocol";
 import { createRoomAdapter, type GameAdapter } from "@ohmygame/server/adapters";
 import { GOLDEN_ANGLE } from "./arena.js";
 import { moveToward, validateDirection } from "./direction.js";
@@ -17,15 +21,21 @@ export function stepRoam(
   const next = structuredClone(state);
   for (const player of next.players) {
     const entry = inputs.get(player.playerId);
-    if (player.connected && entry) moveToward(player, entry.input, ROAM_UNITS_PER_SECOND, dt);
+    if (player.connected && entry)
+      moveToward(player, entry.input, ROAM_UNITS_PER_SECOND, dt);
   }
   return next;
 }
 
 /** A newcomer appears near the centre, a little apart from whoever arrived before. */
-export function spawnRoamPlayer(state: MultiplayerGameState, playerId: string): MultiplayerGameState {
+export function spawnRoamPlayer(
+  state: MultiplayerGameState,
+  playerId: string,
+): MultiplayerGameState {
   const next = structuredClone(state);
-  const index = next.players.findIndex((player) => player.playerId === playerId);
+  const index = next.players.findIndex(
+    (player) => player.playerId === playerId,
+  );
   const player = next.players[index];
   if (player) {
     player.x = 50 + ROAM_SPAWN_RADIUS * Math.cos(index * GOLDEN_ANGLE);

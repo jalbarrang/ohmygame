@@ -12,13 +12,21 @@ const BUSY = new Set(["EPERM", "EBUSY", "EACCES"]);
 export async function replaceFile(
   temporary: string,
   destination: string,
-  { platform = process.platform, move = rename }: { platform?: NodeJS.Platform; move?: typeof rename } = {},
+  {
+    platform = process.platform,
+    move = rename,
+  }: { platform?: NodeJS.Platform; move?: typeof rename } = {},
 ): Promise<void> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await move(temporary, destination);
     } catch (cause) {
-      if (platform !== "win32" || attempt === 5 || !BUSY.has((cause as NodeJS.ErrnoException).code ?? "")) throw cause;
+      if (
+        platform !== "win32" ||
+        attempt === 5 ||
+        !BUSY.has((cause as NodeJS.ErrnoException).code ?? "")
+      )
+        throw cause;
       await new Promise((resolve) => setTimeout(resolve, 20 * 2 ** attempt));
     }
   }

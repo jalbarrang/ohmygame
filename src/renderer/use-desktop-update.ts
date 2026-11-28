@@ -55,5 +55,7 @@ export function useDesktopUpdate(): DesktopUpdateState | null {
 
 /** On macOS the app is gone while the update is put in place, and comes back by itself. */
 export function installingText(): string {
-  return window.ohMyGameDesktop?.platform === "darwin" ? t("settings.about.installingMac") : t("settings.about.installing");
+  return window.ohMyGameDesktop?.platform === "darwin"
+    ? t("settings.about.installingMac")
+    : t("settings.about.installing");
 }

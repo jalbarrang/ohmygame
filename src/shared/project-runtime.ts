@@ -32,7 +32,6 @@ export function buildsWebPreview(
   return project?.pluginType?.preview === "web-build";
 }
 
-
 /** Only an unambiguous compatibility intersection may change a new workspace's
  * type. Asset/helper plugins with no restriction never choose its engine. */
 /** App project kinds that are plugin types now; the app's own routing still names them. */
@@ -44,10 +43,17 @@ export const PLUGIN_PROJECT_KINDS = {
  * Whether a plugin suits a project type, by its `appliesTo` (none
  * means every type). An app kind that is a plugin type now matches either name.
  */
-export function pluginAppliesTo(appliesTo: readonly string[] | undefined, type: string): boolean {
+export function pluginAppliesTo(
+  appliesTo: readonly string[] | undefined,
+  type: string,
+): boolean {
   if (!appliesTo) return true;
   const kinds: Record<string, string> = PLUGIN_PROJECT_KINDS;
-  const names = [type, kinds[type], ...Object.keys(kinds).filter((kind) => kinds[kind] === type)];
+  const names = [
+    type,
+    kinds[type],
+    ...Object.keys(kinds).filter((kind) => kinds[kind] === type),
+  ];
   return names.some((name) => name !== undefined && appliesTo.includes(name));
 }
 
@@ -60,7 +66,10 @@ export function appWidePluginSuits(
   appliesTo: readonly string[] | undefined,
   project: { type: string; pluginType?: { id: string } | undefined },
 ): boolean {
-  return pluginAppliesTo(appliesTo, project.type) || Boolean(project.pluginType && appliesTo?.includes(project.pluginType.id));
+  return (
+    pluginAppliesTo(appliesTo, project.type) ||
+    Boolean(project.pluginType && appliesTo?.includes(project.pluginType.id))
+  );
 }
 
 /**
@@ -72,9 +81,21 @@ export function projectFileTypeFor(type: string): string {
   return type.includes(":") || type in PLUGIN_PROJECT_KINDS ? type : "general";
 }
 
-export function pluginProjectType(current: ProjectType, plugins: readonly { projectTypes?: ProjectType[] }[]): ProjectType | undefined {
-  const compatible = PROJECT_TYPE_IDS.filter((type) => plugins.every((plugin) => !plugin.projectTypes?.length || plugin.projectTypes.includes(type)));
-  return (compatible as readonly ProjectType[]).includes(current) ? current : compatible.length === 1 ? compatible[0] : undefined;
+export function pluginProjectType(
+  current: ProjectType,
+  plugins: readonly { projectTypes?: ProjectType[] }[],
+): ProjectType | undefined {
+  const compatible = PROJECT_TYPE_IDS.filter((type) =>
+    plugins.every(
+      (plugin) =>
+        !plugin.projectTypes?.length || plugin.projectTypes.includes(type),
+    ),
+  );
+  return (compatible as readonly ProjectType[]).includes(current)
+    ? current
+    : compatible.length === 1
+      ? compatible[0]
+      : undefined;
 }
 
 export function webPreviewSettingsChanged(
@@ -108,6 +129,8 @@ export function webPreviewSettingsChanged(
  * in OhMyGame, or one from elsewhere once they played it or sent a message.
  * Until then it doesn't start its preview by itself.
  */
-export function projectEngaged(project: Pick<ProjectState, "origin" | "engagedAt">): boolean {
+export function projectEngaged(
+  project: Pick<ProjectState, "origin" | "engagedAt">,
+): boolean {
   return project.origin === undefined || project.engagedAt !== undefined;
 }

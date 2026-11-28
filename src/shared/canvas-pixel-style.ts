@@ -106,16 +106,17 @@ export function withPixelArtStyle(
           ? SUBJECT_DETAIL
           : type === "effect"
             ? EFFECT_DETAIL
-          : type === "animation"
-            ? `${SUBJECT_DETAIL} Apply the same detail choices to the supplied subject in every frame, whether it is a person, creature, or object. Spend the budget on readable motion, not changing texture or ornament.`
-            : ASSET_DETAILS[type];
+            : type === "animation"
+              ? `${SUBJECT_DETAIL} Apply the same detail choices to the supplied subject in every frame, whether it is a person, creature, or object. Spend the budget on readable motion, not changing texture or ornament.`
+              : ASSET_DETAILS[type];
       return `${type.toUpperCase()} DETAIL BUDGET: ${detail}`;
     })
     .join("\n\n");
   const globalStyle = prompt.includes(GLOBAL_PIXEL_ART_STYLE_REQUIREMENTS)
     ? ""
     : `${GLOBAL_PIXEL_ART_STYLE_REQUIREMENTS}\n\n`;
-  const instruction = `${globalStyle}**PIXEL DENSITY: CLASSIC PIXELS**\n\n${dimensions}${sizeOverride ? ` ${sizeOverride}` : ""}\n\n${settings.style} Pixel construction takes priority over detail reduction: keep visible square-pixel clusters and stair-step contours on outer silhouettes, diagonals, curves, and internal color boundaries at this density. Simplified shapes must still be built from pixels; do not turn them into smooth flat vector shapes. Use no more than ${settings.colors} colors across all artwork in the full output, plus one plain background color or transparency. Reuse the palette across every view and frame.\n\nLogical dimensions are design targets, not provider output dimensions. Enlarge the complete composition using one uniform nearest-neighbor scale. Derive visible block size from the complete logical canvas and actual output size, never from a fixed output-width example. Preserve square pixels; if the output aspect ratio differs, leave plain margins rather than stretching pixels or adding detail.${assetDetail ? `\n\n${assetDetail}` : ""}`;  const firstSection = prompt.indexOf("\n\n");
+  const instruction = `${globalStyle}**PIXEL DENSITY: CLASSIC PIXELS**\n\n${dimensions}${sizeOverride ? ` ${sizeOverride}` : ""}\n\n${settings.style} Pixel construction takes priority over detail reduction: keep visible square-pixel clusters and stair-step contours on outer silhouettes, diagonals, curves, and internal color boundaries at this density. Simplified shapes must still be built from pixels; do not turn them into smooth flat vector shapes. Use no more than ${settings.colors} colors across all artwork in the full output, plus one plain background color or transparency. Reuse the palette across every view and frame.\n\nLogical dimensions are design targets, not provider output dimensions. Enlarge the complete composition using one uniform nearest-neighbor scale. Derive visible block size from the complete logical canvas and actual output size, never from a fixed output-width example. Preserve square pixels; if the output aspect ratio differs, leave plain margins rather than stretching pixels or adding detail.${assetDetail ? `\n\n${assetDetail}` : ""}`;
+  const firstSection = prompt.indexOf("\n\n");
   return firstSection < 0
     ? `${instruction}\n\n${prompt}`
     : `${prompt.slice(0, firstSection)}\n\n${instruction}\n\n${prompt.slice(firstSection + 2)}`;

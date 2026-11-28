@@ -3,12 +3,20 @@ import type { AccountProfileIds } from "../shared/agent-runtimes.js";
 import type { AgentModelCatalog } from "../shared/contracts.js";
 import { listModels, waitForRuntime } from "./api.js";
 import { subscribeAgentModelsChanged } from "./model-settings-events.js";
-import { runtimeConnection, subscribeRuntimeConnection } from "./runtime-connection.js";
+import {
+  runtimeConnection,
+  subscribeRuntimeConnection,
+} from "./runtime-connection.js";
 
 export type AgentModelCatalogStatus = "loading" | "ready" | "error";
-export type AgentModelCatalogState = AgentModelCatalog & { status: AgentModelCatalogStatus };
+export type AgentModelCatalogState = AgentModelCatalog & {
+  status: AgentModelCatalogStatus;
+};
 
-type CatalogOptions = { agentRuntimes: boolean; accountProfiles?: AccountProfileIds };
+type CatalogOptions = {
+  agentRuntimes: boolean;
+  accountProfiles?: AccountProfileIds;
+};
 interface CatalogEntry {
   options: CatalogOptions;
   snapshot: AgentModelCatalogState;
@@ -18,7 +26,11 @@ interface CatalogEntry {
   listeners: Set<() => void>;
 }
 
-const EMPTY_CATALOG: AgentModelCatalogState = { models: [], defaultReasoningLevel: "medium", status: "loading" };
+const EMPTY_CATALOG: AgentModelCatalogState = {
+  models: [],
+  defaultReasoningLevel: "medium",
+  status: "loading",
+};
 const REFRESH_AFTER_MS = 60_000;
 const DISCOVERY_POLL_MS = 3_000;
 const catalogs = new Map<string, CatalogEntry>();
@@ -31,8 +43,13 @@ function publish(entry: CatalogEntry, snapshot: AgentModelCatalogState): void {
 
 function pollDiscovery(entry: CatalogEntry): void {
   const { loadingRuntimes, loadingProviders } = entry.snapshot;
-  if (!entry.listeners.size || entry.poll !== undefined || entry.request ||
-    (!loadingRuntimes?.length && !loadingProviders?.length)) return;
+  if (
+    !entry.listeners.size ||
+    entry.poll !== undefined ||
+    entry.request ||
+    (!loadingRuntimes?.length && !loadingProviders?.length)
+  )
+    return;
   entry.poll = setTimeout(() => {
     entry.poll = undefined;
     load(entry);
@@ -44,22 +61,33 @@ function load(entry: CatalogEntry): void {
   clearTimeout(entry.poll);
   entry.poll = undefined;
   const read = () => listModels({ ...entry.options, background: true });
-  const request = entry.updatedAt === undefined ? waitForRuntime().then(read) : read();
+  const request =
+    entry.updatedAt === undefined ? waitForRuntime().then(read) : read();
   entry.request = request;
-  void request.then((catalog) => {
-    if (entry.request !== request) return;
-    entry.request = undefined;
-    entry.updatedAt = Date.now();
-    const pending = catalog.loadingRuntimes?.length || catalog.loadingProviders?.length;
-    publish(entry, { ...catalog, status: pending && !catalog.models.length ? "loading" : "ready" });
-    pollDiscovery(entry);
-  }, () => {
-    if (entry.request !== request) return;
-    entry.request = undefined;
-    if (entry.updatedAt === undefined || entry.snapshot.status === "loading") {
-      publish(entry, { ...EMPTY_CATALOG, status: "error" });
-    }
-  });
+  void request.then(
+    (catalog) => {
+      if (entry.request !== request) return;
+      entry.request = undefined;
+      entry.updatedAt = Date.now();
+      const pending =
+        catalog.loadingRuntimes?.length || catalog.loadingProviders?.length;
+      publish(entry, {
+        ...catalog,
+        status: pending && !catalog.models.length ? "loading" : "ready",
+      });
+      pollDiscovery(entry);
+    },
+    () => {
+      if (entry.request !== request) return;
+      entry.request = undefined;
+      if (
+        entry.updatedAt === undefined ||
+        entry.snapshot.status === "loading"
+      ) {
+        publish(entry, { ...EMPTY_CATALOG, status: "error" });
+      }
+    },
+  );
 }
 
 function invalidateCatalogs(): void {
@@ -90,7 +118,11 @@ function observeCatalogChanges(): void {
   });
 }
 
-function subscribeCatalog(key: string, options: CatalogOptions, listen: () => void): () => void {
+function subscribeCatalog(
+  key: string,
+  options: CatalogOptions,
+  listen: () => void,
+): () => void {
   observeCatalogChanges();
   let entry = catalogs.get(key);
   if (!entry) {
@@ -98,7 +130,12 @@ function subscribeCatalog(key: string, options: CatalogOptions, listen: () => vo
     catalogs.set(key, entry);
   }
   entry.listeners.add(listen);
-  if (entry.snapshot.status === "error" || entry.updatedAt === undefined || Date.now() - entry.updatedAt >= REFRESH_AFTER_MS) load(entry);
+  if (
+    entry.snapshot.status === "error" ||
+    entry.updatedAt === undefined ||
+    Date.now() - entry.updatedAt >= REFRESH_AFTER_MS
+  )
+    load(entry);
   else pollDiscovery(entry);
   return () => {
     entry.listeners.delete(listen);
@@ -110,17 +147,43 @@ function subscribeCatalog(key: string, options: CatalogOptions, listen: () => vo
 }
 
 /** All pickers with the same runtime and account selection share the same catalog and request. */
-export function useAgentModels(options: { agentRuntimes?: boolean; accountProfiles?: AccountProfileIds; enabled?: boolean } = {}): AgentModelCatalogState {
+export function useAgentModels(
+  options: {
+    agentRuntimes?: boolean;
+    accountProfiles?: AccountProfileIds;
+    enabled?: boolean;
+  } = {},
+): AgentModelCatalogState {
   const enabled = options.enabled !== false;
   const agentRuntimes = options.agentRuntimes === true;
-  const claude = agentRuntimes ? options.accountProfiles?.["claude-code-cli"] : undefined;
-  const codex = agentRuntimes ? options.accountProfiles?.["codex-cli"] : undefined;
+  const claude = agentRuntimes
+    ? options.accountProfiles?.["claude-code-cli"]
+    : undefined;
+  const codex = agentRuntimes
+    ? options.accountProfiles?.["codex-cli"]
+    : undefined;
   // An omitted account follows the runtime default. "system" names an account explicitly.
   const key = JSON.stringify([agentRuntimes, claude, codex]);
-  const subscribe = useCallback((listen: () => void) => enabled ? subscribeCatalog(key, {
-    agentRuntimes,
-    accountProfiles: claude || codex ? { "claude-code-cli": claude, "codex-cli": codex } : undefined,
-  }, listen) : () => {}, [enabled, key, agentRuntimes, claude, codex]);
-  const snapshot = useCallback(() => (enabled ? catalogs.get(key)?.snapshot : undefined) ?? EMPTY_CATALOG, [enabled, key]);
+  const subscribe = useCallback(
+    (listen: () => void) =>
+      enabled
+        ? subscribeCatalog(
+            key,
+            {
+              agentRuntimes,
+              accountProfiles:
+                claude || codex
+                  ? { "claude-code-cli": claude, "codex-cli": codex }
+                  : undefined,
+            },
+            listen,
+          )
+        : () => {},
+    [enabled, key, agentRuntimes, claude, codex],
+  );
+  const snapshot = useCallback(
+    () => (enabled ? catalogs.get(key)?.snapshot : undefined) ?? EMPTY_CATALOG,
+    [enabled, key],
+  );
   return useSyncExternalStore(subscribe, snapshot, () => EMPTY_CATALOG);
 }

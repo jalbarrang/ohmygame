@@ -18,7 +18,10 @@ function release(image) {
 
 /** The `w/h` or number in a `ratio` attribute, as CSS `aspect-ratio`, when it is a positive one. */
 function aspect(value) {
-  const match = /^\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:\/\s*(\d+(?:\.\d+)?|\.\d+)\s*)?$/.exec(value ?? "");
+  const match =
+    /^\s*(\d+(?:\.\d+)?|\.\d+)\s*(?:\/\s*(\d+(?:\.\d+)?|\.\d+)\s*)?$/.exec(
+      value ?? "",
+    );
   if (!match) return undefined;
   const width = Number(match[1]);
   const height = match[2] === undefined ? 1 : Number(match[2]);
@@ -100,7 +103,8 @@ class OmgImage extends OmgElement {
 
   attributeChangedCallback(name, previous, value) {
     // While there's a file, `src` isn't the picture, so setting it changes nothing.
-    const source = name === "file" || (name === "src" && !this.getAttribute("file"));
+    const source =
+      name === "file" || (name === "src" && !this.getAttribute("file"));
     if (source) this.#reload = true;
     super.attributeChangedCallback(name, previous, value);
     // Out of the page, the old picture goes at once, so its late load or error doesn't count; the new one loads once in the page.
@@ -157,7 +161,9 @@ class OmgImage extends OmgElement {
     }
     void connection
       // A picture replaced by now, as setting several attributes at once does, has nothing to read.
-      .then((host) => (next === this.#image() ? host.files.url(file) : undefined))
+      .then((host) =>
+        next === this.#image() ? host.files.url(file) : undefined,
+      )
       .then(
         (address) => {
           if (address === undefined) return;
@@ -167,7 +173,8 @@ class OmgImage extends OmgElement {
           else next.src = address;
         },
         () => {
-          if (next === this.#image() && this.#status === "loading") this.#settle("error");
+          if (next === this.#image() && this.#status === "loading")
+            this.#settle("error");
         },
       );
   }
@@ -189,7 +196,8 @@ class OmgImage extends OmgElement {
       image.addEventListener(type, () => {
         // Drawn or not, the picture no longer needs its file's address.
         release(image);
-        if (image === this.#image() && this.#status === "loading") this.#settle(type);
+        if (image === this.#image() && this.#status === "loading")
+          this.#settle(type);
       });
   }
 
@@ -234,7 +242,20 @@ class OmgImage extends OmgElement {
  * @part description - The line under the name; hidden when empty.
  */
 class OmgTile extends OmgElement {
-  static observedAttributes = ["heading", "description", "badge", "src", "file", "alt", "ratio", "fit", "pixelated", "checker", "selected", "disabled"];
+  static observedAttributes = [
+    "heading",
+    "description",
+    "badge",
+    "src",
+    "file",
+    "alt",
+    "ratio",
+    "fit",
+    "pixelated",
+    "checker",
+    "selected",
+    "disabled",
+  ];
   static delegatesFocus = true;
   static styles = [
     css(`
@@ -344,11 +365,14 @@ class OmgTile extends OmgElement {
     else this.part("heading").removeAttribute("title");
     text(this.part("description"), this.getAttribute("description"));
     text(this.part("badge"), this.getAttribute("badge"));
-    this.part("preview").style.aspectRatio = aspect(this.getAttribute("ratio")) ?? "4 / 3";
+    this.part("preview").style.aspectRatio =
+      aspect(this.getAttribute("ratio")) ?? "4 / 3";
     const image = this.part("image");
     // Only the source in use, so a tile with both reads its file once. It's set again
     // only when it changed, or was set again, which loads it again.
-    const [source, unused] = this.getAttribute("file") ? ["file", "src"] : ["src", "file"];
+    const [source, unused] = this.getAttribute("file")
+      ? ["file", "src"]
+      : ["src", "file"];
     image.removeAttribute(unused);
     const value = this.getAttribute(source);
     if (this.#reload.has(source) || image.getAttribute(source) !== value) {
@@ -361,7 +385,10 @@ class OmgTile extends OmgElement {
       if (value === null) image.removeAttribute(name);
       else image.setAttribute(name, value);
     }
-    image.setAttribute("fit", this.getAttribute("fit") === "contain" ? "contain" : "cover");
+    image.setAttribute(
+      "fit",
+      this.getAttribute("fit") === "contain" ? "contain" : "cover",
+    );
     // A framed picture fills its frame, which fills the preview, whatever shape the tile gives it.
     image.setAttribute("ratio", "1");
   }
@@ -393,29 +420,51 @@ define("omg-tile", OmgTile);
  * @part image - The full omg-image, loaded only while open.
  */
 class OmgImagePreview extends OmgElement {
-  static observedAttributes = ["src", "file", "alt", "label", "close-label", "ratio", "fit", "pixelated", "checker", "open"];
-  static styles = [css(`
+  static observedAttributes = [
+    "src",
+    "file",
+    "alt",
+    "label",
+    "close-label",
+    "ratio",
+    "fit",
+    "pixelated",
+    "checker",
+    "open",
+  ];
+  static styles = [
+    css(`
     :host { display: block; min-width: 0; max-width: 100%; }
     button { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius-lg); background: transparent; cursor: zoom-in; }
     button:disabled { cursor: default; }
     button:hover:not(:disabled) { opacity: .9; }
     omg-dialog::part(panel) { max-width: 960px; }
     omg-image[part="image"]::part(image) { width: 100%; height: auto; max-height: calc(100vh - 144px); object-fit: contain; }
-  `)];
+  `),
+  ];
   static template = `<button part="trigger" type="button" aria-haspopup="dialog"><omg-image part="thumbnail"></omg-image></button><omg-dialog part="dialog"><omg-image part="image"></omg-image></omg-dialog>`;
   #reload = true;
   constructor() {
     super();
-    this.part("trigger").addEventListener("click", () => { this.open = true; });
+    this.part("trigger").addEventListener("click", () => {
+      this.open = true;
+    });
     this.part("dialog").addEventListener("omg-close", (event) => {
       // Let outer listeners cancel the shared dialog's close before reflecting it.
-      queueMicrotask(() => { if (!event.defaultPrevented) this.open = false; });
+      queueMicrotask(() => {
+        if (!event.defaultPrevented) this.open = false;
+      });
     });
   }
-  get open() { return this.hasAttribute("open"); }
-  set open(value) { this.toggleAttribute("open", Boolean(value)); }
+  get open() {
+    return this.hasAttribute("open");
+  }
+  set open(value) {
+    this.toggleAttribute("open", Boolean(value));
+  }
   attributeChangedCallback(name, previous, value) {
-    if (name === "file" || (name === "src" && !this.getAttribute("file"))) this.#reload = true;
+    if (name === "file" || (name === "src" && !this.getAttribute("file")))
+      this.#reload = true;
     super.attributeChangedCallback(name, previous, value);
   }
   update() {
@@ -427,17 +476,36 @@ class OmgImagePreview extends OmgElement {
       if (value === null) target.removeAttribute(name);
       else target.setAttribute(name, value);
     };
-    for (const name of ["alt", "ratio", "fit", "pixelated", "checker", "file", "src"]) {
+    for (const name of [
+      "alt",
+      "ratio",
+      "fit",
+      "pixelated",
+      "checker",
+      "file",
+      "src",
+    ]) {
       const source = name === "file" || name === "src";
       const value = this.getAttribute(name);
       sync(thumbnail, name, value, this.#reload && source);
       if (name !== "ratio" && name !== "fit")
-        sync(image, name, source && !this.open ? null : value, this.open && this.#reload && source);
+        sync(
+          image,
+          name,
+          source && !this.open ? null : value,
+          this.open && this.#reload && source,
+        );
     }
     this.#reload = false;
-    const label = this.getAttribute("alt") || this.getAttribute("label") || "Preview image";
-    this.part("trigger").setAttribute("aria-label", this.getAttribute("label") || label);
-    this.part("trigger").disabled = !(this.getAttribute("src") || this.getAttribute("file"));
+    const label =
+      this.getAttribute("alt") || this.getAttribute("label") || "Preview image";
+    this.part("trigger").setAttribute(
+      "aria-label",
+      this.getAttribute("label") || label,
+    );
+    this.part("trigger").disabled = !(
+      this.getAttribute("src") || this.getAttribute("file")
+    );
     sync(dialog, "heading", label);
     sync(dialog, "close-label", this.getAttribute("close-label"));
     dialog.open = this.open;

@@ -7,7 +7,11 @@ const REQUEST_TIMEOUT_MS = 60_000;
 export interface JsonRpcHandlers {
   processDirectory?: string;
   notification?: (method: string, params: Record<string, unknown>) => void;
-  request?: (method: string, params: Record<string, unknown>, requestId: string | number) => Promise<unknown>;
+  request?: (
+    method: string,
+    params: Record<string, unknown>,
+    requestId: string | number,
+  ) => Promise<unknown>;
   exit?: (failure: string) => void;
 }
 
@@ -118,7 +122,11 @@ export class JsonRpcProcess {
         return;
       }
       void (
-        this.handlers.request?.(message.method, params, id as string | number) ??
+        this.handlers.request?.(
+          message.method,
+          params,
+          id as string | number,
+        ) ??
         Promise.reject(
           Object.assign(new Error(`Unsupported request ${message.method}`), {
             rpcCode: -32601,
@@ -164,6 +172,8 @@ export class JsonRpcProcess {
 
   /** What a request the other side refused rejects with. */
   protected requestError(failure: Error, code: number | undefined): Error {
-    return code === undefined ? failure : Object.assign(failure, { rpcCode: code });
+    return code === undefined
+      ? failure
+      : Object.assign(failure, { rpcCode: code });
   }
 }

@@ -1,5 +1,9 @@
 import { EventEmitter } from "node:events";
-import type { RuntimeEvent, RuntimeEventData, RuntimeEventType } from "./contracts.js";
+import type {
+  RuntimeEvent,
+  RuntimeEventData,
+  RuntimeEventType,
+} from "./contracts.js";
 
 // A symbol cannot collide with a project ID.
 const ALL_PROJECTS = Symbol("all projects");
@@ -10,7 +14,10 @@ export class RuntimeEventBus {
   readonly #droppedThrough = new Map<string, number>();
   #nextId = 1;
 
-  constructor(private readonly capacity = 1_000, private readonly projectEvent?: (event: RuntimeEvent) => RuntimeEvent) {
+  constructor(
+    private readonly capacity = 1_000,
+    private readonly projectEvent?: (event: RuntimeEvent) => RuntimeEvent,
+  ) {
     if (!Number.isInteger(capacity) || capacity < 1) {
       throw new Error("Event capacity must be a positive integer");
     }
@@ -31,12 +38,21 @@ export class RuntimeEventBus {
       timestamp: new Date().toISOString(),
       data,
     } as RuntimeEvent<T>;
-    const event = (this.projectEvent?.(rawEvent) ?? rawEvent) as RuntimeEvent<T>;
+    const event = (this.projectEvent?.(rawEvent) ??
+      rawEvent) as RuntimeEvent<T>;
     // A projected event already has a bounded payload and preserves image references on replay.
-    this.#events.push(event !== rawEvent || replayData === undefined ? event : { ...event, data: replayData } as RuntimeEvent<T>);
+    this.#events.push(
+      event !== rawEvent || replayData === undefined
+        ? event
+        : ({ ...event, data: replayData } as RuntimeEvent<T>),
+    );
     if (this.#events.length > this.capacity) {
-      const dropped = this.#events.splice(0, this.#events.length - this.capacity);
-      for (const oldEvent of dropped) this.#markDropped(oldEvent.projectId, oldEvent.id);
+      const dropped = this.#events.splice(
+        0,
+        this.#events.length - this.capacity,
+      );
+      for (const oldEvent of dropped)
+        this.#markDropped(oldEvent.projectId, oldEvent.id);
     }
     this.#emitter.emit(projectId, event);
     this.#emitter.emit(ALL_PROJECTS, event);
@@ -44,7 +60,9 @@ export class RuntimeEventBus {
   }
 
   since(projectId: string, cursor = 0): RuntimeEvent[] {
-    return this.#events.filter((event) => event.projectId === projectId && event.id > cursor);
+    return this.#events.filter(
+      (event) => event.projectId === projectId && event.id > cursor,
+    );
   }
 
   cursor(): number {
@@ -65,12 +83,18 @@ export class RuntimeEventBus {
     return () => this.#emitter.off(ALL_PROJECTS, listener);
   }
 
-  subscribe(projectId: string, listener: (event: RuntimeEvent) => void): () => void {
+  subscribe(
+    projectId: string,
+    listener: (event: RuntimeEvent) => void,
+  ): () => void {
     this.#emitter.on(projectId, listener);
     return () => this.#emitter.off(projectId, listener);
   }
 
   #markDropped(projectId: string, eventId: number): void {
-    this.#droppedThrough.set(projectId, Math.max(eventId, this.#droppedThrough.get(projectId) ?? 0));
+    this.#droppedThrough.set(
+      projectId,
+      Math.max(eventId, this.#droppedThrough.get(projectId) ?? 0),
+    );
   }
 }

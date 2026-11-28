@@ -9,9 +9,24 @@ export interface PlaytestViewport {
 /** `plugin`: a game a plugin's native code runs, for a project type that declares `gameUse`. */
 export type GameRuntime = "web" | "godot" | "unity" | "plugin";
 export type GameProjectType = ProjectType;
-export type GameUseInputCapability = "pointer" | "keyboard" | "text" | "touch" | "resize";
-export type GameUseObservationCapability = "screenshot" | "video" | "dom" | "canvas" | "console" | "network";
-export type GameUseDeterminismCapability = "snapshot" | "reset" | "seed" | "step";
+export type GameUseInputCapability =
+  | "pointer"
+  | "keyboard"
+  | "text"
+  | "touch"
+  | "resize";
+export type GameUseObservationCapability =
+  | "screenshot"
+  | "video"
+  | "dom"
+  | "canvas"
+  | "console"
+  | "network";
+export type GameUseDeterminismCapability =
+  | "snapshot"
+  | "reset"
+  | "seed"
+  | "step";
 /**
  * What `game_use` can ask a runtime to do. `capture` is the current frame of the
  * running session; `captureFrame` runs the game again from the start and
@@ -19,13 +34,34 @@ export type GameUseDeterminismCapability = "snapshot" | "reset" | "seed" | "step
  * `actTogether` runs several sessions' actions at the same time, as players of
  * one multiplayer game, and can sample every session's game state on the way.
  */
-export const GAME_USE_OPERATIONS = ["open", "inspect", "act", "actTogether", "capture", "captureFrame", "recordStart", "recordStop", "close"] as const;
+export const GAME_USE_OPERATIONS = [
+  "open",
+  "inspect",
+  "act",
+  "actTogether",
+  "capture",
+  "captureFrame",
+  "recordStart",
+  "recordStop",
+  "close",
+] as const;
 export type GameUseOperation = (typeof GAME_USE_OPERATIONS)[number];
 /** Operations a plugin's project type may declare; `open` and `close` it always has. */
-export const PLUGIN_GAME_USE_OPERATIONS = ["inspect", "act", "capture", "captureFrame"] as const;
-export type PluginGameUseOperation = (typeof PLUGIN_GAME_USE_OPERATIONS)[number];
+export const PLUGIN_GAME_USE_OPERATIONS = [
+  "inspect",
+  "act",
+  "capture",
+  "captureFrame",
+] as const;
+export type PluginGameUseOperation =
+  (typeof PLUGIN_GAME_USE_OPERATIONS)[number];
 /** Input a plugin's runtime may take. Text needs page elements, which a plugin's snapshot doesn't have. */
-export const PLUGIN_GAME_USE_INPUT = ["pointer", "keyboard", "touch", "resize"] as const;
+export const PLUGIN_GAME_USE_INPUT = [
+  "pointer",
+  "keyboard",
+  "touch",
+  "resize",
+] as const;
 export type PluginGameUseInput = (typeof PLUGIN_GAME_USE_INPUT)[number];
 /** A plugin project type's `gameUse`, as its manifest declares it. */
 export interface PluginGameUseSpec {
@@ -52,11 +88,17 @@ export interface GameUseCapabilities {
 }
 
 /** Whether a runtime supports an operation, by its declared operations and observation. */
-export function supportsGameUseOperation(capabilities: GameUseCapabilities, operation: GameUseOperation): boolean {
-  if (capabilities.operations && !capabilities.operations.includes(operation)) return false;
+export function supportsGameUseOperation(
+  capabilities: GameUseCapabilities,
+  operation: GameUseOperation,
+): boolean {
+  if (capabilities.operations && !capabilities.operations.includes(operation))
+    return false;
   if (!capabilities.operations && operation === "captureFrame") return false;
-  if (operation === "capture" || operation === "captureFrame") return capabilities.observation.includes("screenshot");
-  if (operation === "recordStart" || operation === "recordStop") return capabilities.observation.includes("video");
+  if (operation === "capture" || operation === "captureFrame")
+    return capabilities.observation.includes("screenshot");
+  if (operation === "recordStart" || operation === "recordStop")
+    return capabilities.observation.includes("video");
   return true;
 }
 
@@ -84,7 +126,11 @@ export type PlaytestTarget =
 
 export type PlaytestAction =
   | { type: "click"; target: PlaytestTarget }
-  | { type: "type"; target: Exclude<PlaytestTarget, { x: number; y: number }>; text: string }
+  | {
+      type: "type";
+      target: Exclude<PlaytestTarget, { x: number; y: number }>;
+      text: string;
+    }
   | { type: "press"; key: string; duration?: number }
   | { type: "touch"; x: number; y: number }
   | { type: "wait"; milliseconds: number }
@@ -211,16 +257,20 @@ export interface PlaytestWatchState {
 export type PlaytestRequest =
   /** Left out, a plugin's runtime uses the game's own size; the web runtime always gets one. */
   | {
-    operation: "open";
-    target: GameUseOpenTarget;
-    viewport?: PlaytestViewport;
-    /** The web runtime: lets `network` take the session off and on line, connections it has open included. */
-    networkControl?: boolean;
-  }
+      operation: "open";
+      target: GameUseOpenTarget;
+      viewport?: PlaytestViewport;
+      /** The web runtime: lets `network` take the session off and on line, connections it has open included. */
+      networkControl?: boolean;
+    }
   | { operation: "inspect"; sessionId: string }
   | { operation: "act"; sessionId: string; actions: PlaytestAction[] }
   /** `samples` are milliseconds after the start, in increasing order. */
-  | { operation: "actTogether"; players: PlaytestPlayerActions[]; samples?: number[] }
+  | {
+      operation: "actTogether";
+      players: PlaytestPlayerActions[];
+      samples?: number[];
+    }
   | { operation: "capture"; sessionId: string }
   | { operation: "captureFrame"; sessionId: string; frame: number }
   /** `title` names the recording in the Library; the agent's are "Agent playtest". */
@@ -238,11 +288,20 @@ export type PlaytestResult =
   | { operation: "inspect"; snapshot: GameUseSnapshot }
   | { operation: "act"; snapshot: GameUseSnapshot }
   /** One snapshot per player, in the request's order. */
-  | { operation: "actTogether"; snapshots: GameUseSnapshot[]; timing: PlaytestTogetherTiming; samples?: PlaytestStateSample[] }
+  | {
+      operation: "actTogether";
+      snapshots: GameUseSnapshot[];
+      timing: PlaytestTogetherTiming;
+      samples?: PlaytestStateSample[];
+    }
   | { operation: "capture"; capture: PlaytestCapture }
   | { operation: "captureFrame"; capture: PlaytestCapture }
   | { operation: "recordStart"; sessionId: string; maxSeconds: number }
-  | { operation: "recordStop"; sessionId: string; recording: GameRecordingSaved }
+  | {
+      operation: "recordStop";
+      sessionId: string;
+      recording: GameRecordingSaved;
+    }
   | { operation: "close" | "closeAll" }
   | { operation: "reload"; snapshot: GameUseSnapshot }
   | { operation: "network"; snapshot: GameUseSnapshot };
@@ -250,11 +309,23 @@ export type PlaytestResult =
 export interface GameRuntimeAdapter {
   readonly available: boolean;
   readonly capabilities: GameUseCapabilities;
-  request(request: PlaytestRequest, signal?: AbortSignal): Promise<PlaytestResult>;
+  request(
+    request: PlaytestRequest,
+    signal?: AbortSignal,
+  ): Promise<PlaytestResult>;
   close(): void;
 }
 
 export type PlaytestIpcMessage =
-  | { channel: "ohmygame:playtest-request"; id: string; request: PlaytestRequest }
+  | {
+      channel: "ohmygame:playtest-request";
+      id: string;
+      request: PlaytestRequest;
+    }
   | { channel: "ohmygame:playtest-cancel"; id: string }
-  | { channel: "ohmygame:playtest-response"; id: string; result?: PlaytestResult; error?: string };
+  | {
+      channel: "ohmygame:playtest-response";
+      id: string;
+      result?: PlaytestResult;
+      error?: string;
+    };

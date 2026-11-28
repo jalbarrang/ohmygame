@@ -327,14 +327,19 @@ const rules = defineRealtimeGame({
     return { boost: true as const };
   },
   tick(G, ctx, inputs, _dt, actions) {
-    for (const { playerId } of actions) if (G.snakes[playerId]) G.snakes[playerId].boostTicks = 5;
+    for (const { playerId } of actions)
+      if (G.snakes[playerId]) G.snakes[playerId].boostTicks = 5;
     for (const [id, snake] of Object.entries(G.snakes)) {
       if (inputs[id]) snake.dir = turn(snake.dir, inputs[id].dir);
       advance(G, snake, ctx);
     }
   },
-  join: (G, ctx, playerId) => { G.snakes[playerId] = spawn(G, ctx); },
-  leave: (G, _ctx, playerId) => { delete G.snakes[playerId]; },
+  join: (G, ctx, playerId) => {
+    G.snakes[playerId] = spawn(G, ctx);
+  },
+  leave: (G, _ctx, playerId) => {
+    delete G.snakes[playerId];
+  },
   endIf: (G) => (alive(G).length === 1 ? { winners: alive(G) } : undefined),
 });
 ```
@@ -407,9 +412,12 @@ import rules from "./rules";
 
 const room = simulateRoom(rules, { players: ["a", "b"] }).start();
 room.move("a", "play", { card: 3 });
-assert.throws(() => room.move("a", "play", { card: 4 }), /another player's turn/);
+assert.throws(
+  () => room.move("a", "play", { card: 4 }),
+  /another player's turn/,
+);
 assert.equal(room.view("b").hand.includes(3), false); // what b receives
-room.advance(60_000);                                 // a turn times out
+room.advance(60_000); // a turn times out
 ```
 
 Turn-based rules take `move(playerId, name, args)`; realtime rules take
@@ -432,7 +440,10 @@ import rules from "./rules";
 
 test("a move out of turn is refused", () => {
   const room = simulateRoom(rules, { players: ["a", "b"] }).start();
-  assert.throws(() => room.move("b", "place", { cell: 0 }), /another player's turn/);
+  assert.throws(
+    () => room.move("b", "place", { cell: 0 }),
+    /another player's turn/,
+  );
 });
 ```
 
@@ -646,11 +657,11 @@ snapshots, lockstep's `client.confirmed`, and owner rooms' player states.
 gives the value to draw at the current time; it runs on the page only.
 `client.tickMs` is the room's tick, which a `Smoother` takes as `intervalMs`.
 
-| Mode | Draws | Cost |
-| --- | --- | --- |
-| `interpolate` (default) | `delayMs` in the past (one interval by default), between the two updates around it; when an update is late, along the last movement for at most `maxExtrapolateMs` | Others appear one interval later |
-| `extrapolate` | Ahead of the newest update along its movement, at most `maxExtrapolateMs`, eased over `smoothMs` | Overshoots a player who stops or turns |
-| `damped` | Eased toward the newest update over `smoothMs` | Trails moving players by about `smoothMs` |
+| Mode                    | Draws                                                                                                                                                              | Cost                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `interpolate` (default) | `delayMs` in the past (one interval by default), between the two updates around it; when an update is late, along the last movement for at most `maxExtrapolateMs` | Others appear one interval later          |
+| `extrapolate`           | Ahead of the newest update along its movement, at most `maxExtrapolateMs`, eased over `smoothMs`                                                                   | Overshoots a player who stops or turns    |
+| `damped`                | Eased toward the newest update over `smoothMs`                                                                                                                     | Trails moving players by about `smoothMs` |
 
 `snapDistance` draws a larger jump, such as a respawn, at once. Fields listed in
 `angles` are radians, eased the short way round. Only numeric fields are
@@ -794,18 +805,18 @@ service with the built-in rules. It and `bun run dev:multiplayer` read
 `packages/server/.env` when it exists (copy `packages/server/.env.example`);
 variables already set, such as Railway's, take precedence. Its settings:
 
-| Variable | Purpose |
-| --- | --- |
-| `MULTIPLAYER_GUEST_SECRET` | Signs guest tokens; at least 32 random bytes. Required. |
-| `MULTIPLAYER_DATABASE_PATH` | The SQLite file for rooms and registered deployments. Keep it on a persistent volume, or turn-based rooms and registrations are lost on redeploy. |
-| `PORT` or `MULTIPLAYER_PORT`, `MULTIPLAYER_HOST`, `MULTIPLAYER_MAX_ROOMS`, `MULTIPLAYER_PUBLIC_ADDRESS` | Where it listens, its room limit, and Colyseus's public address. |
-| `MULTIPLAYER_CLIENT_IP_HEADER` or `MULTIPLAYER_TRUST_PROXY_HOPS` | The real client behind the ingress; see [client addresses](#client-addresses). |
-| `OHMYGAME_ACCOUNT_ISSUER` | The account service whose game tokens sign players in; must equal the cloud's `GAME_SIGN_IN_ISSUER` and the issuer OhMyGame writes into published games. Guests only without it. |
-| `OHMYGAME_CLOUD_API_URL` | The cloud API, for which games are published and who owns them. |
-| `GAME_SERVICE_PUBLIC_URL` | This service's HTTPS origin; with `OHMYGAME_CLOUD_API_URL`, publishers may register deployments. OhMyGame's `OHMYGAME_GAME_SERVICE_URL` must name the same origin. |
-| `GAME_DATA_DATABASE_URL` | Postgres for cloud saves and leaderboards; requires `OHMYGAME_CLOUD_API_URL`. |
-| `GAME_DATA_ADMIN_TOKEN` | Enables the operator route that deletes an account's data. |
-| `MULTIPLAYER_DEPLOYMENTS_FILE` | Optional: deployments an operator lists by hand, as a JSON array. |
+| Variable                                                                                                | Purpose                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MULTIPLAYER_GUEST_SECRET`                                                                              | Signs guest tokens; at least 32 random bytes. Required.                                                                                                                          |
+| `MULTIPLAYER_DATABASE_PATH`                                                                             | The SQLite file for rooms and registered deployments. Keep it on a persistent volume, or turn-based rooms and registrations are lost on redeploy.                                |
+| `PORT` or `MULTIPLAYER_PORT`, `MULTIPLAYER_HOST`, `MULTIPLAYER_MAX_ROOMS`, `MULTIPLAYER_PUBLIC_ADDRESS` | Where it listens, its room limit, and Colyseus's public address.                                                                                                                 |
+| `MULTIPLAYER_CLIENT_IP_HEADER` or `MULTIPLAYER_TRUST_PROXY_HOPS`                                        | The real client behind the ingress; see [client addresses](#client-addresses).                                                                                                   |
+| `OHMYGAME_ACCOUNT_ISSUER`                                                                               | The account service whose game tokens sign players in; must equal the cloud's `GAME_SIGN_IN_ISSUER` and the issuer OhMyGame writes into published games. Guests only without it. |
+| `OHMYGAME_CLOUD_API_URL`                                                                                | The cloud API, for which games are published and who owns them.                                                                                                                  |
+| `GAME_SERVICE_PUBLIC_URL`                                                                               | This service's HTTPS origin; with `OHMYGAME_CLOUD_API_URL`, publishers may register deployments. OhMyGame's `OHMYGAME_GAME_SERVICE_URL` must name the same origin.               |
+| `GAME_DATA_DATABASE_URL`                                                                                | Postgres for cloud saves and leaderboards; requires `OHMYGAME_CLOUD_API_URL`.                                                                                                    |
+| `GAME_DATA_ADMIN_TOKEN`                                                                                 | Enables the operator route that deletes an account's data.                                                                                                                       |
+| `MULTIPLAYER_DEPLOYMENTS_FILE`                                                                          | Optional: deployments an operator lists by hand, as a JSON array.                                                                                                                |
 
 On Railway it is the `multiplayer` service; see
 [deploying services from this repository](#deploying-services-from-this-repository).
@@ -825,12 +836,12 @@ layout, so another service is added the same way:
   variables name the two scripts for Railpack, and its settings hold the health
   check and the watch paths:
 
-  | Setting | Game service |
-  | --- | --- |
-  | `RAILPACK_BUILD_CMD` (variable) | `bun run build:multiplayer` |
-  | `RAILPACK_START_CMD` (variable) | `bun run start:multiplayer` |
-  | Healthcheck path | `/healthz` |
-  | Watch paths | `/packages/games/**`, `/packages/server/**`, `/packages/game-sdk/**`, `/package.json`, `/bun.lock` |
+  | Setting                         | Game service                                                                                       |
+  | ------------------------------- | -------------------------------------------------------------------------------------------------- |
+  | `RAILPACK_BUILD_CMD` (variable) | `bun run build:multiplayer`                                                                        |
+  | `RAILPACK_START_CMD` (variable) | `bun run start:multiplayer`                                                                        |
+  | Healthcheck path                | `/healthz`                                                                                         |
+  | Watch paths                     | `/packages/games/**`, `/packages/server/**`, `/packages/game-sdk/**`, `/package.json`, `/bun.lock` |
 
   Watch paths cover the service's package, the shared packages it uses, the root
   `package.json` and `bun.lock`, so a change elsewhere, such as to the desktop

@@ -26,7 +26,14 @@
     // Icons come from src/renderer/icons.ts, which sizes and strokes them and keeps the Solar credit.
     "no-restricted-imports": [
       "error",
-      { "patterns": [{ "group": ["@solar-icons/**"], "message": "Import icons from src/renderer/icons.ts." }] }
+      {
+        "patterns": [
+          {
+            "group": ["@solar-icons/**"],
+            "message": "Import icons from src/renderer/icons.ts."
+          }
+        ]
+      }
     ]
   },
   "overrides": [

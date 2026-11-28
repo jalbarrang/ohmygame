@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { COMMUNITY_COMMENT_MAX_LENGTH, GAME_NAME_MAX_LENGTH, hasGamePage, PUBLISH_GAME_TITLE_MAX_LENGTH } from "../../shared/publish-v1.js";
+import {
+  COMMUNITY_COMMENT_MAX_LENGTH,
+  GAME_NAME_MAX_LENGTH,
+  hasGamePage,
+  PUBLISH_GAME_TITLE_MAX_LENGTH,
+} from "../../shared/publish-v1.js";
 import type { ProjectManager } from "../projects.js";
 import { RemotePublisher, RemotePublishError } from "./client.js";
 import type { LocalPublisher } from "./local.js";
@@ -94,8 +99,13 @@ export function registerCommunityRoutes(
         if (!hasGamePage(game)) continue;
         for (const project of projects.list()) {
           const publication = project.publication;
-          if (publication?.gameId !== game.id || hasGamePage(publication)) continue;
-          await projects.fillPublicationPage(project.id, { gameId: game.id, name: game.name, pageUrl: game.pageUrl });
+          if (publication?.gameId !== game.id || hasGamePage(publication))
+            continue;
+          await projects.fillPublicationPage(project.id, {
+            gameId: game.id,
+            name: game.name,
+            pageUrl: game.pageUrl,
+          });
         }
       }
       return profile;
@@ -155,7 +165,9 @@ export function registerCommunityRoutes(
       schema: {
         querystring: {
           type: "object",
-          properties: { cursor: { type: "string", minLength: 1, maxLength: 200 } },
+          properties: {
+            cursor: { type: "string", minLength: 1, maxLength: 200 },
+          },
         },
       },
     },
@@ -179,18 +191,26 @@ export function registerCommunityRoutes(
           properties: {
             ...authenticatedBody,
             // Cloud checks the length after normalizing the text.
-            body: { type: "string", minLength: 1, maxLength: COMMUNITY_COMMENT_MAX_LENGTH * 2 },
+            body: {
+              type: "string",
+              minLength: 1,
+              maxLength: COMMUNITY_COMMENT_MAX_LENGTH * 2,
+            },
           },
         },
       },
     },
     async (request, reply) =>
       respond(reply, async () =>
-        reply.code(201).send(await publisher.addComment(
-          request.params.gameId,
-          request.body.accessToken,
-          request.body.body,
-        )),
+        reply
+          .code(201)
+          .send(
+            await publisher.addComment(
+              request.params.gameId,
+              request.body.accessToken,
+              request.body.body,
+            ),
+          ),
       ),
   );
 
@@ -308,7 +328,11 @@ export function registerCommunityRoutes(
           required: ["accessToken", "name"],
           properties: {
             ...authenticatedBody,
-            name: { type: "string", minLength: 1, maxLength: GAME_NAME_MAX_LENGTH * 2 },
+            name: {
+              type: "string",
+              minLength: 1,
+              maxLength: GAME_NAME_MAX_LENGTH * 2,
+            },
           },
         },
       },
@@ -323,7 +347,11 @@ export function registerCommunityRoutes(
         // Merged when each project saves, so a publish finishing meanwhile keeps its deployment.
         for (const project of projects.list()) {
           if (project.publication?.gameId === request.params.gameId) {
-            await projects.renamePublication(project.id, { gameId: game.id, name: game.name, pageUrl: game.pageUrl });
+            await projects.renamePublication(project.id, {
+              gameId: game.id,
+              name: game.name,
+              pageUrl: game.pageUrl,
+            });
           }
         }
         return { name: game.name, pageUrl: game.pageUrl };
@@ -337,7 +365,9 @@ export function registerCommunityRoutes(
         querystring: {
           type: "object",
           required: ["gameId"],
-          properties: { gameId: { type: "string", minLength: 1, maxLength: 200 } },
+          properties: {
+            gameId: { type: "string", minLength: 1, maxLength: 200 },
+          },
         },
       },
     },

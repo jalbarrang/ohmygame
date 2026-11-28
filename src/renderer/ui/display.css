@@ -646,7 +646,9 @@
   margin-bottom: var(--space-2);
 }
 
-.ui-disclosure.is-inline[open] > .ui-disclosure-summary > .ui-disclosure-chevron {
+.ui-disclosure.is-inline[open]
+  > .ui-disclosure-summary
+  > .ui-disclosure-chevron {
   transform: rotate(90deg);
 }
 
@@ -686,7 +688,9 @@
   color: var(--color-text-tertiary);
 }
 
-.ui-disclosure.is-section[open] > .ui-disclosure-summary > .ui-disclosure-chevron {
+.ui-disclosure.is-section[open]
+  > .ui-disclosure-summary
+  > .ui-disclosure-chevron {
   transform: rotate(180deg);
 }
 

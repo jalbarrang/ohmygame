@@ -16,7 +16,8 @@ function updateHeader(element) {
   text(element.part("heading"), heading);
   text(element.part("description"), description);
   const slots = [...element.shadowRoot.querySelectorAll(".header slot")];
-  element.part("header").hidden = !heading && !description && !slots.some(filled);
+  element.part("header").hidden =
+    !heading && !description && !slots.some(filled);
 }
 
 /**
@@ -221,7 +222,9 @@ class OmgGrid extends OmgElement {
     const columns = positive(this, "columns");
     this.part("grid").style.setProperty(
       "--_columns",
-      columns ? `repeat(${Math.floor(columns) || 1}, minmax(0, 1fr))` : `repeat(auto-fill, minmax(min(${positive(this, "min") ?? 240}px, 100%), 1fr))`,
+      columns
+        ? `repeat(${Math.floor(columns) || 1}, minmax(0, 1fr))`
+        : `repeat(auto-fill, minmax(min(${positive(this, "min") ?? 240}px, 100%), 1fr))`,
     );
   }
 }
@@ -257,7 +260,10 @@ class OmgSplit extends OmgElement {
     </div>`;
 
   update() {
-    this.part("split").style.setProperty("--_side", `${positive(this, "side-width") ?? 240}px`);
+    this.part("split").style.setProperty(
+      "--_side",
+      `${positive(this, "side-width") ?? 240}px`,
+    );
   }
 }
 
@@ -311,7 +317,9 @@ class OmgCard extends OmgTextWatcher {
 
   update() {
     updateHeader(this);
-    this.part("body").hidden = !filled(this.shadowRoot.querySelector("slot:not([name])"));
+    this.part("body").hidden = !filled(
+      this.shadowRoot.querySelector("slot:not([name])"),
+    );
   }
 }
 
@@ -321,7 +329,9 @@ class OmgCard extends OmgTextWatcher {
  * @slot - The `omg-list-item` children.
  */
 class OmgList extends OmgElement {
-  static styles = [css(`:host { display: flex; flex-direction: column; min-width: 0; }`)];
+  static styles = [
+    css(`:host { display: flex; flex-direction: column; min-width: 0; }`),
+  ];
   static template = `<slot></slot>`;
 
   update() {
@@ -377,9 +387,15 @@ class OmgListItem extends OmgTextWatcher {
     this.setAttribute("role", "listitem");
     text(this.part("heading"), this.getAttribute("heading"));
     text(this.part("description"), this.getAttribute("description"));
-    this.part("leading").hidden = !filled(this.shadowRoot.querySelector('slot[name="leading"]'));
-    this.part("value").hidden = !filled(this.shadowRoot.querySelector("slot:not([name])"));
-    this.part("actions").hidden = !filled(this.shadowRoot.querySelector('slot[name="actions"]'));
+    this.part("leading").hidden = !filled(
+      this.shadowRoot.querySelector('slot[name="leading"]'),
+    );
+    this.part("value").hidden = !filled(
+      this.shadowRoot.querySelector("slot:not([name])"),
+    );
+    this.part("actions").hidden = !filled(
+      this.shadowRoot.querySelector('slot[name="actions"]'),
+    );
   }
 }
 
@@ -419,17 +435,23 @@ class OmgDivider extends OmgElement {
  */
 class OmgPath extends OmgElement {
   static observedAttributes = ["path"];
-  static styles = [css(`
+  static styles = [
+    css(`
     :host { display: block; min-width: 0; max-width: 100%; }
     .path { display: block; direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .parts { direction: ltr; unicode-bidi: isolate; }
     .directory { color: var(--color-text-tertiary); }
-  `)];
+  `),
+  ];
   static template = `<span class="path" part="path"><span class="parts"><span class="directory" part="directory"></span><span part="name"></span></span></span>`;
   update() {
     const path = this.getAttribute("path") || "";
     const end = path.replace(/[\\/]+$/, "").length;
-    const split = Math.max(path.lastIndexOf("/", end - 1), path.lastIndexOf("\\", end - 1)) + 1;
+    const split =
+      Math.max(
+        path.lastIndexOf("/", end - 1),
+        path.lastIndexOf("\\", end - 1),
+      ) + 1;
     this.part("path").title = path;
     text(this.part("directory"), path.slice(0, split));
     text(this.part("name"), path.slice(split));

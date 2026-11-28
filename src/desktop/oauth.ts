@@ -46,7 +46,9 @@ export class OAuthCallbackFlow {
       this.#pendingCallback = url;
       if (this.#server === server) this.#server = undefined;
       this.#notify();
-      void server.then((activeServer) => activeServer.close()).catch(() => undefined);
+      void server
+        .then((activeServer) => activeServer.close())
+        .catch(() => undefined);
     });
     this.#server = server;
     void server.catch(() => {
@@ -55,7 +57,9 @@ export class OAuthCallbackFlow {
   }
 }
 
-export async function startOAuthCallbackServer(onCallback: (url: string) => void): Promise<OAuthCallbackServer> {
+export async function startOAuthCallbackServer(
+  onCallback: (url: string) => void,
+): Promise<OAuthCallbackServer> {
   const callbackPath = `${CALLBACK_PREFIX}${randomBytes(24).toString("base64url")}`;
   let completed = false;
   let server: Server;
@@ -66,8 +70,13 @@ export async function startOAuthCallbackServer(onCallback: (url: string) => void
       return;
     }
     completed = true;
-    response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    response.end("<!doctype html><meta charset=\"utf-8\"><title>OhMyGame</title><p>Sign-in complete. You can close this window and return to OhMyGame.</p>");
+    response.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+    });
+    response.end(
+      '<!doctype html><meta charset="utf-8"><title>OhMyGame</title><p>Sign-in complete. You can close this window and return to OhMyGame.</p>',
+    );
     onCallback(callback);
   });
   await new Promise<void>((resolve, reject) => {
@@ -78,7 +87,8 @@ export async function startOAuthCallbackServer(onCallback: (url: string) => void
     });
   });
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Could not start the OAuth callback server");
+  if (!address || typeof address === "string")
+    throw new Error("Could not start the OAuth callback server");
   return {
     url: `http://127.0.0.1:${address.port}${callbackPath}`,
     close: () => closeServer(server),
@@ -93,7 +103,11 @@ export function isOAuthAuthorizationUrl(value: string): boolean {
   }
 }
 
-function callbackUrl(requestUrl: string | undefined, server: Server, callbackPath: string): string | undefined {
+function callbackUrl(
+  requestUrl: string | undefined,
+  server: Server,
+  callbackPath: string,
+): string | undefined {
   const address = server.address();
   if (!requestUrl || !address || typeof address === "string") return undefined;
   const url = new URL(requestUrl, `http://127.0.0.1:${address.port}`);
@@ -103,6 +117,6 @@ function callbackUrl(requestUrl: string | undefined, server: Server, callbackPat
 function closeServer(server: Server): Promise<void> {
   if (!server.listening) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    server.close((error) => error ? reject(error) : resolve());
+    server.close((error) => (error ? reject(error) : resolve()));
   });
 }

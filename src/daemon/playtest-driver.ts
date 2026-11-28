@@ -1,11 +1,26 @@
 import { randomUUID } from "node:crypto";
-import { WEB_GAME_USE_CAPABILITIES, type GameRuntimeAdapter, type PlaytestIpcMessage, type PlaytestRequest, type PlaytestResult } from "../shared/playtest.js";
+import {
+  WEB_GAME_USE_CAPABILITIES,
+  type GameRuntimeAdapter,
+  type PlaytestIpcMessage,
+  type PlaytestRequest,
+  type PlaytestResult,
+} from "../shared/playtest.js";
 
 interface ProcessIpc {
   connected?: boolean;
-  send?: (message: PlaytestIpcMessage, callback?: (error: Error | null) => void) => boolean;
-  on(event: "message" | "disconnect", listener: (...args: any[]) => void): unknown;
-  off(event: "message" | "disconnect", listener: (...args: any[]) => void): unknown;
+  send?: (
+    message: PlaytestIpcMessage,
+    callback?: (error: Error | null) => void,
+  ) => boolean;
+  on(
+    event: "message" | "disconnect",
+    listener: (...args: any[]) => void,
+  ): unknown;
+  off(
+    event: "message" | "disconnect",
+    listener: (...args: any[]) => void,
+  ): unknown;
 }
 
 interface PendingRequest {
@@ -22,7 +37,8 @@ export class ProcessPlaytestDriver implements GameRuntimeAdapter {
   readonly capabilities = WEB_GAME_USE_CAPABILITIES;
   readonly #pending = new Map<string, PendingRequest>();
   readonly #onMessage = (message: unknown) => this.#handleMessage(message);
-  readonly #onDisconnect = () => this.#rejectAll(new Error("Desktop playtest service disconnected"));
+  readonly #onDisconnect = () =>
+    this.#rejectAll(new Error("Desktop playtest service disconnected"));
   #closed = false;
 
   constructor(
@@ -34,27 +50,45 @@ export class ProcessPlaytestDriver implements GameRuntimeAdapter {
   }
 
   get available(): boolean {
-    return !this.#closed && this.ipc.connected === true && typeof this.ipc.send === "function";
+    return (
+      !this.#closed &&
+      this.ipc.connected === true &&
+      typeof this.ipc.send === "function"
+    );
   }
 
-  request(request: PlaytestRequest, signal?: AbortSignal): Promise<PlaytestResult> {
-    if (!this.available) return Promise.reject(new Error("Game use is not available in this environment"));
+  request(
+    request: PlaytestRequest,
+    signal?: AbortSignal,
+  ): Promise<PlaytestResult> {
+    if (!this.available)
+      return Promise.reject(
+        new Error("Game use is not available in this environment"),
+      );
     if (signal?.aborted) return Promise.reject(abortError());
     const id = randomUUID();
     return new Promise<PlaytestResult>((resolve, reject) => {
       const timeout = setTimeout(() => {
-        this.#settle(id, new Error(`Game use request timed out after ${this.timeoutMs}ms`));
+        this.#settle(
+          id,
+          new Error(`Game use request timed out after ${this.timeoutMs}ms`),
+        );
         this.#send({ channel: "ohmygame:playtest-cancel", id });
       }, this.timeoutMs);
-      const onAbort = signal ? () => {
-        this.#settle(id, abortError());
-        this.#send({ channel: "ohmygame:playtest-cancel", id });
-      } : undefined;
+      const onAbort = signal
+        ? () => {
+            this.#settle(id, abortError());
+            this.#send({ channel: "ohmygame:playtest-cancel", id });
+          }
+        : undefined;
       signal?.addEventListener("abort", onAbort!, { once: true });
       this.#pending.set(id, { resolve, reject, signal, onAbort, timeout });
-      this.#send({ channel: "ohmygame:playtest-request", id, request }, (error) => {
-        if (error) this.#settle(id, error);
-      });
+      this.#send(
+        { channel: "ohmygame:playtest-request", id, request },
+        (error) => {
+          if (error) this.#settle(id, error);
+        },
+      );
     });
   }
 
@@ -66,7 +100,10 @@ export class ProcessPlaytestDriver implements GameRuntimeAdapter {
     this.#rejectAll(new Error("Game use driver closed"));
   }
 
-  #send(message: PlaytestIpcMessage, callback?: (error: Error | null) => void): void {
+  #send(
+    message: PlaytestIpcMessage,
+    callback?: (error: Error | null) => void,
+  ): void {
     try {
       this.ipc.send?.(message, callback);
     } catch (cause) {
@@ -77,8 +114,13 @@ export class ProcessPlaytestDriver implements GameRuntimeAdapter {
   #handleMessage(message: unknown): void {
     if (!isResponse(message)) return;
     if (message.error) this.#settle(message.id, new Error(message.error));
-    else if (message.result) this.#settle(message.id, undefined, message.result);
-    else this.#settle(message.id, new Error("Desktop playtest service returned an empty response"));
+    else if (message.result)
+      this.#settle(message.id, undefined, message.result);
+    else
+      this.#settle(
+        message.id,
+        new Error("Desktop playtest service returned an empty response"),
+      );
   }
 
   #settle(id: string, error?: Error, result?: PlaytestResult): void {
@@ -86,7 +128,8 @@ export class ProcessPlaytestDriver implements GameRuntimeAdapter {
     if (!pending) return;
     this.#pending.delete(id);
     clearTimeout(pending.timeout);
-    if (pending.onAbort) pending.signal?.removeEventListener("abort", pending.onAbort);
+    if (pending.onAbort)
+      pending.signal?.removeEventListener("abort", pending.onAbort);
     if (error) pending.reject(error);
     else pending.resolve(result!);
   }
@@ -96,11 +139,24 @@ export class ProcessPlaytestDriver implements GameRuntimeAdapter {
   }
 }
 
-function isResponse(value: unknown): value is Extract<PlaytestIpcMessage, { channel: "ohmygame:playtest-response" }> {
+function isResponse(
+  value: unknown,
+): value is Extract<
+  PlaytestIpcMessage,
+  { channel: "ohmygame:playtest-response" }
+> {
   if (!value || typeof value !== "object") return false;
-  const message = value as { channel?: unknown; id?: unknown; result?: unknown; error?: unknown };
-  return message.channel === "ohmygame:playtest-response" && typeof message.id === "string" &&
-    (message.result !== undefined || typeof message.error === "string");
+  const message = value as {
+    channel?: unknown;
+    id?: unknown;
+    result?: unknown;
+    error?: unknown;
+  };
+  return (
+    message.channel === "ohmygame:playtest-response" &&
+    typeof message.id === "string" &&
+    (message.result !== undefined || typeof message.error === "string")
+  );
 }
 
 function abortError(): Error {

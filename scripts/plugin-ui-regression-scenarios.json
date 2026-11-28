@@ -10,7 +10,10 @@
       "status": { "connection": "ready" }
     },
     "running": {
-      "status": { "connection": "ready", "project": { "id": "demo", "name": "Demo game" } },
+      "status": {
+        "connection": "ready",
+        "project": { "id": "demo", "name": "Demo game" }
+      },
       "preview": { "status": "running" }
     }
   }

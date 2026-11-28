@@ -117,20 +117,41 @@ export interface HostGameCaller {
 
 /** What answers plugins' `context.game`; see `ExtensionHosts.serveGame`. */
 export interface HostGameService {
-  handle(caller: HostGameCaller, request: PluginGameRequest, signal: AbortSignal): Promise<unknown>;
+  handle(
+    caller: HostGameCaller,
+    request: PluginGameRequest,
+    signal: AbortSignal,
+  ): Promise<unknown>;
   /** A host stopped, or unloaded `plugin`: the sessions they opened end. */
-  release(released: { scope: string; generation: number; plugin?: string }): void;
+  release(released: {
+    scope: string;
+    generation: number;
+    plugin?: string;
+  }): void;
 }
 
-type HostBrowserService = (folder: string, plugin: string, request: PluginBrowserRequest, signal: AbortSignal) => Promise<void>;
+type HostBrowserService = (
+  folder: string,
+  plugin: string,
+  request: PluginBrowserRequest,
+  signal: AbortSignal,
+) => Promise<void>;
 
 export interface HostSessionService {
-  handle(caller: HostGameCaller, request: PluginSessionRequest, signal: AbortSignal): Promise<unknown>;
+  handle(
+    caller: HostGameCaller,
+    request: PluginSessionRequest,
+    signal: AbortSignal,
+  ): Promise<unknown>;
 }
 
 /** What answers plugins' `context.models`; see `ExtensionHosts.serveModels`. */
 export interface HostModelService {
-  handle(caller: HostGameCaller, request: PluginModelsHostRequest, signal: AbortSignal): Promise<unknown>;
+  handle(
+    caller: HostGameCaller,
+    request: PluginModelsHostRequest,
+    signal: AbortSignal,
+  ): Promise<unknown>;
 }
 
 export interface ActivePlugin {
@@ -230,7 +251,10 @@ class ExtensionHost {
   /** Plugins whose code this process imported, turned off since or not: it keeps their modules. */
   readonly #imported = new Set<string>();
   /** Per plugin, what the host process has loaded. */
-  readonly #loaded = new Map<string, ActivePlugin & { root: string; sessions?: boolean }>();
+  readonly #loaded = new Map<
+    string,
+    ActivePlugin & { root: string; sessions?: boolean }
+  >();
   /** Per plugin, its activations and deactivations, one at a time. */
   readonly #queues = new Map<string, Promise<unknown>>();
   /** Calls in flight per plugin, so a new version waits for the old one's. */
@@ -251,10 +275,22 @@ class ExtensionHost {
   /** Holds that keep the host from stopping while idle, such as an open game session. */
   #holds = 0;
   /** The host's `game` requests the daemon is answering, by the host's id. */
-  readonly #sessionCalls = new Map<number, { plugin: string; controller: AbortController }>();
-  readonly #browserCalls = new Map<number, { plugin: string; controller: AbortController }>();
-  readonly #gameCalls = new Map<number, { plugin: string; controller: AbortController }>();
-  readonly #modelCalls = new Map<number, { plugin: string; controller: AbortController }>();
+  readonly #sessionCalls = new Map<
+    number,
+    { plugin: string; controller: AbortController }
+  >();
+  readonly #browserCalls = new Map<
+    number,
+    { plugin: string; controller: AbortController }
+  >();
+  readonly #gameCalls = new Map<
+    number,
+    { plugin: string; controller: AbortController }
+  >();
+  readonly #modelCalls = new Map<
+    number,
+    { plugin: string; controller: AbortController }
+  >();
   /** Plugins may call host APIs while their activation is still running. */
   readonly #activating = new Set<string>();
   /** Last lines of stdout and stderr, for diagnostics. */
@@ -267,13 +303,21 @@ class ExtensionHost {
     readonly project: string | undefined,
     entry: string,
     private readonly options: typeof DEFAULTS,
-    private readonly onExit: (host: ExtensionHost, plugins: string[], reason: string) => void,
+    private readonly onExit: (
+      host: ExtensionHost,
+      plugins: string[],
+      reason: string,
+    ) => void,
     private readonly game: () => HostGameService | undefined,
     private readonly sessions: () => HostSessionService | undefined,
     private readonly browser: () => HostBrowserService | undefined,
     private readonly models: () => HostModelService | undefined,
     private readonly editors: NativeEngineSessions,
-    private readonly onLog?: (plugin: string, level: PluginLogEntry["level"], text: string) => void,
+    private readonly onLog?: (
+      plugin: string,
+      level: PluginLogEntry["level"],
+      text: string,
+    ) => void,
   ) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     this.#ready = new Promise<void>((resolve, reject) => {
@@ -471,10 +515,15 @@ class ExtensionHost {
               : options.hook !== undefined
                 ? "hook"
                 : "tool",
-        name: (options.command ?? options.projectType ?? options.hook ?? options.tool)!,
+        name: (options.command ??
+          options.projectType ??
+          options.hook ??
+          options.tool)!,
         input: options.input,
         ...(options.turn ? { turn: options.turn } : {}),
-        ...(options.configuration ? { configuration: options.configuration } : {}),
+        ...(options.configuration
+          ? { configuration: options.configuration }
+          : {}),
         ...(options.build ? { build: options.build } : {}),
       },
       plugin.id,
@@ -571,7 +620,11 @@ class ExtensionHost {
     try {
       await Promise.all([
         this.editors.stop(this, plugin),
-        this.#request({ type: "deactivate", plugin }, plugin, this.options.activationTimeoutMs),
+        this.#request(
+          { type: "deactivate", plugin },
+          plugin,
+          this.options.activationTimeoutMs,
+        ),
       ]);
     } finally {
       this.#release(plugin);
@@ -604,7 +657,11 @@ class ExtensionHost {
         call.controller.abort(new Error(`${call.plugin} stopped`));
       }
     try {
-      this.game()?.release({ scope: this.scope, generation: this.generation, ...(plugin ? { plugin } : {}) });
+      this.game()?.release({
+        scope: this.scope,
+        generation: this.generation,
+        ...(plugin ? { plugin } : {}),
+      });
     } catch {
       // Cleanup failing doesn't stop the host's.
     }
@@ -624,26 +681,53 @@ class ExtensionHost {
     const controller = new AbortController();
     this.#gameCalls.set(id, { plugin, controller });
     void Promise.resolve()
-      .then(() => service.handle({ scope: this.scope, project: this.project, generation: this.generation, plugin }, request, controller.signal))
+      .then(() =>
+        service.handle(
+          {
+            scope: this.scope,
+            project: this.project,
+            generation: this.generation,
+            plugin,
+          },
+          request,
+          controller.signal,
+        ),
+      )
       .then(
         (value) => reply({ value: value ?? null }),
         (error: unknown) => {
-          const message = error instanceof Error ? error.message : String(error);
+          const message =
+            error instanceof Error ? error.message : String(error);
           reply({ error: message.slice(0, HOST_MESSAGE_MAX_CHARS) });
         },
       );
   }
 
-  #serveBrowser(id: number, plugin: string, request: PluginBrowserRequest): void {
+  #serveBrowser(
+    id: number,
+    plugin: string,
+    request: PluginBrowserRequest,
+  ): void {
     if (this.#browserCalls.has(id)) return;
     const service = this.browser();
     const folder = this.project;
     if (!service || !folder || !this.#isActive(plugin)) {
-      this.#send({ type: "browser-reply", id, error: request.operation === "panel" ? "Panels can't be opened here" : "Browser access is unavailable here" });
+      this.#send({
+        type: "browser-reply",
+        id,
+        error:
+          request.operation === "panel"
+            ? "Panels can't be opened here"
+            : "Browser access is unavailable here",
+      });
       return;
     }
     if (this.#browserCalls.size >= 64) {
-      this.#send({ type: "browser-reply", id, error: "Too many browser requests" });
+      this.#send({
+        type: "browser-reply",
+        id,
+        error: "Too many browser requests",
+      });
       return;
     }
     const controller = new AbortController();
@@ -656,8 +740,15 @@ class ExtensionHost {
     };
     void Promise.resolve()
       .then(() => service(folder, plugin, request, controller.signal))
-      .then(() => reply(), (error: unknown) =>
-        reply((error instanceof Error ? error.message : String(error)).slice(0, HOST_MESSAGE_MAX_CHARS)),
+      .then(
+        () => reply(),
+        (error: unknown) =>
+          reply(
+            (error instanceof Error ? error.message : String(error)).slice(
+              0,
+              HOST_MESSAGE_MAX_CHARS,
+            ),
+          ),
       );
   }
 
@@ -673,16 +764,41 @@ class ExtensionHost {
     }
     if (this.#modelCalls.has(id) || this.#modelCalls.size >= 64) {
       // Duplicate IDs cannot replace another request's owner.
-      if (!this.#modelCalls.has(id)) reply({ error: "Too many model requests" });
+      if (!this.#modelCalls.has(id))
+        reply({ error: "Too many model requests" });
       return;
     }
     const controller = new AbortController();
     this.#modelCalls.set(id, { plugin, controller });
-    void Promise.resolve().then(() => service.handle({ scope: this.scope, project: this.project, generation: this.generation, plugin }, request, controller.signal))
+    void Promise.resolve()
+      .then(() =>
+        service.handle(
+          {
+            scope: this.scope,
+            project: this.project,
+            generation: this.generation,
+            plugin,
+          },
+          request,
+          controller.signal,
+        ),
+      )
       .then((value) => {
-        if (Buffer.byteLength(JSON.stringify(value ?? null)) > HOST_RESULT_MAX_BYTES) throw new Error("The model's answer is too large");
+        if (
+          Buffer.byteLength(JSON.stringify(value ?? null)) >
+          HOST_RESULT_MAX_BYTES
+        )
+          throw new Error("The model's answer is too large");
         reply({ value: value ?? null });
-      }).catch((error: unknown) => reply({ error: (error instanceof Error ? error.message : String(error)).slice(0, HOST_MESSAGE_MAX_CHARS) }));
+      })
+      .catch((error: unknown) =>
+        reply({
+          error: (error instanceof Error ? error.message : String(error)).slice(
+            0,
+            HOST_MESSAGE_MAX_CHARS,
+          ),
+        }),
+      );
   }
 
   #serveSessions(id: number, plugin: string, request: PluginSessionRequest) {
@@ -697,16 +813,41 @@ class ExtensionHost {
     }
     if (this.#sessionCalls.has(id) || this.#sessionCalls.size >= 64) {
       // Duplicate IDs cannot replace another request's owner.
-      if (!this.#sessionCalls.has(id)) reply({ error: "Too many session requests" });
+      if (!this.#sessionCalls.has(id))
+        reply({ error: "Too many session requests" });
       return;
     }
     const controller = new AbortController();
     this.#sessionCalls.set(id, { plugin, controller });
-    void Promise.resolve().then(() => service.handle({ scope: this.scope, project: this.project, generation: this.generation, plugin }, request, controller.signal))
+    void Promise.resolve()
+      .then(() =>
+        service.handle(
+          {
+            scope: this.scope,
+            project: this.project,
+            generation: this.generation,
+            plugin,
+          },
+          request,
+          controller.signal,
+        ),
+      )
       .then((value) => {
-        if (Buffer.byteLength(JSON.stringify(value ?? null)) > HOST_RESULT_MAX_BYTES) throw new Error("Session response is too large");
+        if (
+          Buffer.byteLength(JSON.stringify(value ?? null)) >
+          HOST_RESULT_MAX_BYTES
+        )
+          throw new Error("Session response is too large");
         reply({ value: value ?? null });
-      }).catch((error: unknown) => reply({ error: (error instanceof Error ? error.message : String(error)).slice(0, HOST_MESSAGE_MAX_CHARS) }));
+      })
+      .catch((error: unknown) =>
+        reply({
+          error: (error instanceof Error ? error.message : String(error)).slice(
+            0,
+            HOST_MESSAGE_MAX_CHARS,
+          ),
+        }),
+      );
   }
 
   async #drained(plugin: string): Promise<void> {
@@ -722,7 +863,11 @@ class ExtensionHost {
     this.#settleReady?.(
       new ExtensionHostError("crashed", `Extension host exited (${reason})`),
     );
-    const plugins = new Set<string>([...this.#loaded].filter(([, plugin]) => plugin.sessions).map(([id]) => id));
+    const plugins = new Set<string>(
+      [...this.#loaded]
+        .filter(([, plugin]) => plugin.sessions)
+        .map(([id]) => id),
+    );
     for (const pending of this.#pending.values())
       if (pending.plugin) plugins.add(pending.plugin);
     const error = new ExtensionHostError(
@@ -872,19 +1017,32 @@ class ExtensionHost {
     }
     if (message.type === "engine-start" || message.type === "engine-stop") {
       const { id, plugin } = message;
-      const reply = (error?: string) => this.#send({ type: "engine-reply", id, error });
+      const reply = (error?: string) =>
+        this.#send({ type: "engine-reply", id, error });
       let done: Promise<void>;
       if (message.type === "engine-stop") {
         done = this.editors.stop(this, plugin, message.session);
-      } else if (this.project && this.alive && this.#activations.has(plugin) && this.#isActive(plugin)) {
-        done = this.editors.start(this, this.project, plugin, id, message.options);
+      } else if (
+        this.project &&
+        this.alive &&
+        this.#activations.has(plugin) &&
+        this.#isActive(plugin)
+      ) {
+        done = this.editors.start(
+          this,
+          this.project,
+          plugin,
+          id,
+          message.options,
+        );
       } else {
         reply("The native plugin is not active in this project");
         return;
       }
       void done.then(
         () => reply(),
-        (error: unknown) => reply(error instanceof Error ? error.message : String(error)),
+        (error: unknown) =>
+          reply(error instanceof Error ? error.message : String(error)),
       );
       return;
     }
@@ -907,7 +1065,9 @@ class ExtensionHost {
       return;
     }
     if (message.type === "sessions-cancel") {
-      this.#sessionCalls.get(message.id)?.controller.abort(new Error("Session request cancelled"));
+      this.#sessionCalls
+        .get(message.id)
+        ?.controller.abort(new Error("Session request cancelled"));
       return;
     }
     if (message.type === "models") {
@@ -915,16 +1075,21 @@ class ExtensionHost {
       return;
     }
     if (message.type === "models-cancel") {
-      this.#modelCalls.get(message.id)?.controller.abort(new Error("Model request cancelled"));
+      this.#modelCalls
+        .get(message.id)
+        ?.controller.abort(new Error("Model request cancelled"));
       return;
     }
     if (message.type === "game-cancel") {
-      this.#gameCalls.get(message.id)?.controller.abort(new Error("The plugin gave up on its game request"));
+      this.#gameCalls
+        .get(message.id)
+        ?.controller.abort(new Error("The plugin gave up on its game request"));
       return;
     }
     if (message.type === "log") {
       // Only a plugin this host runs can have printed it.
-      if (this.#activations.has(message.plugin)) this.onLog?.(message.plugin, message.level, message.text);
+      if (this.#activations.has(message.plugin))
+        this.onLog?.(message.plugin, message.level, message.text);
       return;
     }
     const pending = this.#pending.get(message.id);
@@ -990,28 +1155,50 @@ export class ExtensionHosts {
   }
 
   /** Activate and hold an app plugin without inventing a tool invocation. */
-  async activate(options: { scope: string; plugin: ExtensionHostPlugin; check: () => Promise<void> }): Promise<() => void> {
-    if (this.quarantined(options.plugin.id)) throw new ExtensionHostError("quarantined", `${options.plugin.id} is quarantined`);
+  async activate(options: {
+    scope: string;
+    plugin: ExtensionHostPlugin;
+    check: () => Promise<void>;
+  }): Promise<() => void> {
+    if (this.quarantined(options.plugin.id))
+      throw new ExtensionHostError(
+        "quarantined",
+        `${options.plugin.id} is quarantined`,
+      );
     const host = this.#host(options.scope, undefined);
     const release = host.hold();
     try {
       await host.activate(options.plugin);
       await options.check();
-      if (!host.alive) throw new Error("Extension host stopped during activation");
+      if (!host.alive)
+        throw new Error("Extension host stopped during activation");
       return release;
     } catch (error) {
       release();
       await host.deactivate(options.plugin.id).catch(() => {});
-      this.#onLog?.(options.plugin.id, { level: "error", source: "host", text: `App activation failed: ${error instanceof Error ? error.message : String(error)}`.slice(0, HOST_MESSAGE_MAX_CHARS) });
+      this.#onLog?.(options.plugin.id, {
+        level: "error",
+        source: "host",
+        text: `App activation failed: ${error instanceof Error ? error.message : String(error)}`.slice(
+          0,
+          HOST_MESSAGE_MAX_CHARS,
+        ),
+      });
       throw error;
     }
   }
 
-  serveBrowser(service: HostBrowserService): void { this.#browser = service; }
+  serveBrowser(service: HostBrowserService): void {
+    this.#browser = service;
+  }
 
-  serveSessions(service: HostSessionService): void { this.#sessions = service; }
+  serveSessions(service: HostSessionService): void {
+    this.#sessions = service;
+  }
 
-  serveModels(service: HostModelService): void { this.#models = service; }
+  serveModels(service: HostModelService): void {
+    this.#models = service;
+  }
 
   /** Calls one of a plugin's tools or commands in the host for `scope`, starting it if needed. */
   async invoke(options: InvokeOptions): Promise<unknown> {
@@ -1026,8 +1213,19 @@ export class ExtensionHosts {
       // Cancelled, or not on here, isn't the plugin's failure.
       const code = error instanceof ExtensionHostError ? error.code : "failed";
       if (code !== "cancelled" && code !== "unavailable") {
-        const kind = options.command !== undefined ? `Command ${options.command}` : options.projectType !== undefined ? `Project type hook ${options.projectType}` : options.hook !== undefined ? `Hook ${options.hook}` : `Tool ${options.tool}`;
-        this.#onLog?.(options.plugin.id, { level: "error", source: "call", text: `${kind} failed: ${error instanceof Error ? error.message : String(error)}` });
+        const kind =
+          options.command !== undefined
+            ? `Command ${options.command}`
+            : options.projectType !== undefined
+              ? `Project type hook ${options.projectType}`
+              : options.hook !== undefined
+                ? `Hook ${options.hook}`
+                : `Tool ${options.tool}`;
+        this.#onLog?.(options.plugin.id, {
+          level: "error",
+          source: "call",
+          text: `${kind} failed: ${error instanceof Error ? error.message : String(error)}`,
+        });
       }
       throw error;
     }
@@ -1157,10 +1355,21 @@ export class ExtensionHosts {
             now,
           ];
           this.#crashes.set(plugin, recent);
-          this.#onLog?.(plugin, { level: "error", source: "host", text: `Its extension host stopped (${reason}) while it was running` });
-          if (recent.length >= this.#options.crashLimit && !this.#quarantined.has(plugin)) {
+          this.#onLog?.(plugin, {
+            level: "error",
+            source: "host",
+            text: `Its extension host stopped (${reason}) while it was running`,
+          });
+          if (
+            recent.length >= this.#options.crashLimit &&
+            !this.#quarantined.has(plugin)
+          ) {
             this.#quarantined.add(plugin);
-            this.#onLog?.(plugin, { level: "error", source: "host", text: `Turned off: it stopped its extension host ${recent.length} times in ${Math.round(this.#options.crashWindowMs / 60_000)} minutes. It stays off until it is turned on again or OhMyGame restarts.` });
+            this.#onLog?.(plugin, {
+              level: "error",
+              source: "host",
+              text: `Turned off: it stopped its extension host ${recent.length} times in ${Math.round(this.#options.crashWindowMs / 60_000)} minutes. It stays off until it is turned on again or OhMyGame restarts.`,
+            });
           }
         }
       },
@@ -1169,7 +1378,8 @@ export class ExtensionHosts {
       () => this.#browser,
       () => this.#models,
       this.editors,
-      (plugin, level, text) => this.#onLog?.(plugin, { level, source: "native", text }),
+      (plugin, level, text) =>
+        this.#onLog?.(plugin, { level, source: "native", text }),
     );
   }
 }

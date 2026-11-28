@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useImperativeHandle, useRef, type AriaAttributes, type ReactNode, type Ref } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type AriaAttributes,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
@@ -23,7 +32,10 @@ import {
   type SerializedLexicalNode,
   type Spread,
 } from "lexical";
-import type { ConversationCapabilities, PluginMention } from "../shared/contracts.js";
+import type {
+  ConversationCapabilities,
+  PluginMention,
+} from "../shared/contracts.js";
 import { pluginMentionRanges } from "../shared/plugins.js";
 import { skillMentionRanges } from "../shared/skill-mentions.js";
 import { skillDisplayName } from "./composer-mentions.js";
@@ -47,7 +59,10 @@ type Mention =
   | { kind: "plugin"; token: string; mention: PluginMention }
   | { kind: "skill"; token: string; name: string };
 
-type SerializedMentionNode = Spread<{ mention: Mention }, SerializedLexicalNode>;
+type SerializedMentionNode = Spread<
+  { mention: Mention },
+  SerializedLexicalNode
+>;
 
 const PluginsContext = createContext<ConversationCapabilities["plugins"]>([]);
 
@@ -110,12 +125,28 @@ class MentionNode extends DecoratorNode<ReactNode> {
 
 function MentionChip({ mention }: { mention: Mention }) {
   const plugins = useContext(PluginsContext);
-  return <span className="prompt-mention" data-mention={mention.kind} title={mention.token}>
-    {mention.kind === "plugin"
-      ? <PluginMentionGlyph mention={mention.mention} plugins={plugins} size={13} />
-      : <WandSparkles size="sm" aria-hidden="true" />}
-    <span>{mention.kind === "plugin" ? mention.mention.displayName : skillDisplayName(mention.name)}</span>
-  </span>;
+  return (
+    <span
+      className="prompt-mention"
+      data-mention={mention.kind}
+      title={mention.token}
+    >
+      {mention.kind === "plugin" ? (
+        <PluginMentionGlyph
+          mention={mention.mention}
+          plugins={plugins}
+          size={13}
+        />
+      ) : (
+        <WandSparkles size="sm" aria-hidden="true" />
+      )}
+      <span>
+        {mention.kind === "plugin"
+          ? mention.mention.displayName
+          : skillDisplayName(mention.name)}
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -123,7 +154,21 @@ function MentionChip({ mention }: { mention: Mention }) {
  * chips. Its value stays the prompt string; chips are how the field shows
  * tokens in it, so callers edit and send text as before.
  */
-export function PromptEditor({ value, onChange, onSelectionChange, onKeyDown, mentions = [], plugins = [], skills = [], placeholder, disabled = false, readOnly = false, inputRef, className, aria }: {
+export function PromptEditor({
+  value,
+  onChange,
+  onSelectionChange,
+  onKeyDown,
+  mentions = [],
+  plugins = [],
+  skills = [],
+  placeholder,
+  disabled = false,
+  readOnly = false,
+  inputRef,
+  className,
+  aria,
+}: {
   value: string;
   onChange: (value: string) => void;
   onSelectionChange?: (cursor: number) => void;
@@ -144,38 +189,67 @@ export function PromptEditor({ value, onChange, onSelectionChange, onKeyDown, me
   aria?: AriaAttributes;
 }) {
   return (
-    <LexicalComposer initialConfig={{
-      namespace: "prompt",
-      nodes: [MentionNode],
-      editable: !disabled,
-      onError: (error) => { throw error; },
-      editorState: () => setText(value, tokenRanges(value, mentions, skills)),
-    }}>
+    <LexicalComposer
+      initialConfig={{
+        namespace: "prompt",
+        nodes: [MentionNode],
+        editable: !disabled,
+        onError: (error) => {
+          throw error;
+        },
+        editorState: () => setText(value, tokenRanges(value, mentions, skills)),
+      }}
+    >
       <PluginsContext.Provider value={plugins}>
         <PlainTextPlugin
-          contentEditable={<ContentEditable
-            className={`prompt-editor nokey${className ? ` ${className}` : ""}`}
-            aria-placeholder={placeholder}
-            placeholder={<div className="prompt-editor-placeholder" aria-hidden="true">{placeholder}</div>}
-            aria-disabled={disabled || undefined}
-            aria-readonly={readOnly || undefined}
-            aria-multiline
-            role="textbox"
-            spellCheck
-            {...aria}
-          />}
+          contentEditable={
+            <ContentEditable
+              className={`prompt-editor nokey${className ? ` ${className}` : ""}`}
+              aria-placeholder={placeholder}
+              placeholder={
+                <div className="prompt-editor-placeholder" aria-hidden="true">
+                  {placeholder}
+                </div>
+              }
+              aria-disabled={disabled || undefined}
+              aria-readonly={readOnly || undefined}
+              aria-multiline
+              role="textbox"
+              spellCheck
+              {...aria}
+            />
+          }
           ErrorBoundary={LexicalErrorBoundary}
         />
       </PluginsContext.Provider>
       <HistoryPlugin />
-      <PromptBridge value={value} onChange={onChange} onSelectionChange={onSelectionChange} onKeyDown={onKeyDown}
-        mentions={mentions} skills={skills} disabled={disabled} readOnly={readOnly} inputRef={inputRef} />
+      <PromptBridge
+        value={value}
+        onChange={onChange}
+        onSelectionChange={onSelectionChange}
+        onKeyDown={onKeyDown}
+        mentions={mentions}
+        skills={skills}
+        disabled={disabled}
+        readOnly={readOnly}
+        inputRef={inputRef}
+      />
     </LexicalComposer>
   );
 }
 
 /** Keeps the editor and the prompt text in step, both ways, and answers for the field. */
-function PromptBridge({ value, onChange, onSelectionChange, onKeyDown, mentions, skills, disabled, readOnly, inputRef }: {
+function PromptBridge({
+  value,
+  onChange,
+  onSelectionChange,
+  onKeyDown,
+  mentions,
+  skills,
+  disabled,
+  readOnly,
+  inputRef,
+}: {
   value: string;
   onChange: (value: string) => void;
   onSelectionChange?: (cursor: number) => void;
@@ -190,15 +264,23 @@ function PromptBridge({ value, onChange, onSelectionChange, onKeyDown, mentions,
   const latest = useRef({ onChange, onSelectionChange, onKeyDown, readOnly });
   latest.current = { onChange, onSelectionChange, onKeyDown, readOnly };
   // What the editor holds: its text and the chips in it, so a change from outside can be told apart.
-  const shown = useRef({ text: value, chips: chipKey(tokenRanges(value, mentions, skills)) });
+  const shown = useRef({
+    text: value,
+    chips: chipKey(tokenRanges(value, mentions, skills)),
+  });
 
-  useImperativeHandle(inputRef, () => ({
-    focus(cursor) {
-      editor.focus();
-      if (cursor !== undefined) editor.update(() => selectOffset(cursor));
-    },
-    contains: (node) => Boolean(node && editor.getRootElement()?.contains(node)),
-  }), [editor]);
+  useImperativeHandle(
+    inputRef,
+    () => ({
+      focus(cursor) {
+        editor.focus();
+        if (cursor !== undefined) editor.update(() => selectOffset(cursor));
+      },
+      contains: (node) =>
+        Boolean(node && editor.getRootElement()?.contains(node)),
+    }),
+    [editor],
+  );
 
   useEffect(() => editor.setEditable(!disabled), [editor, disabled]);
 
@@ -213,75 +295,129 @@ function PromptBridge({ value, onChange, onSelectionChange, onKeyDown, mentions,
     const chips = chipKey(ranges);
     const knownChanged = shownKnown.current !== known;
     shownKnown.current = known;
-    if (shown.current.text === value && (!knownChanged || shown.current.chips === chips)) return;
+    if (
+      shown.current.text === value &&
+      (!knownChanged || shown.current.chips === chips)
+    )
+      return;
     const textChanged = shown.current.text !== value;
     shown.current = { text: value, chips };
-    editor.update(() => {
-      const selection = $getSelection();
-      const cursor = $isRangeSelection(selection) ? Math.min(pointOffset(selection.focus), value.length) : undefined;
-      setText(value, ranges);
-      if (cursor !== undefined) selectOffset(cursor);
-    }, { tag: textChanged ? "history-push" : "history-merge" });
+    editor.update(
+      () => {
+        const selection = $getSelection();
+        const cursor = $isRangeSelection(selection)
+          ? Math.min(pointOffset(selection.focus), value.length)
+          : undefined;
+        setText(value, ranges);
+        if (cursor !== undefined) selectOffset(cursor);
+      },
+      { tag: textChanged ? "history-push" : "history-merge" },
+    );
   }, [editor, value, known]);
 
-  useEffect(() => editor.registerUpdateListener(({ editorState }) => {
-    editorState.read(() => {
-      const text = textOf();
-      const changed = text !== shown.current.text;
-      shown.current = { text, chips: shownChips() };
-      if (changed) latest.current.onChange(text);
-      const selection = $getSelection();
-      if ($isRangeSelection(selection)) latest.current.onSelectionChange?.(pointOffset(selection.focus));
-    });
-  }), [editor]);
+  useEffect(
+    () =>
+      editor.registerUpdateListener(({ editorState }) => {
+        editorState.read(() => {
+          const text = textOf();
+          const changed = text !== shown.current.text;
+          shown.current = { text, chips: shownChips() };
+          if (changed) latest.current.onChange(text);
+          const selection = $getSelection();
+          if ($isRangeSelection(selection))
+            latest.current.onSelectionChange?.(pointOffset(selection.focus));
+        });
+      }),
+    [editor],
+  );
 
-  useEffect(() => editor.registerCommand(KEY_DOWN_COMMAND, (event) => {
-    if (event.isComposing || event.keyCode === 229) return false;
-    if (latest.current.readOnly) {
-      if (!["Backspace", "Delete", "Enter", "Tab"].includes(event.key)) return false;
-      event.preventDefault();
-      return true;
-    }
-    const selection = editor.getEditorState().read(() => {
-      const current = $getSelection();
-      if (!$isRangeSelection(current)) return { start: 0, end: 0 };
-      const [anchor, focus] = [pointOffset(current.anchor), pointOffset(current.focus)];
-      return { start: Math.min(anchor, focus), end: Math.max(anchor, focus) };
-    });
-    return latest.current.onKeyDown?.(event, selection) ?? false;
-  }, COMMAND_PRIORITY_CRITICAL), [editor]);
+  useEffect(
+    () =>
+      editor.registerCommand(
+        KEY_DOWN_COMMAND,
+        (event) => {
+          if (event.isComposing || event.keyCode === 229) return false;
+          if (latest.current.readOnly) {
+            if (!["Backspace", "Delete", "Enter", "Tab"].includes(event.key))
+              return false;
+            event.preventDefault();
+            return true;
+          }
+          const selection = editor.getEditorState().read(() => {
+            const current = $getSelection();
+            if (!$isRangeSelection(current)) return { start: 0, end: 0 };
+            const [anchor, focus] = [
+              pointOffset(current.anchor),
+              pointOffset(current.focus),
+            ];
+            return {
+              start: Math.min(anchor, focus),
+              end: Math.max(anchor, focus),
+            };
+          });
+          return latest.current.onKeyDown?.(event, selection) ?? false;
+        },
+        COMMAND_PRIORITY_CRITICAL,
+      ),
+    [editor],
+  );
 
   // A read-only field keeps focus, so keys stay out of the page's shortcuts, but takes no input.
-  useEffect(() => editor.registerRootListener((root, previous) => {
-    const block = (event: Event) => {
-      if (!latest.current.readOnly) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    };
-    const events = ["beforeinput", "paste", "cut", "drop"] as const;
-    for (const type of events) previous?.removeEventListener(type, block, true);
-    for (const type of events) root?.addEventListener(type, block, true);
-  }), [editor]);
+  useEffect(
+    () =>
+      editor.registerRootListener((root, previous) => {
+        const block = (event: Event) => {
+          if (!latest.current.readOnly) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        };
+        const events = ["beforeinput", "paste", "cut", "drop"] as const;
+        for (const type of events)
+          previous?.removeEventListener(type, block, true);
+        for (const type of events) root?.addEventListener(type, block, true);
+      }),
+    [editor],
+  );
 
   return null;
 }
 
 type TokenRange = { start: number; end: number; mention: Mention };
 
-function tokenRanges(value: string, mentions: readonly PluginMention[], skills: readonly string[]): TokenRange[] {
+function tokenRanges(
+  value: string,
+  mentions: readonly PluginMention[],
+  skills: readonly string[],
+): TokenRange[] {
   const ranges: TokenRange[] = [
-    ...pluginMentionRanges(value, mentions).map(({ start, end, mention }): TokenRange => ({
-      start, end, mention: { kind: "plugin", token: value.slice(start, end), mention },
-    })),
-    ...skillMentionRanges(value, skills).map(({ start, end, name }): TokenRange => ({
-      start, end, mention: { kind: "skill", token: value.slice(start, end), name },
-    })),
+    ...pluginMentionRanges(value, mentions).map(
+      ({ start, end, mention }): TokenRange => ({
+        start,
+        end,
+        mention: { kind: "plugin", token: value.slice(start, end), mention },
+      }),
+    ),
+    ...skillMentionRanges(value, skills).map(
+      ({ start, end, name }): TokenRange => ({
+        start,
+        end,
+        mention: { kind: "skill", token: value.slice(start, end), name },
+      }),
+    ),
   ].sort((left, right) => left.start - right.start);
-  return ranges.filter((range, index) => index === 0 || range.start >= ranges[index - 1]!.end);
+  return ranges.filter(
+    (range, index) => index === 0 || range.start >= ranges[index - 1]!.end,
+  );
 }
 
-function chipKey(ranges: readonly { start: number; mention: Mention }[]): string {
-  return ranges.map((range) => `${range.start}:${range.mention.kind}:${range.mention.token}`).join("|");
+function chipKey(
+  ranges: readonly { start: number; mention: Mention }[],
+): string {
+  return ranges
+    .map(
+      (range) => `${range.start}:${range.mention.kind}:${range.mention.token}`,
+    )
+    .join("|");
 }
 
 /** The chips the editor shows, as `chipKey` writes them. */
@@ -291,7 +427,8 @@ function shownChips(): string {
   for (const [index, block] of $getRoot().getChildren().entries()) {
     if (index > 0) offset += 1;
     for (const child of $isElementNode(block) ? block.getChildren() : []) {
-      if (child instanceof MentionNode) chips.push({ start: offset, mention: child.__mention });
+      if (child instanceof MentionNode)
+        chips.push({ start: offset, mention: child.__mention });
       offset += child.getTextContentSize();
     }
   }
@@ -303,10 +440,11 @@ function setText(value: string, ranges: readonly TokenRange[]): void {
   const root = $getRoot();
   root.clear();
   const paragraph = $createParagraphNode();
-  const appendText = (text: string) => text.split("\n").forEach((line, index) => {
-    if (index > 0) paragraph.append($createLineBreakNode());
-    if (line) paragraph.append($createTextNode(line));
-  });
+  const appendText = (text: string) =>
+    text.split("\n").forEach((line, index) => {
+      if (index > 0) paragraph.append($createLineBreakNode());
+      if (line) paragraph.append($createTextNode(line));
+    });
   let end = 0;
   for (const range of ranges) {
     appendText(value.slice(end, range.start));
@@ -318,7 +456,10 @@ function setText(value: string, ranges: readonly TokenRange[]): void {
 }
 
 function textOf(): string {
-  return $getRoot().getChildren().map((block) => block.getTextContent()).join("\n");
+  return $getRoot()
+    .getChildren()
+    .map((block) => block.getTextContent())
+    .join("\n");
 }
 
 /** A point's position in the text, counting each chip as its token. */
@@ -327,13 +468,24 @@ function pointOffset(point: PointType): number {
   let offset = point.type === "text" ? point.offset : 0;
   if (point.type === "element" && $isElementNode(node)) {
     const children = node.getChildren().slice(0, point.offset);
-    offset += children.reduce((total, child) => total + child.getTextContentSize(), 0);
+    offset += children.reduce(
+      (total, child) => total + child.getTextContentSize(),
+      0,
+    );
     // Blocks under the root are joined by a line break each.
     if (node === $getRoot()) offset += children.length;
   }
-  for (let current: LexicalNode | null = node; current && current !== $getRoot(); current = current.getParent()) {
+  for (
+    let current: LexicalNode | null = node;
+    current && current !== $getRoot();
+    current = current.getParent()
+  ) {
     const separator = current.getParent() === $getRoot() ? 1 : 0;
-    for (let sibling = current.getPreviousSibling(); sibling; sibling = sibling.getPreviousSibling()) {
+    for (
+      let sibling = current.getPreviousSibling();
+      sibling;
+      sibling = sibling.getPreviousSibling()
+    ) {
       offset += sibling.getTextContentSize() + separator;
     }
   }

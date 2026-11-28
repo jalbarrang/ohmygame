@@ -31,7 +31,10 @@ export const ProjectFileSchema = Type.Object(
     plugins: Type.Optional(
       Type.Record(
         Type.String({ pattern: `^${PLUGIN_ID}$` }),
-        Type.Union([Type.String({ minLength: 5, maxLength: 256 }), Type.Boolean()]),
+        Type.Union([
+          Type.String({ minLength: 5, maxLength: 256 }),
+          Type.Boolean(),
+        ]),
         { additionalProperties: false },
       ),
     ),
@@ -43,7 +46,8 @@ export type ProjectFile = Static<typeof ProjectFileSchema> &
   Record<string, unknown>;
 
 export type ProjectFileResult =
-  { ok: true; file: ProjectFile } | { ok: false; issues: string[] };
+  | { ok: true; file: ProjectFile }
+  | { ok: false; issues: string[] };
 
 /** The plugin that provides a type, or undefined for a core type. */
 export function projectTypePlugin(type: string): string | undefined {
@@ -62,6 +66,8 @@ export function validateProjectFile(value: unknown): ProjectFileResult {
       issues.push(`/plugins/${id} must be an exact version, true or false`);
   const owner = projectTypePlugin(file.type);
   if (owner && typeof file.plugins?.[owner] !== "string")
-    issues.push(`/plugins must list ${owner}, which provides the type, at a version`);
+    issues.push(
+      `/plugins must list ${owner}, which provides the type, at a version`,
+    );
   return issues.length ? { ok: false, issues } : { ok: true, file };
 }

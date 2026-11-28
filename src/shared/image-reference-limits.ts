@@ -10,5 +10,7 @@ export function knownImageReferenceLimit(modelId: string): number | undefined {
   if (id.startsWith("gpt-image-")) return 16;
   if (/^gemini-3(?:\.\d+)?-[\w.-]*-image(?:-|$)/.test(id)) return 14;
   if (/^gemini-2\.5-flash-image(?:-|$)/.test(id)) return 3;
-  return Object.hasOwn(SEEDREAM_REFERENCE_LIMITS, id) ? SEEDREAM_REFERENCE_LIMITS[id as keyof typeof SEEDREAM_REFERENCE_LIMITS] : undefined;
+  return Object.hasOwn(SEEDREAM_REFERENCE_LIMITS, id)
+    ? SEEDREAM_REFERENCE_LIMITS[id as keyof typeof SEEDREAM_REFERENCE_LIMITS]
+    : undefined;
 }

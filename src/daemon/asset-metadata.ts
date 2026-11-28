@@ -1,8 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
-import type { LibraryAssetOrigin, LibraryAssetPurpose } from "../shared/contracts.js";
-import { ASSET_METADATA_FILE as ASSET_METADATA_PATH, ASSET_PREVIEWS_DIRECTORY } from "../shared/project-layout.js";
+import type {
+  LibraryAssetOrigin,
+  LibraryAssetPurpose,
+} from "../shared/contracts.js";
+import {
+  ASSET_METADATA_FILE as ASSET_METADATA_PATH,
+  ASSET_PREVIEWS_DIRECTORY,
+} from "../shared/project-layout.js";
 
 const ASSET_METADATA_FILE = path.join(...ASSET_METADATA_PATH.split("/"));
 
@@ -16,8 +29,13 @@ interface AssetMetadata {
 }
 
 /** What the project records of its assets; a file this version can't read reads as empty. */
-export async function readAssetMetadata(workspacePath: string): Promise<AssetMetadata> {
-  return await loadAssetMetadata(workspacePath).catch(() => undefined) ?? emptyMetadata();
+export async function readAssetMetadata(
+  workspacePath: string,
+): Promise<AssetMetadata> {
+  return (
+    (await loadAssetMetadata(workspacePath).catch(() => undefined)) ??
+    emptyMetadata()
+  );
 }
 
 /**
@@ -26,12 +44,19 @@ export async function readAssetMetadata(workspacePath: string): Promise<AssetMet
  * as it is: a change then records nothing rather than replace every record
  * with the one it adds, and the work around it goes on.
  */
-async function loadAssetMetadata(workspacePath: string): Promise<AssetMetadata | undefined> {
+async function loadAssetMetadata(
+  workspacePath: string,
+): Promise<AssetMetadata | undefined> {
   let text: string;
   try {
-    text = await readFile(path.join(workspacePath, ASSET_METADATA_FILE), "utf8");
+    text = await readFile(
+      path.join(workspacePath, ASSET_METADATA_FILE),
+      "utf8",
+    );
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "ENOENT" ? emptyMetadata() : undefined;
+    return (error as NodeJS.ErrnoException).code === "ENOENT"
+      ? emptyMetadata()
+      : undefined;
   }
   try {
     return parseAssetMetadata(JSON.parse(text));
@@ -43,23 +68,40 @@ async function loadAssetMetadata(workspacePath: string): Promise<AssetMetadata |
 export async function writeAssetMetadata(
   workspacePath: string,
   assetPath: string,
-  values: { prompt?: string; previewPath?: string; libraryAssetId?: string; origin?: LibraryAssetOrigin; purpose?: LibraryAssetPurpose },
+  values: {
+    prompt?: string;
+    previewPath?: string;
+    libraryAssetId?: string;
+    origin?: LibraryAssetOrigin;
+    purpose?: LibraryAssetPurpose;
+  },
 ): Promise<void> {
   const metadata = await loadAssetMetadata(workspacePath);
   if (!metadata) return;
   if (values.prompt) metadata.prompts[assetPath] = values.prompt;
   if (values.previewPath) metadata.previews[assetPath] = values.previewPath;
-  if (values.libraryAssetId) metadata.libraryAssets[assetPath] = values.libraryAssetId;
+  if (values.libraryAssetId)
+    metadata.libraryAssets[assetPath] = values.libraryAssetId;
   if (values.origin) metadata.origins[assetPath] = values.origin;
   if (values.purpose) metadata.purposes[assetPath] = values.purpose;
   await writeMetadata(workspacePath, metadata);
 }
 
-export async function renameAssetMetadata(workspacePath: string, from: string, to: string): Promise<void> {
+export async function renameAssetMetadata(
+  workspacePath: string,
+  from: string,
+  to: string,
+): Promise<void> {
   const metadata = await loadAssetMetadata(workspacePath);
   if (!metadata) return;
   let changed = false;
-  const records: Record<string, string>[] = [metadata.prompts, metadata.previews, metadata.libraryAssets, metadata.origins, metadata.purposes];
+  const records: Record<string, string>[] = [
+    metadata.prompts,
+    metadata.previews,
+    metadata.libraryAssets,
+    metadata.origins,
+    metadata.purposes,
+  ];
   for (const entries of records) {
     for (const assetPath of Object.keys(entries)) {
       if (assetPath !== from && !assetPath.startsWith(`${from}/`)) continue;
@@ -72,12 +114,25 @@ export async function renameAssetMetadata(workspacePath: string, from: string, t
   await writeMetadata(workspacePath, metadata);
 }
 
-export async function deleteAssetMetadata(workspacePath: string, assetPath: string): Promise<string[]> {
+export async function deleteAssetMetadata(
+  workspacePath: string,
+  assetPath: string,
+): Promise<string[]> {
   const metadata = await loadAssetMetadata(workspacePath);
   if (!metadata) return [];
-  const previews = Object.entries(metadata.previews).filter(([entry]) => entry === assetPath || entry.startsWith(`${assetPath}/`)).map(([, preview]) => preview);
+  const previews = Object.entries(metadata.previews)
+    .filter(
+      ([entry]) => entry === assetPath || entry.startsWith(`${assetPath}/`),
+    )
+    .map(([, preview]) => preview);
   let changed = false;
-  const records: Record<string, string>[] = [metadata.prompts, metadata.previews, metadata.libraryAssets, metadata.origins, metadata.purposes];
+  const records: Record<string, string>[] = [
+    metadata.prompts,
+    metadata.previews,
+    metadata.libraryAssets,
+    metadata.origins,
+    metadata.purposes,
+  ];
   for (const entries of records) {
     for (const entry of Object.keys(entries)) {
       if (entry !== assetPath && !entry.startsWith(`${assetPath}/`)) continue;
@@ -100,16 +155,29 @@ const LEGACY_PREVIEWS = ".data/asset-previews/";
  * like the previews already there. A file that cannot be read is left where it
  * is.
  */
-export async function migrateLegacyAssetMetadata(workspacePath: string): Promise<void> {
+export async function migrateLegacyAssetMetadata(
+  workspacePath: string,
+): Promise<void> {
   const legacyPath = path.join(workspacePath, LEGACY_ASSET_METADATA_FILE);
   let legacy: AssetMetadata | undefined;
   try {
-    const parsed = JSON.parse(await readFile(legacyPath, "utf8")) as { previews?: unknown };
-    if (parsed && typeof parsed === "object" && parsed.previews && typeof parsed.previews === "object") {
-      parsed.previews = Object.fromEntries(Object.entries(parsed.previews).map(([assetPath, preview]) => [
-        assetPath,
-        typeof preview === "string" && preview.startsWith(LEGACY_PREVIEWS) ? `${ASSET_PREVIEWS_DIRECTORY}/${preview.slice(LEGACY_PREVIEWS.length)}` : preview,
-      ]));
+    const parsed = JSON.parse(await readFile(legacyPath, "utf8")) as {
+      previews?: unknown;
+    };
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      parsed.previews &&
+      typeof parsed.previews === "object"
+    ) {
+      parsed.previews = Object.fromEntries(
+        Object.entries(parsed.previews).map(([assetPath, preview]) => [
+          assetPath,
+          typeof preview === "string" && preview.startsWith(LEGACY_PREVIEWS)
+            ? `${ASSET_PREVIEWS_DIRECTORY}/${preview.slice(LEGACY_PREVIEWS.length)}`
+            : preview,
+        ]),
+      );
     }
     legacy = parseAssetMetadata(parsed);
   } catch {
@@ -118,7 +186,11 @@ export async function migrateLegacyAssetMetadata(workspacePath: string): Promise
   if (!legacy) return;
   let current: AssetMetadata;
   try {
-    const parsed = parseAssetMetadata(JSON.parse(await readFile(path.join(workspacePath, ASSET_METADATA_FILE), "utf8")));
+    const parsed = parseAssetMetadata(
+      JSON.parse(
+        await readFile(path.join(workspacePath, ASSET_METADATA_FILE), "utf8"),
+      ),
+    );
     if (!parsed) return;
     current = parsed;
   } catch (error) {
@@ -136,7 +208,10 @@ export async function migrateLegacyAssetMetadata(workspacePath: string): Promise
   await rm(legacyPath, { force: true });
 }
 
-async function writeMetadata(workspacePath: string, metadata: AssetMetadata): Promise<void> {
+async function writeMetadata(
+  workspacePath: string,
+  metadata: AssetMetadata,
+): Promise<void> {
   const destination = path.join(workspacePath, ASSET_METADATA_FILE);
   const directory = path.dirname(destination);
   try {
@@ -145,10 +220,14 @@ async function writeMetadata(workspacePath: string, metadata: AssetMetadata): Pr
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
   }
   const stats = await lstat(directory);
-  if (stats.isSymbolicLink() || !stats.isDirectory()) throw new Error(`Unsafe asset metadata path: ${directory}`);
+  if (stats.isSymbolicLink() || !stats.isDirectory())
+    throw new Error(`Unsafe asset metadata path: ${directory}`);
   const temporary = `${destination}.${process.pid}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, `${JSON.stringify(metadata, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
+    await writeFile(temporary, `${JSON.stringify(metadata, null, 2)}\n`, {
+      encoding: "utf8",
+      flag: "wx",
+    });
     await rename(temporary, destination);
   } finally {
     await rm(temporary, { force: true });
@@ -156,26 +235,74 @@ async function writeMetadata(workspacePath: string, metadata: AssetMetadata): Pr
 }
 
 function emptyMetadata(): AssetMetadata {
-  return { version: 1, prompts: {}, previews: {}, libraryAssets: {}, origins: {}, purposes: {} };
+  return {
+    version: 1,
+    prompts: {},
+    previews: {},
+    libraryAssets: {},
+    origins: {},
+    purposes: {},
+  };
 }
 
 function parseAssetMetadata(value: unknown): AssetMetadata | undefined {
-  if (!value || typeof value !== "object" || (value as { version?: unknown }).version !== 1) return undefined;
+  if (
+    !value ||
+    typeof value !== "object" ||
+    (value as { version?: unknown }).version !== 1
+  )
+    return undefined;
   const prompts = (value as { prompts?: unknown }).prompts;
   const previews = (value as { previews?: unknown }).previews;
-  const libraryAssets = (value as { libraryAssets?: unknown }).libraryAssets ?? {};
+  const libraryAssets =
+    (value as { libraryAssets?: unknown }).libraryAssets ?? {};
   const origins = (value as { origins?: unknown }).origins ?? {};
   const purposes = (value as { purposes?: unknown }).purposes ?? {};
-  if (!validEntries(origins, ["generated", "uploaded", "workspace", "builtin", "unknown"]) || !validEntries(purposes, ["asset", "reference"])) return undefined;
-  if (prompts === null || typeof prompts !== "object" || !Object.entries(prompts).every(([assetPath, prompt]) => (
-    Boolean(assetPath) && typeof prompt === "string" && Boolean(prompt.trim())
-  ))) return undefined;
-  if (previews !== undefined && (previews === null || typeof previews !== "object" || !Object.entries(previews).every(([assetPath, previewPath]) => (
-      Boolean(assetPath) && typeof previewPath === "string" && /^\.ohmygame\/asset-previews\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(png|jpg)$/.test(previewPath)
-  )))) return undefined;
-  if (libraryAssets === null || typeof libraryAssets !== "object" || !Object.entries(libraryAssets).every(([assetPath, assetId]) => (
-    Boolean(assetPath) && typeof assetId === "string" && Boolean(assetId)
-  ))) return undefined;
+  if (
+    !validEntries(origins, [
+      "generated",
+      "uploaded",
+      "workspace",
+      "builtin",
+      "unknown",
+    ]) ||
+    !validEntries(purposes, ["asset", "reference"])
+  )
+    return undefined;
+  if (
+    prompts === null ||
+    typeof prompts !== "object" ||
+    !Object.entries(prompts).every(
+      ([assetPath, prompt]) =>
+        Boolean(assetPath) &&
+        typeof prompt === "string" &&
+        Boolean(prompt.trim()),
+    )
+  )
+    return undefined;
+  if (
+    previews !== undefined &&
+    (previews === null ||
+      typeof previews !== "object" ||
+      !Object.entries(previews).every(
+        ([assetPath, previewPath]) =>
+          Boolean(assetPath) &&
+          typeof previewPath === "string" &&
+          /^\.ohmygame\/asset-previews\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(png|jpg)$/.test(
+            previewPath,
+          ),
+      ))
+  )
+    return undefined;
+  if (
+    libraryAssets === null ||
+    typeof libraryAssets !== "object" ||
+    !Object.entries(libraryAssets).every(
+      ([assetPath, assetId]) =>
+        Boolean(assetPath) && typeof assetId === "string" && Boolean(assetId),
+    )
+  )
+    return undefined;
   return {
     version: 1,
     prompts: prompts as Record<string, string>,
@@ -187,5 +314,13 @@ function parseAssetMetadata(value: unknown): AssetMetadata | undefined {
 }
 
 function validEntries(value: unknown, allowed: string[]): boolean {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([entry, item]) => entry && typeof item === "string" && allowed.includes(item)));
+  return Boolean(
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([entry, item]) =>
+        entry && typeof item === "string" && allowed.includes(item),
+    ),
+  );
 }

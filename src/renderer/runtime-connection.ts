@@ -16,8 +16,10 @@ let initialization: Promise<void> | undefined;
  * false, the page keeps the address it was given and does not follow the
  * service's restarts.
  */
-export function initializeRuntimeConnection({ followService = true }: { followService?: boolean } = {}): Promise<void> {
-  return initialization ??= initialize(followService);
+export function initializeRuntimeConnection({
+  followService = true,
+}: { followService?: boolean } = {}): Promise<void> {
+  return (initialization ??= initialize(followService));
 }
 
 async function initialize(followService: boolean): Promise<void> {
@@ -38,7 +40,9 @@ async function initialize(followService: boolean): Promise<void> {
   try {
     const state = await desktop.runtimeService.state();
     if (events === 0) updateRuntimeConnection(state);
-  } catch { /* The preload address remains available if the state request fails. */ }
+  } catch {
+    /* The preload address remains available if the state request fails. */
+  }
 }
 
 export function updateRuntimeConnection(state: DesktopRuntimeState): void {
@@ -67,7 +71,13 @@ export function useRuntimeConnection(): DesktopRuntimeState {
 
 /** Refresh read requests after recovery while retaining the view and its unsaved input. */
 export function useReadyRuntimeGeneration(): number {
-  return useSyncExternalStore(subscribeRuntimeConnection, lastReadyGeneration, lastReadyGeneration);
+  return useSyncExternalStore(
+    subscribeRuntimeConnection,
+    lastReadyGeneration,
+    lastReadyGeneration,
+  );
 }
 
-function lastReadyGeneration(): number { return readyGeneration; }
+function lastReadyGeneration(): number {
+  return readyGeneration;
+}

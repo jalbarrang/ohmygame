@@ -68,57 +68,117 @@ export const PLUGIN_MODEL_LIMITS = {
 } as const;
 
 /** The most one image may be before it is base64, which grows it by a third. */
-export const PLUGIN_MODEL_IMAGE_MAX_BYTES = Math.floor(PLUGIN_MODEL_LIMITS.imageChars / 4) * 3;
+export const PLUGIN_MODEL_IMAGE_MAX_BYTES =
+  Math.floor(PLUGIN_MODEL_LIMITS.imageChars / 4) * 3;
 
-const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const IMAGE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+]);
 const NAME = /^[A-Za-z0-9._:/@+-]{1,200}$/;
 
 /** Checks a request from a plugin, returning it or why it is refused. */
-export function readPluginModelRequest(value: unknown): { ok: true; request: PluginModelRequest } | { ok: false; error: string } {
+export function readPluginModelRequest(
+  value: unknown,
+): { ok: true; request: PluginModelRequest } | { ok: false; error: string } {
   const fail = (error: string) => ({ ok: false as const, error });
-  if (!value || typeof value !== "object" || Array.isArray(value)) return fail("A model request is an object");
-  const { system, messages, json, maxTokens, model } = value as Record<string, unknown>;
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return fail("A model request is an object");
+  const { system, messages, json, maxTokens, model } = value as Record<
+    string,
+    unknown
+  >;
   const limits = PLUGIN_MODEL_LIMITS;
-  if (system !== undefined && (typeof system !== "string" || system.length > limits.systemChars))
-    return fail(`system is text of at most ${limits.systemChars.toLocaleString("en")} characters`);
-  if (!Array.isArray(messages) || !messages.length || messages.length > limits.messages)
+  if (
+    system !== undefined &&
+    (typeof system !== "string" || system.length > limits.systemChars)
+  )
+    return fail(
+      `system is text of at most ${limits.systemChars.toLocaleString("en")} characters`,
+    );
+  if (
+    !Array.isArray(messages) ||
+    !messages.length ||
+    messages.length > limits.messages
+  )
     return fail(`messages is a list of 1 to ${limits.messages} messages`);
   let chars = typeof system === "string" ? system.length : 0;
   let images = 0;
   const read: PluginModelMessage[] = [];
   for (const [index, item] of messages.entries()) {
     const message = item as Record<string, unknown> | null;
-    if (!message || typeof message !== "object") return fail(`messages[${index}] is an object`);
-    if (message.role !== "user" && message.role !== "assistant") return fail(`messages[${index}].role is user or assistant`);
-    if (typeof message.text !== "string") return fail(`messages[${index}].text is text`);
+    if (!message || typeof message !== "object")
+      return fail(`messages[${index}] is an object`);
+    if (message.role !== "user" && message.role !== "assistant")
+      return fail(`messages[${index}].role is user or assistant`);
+    if (typeof message.text !== "string")
+      return fail(`messages[${index}].text is text`);
     chars += message.text.length;
-    const entry: PluginModelMessage = { role: message.role, text: message.text };
+    const entry: PluginModelMessage = {
+      role: message.role,
+      text: message.text,
+    };
     if (message.images !== undefined) {
-      if (message.role !== "user") return fail(`messages[${index}] is the assistant's, which has no images`);
-      if (!Array.isArray(message.images)) return fail(`messages[${index}].images is a list`);
+      if (message.role !== "user")
+        return fail(
+          `messages[${index}] is the assistant's, which has no images`,
+        );
+      if (!Array.isArray(message.images))
+        return fail(`messages[${index}].images is a list`);
       entry.images = [];
       for (const image of message.images as unknown[]) {
         const { data, type } = (image ?? {}) as Record<string, unknown>;
-        if (typeof type !== "string" || !IMAGE_TYPES.has(type)) return fail("an image's type is image/png, image/jpeg, image/webp or image/gif");
-        if (typeof data !== "string" || !data.length || data.length > limits.imageChars || !/^[A-Za-z0-9+/]+={0,2}$/.test(data))
-          return fail(`an image's data is base64 of at most ${limits.imageChars.toLocaleString("en")} characters`);
+        if (typeof type !== "string" || !IMAGE_TYPES.has(type))
+          return fail(
+            "an image's type is image/png, image/jpeg, image/webp or image/gif",
+          );
+        if (
+          typeof data !== "string" ||
+          !data.length ||
+          data.length > limits.imageChars ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(data)
+        )
+          return fail(
+            `an image's data is base64 of at most ${limits.imageChars.toLocaleString("en")} characters`,
+          );
         entry.images.push({ data, type });
         images++;
       }
     }
-    if (!entry.text.trim() && !entry.images?.length) return fail(`messages[${index}] has no text or images`);
+    if (!entry.text.trim() && !entry.images?.length)
+      return fail(`messages[${index}] has no text or images`);
     read.push(entry);
   }
-  if (chars > limits.textChars) return fail(`a request's text is at most ${limits.textChars.toLocaleString("en")} characters`);
-  if (images > limits.images) return fail(`a request has at most ${limits.images} images`);
-  if (read.at(-1)!.role !== "user") return fail("the last message is the user's");
-  if (json !== undefined && typeof json !== "boolean") return fail("json is true or false");
-  if (maxTokens !== undefined && (!Number.isInteger(maxTokens) || (maxTokens as number) < 1 || (maxTokens as number) > limits.maxTokens))
-    return fail(`maxTokens is a whole number from 1 to ${limits.maxTokens.toLocaleString("en")}`);
+  if (chars > limits.textChars)
+    return fail(
+      `a request's text is at most ${limits.textChars.toLocaleString("en")} characters`,
+    );
+  if (images > limits.images)
+    return fail(`a request has at most ${limits.images} images`);
+  if (read.at(-1)!.role !== "user")
+    return fail("the last message is the user's");
+  if (json !== undefined && typeof json !== "boolean")
+    return fail("json is true or false");
+  if (
+    maxTokens !== undefined &&
+    (!Number.isInteger(maxTokens) ||
+      (maxTokens as number) < 1 ||
+      (maxTokens as number) > limits.maxTokens)
+  )
+    return fail(
+      `maxTokens is a whole number from 1 to ${limits.maxTokens.toLocaleString("en")}`,
+    );
   let chosen: PluginModelRequest["model"];
   if (model !== undefined) {
     const { provider, id } = (model ?? {}) as Record<string, unknown>;
-    if (typeof provider !== "string" || !NAME.test(provider) || typeof id !== "string" || !NAME.test(id))
+    if (
+      typeof provider !== "string" ||
+      !NAME.test(provider) ||
+      typeof id !== "string" ||
+      !NAME.test(id)
+    )
       return fail("model is { provider, id }, one of models.list");
     chosen = { provider, id };
   }

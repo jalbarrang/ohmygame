@@ -19,14 +19,7 @@ import {
   removeOpenAIImageSettings,
   saveOpenAIImageSettings,
 } from "./api.js";
-import {
-  Spinner,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-} from "./icons.js";
+import { Spinner, Pencil, Plus, RefreshCw, Search, Trash2 } from "./icons.js";
 import { t } from "./i18n.js";
 import { Button } from "./ui/index.js";
 
@@ -613,10 +606,7 @@ export function OpenAIImageModels({
                     onChange={setManualTemplate}
                   />
                   <div className="settings-form-actions">
-                    <Button
-                      disabled={locked}
-                      onClick={() => setAdding(false)}
-                    >
+                    <Button disabled={locked} onClick={() => setAdding(false)}>
                       {t("common.cancel")}
                     </Button>
                     <Button
@@ -762,10 +752,7 @@ export function OpenAIImageModels({
                 </button>
               ) : null}
               <div className="provider-model-form-actions">
-                <Button
-                  disabled={locked}
-                  onClick={cancel}
-                >
+                <Button disabled={locked} onClick={cancel}>
                   {t("common.cancel")}
                 </Button>
                 <Button
@@ -793,10 +780,7 @@ export function OpenAIImageModels({
               >
                 {t("openAIImages.remove")}
               </Button>
-              <Button
-                disabled={locked}
-                onClick={() => setRemoving(false)}
-              >
+              <Button disabled={locked} onClick={() => setRemoving(false)}>
                 {t("common.cancel")}
               </Button>
             </div>

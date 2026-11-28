@@ -41,12 +41,19 @@ export function registerCheckpointRoutes(
     previews: PreviewManager;
     events: RuntimeEventBus;
     busy: (id: string) => boolean;
-    pageToolRunning: (projectId: string, plugin: string, panel: string) => boolean;
+    pageToolRunning: (
+      projectId: string,
+      plugin: string,
+      panel: string,
+    ) => boolean;
     snapshot: (project: ProjectState) => Promise<string>;
     /** Records a plugin change left unrecorded, or throws. The caller holds the workspace. */
     settle: (project: ProjectState) => Promise<void>;
     /** The snapshots to keep whole: those the project's conversations and plugin changes name from a time on. With a time, also the turns that began before it. */
-    history: (project: ProjectState, before?: number) => Promise<{ named: Set<string>; turns: number }>;
+    history: (
+      project: ProjectState,
+      before?: number,
+    ) => Promise<{ named: Set<string>; turns: number }>;
   },
 ) {
   const { store, writes, projects, conversations, agents, previews, events } =
@@ -59,24 +66,41 @@ export function registerCheckpointRoutes(
   const exempt = (url: string) =>
     /\/checkpoints\/|\/events(?:\?|$)/.test(url) ||
     /\/cancel(?:\?|$)/.test(url) ||
-    /\/plugin-(?:commands|changes|storage|panels|page-tools|models|library|media)(?:\/|\?|$)/.test(url);
+    /\/plugin-(?:commands|changes|storage|panels|page-tools|models|library|media)(?:\/|\?|$)/.test(
+      url,
+    );
   // By route: a raw URL can spell the path another way. Screenshot replies
   // don't touch the workspace, even when they arrive during a plugin command.
   const exemptRequest = (request: FastifyRequest) => {
     const route = request.routeOptions.url ?? "";
     // Project removal acquires its own workspace lock.
-    if (request.method === "DELETE" && route === "/projects/:projectId") return true;
-    if (exempt(request.url) || /^\/projects\/:projectId\/(?:tuning|plugin-changes|plugin-panel-captures|plugin-assistant)(?:\/|$)/.test(route)) return true;
+    if (request.method === "DELETE" && route === "/projects/:projectId")
+      return true;
+    if (
+      exempt(request.url) ||
+      /^\/projects\/:projectId\/(?:tuning|plugin-changes|plugin-panel-captures|plugin-assistant)(?:\/|$)/.test(
+        route,
+      )
+    )
+      return true;
     // Copying a plugin into the project, or deleting the copy, takes the workspace as a plugin change.
-    if (route === "/projects/:projectId/plugins/:publisher/:name/fork") return true;
+    if (route === "/projects/:projectId/plugins/:publisher/:name/fork")
+      return true;
     if (!route.startsWith("/projects/:projectId/plugin-files/")) return false;
     // These writes take the workspace themselves or join the tool holding it.
     if (request.method !== "GET" && request.method !== "HEAD") return true;
     // Other reads wait normally. A claimed page tool must be able to read
     // without waiting on its own caller to release the workspace.
     const panel = request.headers["x-plugin-panel"];
-    const { projectId, publisher, name } = request.params as { projectId: string; publisher: string; name: string };
-    return typeof panel === "string" && options.pageToolRunning(projectId, `${publisher}/${name}`, panel);
+    const { projectId, publisher, name } = request.params as {
+      projectId: string;
+      publisher: string;
+      name: string;
+    };
+    return (
+      typeof panel === "string" &&
+      options.pageToolRunning(projectId, `${publisher}/${name}`, panel)
+    );
   };
   app.addHook("preHandler", async (request, reply) => {
     const id = (request.params as { projectId?: string }).projectId;
@@ -120,14 +144,19 @@ export function registerCheckpointRoutes(
         await agents.turnsClosed(id);
       // Export reads the current workspace, including from a project list
       // that has not observed its version. Still drain it before a restore.
-      const read = request.method === "GET" || request.method === "HEAD" ||
-        (request.method === "POST" && request.routeOptions.url === "/projects/:projectId/export");
+      const read =
+        request.method === "GET" ||
+        request.method === "HEAD" ||
+        (request.method === "POST" &&
+          request.routeOptions.url === "/projects/:projectId/export");
       writes.track(
         request,
         await writes.enter(
           id,
           read,
-          read ? undefined : (request.headers["x-workspace-version"] as string | undefined),
+          read
+            ? undefined
+            : (request.headers["x-workspace-version"] as string | undefined),
         ),
       );
     } catch (cause) {
@@ -163,13 +192,17 @@ export function registerCheckpointRoutes(
       throw Object.assign(new Error("Conversation not found"), {
         statusCode: 404,
       });
-    const entries = (await conversations.view(project, conversation)).getBranch();
+    const entries = (
+      await conversations.view(project, conversation)
+    ).getBranch();
     const range = turnRange(entries, turnId);
     if (!range) throw new CheckpointNotFoundError();
     // A clear deliberately keeps recent objects for its grace period. That does
     // not make an older turn undoable again: the durable clear boundary is the
     // source of truth, even while its objects are still present.
-    const taken = Date.parse(entries.find((entry) => entry.id === turnId)?.timestamp ?? "");
+    const taken = Date.parse(
+      entries.find((entry) => entry.id === turnId)?.timestamp ?? "",
+    );
     const clearedBefore = await store.cleared(project);
     if (clearedBefore !== undefined && taken < clearedBefore)
       throw Object.assign(
@@ -280,7 +313,8 @@ export function registerCheckpointRoutes(
             afterUnlock,
           );
           // compat: since beta.5.5, remove from beta.7 and 2026-12-06. A checkpoint from before can bring back `.data/`.
-          if (changed.size > 0) await migrateProjectLayout(project.workspacePath);
+          if (changed.size > 0)
+            await migrateProjectLayout(project.workspacePath);
           if (changed.size > 0 || kind === "recovery" || kind === "restore") {
             announced = true;
             await announce(project, [...changed], context, afterUnlock);
@@ -661,9 +695,15 @@ export function registerCheckpointRoutes(
           throw Object.assign(new Error("Project not found"), {
             statusCode: 404,
           });
-        const before = request.query.before === undefined ? undefined : Number(request.query.before);
+        const before =
+          request.query.before === undefined
+            ? undefined
+            : Number(request.query.before);
         const history = await options.history(project, before);
-        const usage = await store.usage(project, before === undefined ? undefined : async () => history.named);
+        const usage = await store.usage(
+          project,
+          before === undefined ? undefined : async () => history.named,
+        );
         return {
           bytes: usage.held,
           // With a time: what clearing the history before it frees, and the turns that can no longer be undone.

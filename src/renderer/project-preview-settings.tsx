@@ -6,7 +6,10 @@ import {
 import { Spinner } from "./icons.js";
 import { Button, Disclosure, Switch } from "./ui/index.js";
 import { useEffect, useState } from "react";
-import { isBuiltinPreviewViewport as isBuiltinViewport, PREVIEW_VIEWPORTS } from "../shared/contracts.js";
+import {
+  isBuiltinPreviewViewport as isBuiltinViewport,
+  PREVIEW_VIEWPORTS,
+} from "../shared/contracts.js";
 import type { ProjectPreviewDevice } from "../shared/plugins.js";
 import type {
   BuiltinPreviewViewport,
@@ -16,7 +19,10 @@ import type {
   ProjectState,
 } from "../shared/contracts.js";
 import { inspectProjectPreview, updateProjectRunSettings } from "./api.js";
-import { buildsWebPreview, supportsWebPreview } from "../shared/project-runtime.js";
+import {
+  buildsWebPreview,
+  supportsWebPreview,
+} from "../shared/project-runtime.js";
 import { t } from "./i18n.js";
 
 const PREVIEW_VIEWPORT_LABEL_KEYS = {
@@ -205,11 +211,11 @@ export function ProjectPreviewSettings({
   }
 
   return (
-      <form
-        className="project-settings-form project-run-settings"
-        onSubmit={(event) => void submit(event)}
-      >
-        <div className="ui-dialog-body">
+    <form
+      className="project-settings-form project-run-settings"
+      onSubmit={(event) => void submit(event)}
+    >
+      <div className="ui-dialog-body">
         <section
           className="project-settings-switches"
           aria-label={t("projectSettings.previewAccess")}
@@ -265,9 +271,15 @@ export function ProjectPreviewSettings({
                   }
                 >
                   <option value="auto">{t("projectSettings.mode.auto")}</option>
-                  <option value="script">{t("projectSettings.mode.script")}</option>
-                  <option value="static">{t("projectSettings.mode.static")}</option>
-                  <option value="command">{t("projectSettings.mode.command")}</option>
+                  <option value="script">
+                    {t("projectSettings.mode.script")}
+                  </option>
+                  <option value="static">
+                    {t("projectSettings.mode.static")}
+                  </option>
+                  <option value="command">
+                    {t("projectSettings.mode.command")}
+                  </option>
                 </select>
               </label>
             </div>
@@ -280,9 +292,7 @@ export function ProjectPreviewSettings({
                   placeholder="python3 -m http.server {port} --bind {host}"
                   onChange={(event) => setPreviewCommand(event.target.value)}
                 />
-                <small>
-                  {t("projectSettings.portHint")}
-                </small>
+                <small>{t("projectSettings.portHint")}</small>
               </label>
             ) : null}
             {previewMode === "auto" || previewMode === "script" ? (
@@ -305,7 +315,9 @@ export function ProjectPreviewSettings({
                       )
                     }
                   >
-                    <option value="auto">{t("projectSettings.mode.auto")}</option>
+                    <option value="auto">
+                      {t("projectSettings.mode.auto")}
+                    </option>
                     <option value="npm">npm</option>
                     <option value="pnpm">pnpm</option>
                     <option value="yarn">yarn</option>
@@ -324,9 +336,11 @@ export function ProjectPreviewSettings({
             ) : null}
             {previewMode !== "static" ? (
               <Disclosure
-                summary={previewMode === "command"
-                  ? t("projectSettings.serverPort")
-                  : t("projectSettings.portArguments")}
+                summary={
+                  previewMode === "command"
+                    ? t("projectSettings.serverPort")
+                    : t("projectSettings.portArguments")
+                }
               >
                 <div className="project-settings-section">
                   <label>
@@ -363,7 +377,9 @@ export function ProjectPreviewSettings({
           className="project-settings-group"
           aria-labelledby="preview-playtest-heading"
         >
-          <h3 id="preview-playtest-heading">{t("projectSettings.playtestDefaults")}</h3>
+          <h3 id="preview-playtest-heading">
+            {t("projectSettings.playtestDefaults")}
+          </h3>
           <fieldset
             className="project-settings-section"
             disabled={saving || !webPreviewEnabled}
@@ -392,19 +408,32 @@ export function ProjectPreviewSettings({
                   ))}
                   {previewDevices.map((device) => (
                     <option key={device.id} value={device.id}>
-                      {t("workspace.viewport.device", { title: device.title, width: device.width, height: device.height })}
+                      {t("workspace.viewport.device", {
+                        title: device.title,
+                        width: device.width,
+                        height: device.height,
+                      })}
                     </option>
                   ))}
                   {/* A device whose plugin is gone stays chosen until another is; the preview shows Fit. */}
-                  {!isBuiltinViewport(previewViewport) && !previewDevices.some((device) => device.id === previewViewport) ? (
-                    <option value={previewViewport}>{t("projectSettings.device.missing")}</option>
+                  {!isBuiltinViewport(previewViewport) &&
+                  !previewDevices.some(
+                    (device) => device.id === previewViewport,
+                  ) ? (
+                    <option value={previewViewport}>
+                      {t("projectSettings.device.missing")}
+                    </option>
                   ) : null}
                 </select>
               </label>
             </div>
           </fieldset>
         </section>
-        <Disclosure variant="section" className="project-settings-fold" summary={t("projectSettings.cleanup")}>
+        <Disclosure
+          variant="section"
+          className="project-settings-fold"
+          summary={t("projectSettings.cleanup")}
+        >
           <fieldset
             className="project-settings-section"
             disabled={saving || !webPreviewEnabled}
@@ -431,7 +460,11 @@ export function ProjectPreviewSettings({
           </fieldset>
         </Disclosure>
         {previewActions ? (
-          <Disclosure variant="section" className="project-settings-fold" summary={t("projectSettings.previewActions")}>
+          <Disclosure
+            variant="section"
+            className="project-settings-fold"
+            summary={t("projectSettings.previewActions")}
+          >
             <fieldset
               className="project-settings-preview-actions"
               disabled={saving}
@@ -468,21 +501,21 @@ export function ProjectPreviewSettings({
             {error}
           </p>
         ) : null}
-        </div>
-        <div className="ui-dialog-footer">
-          <Button disabled={saving} onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            variant="primary"
-            type="submit"
-            disabled={saving}
-            icon={saving ? <Spinner size="sm" /> : undefined}
-          >
-            {t("common.save")}
-          </Button>
-        </div>
-      </form>
+      </div>
+      <div className="ui-dialog-footer">
+        <Button disabled={saving} onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
+        <Button
+          variant="primary"
+          type="submit"
+          disabled={saving}
+          icon={saving ? <Spinner size="sm" /> : undefined}
+        >
+          {t("common.save")}
+        </Button>
+      </div>
+    </form>
   );
 }
 

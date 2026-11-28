@@ -42,6 +42,15 @@ export function inspectSeedanceMigration(dataDirectory: string) {
 }
 
 /** The legacy file remains untouched, including its shared Ark credential. */
-export function proposeSeedanceSettings(original: Snapshot, inspected: Awaited<ReturnType<typeof inspectSeedanceMigration>>) {
-  return proposeMediaSettings(original, inspected, "seedance.json", "ohmygame/seedance", SEEDANCE_MIGRATION_REGIONS);
+export function proposeSeedanceSettings(
+  original: Snapshot,
+  inspected: Awaited<ReturnType<typeof inspectSeedanceMigration>>,
+) {
+  return proposeMediaSettings(
+    original,
+    inspected,
+    "seedance.json",
+    "ohmygame/seedance",
+    SEEDANCE_MIGRATION_REGIONS,
+  );
 }

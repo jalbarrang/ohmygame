@@ -89,7 +89,10 @@ export function perfectPixel(image: RgbaImage): PerfectPixelResult | undefined {
 function rgbToGray({ data, width, height }: RgbaImage): Float32Array {
   const gray = new Float32Array(width * height);
   for (let index = 0; index < gray.length; index++)
-    gray[index] = 0.299 * data[index * 4]! + 0.587 * data[index * 4 + 1]! + 0.114 * data[index * 4 + 2]!;
+    gray[index] =
+      0.299 * data[index * 4]! +
+      0.587 * data[index * 4 + 1]! +
+      0.114 * data[index * 4 + 2]!;
   return gray;
 }
 
@@ -102,14 +105,16 @@ function normalizeMinMax(values: Float64Array): Float64Array {
   }
   const result = new Float64Array(values.length);
   if (max - min < 1e-8) return result;
-  for (let index = 0; index < values.length; index++) result[index] = (values[index]! - min) / (max - min);
+  for (let index = 0; index < values.length; index++)
+    result[index] = (values[index]! - min) / (max - min);
   return result;
 }
 
 /** numpy `pad(..., mode="reflect")` index for one axis. */
 function reflect(index: number, size: number): number {
   if (size === 1) return 0;
-  while (index < 0 || index >= size) index = index < 0 ? -index : 2 * (size - 1) - index;
+  while (index < 0 || index >= size)
+    index = index < 0 ? -index : 2 * (size - 1) - index;
   return index;
 }
 
@@ -117,46 +122,92 @@ function reflect(index: number, size: number): number {
  * Column sums of |Sobel x| and row sums of |Sobel y| over the grey image,
  * using the library's correlation with reflected borders.
  */
-function gradientSums(gray: Float32Array, width: number, height: number): { gradX: Float64Array; gradY: Float64Array } {
+function gradientSums(
+  gray: Float32Array,
+  width: number,
+  height: number,
+): { gradX: Float64Array; gradY: Float64Array } {
   const gradX = new Float64Array(width);
   const gradY = new Float64Array(height);
-  const at = (x: number, y: number) => gray[reflect(y, height) * width + reflect(x, width)]!;
+  const at = (x: number, y: number) =>
+    gray[reflect(y, height) * width + reflect(x, width)]!;
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      const gx = -at(x - 1, y - 1) + at(x + 1, y - 1) - 2 * at(x - 1, y) + 2 * at(x + 1, y) - at(x - 1, y + 1) + at(x + 1, y + 1);
-      const gy = -at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1) + at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1);
+      const gx =
+        -at(x - 1, y - 1) +
+        at(x + 1, y - 1) -
+        2 * at(x - 1, y) +
+        2 * at(x + 1, y) -
+        at(x - 1, y + 1) +
+        at(x + 1, y + 1);
+      const gy =
+        -at(x - 1, y - 1) -
+        2 * at(x, y - 1) -
+        at(x + 1, y - 1) +
+        at(x - 1, y + 1) +
+        2 * at(x, y + 1) +
+        at(x + 1, y + 1);
       gradX[x] += Math.abs(gx);
       gradY[y] += Math.abs(gy);
     }
   return { gradX, gradY };
 }
 
-function detectGridScale(gray: Float32Array, width: number, height: number): { gridWidth: number; gridHeight: number } | undefined {
+function detectGridScale(
+  gray: Float32Array,
+  width: number,
+  height: number,
+): { gridWidth: number; gridHeight: number } | undefined {
   let grid = estimateGridFft(gray, width, height);
   if (grid) {
     const pixelX = width / grid.gridWidth;
     const pixelY = height / grid.gridHeight;
-    if (Math.min(pixelX, pixelY) < MIN_SIZE || Math.max(pixelX, pixelY) > MAX_PIXEL_SIZE || pixelX / pixelY > MAX_RATIO || pixelY / pixelX > MAX_RATIO)
+    if (
+      Math.min(pixelX, pixelY) < MIN_SIZE ||
+      Math.max(pixelX, pixelY) > MAX_PIXEL_SIZE ||
+      pixelX / pixelY > MAX_RATIO ||
+      pixelY / pixelX > MAX_RATIO
+    )
       grid = estimateGridGradient(gray, width, height);
   } else grid = estimateGridGradient(gray, width, height);
   if (!grid) return undefined;
   const pixelX = width / grid.gridWidth;
   const pixelY = height / grid.gridHeight;
-  const pixelSize = pixelX / pixelY > MAX_RATIO || pixelY / pixelX > MAX_RATIO
-    ? Math.min(pixelX, pixelY)
-    : (pixelX + pixelY) / 2;
-  if (!Number.isFinite(pixelSize) || pixelSize < MIN_SIZE || Math.max(width, height) / pixelSize < MIN_CELLS) return undefined;
-  return { gridWidth: Math.round(width / pixelSize), gridHeight: Math.round(height / pixelSize) };
+  const pixelSize =
+    pixelX / pixelY > MAX_RATIO || pixelY / pixelX > MAX_RATIO
+      ? Math.min(pixelX, pixelY)
+      : (pixelX + pixelY) / 2;
+  if (
+    !Number.isFinite(pixelSize) ||
+    pixelSize < MIN_SIZE ||
+    Math.max(width, height) / pixelSize < MIN_CELLS
+  )
+    return undefined;
+  return {
+    gridWidth: Math.round(width / pixelSize),
+    gridHeight: Math.round(height / pixelSize),
+  };
 }
 
-function estimateGridFft(source: Float32Array, sourceWidth: number, sourceHeight: number): { gridWidth: number; gridHeight: number } | undefined {
+function estimateGridFft(
+  source: Float32Array,
+  sourceWidth: number,
+  sourceHeight: number,
+): { gridWidth: number; gridHeight: number } | undefined {
   // Zero-padded (or cropped) to a power of two; frequencies are rescaled to the image afterwards.
-  const powerOfTwo = (size: number) => Math.min(2 ** Math.ceil(Math.log2(size)), FFT_MAX_SIDE);
+  const powerOfTwo = (size: number) =>
+    Math.min(2 ** Math.ceil(Math.log2(size)), FFT_MAX_SIDE);
   const width = powerOfTwo(sourceWidth);
   const height = powerOfTwo(sourceHeight);
   const gray = new Float32Array(width * height);
   for (let y = 0; y < Math.min(sourceHeight, height); y++)
-    gray.set(source.subarray(y * sourceWidth, y * sourceWidth + Math.min(sourceWidth, width)), y * width);
+    gray.set(
+      source.subarray(
+        y * sourceWidth,
+        y * sourceWidth + Math.min(sourceWidth, width),
+      ),
+      y * width,
+    );
   const magnitude = fftMagnitude(gray, width, height);
   // 1 - log1p(|F|), normalised over the whole (shifted) spectrum.
   let min = Number.POSITIVE_INFINITY;
@@ -183,8 +234,17 @@ function estimateGridFft(source: Float32Array, sourceWidth: number, sourceHeight
   }
   const scaleRow = detectPeak(smooth1d(normalizeMinMax(rowSum)));
   const scaleColumn = detectPeak(smooth1d(normalizeMinMax(columnSum)));
-  if (scaleRow === undefined || scaleColumn === undefined || scaleColumn <= 0 || scaleRow <= 0) return undefined;
-  return { gridWidth: (scaleColumn * sourceWidth) / width, gridHeight: (scaleRow * sourceHeight) / height };
+  if (
+    scaleRow === undefined ||
+    scaleColumn === undefined ||
+    scaleColumn <= 0 ||
+    scaleRow <= 0
+  )
+    return undefined;
+  return {
+    gridWidth: (scaleColumn * sourceWidth) / width,
+    gridHeight: (scaleRow * sourceHeight) / height,
+  };
 }
 
 function smooth1d(values: Float64Array, size = 17): Float64Array {
@@ -202,12 +262,18 @@ function smooth1d(values: Float64Array, size = 17): Float64Array {
   for (let index = 0; index < values.length; index++)
     for (let offset = -half; offset <= half; offset++) {
       const source = index + offset;
-      if (source >= 0 && source < values.length) result[index] += values[source]! * kernel[offset + half]!;
+      if (source >= 0 && source < values.length)
+        result[index] += values[source]! * kernel[offset + half]!;
     }
   return result;
 }
 
-function detectPeak(projection: Float64Array, peakWidth = PEAK_WIDTH, relativeThreshold = 0.35, minDistance = 6): number | undefined {
+function detectPeak(
+  projection: Float64Array,
+  peakWidth = PEAK_WIDTH,
+  relativeThreshold = 0.35,
+  minDistance = 6,
+): number | undefined {
   const center = Math.floor(projection.length / 2);
   let max = Number.NEGATIVE_INFINITY;
   for (const value of projection) max = Math.max(max, value);
@@ -218,7 +284,10 @@ function detectPeak(projection: Float64Array, peakWidth = PEAK_WIDTH, relativeTh
     let isPeak = true;
     for (let step = 1; step < peakWidth; step++) {
       if (index - step < 0 || index + step >= projection.length) continue;
-      if (projection[index - step + 1]! < projection[index - step]! || projection[index + step - 1]! < projection[index + step]!) {
+      if (
+        projection[index - step + 1]! < projection[index - step]! ||
+        projection[index + step - 1]! < projection[index + step]!
+      ) {
         isPeak = false;
         break;
       }
@@ -226,24 +295,43 @@ function detectPeak(projection: Float64Array, peakWidth = PEAK_WIDTH, relativeTh
     if (!isPeak || projection[index]! < threshold) continue;
     let climb = 0;
     for (let step = index; step > 0; step--) {
-      if (projection[step]! > projection[step - 1]!) climb = Math.abs(projection[index]! - projection[step - 1]!);
+      if (projection[step]! > projection[step - 1]!)
+        climb = Math.abs(projection[index]! - projection[step - 1]!);
       else break;
     }
     let fall = 0;
     for (let step = index; step < projection.length - 1; step++) {
-      if (projection[step]! > projection[step + 1]!) fall = Math.abs(projection[index]! - projection[step + 1]!);
+      if (projection[step]! > projection[step + 1]!)
+        fall = Math.abs(projection[index]! - projection[step + 1]!);
       else break;
     }
     candidates.push({ index, score: Math.max(climb, fall) });
   }
   // Stable sorts by descending score keep the first candidate on ties, as Python does.
-  const left = candidates.filter((candidate) => candidate.index < center - minDistance && candidate.index > center * 0.15).sort((a, b) => b.score - a.score);
-  const right = candidates.filter((candidate) => candidate.index > center + minDistance && candidate.index < center * 1.85).sort((a, b) => b.score - a.score);
+  const left = candidates
+    .filter(
+      (candidate) =>
+        candidate.index < center - minDistance &&
+        candidate.index > center * 0.15,
+    )
+    .sort((a, b) => b.score - a.score);
+  const right = candidates
+    .filter(
+      (candidate) =>
+        candidate.index > center + minDistance &&
+        candidate.index < center * 1.85,
+    )
+    .sort((a, b) => b.score - a.score);
   if (!left.length || !right.length) return undefined;
   return Math.abs(right[0]!.index - left[0]!.index) / 2;
 }
 
-function estimateGridGradient(gray: Float32Array, width: number, height: number, relativeThreshold = 0.2): { gridWidth: number; gridHeight: number } | undefined {
+function estimateGridGradient(
+  gray: Float32Array,
+  width: number,
+  height: number,
+  relativeThreshold = 0.2,
+): { gridWidth: number; gridHeight: number } | undefined {
   const { gradX, gradY } = gradientSums(gray, width, height);
   const peaks = (values: Float64Array) => {
     let max = 0;
@@ -251,7 +339,12 @@ function estimateGridGradient(gray: Float32Array, width: number, height: number,
     const threshold = relativeThreshold * max;
     const found: number[] = [];
     for (let index = 1; index < values.length - 1; index++)
-      if (values[index]! > values[index - 1]! && values[index]! > values[index + 1]! && values[index]! >= threshold && (!found.length || index - found.at(-1)! >= 4))
+      if (
+        values[index]! > values[index - 1]! &&
+        values[index]! > values[index + 1]! &&
+        values[index]! >= threshold &&
+        (!found.length || index - found.at(-1)! >= 4)
+      )
         found.push(index);
     return found;
   };
@@ -259,14 +352,26 @@ function estimateGridGradient(gray: Float32Array, width: number, height: number,
   const peakY = peaks(gradY);
   if (peakX.length < 4 || peakY.length < 4) return undefined;
   const median = (values: number[]) => {
-    const sorted = values.map((value, index) => index ? value - values[index - 1]! : 0).slice(1).sort((a, b) => a - b);
+    const sorted = values
+      .map((value, index) => (index ? value - values[index - 1]! : 0))
+      .slice(1)
+      .sort((a, b) => a - b);
     const middle = Math.floor(sorted.length / 2);
-    return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+    return sorted.length % 2
+      ? sorted[middle]!
+      : (sorted[middle - 1]! + sorted[middle]!) / 2;
   };
-  return { gridWidth: width / median(peakX), gridHeight: height / median(peakY) };
+  return {
+    gridWidth: width / median(peakX),
+    gridHeight: height / median(peakY),
+  };
 }
 
-function findBestGrid(origin: number, range: number, gradient: Float64Array): number {
+function findBestGrid(
+  origin: number,
+  range: number,
+  gradient: Float64Array,
+): number {
   let best = Math.round(origin);
   let max = 0;
   for (const value of gradient) max = Math.max(max, value);
@@ -275,7 +380,11 @@ function findBestGrid(origin: number, range: number, gradient: Float64Array): nu
   for (let offset = -Math.round(range); offset <= Math.round(range); offset++) {
     const candidate = Math.round(origin + offset);
     if (candidate <= 0 || candidate >= gradient.length - 1) continue;
-    if (gradient[candidate]! > gradient[candidate - 1]! && gradient[candidate]! > gradient[candidate + 1]! && gradient[candidate]! > strongest) {
+    if (
+      gradient[candidate]! > gradient[candidate - 1]! &&
+      gradient[candidate]! > gradient[candidate + 1]! &&
+      gradient[candidate]! > strongest
+    ) {
       strongest = gradient[candidate]!;
       best = candidate;
     }
@@ -290,7 +399,11 @@ function findBestGrid(origin: number, range: number, gradient: Float64Array): nu
  * estimated cell count, which cuts off the left of the image whenever the real
  * cells are smaller than the estimate.
  */
-export function refineGrid(size: number, cells: number, gradient: Float64Array): number[] {
+export function refineGrid(
+  size: number,
+  cells: number,
+  gradient: Float64Array,
+): number[] {
   const cell = size / cells;
   const coords: number[] = [];
   let line = findBestGrid(size / 2, cell, gradient);
@@ -308,11 +421,16 @@ export function refineGrid(size: number, cells: number, gradient: Float64Array):
   return coords.sort((a, b) => a - b);
 }
 
-function sampleCenter(image: RgbaImage, xCoords: number[], yCoords: number[]): RgbaImage {
+function sampleCenter(
+  image: RgbaImage,
+  xCoords: number[],
+  yCoords: number[],
+): RgbaImage {
   const width = xCoords.length - 1;
   const height = yCoords.length - 1;
   const data = Buffer.alloc(Math.max(0, width * height * 4));
-  const clamp = (value: number, size: number) => Math.min(size - 1, Math.max(0, Math.trunc(value)));
+  const clamp = (value: number, size: number) =>
+    Math.min(size - 1, Math.max(0, Math.trunc(value)));
   for (let y = 0; y < height; y++) {
     const sourceY = clamp((yCoords[y]! + yCoords[y + 1]!) * 0.5, image.height);
     for (let x = 0; x < width; x++) {
@@ -328,7 +446,11 @@ function sampleCenter(image: RgbaImage, xCoords: number[], yCoords: number[]): R
 function fixSquare(image: RgbaImage): RgbaImage {
   const { width, height, data } = image;
   if (Math.abs(width - height) !== 1) return image;
-  const copy = (nextWidth: number, nextHeight: number, source: (x: number, y: number) => number) => {
+  const copy = (
+    nextWidth: number,
+    nextHeight: number,
+    source: (x: number, y: number) => number,
+  ) => {
     const next = Buffer.alloc(nextWidth * nextHeight * 4);
     for (let y = 0; y < nextHeight; y++)
       for (let x = 0; x < nextWidth; x++) {
@@ -347,12 +469,16 @@ function fixSquare(image: RgbaImage): RgbaImage {
 }
 
 /** |2D DFT| of a grey image whose sides are powers of two. */
-function fftMagnitude(gray: Float32Array, width: number, height: number): Float64Array {
+function fftMagnitude(
+  gray: Float32Array,
+  width: number,
+  height: number,
+): Float64Array {
   const real = Float64Array.from(gray);
   const imaginary = new Float64Array(gray.length);
   const rowReal = new Float64Array(width);
   const rowImaginary = new Float64Array(width);
-    for (let y = 0; y < height; y++) {
+  for (let y = 0; y < height; y++) {
     rowReal.set(real.subarray(y * width, (y + 1) * width));
     rowImaginary.fill(0);
     fftRadix2(rowReal, rowImaginary, false);
@@ -361,19 +487,27 @@ function fftMagnitude(gray: Float32Array, width: number, height: number): Float6
   }
   const columnReal = new Float64Array(height);
   const columnImaginary = new Float64Array(height);
-    const magnitude = new Float64Array(gray.length);
+  const magnitude = new Float64Array(gray.length);
   for (let x = 0; x < width; x++) {
     for (let y = 0; y < height; y++) {
       columnReal[y] = real[y * width + x]!;
       columnImaginary[y] = imaginary[y * width + x]!;
     }
     fftRadix2(columnReal, columnImaginary, false);
-    for (let y = 0; y < height; y++) magnitude[y * width + x] = Math.hypot(columnReal[y]!, columnImaginary[y]!);
+    for (let y = 0; y < height; y++)
+      magnitude[y * width + x] = Math.hypot(
+        columnReal[y]!,
+        columnImaginary[y]!,
+      );
   }
   return magnitude;
 }
 
-function fftRadix2(real: Float64Array, imaginary: Float64Array, inverse: boolean): void {
+function fftRadix2(
+  real: Float64Array,
+  imaginary: Float64Array,
+  inverse: boolean,
+): void {
   const size = real.length;
   for (let index = 1, bit = 0; index < size; index++) {
     let mask = size >> 1;
@@ -394,14 +528,18 @@ function fftRadix2(real: Float64Array, imaginary: Float64Array, inverse: boolean
       for (let offset = 0; offset < length / 2; offset++) {
         const even = start + offset;
         const odd = even + length / 2;
-        const oddReal = real[odd]! * twiddleReal - imaginary[odd]! * twiddleImaginary;
-        const oddImaginary = real[odd]! * twiddleImaginary + imaginary[odd]! * twiddleReal;
+        const oddReal =
+          real[odd]! * twiddleReal - imaginary[odd]! * twiddleImaginary;
+        const oddImaginary =
+          real[odd]! * twiddleImaginary + imaginary[odd]! * twiddleReal;
         real[odd] = real[even]! - oddReal;
         imaginary[odd] = imaginary[even]! - oddImaginary;
         real[even] = real[even]! + oddReal;
         imaginary[even] = imaginary[even]! + oddImaginary;
-        const nextReal = twiddleReal * stepReal - twiddleImaginary * stepImaginary;
-        twiddleImaginary = twiddleReal * stepImaginary + twiddleImaginary * stepReal;
+        const nextReal =
+          twiddleReal * stepReal - twiddleImaginary * stepImaginary;
+        twiddleImaginary =
+          twiddleReal * stepImaginary + twiddleImaginary * stepReal;
         twiddleReal = nextReal;
       }
     }

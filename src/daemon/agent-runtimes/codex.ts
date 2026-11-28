@@ -33,8 +33,14 @@ import {
   acquireCodexServer,
   type CodexServerLease,
 } from "./codex-server-pool.js";
-import { NativeSessionExpiredError, type NativeUsage } from "./native-session.js";
-import type { AgentContextUsage, QuestionnaireInput } from "../../shared/contracts.js";
+import {
+  NativeSessionExpiredError,
+  type NativeUsage,
+} from "./native-session.js";
+import type {
+  AgentContextUsage,
+  QuestionnaireInput,
+} from "../../shared/contracts.js";
 import { runtimeStartupError } from "./compatibility.js";
 import { importCodexImage } from "./codex-images.js";
 import { BRIDGE_SERVER_NAME } from "./tool-bridge.js";
@@ -76,17 +82,34 @@ export function foldUsageReport(
     // The first report reconstructs what the thread already held: its total,
     // less the request the report is for.
     if (figures.baselineOutput === undefined)
-      figures.baselineOutput = Math.max(0, totalOutput - number(last.outputTokens));
+      figures.baselineOutput = Math.max(
+        0,
+        totalOutput - number(last.outputTokens),
+      );
     figures.lastTotalOutput = totalOutput;
   }
   const prompt = number(last.inputTokens);
   if (prompt > 0) {
     const key = total
-      ? JSON.stringify(["total", total.inputTokens, total.cachedInputTokens, total.cacheWriteInputTokens, total.outputTokens])
-      : JSON.stringify(["last", prompt, number(last.cachedInputTokens), number(last.outputTokens)]);
+      ? JSON.stringify([
+          "total",
+          total.inputTokens,
+          total.cachedInputTokens,
+          total.cacheWriteInputTokens,
+          total.outputTokens,
+        ])
+      : JSON.stringify([
+          "last",
+          prompt,
+          number(last.cachedInputTokens),
+          number(last.outputTokens),
+        ]);
     if (key !== figures.cacheReportKey) {
       figures.prompt += prompt;
-      figures.cached += Math.max(0, Math.min(number(last.cachedInputTokens), prompt));
+      figures.cached += Math.max(
+        0,
+        Math.min(number(last.cachedInputTokens), prompt),
+      );
       figures.cacheReportKey = key;
     }
   }
@@ -97,17 +120,29 @@ export function turnFiguresAt(
   figures: TurnFigures,
   endedAt: number,
 ): { tokensPerSecond?: number; cacheHitPercent?: number } | undefined {
-  const output = figures.lastTotalOutput !== undefined && figures.baselineOutput !== undefined
-    ? figures.lastTotalOutput - figures.baselineOutput
-    : undefined;
-  const seconds = figures.startedAt !== undefined
-    ? (endedAt - figures.startedAt) / 1000
-    : undefined;
-  const cacheHitPercent = figures.prompt > 0
-    ? Math.round((figures.cached / figures.prompt) * 100)
-    : undefined;
-  if (output !== undefined && output > 0 && seconds !== undefined && seconds > 0)
-    return { tokensPerSecond: Math.round(output / seconds), ...(cacheHitPercent !== undefined ? { cacheHitPercent } : {}) };
+  const output =
+    figures.lastTotalOutput !== undefined &&
+    figures.baselineOutput !== undefined
+      ? figures.lastTotalOutput - figures.baselineOutput
+      : undefined;
+  const seconds =
+    figures.startedAt !== undefined
+      ? (endedAt - figures.startedAt) / 1000
+      : undefined;
+  const cacheHitPercent =
+    figures.prompt > 0
+      ? Math.round((figures.cached / figures.prompt) * 100)
+      : undefined;
+  if (
+    output !== undefined &&
+    output > 0 &&
+    seconds !== undefined &&
+    seconds > 0
+  )
+    return {
+      tokensPerSecond: Math.round(output / seconds),
+      ...(cacheHitPercent !== undefined ? { cacheHitPercent } : {}),
+    };
   return cacheHitPercent !== undefined ? { cacheHitPercent } : undefined;
 }
 
@@ -137,7 +172,11 @@ interface CodexTurn {
   bridged: BridgeResults;
   figures: TurnFigures;
   /** The latest report's usage, to record the turn's figures with. */
-  lastUsage?: { usage: NativeUsage; contextWindow?: number; contextTokens?: number };
+  lastUsage?: {
+    usage: NativeUsage;
+    contextWindow?: number;
+    contextTokens?: number;
+  };
 }
 
 /**
@@ -208,7 +247,9 @@ export class CodexDriver implements NativeDriver {
         bridged: new BridgeResults(),
         figures: { startedAt: Date.now(), prompt: 0, cached: 0 },
       };
-      turn.ready = new Promise<void>((ready) => { turn.identified = ready; });
+      turn.ready = new Promise<void>((ready) => {
+        turn.identified = ready;
+      });
       this.#turn = turn;
       server
         .request<{ turn?: { id?: string } }>("turn/start", {
@@ -220,7 +261,11 @@ export class CodexDriver implements NativeDriver {
           model: this.context.model,
           collaborationMode: {
             mode: input.readOnly ? "plan" : "default",
-            settings: { model: this.context.model, reasoning_effort: this.context.reasoningLevel ?? null, developer_instructions: null },
+            settings: {
+              model: this.context.model,
+              reasoning_effort: this.context.reasoningLevel ?? null,
+              developer_instructions: null,
+            },
           },
           permissions: input.readOnly ? READ_PROFILE : this.#writeProfile,
         })
@@ -237,10 +282,14 @@ export class CodexDriver implements NativeDriver {
             turn.identified?.();
             if (!turn.turnId) {
               this.#turn = undefined;
-              resolve({ status: "failed", error: "Codex did not identify the turn" });
+              resolve({
+                status: "failed",
+                error: "Codex did not identify the turn",
+              });
               return;
             }
-            for (const event of pending) this.#notification(event.method, event.params);
+            for (const event of pending)
+              this.#notification(event.method, event.params);
           },
           (cause) => {
             if (this.#turn !== turn) return;
@@ -275,7 +324,14 @@ export class CodexDriver implements NativeDriver {
     const threadId = await this.#thread(server, sink);
     sink.compaction("start");
     const outcome = await new Promise<NativeTurnOutcome>((resolve) => {
-      const turn: CodexTurn = { sink, signal, resolve, images: new Map(), bridged: new BridgeResults(), figures: { startedAt: Date.now(), prompt: 0, cached: 0 } };
+      const turn: CodexTurn = {
+        sink,
+        signal,
+        resolve,
+        images: new Map(),
+        bridged: new BridgeResults(),
+        figures: { startedAt: Date.now(), prompt: 0, cached: 0 },
+      };
       this.#turn = turn;
       server.request("thread/compact/start", { threadId }).catch((cause) => {
         if (this.#turn !== turn) return;
@@ -331,7 +387,8 @@ export class CodexDriver implements NativeDriver {
           {
             notification: (method, params) =>
               this.#notification(method, params),
-            request: (method, params, requestId) => this.#request(method, params, requestId),
+            request: (method, params, requestId) =>
+              this.#request(method, params, requestId),
             exit: (failure) => {
               this.#cancelInputs();
               this.#lease = undefined;
@@ -342,8 +399,12 @@ export class CodexDriver implements NativeDriver {
                 turn.signal.aborted
                   ? { status: "aborted" }
                   : {
-                      status: "failed", error: failure, resumable: Boolean(this.#threadId),
-                      ...(turn.pending ? { inputAccepted: false as const } : {}),
+                      status: "failed",
+                      error: failure,
+                      resumable: Boolean(this.#threadId),
+                      ...(turn.pending
+                        ? { inputAccepted: false as const }
+                        : {}),
                     },
               );
             },
@@ -387,8 +448,14 @@ export class CodexDriver implements NativeDriver {
         // ignoring resume overrides. Apply the transition explicitly, then verify
         // before delivering another prompt. Never weaken the profile check.
         if (resumed.activePermissionProfile?.id === READ_PROFILE) {
-          await server.request("thread/settings/update", { threadId: this.#threadId, permissions: this.#writeProfile });
-          resumed = await server.request("thread/resume", { threadId: this.#threadId, ...settings });
+          await server.request("thread/settings/update", {
+            threadId: this.#threadId,
+            permissions: this.#writeProfile,
+          });
+          resumed = await server.request("thread/resume", {
+            threadId: this.#threadId,
+            ...settings,
+          });
         }
         requireCodexPermissionProfile(resumed, this.#writeProfile);
         const id = resumed.thread?.id ?? this.#threadId;
@@ -440,15 +507,20 @@ export class CodexDriver implements NativeDriver {
       return;
     }
     const nestedTurnId = record(params.turn)?.id;
-    const turnId = typeof params.turnId === "string"
-      ? params.turnId
-      : nestedTurnId;
+    const turnId =
+      typeof params.turnId === "string" ? params.turnId : nestedTurnId;
     if (typeof nestedTurnId === "string" && nestedTurnId !== turnId) return;
     if (typeof turnId === "string" && this.#endedTurns.has(turnId)) return;
     // Manual compaction identifies its turn by turn/started rather than an RPC response.
-    if (turn && !turn.turnId && method === "turn/started" && typeof turnId === "string")
+    if (
+      turn &&
+      !turn.turnId &&
+      method === "turn/started" &&
+      typeof turnId === "string"
+    )
       turn.turnId = turnId;
-    if (turn && (turn.finishing || !turn.turnId || turnId !== turn.turnId)) return;
+    if (turn && (turn.finishing || !turn.turnId || turnId !== turn.turnId))
+      return;
     // A resumed thread reports its total before any turn; it is the baseline
     // the next turn's spending is measured from, not spending of its own.
     if (method === "thread/tokenUsage/updated")
@@ -457,14 +529,23 @@ export class CodexDriver implements NativeDriver {
     const sink = turn.sink;
     switch (method) {
       case "item/agentMessage/delta":
-        if (typeof params.itemId === "string" && !turn.asyncQuestions?.deliveries.has(params.itemId) && typeof params.delta === "string" && params.delta) {
+        if (
+          typeof params.itemId === "string" &&
+          !turn.asyncQuestions?.deliveries.has(params.itemId) &&
+          typeof params.delta === "string" &&
+          params.delta
+        ) {
           sink.retryRecovered?.();
           sink.text(params.itemId, params.delta);
         }
         return;
       case "item/reasoning/summaryTextDelta":
       case "item/reasoning/textDelta":
-        if (typeof params.itemId === "string" && typeof params.delta === "string" && params.delta) {
+        if (
+          typeof params.itemId === "string" &&
+          typeof params.delta === "string" &&
+          params.delta
+        ) {
           sink.retryRecovered?.();
           sink.thinking(params.itemId, params.delta);
         }
@@ -477,9 +558,15 @@ export class CodexDriver implements NativeDriver {
       }
       case "item/completed": {
         const item = record(params.item) ?? {};
-        if (item.type === "agentMessage" && typeof item.id === "string" && typeof item.text === "string" && item.text)
+        if (
+          item.type === "agentMessage" &&
+          typeof item.id === "string" &&
+          typeof item.text === "string" &&
+          item.text
+        )
           sink.retryRecovered?.();
-        if (!this.#showAsyncQuestion(turn, item)) this.#itemCompleted(sink, item);
+        if (!this.#showAsyncQuestion(turn, item))
+          this.#itemCompleted(sink, item);
         return;
       }
       case "item/commandExecution/outputDelta":
@@ -497,9 +584,10 @@ export class CodexDriver implements NativeDriver {
             cacheRead: number(last.cachedInputTokens),
             cacheWrite: number(last.cacheWriteInputTokens),
           };
-          const contextWindow = typeof usage?.modelContextWindow === "number"
-            ? usage.modelContextWindow
-            : undefined;
+          const contextWindow =
+            typeof usage?.modelContextWindow === "number"
+              ? usage.modelContextWindow
+              : undefined;
           turn.lastUsage = {
             usage: message,
             contextWindow,
@@ -516,7 +604,9 @@ export class CodexDriver implements NativeDriver {
         if (params.willRetry === true) {
           const count = /^Reconnecting\.\.\. (\d+)\/(\d+)$/.exec(message);
           sink.retryStart?.({
-            ...(count ? { attempt: Number(count[1]), maxAttempts: Number(count[2]) } : {}),
+            ...(count
+              ? { attempt: Number(count[1]), maxAttempts: Number(count[2]) }
+              : {}),
             errorMessage: message,
           });
         } else {
@@ -536,7 +626,8 @@ export class CodexDriver implements NativeDriver {
 
   /** Async questions are messages. A reply steers the originating turn; there is no RPC waiter to answer. */
   #showAsyncQuestion(turn: CodexTurn, item: Record<string, unknown>): boolean {
-    if (item.type !== "agentMessage" || typeof item.id !== "string") return false;
+    if (item.type !== "agentMessage" || typeof item.id !== "string")
+      return false;
     const id = item.id;
     if (turn.asyncQuestions?.deliveries.has(id)) return true;
     if (item.delivery !== "async" || !item.questions) return false;
@@ -551,38 +642,63 @@ export class CodexDriver implements NativeDriver {
     const server = this.#lease!.server;
     const threadId = this.#threadId!;
     const expectedTurnId = turn.turnId!;
-    const questions = turn.asyncQuestions ??= { controller: new AbortController(), deliveries: new Map(), unanswered: new Map() };
+    const questions = (turn.asyncQuestions ??= {
+      controller: new AbortController(),
+      deliveries: new Map(),
+      unanswered: new Map(),
+    });
     const signal = AbortSignal.any([turn.signal, questions.controller.signal]);
     questions.deliveries.set(id, undefined);
     questions.unanswered.set(id, item);
     const showMessage = () => {
       if (questions.unanswered.delete(id)) this.#itemCompleted(turn.sink, item);
     };
-    const showCard = async () => turn.sink.requestUserInput({ ...input, blocking: false }, {
-      callId: id, signal, allowAutomatic: false,
-      deliver: (answers) => {
-        if (turn.finishing || signal.aborted) throw new Error("The Codex turn has ended");
-        const text = JSON.stringify(answers.map((answer) => ({
-          question: input.questions.find((question) => question.id === answer.questionId)!.prompt,
-          answer: answer.label,
-        })));
-        const delivery = server.request<{ turnId: string }>("turn/steer", {
-          threadId, expectedTurnId, input: [{ type: "text", text, text_elements: [] }],
-        }).then((response) => {
-          if (response.turnId !== expectedTurnId) throw new Error("Codex did not confirm the answer for this turn");
-          questions.unanswered.delete(id);
-        });
-        questions.deliveries.set(id, delivery);
-        return delivery;
+    const showCard = async () =>
+      turn.sink.requestUserInput(
+        { ...input, blocking: false },
+        {
+          callId: id,
+          signal,
+          allowAutomatic: false,
+          deliver: (answers) => {
+            if (turn.finishing || signal.aborted)
+              throw new Error("The Codex turn has ended");
+            const text = JSON.stringify(
+              answers.map((answer) => ({
+                question: input.questions.find(
+                  (question) => question.id === answer.questionId,
+                )!.prompt,
+                answer: answer.label,
+              })),
+            );
+            const delivery = server
+              .request<{ turnId: string }>("turn/steer", {
+                threadId,
+                expectedTurnId,
+                input: [{ type: "text", text, text_elements: [] }],
+              })
+              .then((response) => {
+                if (response.turnId !== expectedTurnId)
+                  throw new Error(
+                    "Codex did not confirm the answer for this turn",
+                  );
+                questions.unanswered.delete(id);
+              });
+            questions.deliveries.set(id, delivery);
+            return delivery;
+          },
+        },
+      );
+    void showCard().then(
+      (result) => {
+        if (result.cancelled) showMessage();
       },
-    });
-    void showCard().then((result) => {
-      if (result.cancelled) showMessage();
-    }, (cause) => {
-      if (!questions.unanswered.has(id)) return;
-      turn.sink.error?.(String(cause));
-      showMessage();
-    });
+      (cause) => {
+        if (!questions.unanswered.has(id)) return;
+        turn.sink.error?.(String(cause));
+        showMessage();
+      },
+    );
     return true;
   }
 
@@ -590,7 +706,8 @@ export class CodexDriver implements NativeDriver {
     const turn = this.#turn;
     if (turn?.asyncQuestions) {
       // The turn is ending, so its open cards close. Their messages stay readable in the chat.
-      for (const item of turn.asyncQuestions.unanswered.values()) this.#itemCompleted(turn.sink, item);
+      for (const item of turn.asyncQuestions.unanswered.values())
+        this.#itemCompleted(turn.sink, item);
       turn.asyncQuestions.unanswered.clear();
       turn.asyncQuestions.controller.abort();
     }
@@ -883,9 +1000,15 @@ export class CodexDriver implements NativeDriver {
   ): Promise<unknown> {
     const turn = this.#turn;
     await turn?.ready;
-    const matches = turn && !this.#disposed && this.#turn === turn && !turn.finishing &&
-      !turn.signal.aborted && typeof turn.turnId === "string" &&
-      params.threadId === this.#threadId && params.turnId === turn.turnId;
+    const matches =
+      turn &&
+      !this.#disposed &&
+      this.#turn === turn &&
+      !turn.finishing &&
+      !turn.signal.aborted &&
+      typeof turn.turnId === "string" &&
+      params.threadId === this.#threadId &&
+      params.turnId === turn.turnId;
     if (method === "item/tool/call") {
       if (!matches) throw new Error("No matching turn is running");
       const callId = String(params.callId ?? "");
@@ -910,8 +1033,7 @@ export class CodexDriver implements NativeDriver {
         success: !outcome.isError,
       };
     }
-    if (!matches)
-      return refusal(method);
+    if (!matches) return refusal(method);
     const approval = codexApproval(method, params);
     if (approval) {
       // Planning never stops to ask: what Codex would ask about is not reading.
@@ -920,7 +1042,8 @@ export class CodexDriver implements NativeDriver {
         ...(typeof params.itemId === "string" ? { callId: params.itemId } : {}),
         signal: turn.signal,
       });
-      if (turn.signal.aborted || turn.finishing || this.#turn !== turn) return refusal(method);
+      if (turn.signal.aborted || turn.finishing || this.#turn !== turn)
+        return refusal(method);
       return codexAnswer(method, params, decision);
     }
     if (method === "item/tool/requestUserInput") {
@@ -930,14 +1053,30 @@ export class CodexDriver implements NativeDriver {
       this.#inputRequests.set(requestId, controller);
       try {
         const result = await turn.sink.requestUserInput(input, {
-          callId: `codex:${requestId}`, signal: AbortSignal.any([turn.signal, controller.signal]),
+          callId: `codex:${requestId}`,
+          signal: AbortSignal.any([turn.signal, controller.signal]),
           // App action confirmations use this same protocol without a trusted discriminator.
           allowAutomatic: false,
         });
-        if (result.cancelled || controller.signal.aborted || turn.signal.aborted || this.#turn !== turn || turn.finishing) return { answers: {} };
-        return { answers: Object.fromEntries(result.answers.map((answer) => [answer.questionId, { answers: answer.values ?? [answer.value] }])) };
+        if (
+          result.cancelled ||
+          controller.signal.aborted ||
+          turn.signal.aborted ||
+          this.#turn !== turn ||
+          turn.finishing
+        )
+          return { answers: {} };
+        return {
+          answers: Object.fromEntries(
+            result.answers.map((answer) => [
+              answer.questionId,
+              { answers: answer.values ?? [answer.value] },
+            ]),
+          ),
+        };
       } finally {
-        if (this.#inputRequests.get(requestId) === controller) this.#inputRequests.delete(requestId);
+        if (this.#inputRequests.get(requestId) === controller)
+          this.#inputRequests.delete(requestId);
       }
     }
     if (method === "mcpServer/elicitation/request")
@@ -947,24 +1086,49 @@ export class CodexDriver implements NativeDriver {
 }
 
 function expiredThread(cause: unknown): boolean {
-  return /thread (?:not found|.*does not exist)|no rollout found|failed to (?:load|find).*rollout|not found.*thread/i.test(String(cause));
+  return /thread (?:not found|.*does not exist)|no rollout found|failed to (?:load|find).*rollout|not found.*thread/i.test(
+    String(cause),
+  );
 }
 
-function interruptTurn(server: CodexAppServer, threadId: string, turnId: string): Promise<void> {
-  return server.request("turn/interrupt", { threadId, turnId }, INTERRUPT_TIMEOUT_MS)
-    .then(() => {}, () => {});
+function interruptTurn(
+  server: CodexAppServer,
+  threadId: string,
+  turnId: string,
+): Promise<void> {
+  return server
+    .request("turn/interrupt", { threadId, turnId }, INTERRUPT_TIMEOUT_MS)
+    .then(
+      () => {},
+      () => {},
+    );
 }
 
 /** Named Skills go as Codex's own Skill items; one that was not staged is asked for in words. */
-function codexInput(input: NativeTurnInput, skillsRoot?: string): Array<Record<string, unknown>> {
+function codexInput(
+  input: NativeTurnInput,
+  skillsRoot?: string,
+): Array<Record<string, unknown>> {
   const skills = (input.skills ?? []).map((name) => {
-    const file = skillsRoot ? path.join(skillsRoot, name, "SKILL.md") : undefined;
+    const file = skillsRoot
+      ? path.join(skillsRoot, name, "SKILL.md")
+      : undefined;
     return { name, ...(file && existsSync(file) ? { path: file } : {}) };
   });
-  const unstaged = skills.filter((skill) => !skill.path).map((skill) => skill.name);
+  const unstaged = skills
+    .filter((skill) => !skill.path)
+    .map((skill) => skill.name);
   return [
-    { type: "text", text: unstaged.length ? `${skillInstruction(unstaged)}\n\n${input.text}` : input.text, text_elements: [] },
-    ...skills.flatMap((skill) => skill.path ? [{ type: "skill", name: skill.name, path: skill.path }] : []),
+    {
+      type: "text",
+      text: unstaged.length
+        ? `${skillInstruction(unstaged)}\n\n${input.text}`
+        : input.text,
+      text_elements: [],
+    },
+    ...skills.flatMap((skill) =>
+      skill.path ? [{ type: "skill", name: skill.name, path: skill.path }] : [],
+    ),
     ...input.images.map((image) => ({
       type: "image",
       url: `data:${image.mimeType};base64,${image.data}`,

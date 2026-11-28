@@ -47,11 +47,16 @@ export function ProviderResponsesTransport({
     }
   }
   return (
-    <section className="settings-card settings-responses-transport" aria-label={t("responsesTransport.label")}>
+    <section
+      className="settings-card settings-responses-transport"
+      aria-label={t("responsesTransport.label")}
+    >
       <div className="settings-row">
         <div className="settings-row-text">
           <strong id={id}>{t("responsesTransport.title")}</strong>
-          <span title={t("responsesTransport.hint")}>{t("responsesTransport.shortHint")}</span>
+          <span title={t("responsesTransport.hint")}>
+            {t("responsesTransport.shortHint")}
+          </span>
         </div>
         <Select<ResponsesTransportMode>
           size="sm"
@@ -62,7 +67,10 @@ export function ProviderResponsesTransport({
           options={[
             { value: "auto", label: t("customProvider.automatic") },
             { value: "sse", label: "HTTP / SSE" },
-            { value: "websocket", label: t("responsesTransport.preferWebSocket") },
+            {
+              value: "websocket",
+              label: t("responsesTransport.preferWebSocket"),
+            },
           ]}
         />
       </div>

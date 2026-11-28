@@ -130,9 +130,25 @@
   margin: 0 0 var(--space-3);
 }
 
-.design-doc-text .markdown-content h1 { margin-bottom: var(--space-4); font-size: 26px; font-weight: var(--weight-semibold); line-height: 1.3; }
-.design-doc-text .markdown-content h2 { margin-top: 32px; font-size: var(--text-xl); font-weight: var(--weight-semibold); line-height: 1.35; scroll-margin-top: var(--space-4); }
-.design-doc-text .markdown-content h3 { margin-top: 20px; font-size: var(--text-lg); font-weight: var(--weight-medium); scroll-margin-top: var(--space-4); }
+.design-doc-text .markdown-content h1 {
+  margin-bottom: var(--space-4);
+  font-size: 26px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+.design-doc-text .markdown-content h2 {
+  margin-top: 32px;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  scroll-margin-top: var(--space-4);
+}
+.design-doc-text .markdown-content h3 {
+  margin-top: 20px;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  scroll-margin-top: var(--space-4);
+}
 
 .design-doc-text .markdown-content blockquote {
   padding: var(--space-2) var(--space-3);
@@ -171,8 +187,16 @@
 
 /* A narrow panel reads without the outline. */
 @container (max-width: 560px) {
-  .design-doc-outline { display: none; }
-  .design-doc-page { padding: var(--space-4); }
-  .design-doc.is-split { flex-direction: column; }
-  .design-doc.is-split .design-doc-source { box-shadow: inset 0 -1px 0 var(--color-border); }
+  .design-doc-outline {
+    display: none;
+  }
+  .design-doc-page {
+    padding: var(--space-4);
+  }
+  .design-doc.is-split {
+    flex-direction: column;
+  }
+  .design-doc.is-split .design-doc-source {
+    box-shadow: inset 0 -1px 0 var(--color-border);
+  }
 }

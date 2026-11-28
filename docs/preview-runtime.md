@@ -21,11 +21,11 @@ the saved configuration and ignores disabled drafts.
 **Startup directory** stays inside the workspace, including after resolving
 symlinks. Preview modes are:
 
-| Mode | Behavior |
-| --- | --- |
-| Auto | Run the configured package script when available; otherwise serve `index.html`. |
-| Package script | Run the configured script, `dev` by default. |
-| Static files | Serve the selected folder's `index.html` without installing dependencies. |
+| Mode           | Behavior                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Auto           | Run the configured package script when available; otherwise serve `index.html`.          |
+| Package script | Run the configured script, `dev` by default.                                             |
+| Static files   | Serve the selected folder's `index.html` without installing dependencies.                |
 | Custom command | Run a local server command in the selected directory, without a Node dependency install. |
 
 Static directory index pages redirect to a trailing-slash URL while preserving

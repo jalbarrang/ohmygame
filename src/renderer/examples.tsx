@@ -1,13 +1,22 @@
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ExampleSummary } from "../shared/examples.js";
-import { createProject, getExampleCover, listExamples, playExample, waitForRuntime } from "./api.js";
+import {
+  createProject,
+  getExampleCover,
+  listExamples,
+  playExample,
+  waitForRuntime,
+} from "./api.js";
 import { Spinner, Maximize, Pencil, Play, X } from "./icons.js";
 import { projectTypeLabel } from "./project-types.js";
 import { t } from "./i18n.js";
 
 /** Packaged examples and object URLs for their covers, revoked on unmount. */
-export function useExamples(): { examples: ExampleSummary[]; covers: Record<string, string> } {
+export function useExamples(): {
+  examples: ExampleSummary[];
+  covers: Record<string, string>;
+} {
   const serviceGeneration = useReadyRuntimeGeneration();
   const [examples, setExamples] = useState<ExampleSummary[]>([]);
   const [covers, setCovers] = useState<Record<string, string>>({});
@@ -16,17 +25,22 @@ export function useExamples(): { examples: ExampleSummary[]; covers: Record<stri
     let disposed = false;
     const coverUrls: string[] = [];
     setCovers({});
-    void waitForRuntime().then(listExamples).then(async (list) => {
-      if (disposed) return;
-      setExamples(list);
-      for (const example of list) {
-        const cover = await getExampleCover(example.id).catch(() => undefined);
-        if (disposed || !cover) continue;
-        const url = URL.createObjectURL(cover);
-        coverUrls.push(url);
-        setCovers((current) => ({ ...current, [example.id]: url }));
-      }
-    }).catch(() => undefined);
+    void waitForRuntime()
+      .then(listExamples)
+      .then(async (list) => {
+        if (disposed) return;
+        setExamples(list);
+        for (const example of list) {
+          const cover = await getExampleCover(example.id).catch(
+            () => undefined,
+          );
+          if (disposed || !cover) continue;
+          const url = URL.createObjectURL(cover);
+          coverUrls.push(url);
+          setCovers((current) => ({ ...current, [example.id]: url }));
+        }
+      })
+      .catch(() => undefined);
     return () => {
       disposed = true;
       for (const url of coverUrls) URL.revokeObjectURL(url);
@@ -41,7 +55,13 @@ export function useExamples(): { examples: ExampleSummary[]; covers: Record<stri
  * into a new project and opens it. `children` are extra cards for the row.
  * Cards show the example's name; `showType` adds its project type, for rows that mix types.
  */
-export function ExampleShelf({ examples, covers, showType = false, onOpenProject, children }: {
+export function ExampleShelf({
+  examples,
+  covers,
+  showType = false,
+  onOpenProject,
+  children,
+}: {
   examples: readonly ExampleSummary[];
   covers: Record<string, string>;
   showType?: boolean;
@@ -57,7 +77,11 @@ export function ExampleShelf({ examples, covers, showType = false, onOpenProject
     setRemixingId(example.id);
     setRemixError(undefined);
     try {
-      const project = await createProject({ type: example.type, exampleId: example.id, name: example.name });
+      const project = await createProject({
+        type: example.type,
+        exampleId: example.id,
+        name: example.name,
+      });
       onOpenProject(project.id);
     } catch (cause) {
       setRemixError(cause instanceof Error ? cause.message : String(cause));
@@ -70,24 +94,54 @@ export function ExampleShelf({ examples, covers, showType = false, onOpenProject
       <div className="home-whats-new-grid">
         {examples.map((example) => (
           <div className="home-explore-card" key={example.id}>
-            <button className="home-whats-new-item" type="button" onClick={() => { setRemixError(undefined); setPlaying(example); }} aria-label={t("examples.playName", { name: example.name })} title={example.description}>
-              <span className="home-whats-new-icon home-explore-cover" aria-hidden="true">
-                {covers[example.id] ? <img src={covers[example.id]} alt="" /> : null}
-                <span className="home-explore-play"><Play size="sm" />{t("examples.play")}</span>
+            <button
+              className="home-whats-new-item"
+              type="button"
+              onClick={() => {
+                setRemixError(undefined);
+                setPlaying(example);
+              }}
+              aria-label={t("examples.playName", { name: example.name })}
+              title={example.description}
+            >
+              <span
+                className="home-whats-new-icon home-explore-cover"
+                aria-hidden="true"
+              >
+                {covers[example.id] ? (
+                  <img src={covers[example.id]} alt="" />
+                ) : null}
+                <span className="home-explore-play">
+                  <Play size="sm" />
+                  {t("examples.play")}
+                </span>
               </span>
               <span className="home-whats-new-copy">
                 <strong>{example.name}</strong>
-                {showType ? <small>{projectTypeLabel(example.type)}</small> : null}
+                {showType ? (
+                  <small>{projectTypeLabel(example.type)}</small>
+                ) : null}
               </span>
             </button>
-            <button className="home-explore-remix" type="button" disabled={remixingId !== undefined} onClick={() => void remix(example)} title={t("examples.remixTitle")}>
-              <Pencil size="sm" />{t("examples.remix")}
+            <button
+              className="home-explore-remix"
+              type="button"
+              disabled={remixingId !== undefined}
+              onClick={() => void remix(example)}
+              title={t("examples.remixTitle")}
+            >
+              <Pencil size="sm" />
+              {t("examples.remix")}
             </button>
           </div>
         ))}
         {children}
       </div>
-      {remixError && !playing ? <p className="home-notice" role="alert">{remixError}</p> : null}
+      {remixError && !playing ? (
+        <p className="home-notice" role="alert">
+          {remixError}
+        </p>
+      ) : null}
       {playing ? (
         <ExamplePlayer
           example={playing}
@@ -103,7 +157,14 @@ export function ExampleShelf({ examples, covers, showType = false, onOpenProject
 }
 
 /** Plays an example's static build in place, with a way to remix it into a project. */
-export function ExamplePlayer({ example, coverUrl, remixing, error, onRemix, onClose }: {
+export function ExamplePlayer({
+  example,
+  coverUrl,
+  remixing,
+  error,
+  onRemix,
+  onClose,
+}: {
   example: ExampleSummary;
   coverUrl?: string;
   remixing: boolean;
@@ -118,9 +179,16 @@ export function ExamplePlayer({ example, coverUrl, remixing, error, onRemix, onC
   useEffect(() => {
     let disposed = false;
     void playExample(example.id)
-      .then((result) => { if (!disposed) setUrl(result.url); })
-      .catch((cause) => { if (!disposed) setLoadError(cause instanceof Error ? cause.message : String(cause)); });
-    return () => { disposed = true; };
+      .then((result) => {
+        if (!disposed) setUrl(result.url);
+      })
+      .catch((cause) => {
+        if (!disposed)
+          setLoadError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => {
+      disposed = true;
+    };
   }, [example.id]);
 
   useEffect(() => {
@@ -137,8 +205,19 @@ export function ExamplePlayer({ example, coverUrl, remixing, error, onRemix, onC
   }
 
   return (
-    <div className="example-player-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="example-player" ref={playerRef} role="dialog" aria-modal="true" aria-label={t("examples.playName", { name: example.name })}>
+    <div
+      className="example-player-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="example-player"
+        ref={playerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("examples.playName", { name: example.name })}
+      >
         <div className="example-player-stage">
           {url ? (
             <iframe
@@ -149,7 +228,14 @@ export function ExamplePlayer({ example, coverUrl, remixing, error, onRemix, onC
             />
           ) : (
             <div className="example-player-status" role="status">
-              {loadError ?? <><Spinner size="md" /><span>{t("examples.loadingName", { name: example.name })}</span></>}
+              {loadError ?? (
+                <>
+                  <Spinner size="md" />
+                  <span>
+                    {t("examples.loadingName", { name: example.name })}
+                  </span>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -158,17 +244,47 @@ export function ExamplePlayer({ example, coverUrl, remixing, error, onRemix, onC
             {coverUrl ? <img src={coverUrl} alt="" /> : null}
             <div>
               <strong>{example.name}</strong>
-              <span>{t("examples.exampleType", { type: projectTypeLabel(example.type) })}</span>
-              {error ? <p className="example-player-error" role="alert">{error}</p> : <p>{example.description}</p>}
+              <span>
+                {t("examples.exampleType", {
+                  type: projectTypeLabel(example.type),
+                })}
+              </span>
+              {error ? (
+                <p className="example-player-error" role="alert">
+                  {error}
+                </p>
+              ) : (
+                <p>{example.description}</p>
+              )}
             </div>
           </div>
           <div className="example-player-actions">
-            <button className="example-player-remix" type="button" disabled={remixing} onClick={onRemix} title={t("examples.remixTitle")}>
+            <button
+              className="example-player-remix"
+              type="button"
+              disabled={remixing}
+              onClick={onRemix}
+              title={t("examples.remixTitle")}
+            >
               {remixing ? <Spinner size="sm" /> : <Pencil size="sm" />}
               {t("examples.remix")}
             </button>
-            <button type="button" onClick={() => void toggleFullscreen()} title={t("common.fullscreen")} aria-label={t("common.fullscreen")}><Maximize size="md" /></button>
-            <button type="button" onClick={onClose} title={t("common.close")} aria-label={t("common.close")}><X size="md" /></button>
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              title={t("common.fullscreen")}
+              aria-label={t("common.fullscreen")}
+            >
+              <Maximize size="md" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              title={t("common.close")}
+              aria-label={t("common.close")}
+            >
+              <X size="md" />
+            </button>
           </div>
         </div>
       </section>

@@ -17,12 +17,21 @@ const AUTHORIZE_PATH = "/v1/game-auth/authorize";
  * The account service published games sign in with: the same choice the daemon makes for
  * their manifests, and only over HTTPS.
  */
-export function gameSignInIssuer(environment: NodeJS.ProcessEnv): string | undefined {
-  const value = environment.OHMYGAME_ACCOUNT_ISSUER ?? environment.CLOUD_API_URL ?? environment.PUBLISH_API_URL;
+export function gameSignInIssuer(
+  environment: NodeJS.ProcessEnv,
+): string | undefined {
+  const value =
+    environment.OHMYGAME_ACCOUNT_ISSUER ??
+    environment.CLOUD_API_URL ??
+    environment.PUBLISH_API_URL;
   if (!value) return undefined;
   try {
     const url = new URL(value.replace(/\/+$/, ""));
-    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash
       ? url.href.replace(/\/+$/, "")
       : undefined;
   } catch {
@@ -38,9 +47,13 @@ export function gameSignInIssuer(environment: NodeJS.ProcessEnv): string | undef
 export function isLocalSignInPage(value: string): boolean {
   try {
     const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") &&
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
       ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
-      !url.username && !url.password && url.pathname.startsWith("/v1/game-auth/");
+      !url.username &&
+      !url.password &&
+      url.pathname.startsWith("/v1/game-auth/")
+    );
   } catch {
     return false;
   }
@@ -57,7 +70,12 @@ export function isGameSignInRequest(
   try {
     const url = new URL(details.url);
     const expected = new URL(`${issuer}${AUTHORIZE_PATH}`);
-    return url.origin === expected.origin && url.pathname === expected.pathname && !url.username && !url.password;
+    return (
+      url.origin === expected.origin &&
+      url.pathname === expected.pathname &&
+      !url.username &&
+      !url.password
+    );
   } catch {
     return false;
   }
@@ -99,7 +117,10 @@ export function guardGameSignInWindow(child: BrowserWindow): void {
 function isLocalPage(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+    return (
+      url.protocol === "http:" &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    );
   } catch {
     return false;
   }

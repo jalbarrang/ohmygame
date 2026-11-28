@@ -41,7 +41,9 @@ export interface PixelArtCheckBatch {
   shared?: { sameSize: boolean; sameBaseline: boolean; colors: number };
 }
 
-export function parseHexColor(value: string): [number, number, number] | undefined {
+export function parseHexColor(
+  value: string,
+): [number, number, number] | undefined {
   const match = /^#([0-9a-f]{6})$/i.exec(value);
   if (!match) return undefined;
   const number = Number.parseInt(match[1]!, 16);

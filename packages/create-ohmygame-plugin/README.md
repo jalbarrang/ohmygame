@@ -13,13 +13,13 @@ the plugin's publisher, and for what the plugin adds. Pass options after `--` to
 npm create ohmygame-plugin my-plugin -- --publisher you --parts skills,panel --yes
 ```
 
-| Part | Adds |
-| --- | --- |
-| `skills` | A Skill for the agent |
-| `panel` | A panel and a command that opens it |
-| `native` | Native code with a tool for the agent and a command |
-| `mcp` | A local MCP server |
-| `projectType` | A project type with a template |
+| Part          | Adds                                                |
+| ------------- | --------------------------------------------------- |
+| `skills`      | A Skill for the agent                               |
+| `panel`       | A panel and a command that opens it                 |
+| `native`      | Native code with a tool for the agent and a command |
+| `mcp`         | A local MCP server                                  |
+| `projectType` | A project type with a template                      |
 
 The folder is a package named `@you/my-plugin`, with both UI languages, a
 README and a GitHub Actions workflow that attaches it to a GitHub release when

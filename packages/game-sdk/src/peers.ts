@@ -20,7 +20,9 @@ import { isRecord } from "./multiplayer-protocol.js";
 export type PeerStatus = "connecting" | "open" | "failed";
 
 /** Public STUN servers, which tell a page its public address; both answer from mainland China. */
-export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
+export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] },
+];
 /** Rooms with more players connect none: every page would hold a connection to each other one. */
 export const P2P_MAX_PLAYERS = 8;
 /** How long a connection may take to open before it is given up. */
@@ -66,14 +68,18 @@ export class PeerMesh {
   /** Players whose connection was given up, and when the offering page may try again. */
   private readonly failed = new Map<string, number>();
   private wanted = new Set<string>();
-  private readonly factory?: new (configuration: RTCConfiguration) => RTCPeerConnection;
+  private readonly factory?: new (
+    configuration: RTCConfiguration,
+  ) => RTCPeerConnection;
   private readonly iceServers: RTCIceServer[];
 
   constructor(
     private readonly hooks: PeerHooks,
     options: PeerOptions = {},
   ) {
-    this.factory = options.peerConnection ?? (typeof RTCPeerConnection === "function" ? RTCPeerConnection : undefined);
+    this.factory =
+      options.peerConnection ??
+      (typeof RTCPeerConnection === "function" ? RTCPeerConnection : undefined);
     this.iceServers = options.iceServers ?? DEFAULT_ICE_SERVERS;
   }
 
@@ -92,7 +98,8 @@ export class PeerMesh {
 
   /** Whether a state or message would reach anyone directly now. */
   get open(): boolean {
-    for (const peer of this.peers.values()) if (peer.status === "open") return true;
+    for (const peer of this.peers.values())
+      if (peer.status === "open") return true;
     return false;
   }
 
@@ -102,41 +109,67 @@ export class PeerMesh {
     if (!this.available || me === undefined) return;
     const others = players.filter((id) => id !== me);
     this.wanted = new Set(others.length < P2P_MAX_PLAYERS ? others : []);
-    for (const id of [...this.peers.keys()]) if (!this.wanted.has(id)) this.drop(id);
-    for (const id of [...this.failed.keys()]) if (!this.wanted.has(id)) this.failed.delete(id);
+    for (const id of [...this.peers.keys()])
+      if (!this.wanted.has(id)) this.drop(id);
+    for (const id of [...this.failed.keys()])
+      if (!this.wanted.has(id)) this.failed.delete(id);
     const now = Date.now();
     for (const id of this.wanted)
-      if (me < id && !this.peers.has(id) && (this.failed.get(id) ?? 0) <= now) void this.offer(id);
+      if (me < id && !this.peers.has(id) && (this.failed.get(id) ?? 0) <= now)
+        void this.offer(id);
   }
 
   /** Connection setup another player sent through the service. */
   async receive(from: string, data: unknown): Promise<void> {
     const me = this.hooks.playerId();
-    if (!this.available || me === undefined || from === me || !isRecord(data)) return;
+    if (!this.available || me === undefined || from === me || !isRecord(data))
+      return;
     try {
-      const description = isRecord(data.description) ? data.description : undefined;
-      if (description?.type === "offer" && typeof description.sdp === "string") {
+      const description = isRecord(data.description)
+        ? data.description
+        : undefined;
+      if (
+        description?.type === "offer" &&
+        typeof description.sdp === "string"
+      ) {
         // The lower ID offers; an offer the other way is a mistake, not a second connection.
-        if (me < from || (!this.wanted.has(from) && this.peers.size >= P2P_MAX_PLAYERS - 1)) return;
+        if (
+          me < from ||
+          (!this.wanted.has(from) && this.peers.size >= P2P_MAX_PLAYERS - 1)
+        )
+          return;
         // A new offer replaces the connection before it, as when the other page tries again.
         this.drop(from);
         this.failed.delete(from);
         const peer = this.create(from);
-        await peer.pc.setRemoteDescription({ type: "offer", sdp: description.sdp });
+        await peer.pc.setRemoteDescription({
+          type: "offer",
+          sdp: description.sdp,
+        });
         await this.addIncoming(peer);
         await peer.pc.setLocalDescription(await peer.pc.createAnswer());
         if (this.peers.get(from) !== peer) return;
-        this.hooks.signal(from, { description: { type: "answer", sdp: peer.pc.localDescription!.sdp } });
-      } else if (description?.type === "answer" && typeof description.sdp === "string") {
+        this.hooks.signal(from, {
+          description: { type: "answer", sdp: peer.pc.localDescription!.sdp },
+        });
+      } else if (
+        description?.type === "answer" &&
+        typeof description.sdp === "string"
+      ) {
         const peer = this.peers.get(from);
         if (!peer || peer.pc.remoteDescription) return;
-        await peer.pc.setRemoteDescription({ type: "answer", sdp: description.sdp });
+        await peer.pc.setRemoteDescription({
+          type: "answer",
+          sdp: description.sdp,
+        });
         await this.addIncoming(peer);
       }
       if (Array.isArray(data.candidates)) {
         const peer = this.peers.get(from);
         if (!peer) return;
-        for (const candidate of data.candidates.slice(0, 32)) if (isRecord(candidate)) peer.incoming.push(candidate as RTCIceCandidateInit);
+        for (const candidate of data.candidates.slice(0, 32))
+          if (isRecord(candidate))
+            peer.incoming.push(candidate as RTCIceCandidateInit);
         if (peer.pc.remoteDescription) await this.addIncoming(peer);
       }
     } catch {
@@ -165,7 +198,8 @@ export class PeerMesh {
     for (const peer of this.peers.values()) {
       const target = peer[channel];
       if (peer.status !== "open" || target.readyState !== "open") continue;
-      if (channel === "states" && target.bufferedAmount > STATE_BUFFER_LIMIT) continue;
+      if (channel === "states" && target.bufferedAmount > STATE_BUFFER_LIMIT)
+        continue;
       try {
         target.send((text ??= JSON.stringify(packet)));
       } catch {
@@ -179,7 +213,9 @@ export class PeerMesh {
     try {
       await peer.pc.setLocalDescription(await peer.pc.createOffer());
       if (this.peers.get(id) !== peer) return;
-      this.hooks.signal(id, { description: { type: "offer", sdp: peer.pc.localDescription!.sdp } });
+      this.hooks.signal(id, {
+        description: { type: "offer", sdp: peer.pc.localDescription!.sdp },
+      });
     } catch {
       this.fail(id);
     }
@@ -188,8 +224,16 @@ export class PeerMesh {
   private create(id: string): Peer {
     const pc = new this.factory!({ iceServers: this.iceServers });
     // Both sides make the same two channels, so neither waits to be told of the other's.
-    const states = pc.createDataChannel("states", { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 });
-    const messages = pc.createDataChannel("messages", { negotiated: true, id: 1 });
+    const states = pc.createDataChannel("states", {
+      negotiated: true,
+      id: 0,
+      ordered: false,
+      maxRetransmits: 0,
+    });
+    const messages = pc.createDataChannel("messages", {
+      negotiated: true,
+      id: 1,
+    });
     const peer: Peer = {
       pc,
       states,
@@ -197,7 +241,10 @@ export class PeerMesh {
       status: "connecting",
       outgoing: [],
       incoming: [],
-      timeout: setTimeout(() => peer.status !== "open" && this.fail(id), P2P_CONNECT_TIMEOUT_MS),
+      timeout: setTimeout(
+        () => peer.status !== "open" && this.fail(id),
+        P2P_CONNECT_TIMEOUT_MS,
+      ),
     };
     this.peers.set(id, peer);
     pc.onicecandidate = (event) => {
@@ -210,7 +257,12 @@ export class PeerMesh {
       }, CANDIDATE_BATCH_MS);
     };
     const opened = () => {
-      if (this.peers.get(id) !== peer || states.readyState !== "open" || messages.readyState !== "open") return;
+      if (
+        this.peers.get(id) !== peer ||
+        states.readyState !== "open" ||
+        messages.readyState !== "open"
+      )
+        return;
       peer.status = "open";
       clearTimeout(peer.timeout);
     };
@@ -220,14 +272,22 @@ export class PeerMesh {
     states.onclose = closed;
     messages.onclose = closed;
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed" || pc.connectionState === "closed") closed();
+      if (pc.connectionState === "failed" || pc.connectionState === "closed")
+        closed();
     };
-    states.onmessage = (event) => this.deliver(id, peer, event, this.hooks.state);
-    messages.onmessage = (event) => this.deliver(id, peer, event, this.hooks.message);
+    states.onmessage = (event) =>
+      this.deliver(id, peer, event, this.hooks.state);
+    messages.onmessage = (event) =>
+      this.deliver(id, peer, event, this.hooks.message);
     return peer;
   }
 
-  private deliver(id: string, peer: Peer, event: MessageEvent, to: (from: string, packet: unknown) => void): void {
+  private deliver(
+    id: string,
+    peer: Peer,
+    event: MessageEvent,
+    to: (from: string, packet: unknown) => void,
+  ): void {
     if (this.peers.get(id) !== peer || typeof event.data !== "string") return;
     let packet: unknown;
     try {

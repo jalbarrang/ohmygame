@@ -3,7 +3,10 @@
 // kept for each panel of each project apart from the project's chats. The
 // page draws it; `src/daemon/plugin-assistant.ts` runs it.
 
-import { readPluginModelRequest, type PluginModelImage } from "./plugin-models.js";
+import {
+  readPluginModelRequest,
+  type PluginModelImage,
+} from "./plugin-models.js";
 
 export interface PluginAssistantRequest {
   /** What the person said. */
@@ -29,8 +32,18 @@ export interface PluginAssistantToolUse {
 
 /** The conversation as the page draws it: the person's messages, and each of the assistant's steps. */
 export type PluginAssistantEntry =
-  | { role: "user"; text: string; /** How many images came with it, which aren't kept. */ images?: number; at: string }
-  | { role: "assistant"; text: string; tools?: PluginAssistantToolUse[]; at: string };
+  | {
+      role: "user";
+      text: string;
+      /** How many images came with it, which aren't kept. */ images?: number;
+      at: string;
+    }
+  | {
+      role: "assistant";
+      text: string;
+      tools?: PluginAssistantToolUse[];
+      at: string;
+    };
 
 /** How a run is going, as the page hears it. */
 export type PluginAssistantEvent =
@@ -38,7 +51,13 @@ export type PluginAssistantEvent =
   | { type: "text"; text: string }
   /** It uses one of the plugin's tools. */
   | { type: "tool"; id: string; name: string; input: unknown }
-  | { type: "tool.result"; id: string; name: string; result: string; error?: true };
+  | {
+      type: "tool.result";
+      id: string;
+      name: string;
+      result: string;
+      error?: true;
+    };
 
 export interface PluginAssistantResult {
   /** The assistant's last text. */
@@ -62,14 +81,31 @@ export const PLUGIN_ASSISTANT_LIMITS = {
 } as const;
 
 /** Checks a run's request from a plugin, returning it or why it is refused. */
-export function readPluginAssistantRequest(value: unknown): { ok: true; request: PluginAssistantRequest } | { ok: false; error: string } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, error: "An assistant request is an object" };
-  const { text, images, system, model, maxTokens, ...rest } = value as Record<string, unknown>;
+export function readPluginAssistantRequest(
+  value: unknown,
+):
+  | { ok: true; request: PluginAssistantRequest }
+  | { ok: false; error: string } {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return { ok: false, error: "An assistant request is an object" };
+  const { text, images, system, model, maxTokens, ...rest } = value as Record<
+    string,
+    unknown
+  >;
   const other = Object.keys(rest)[0];
-  if (other) return { ok: false, error: `An assistant request has no ${other}` };
-  if (typeof text !== "string") return { ok: false, error: "text is what the person said" };
+  if (other)
+    return { ok: false, error: `An assistant request has no ${other}` };
+  if (typeof text !== "string")
+    return { ok: false, error: "text is what the person said" };
   // The same checks as one request to a model, which a step is.
-  const read = readPluginModelRequest({ system, model, maxTokens, messages: [{ role: "user", text, ...(images !== undefined ? { images } : {}) }] });
+  const read = readPluginModelRequest({
+    system,
+    model,
+    maxTokens,
+    messages: [
+      { role: "user", text, ...(images !== undefined ? { images } : {}) },
+    ],
+  });
   if (!read.ok) return read;
   const message = read.request.messages[0]!;
   return {

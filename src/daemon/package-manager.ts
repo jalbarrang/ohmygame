@@ -46,15 +46,18 @@ export async function resolvePackageManager(
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
-  return (await packageManagerFromFiles(workspacePath)) ?? {
-    manager: "npm",
-    source: "Default: no package manager declaration or lockfile",
-  };
+  return (
+    (await packageManagerFromFiles(workspacePath)) ?? {
+      manager: "npm",
+      source: "Default: no package manager declaration or lockfile",
+    }
+  );
 }
 
 export async function packageManagerFromFiles(directory: string) {
   for (const [file, manager] of PACKAGE_MANAGER_FILES) {
-    if (await exists(path.join(directory, file))) return { manager, source: file };
+    if (await exists(path.join(directory, file)))
+      return { manager, source: file };
   }
 }
 
@@ -151,7 +154,8 @@ export function packageManagerRunArguments(
   script: string,
   arguments_: string[] = [],
 ): string[] {
-  if (manager === "npm" && arguments_.length) return ["run", script, "--", ...arguments_];
+  if (manager === "npm" && arguments_.length)
+    return ["run", script, "--", ...arguments_];
   return ["run", script, ...arguments_];
 }
 

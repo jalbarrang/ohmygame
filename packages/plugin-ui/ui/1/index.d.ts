@@ -67,7 +67,12 @@ export interface OmgCommandButtonAttributes {
 /** `<omg-table label>`: a semantic table with stable keyed rows and cells. Text is always inserted as text; a Node cell is slotted without cloning so its state, listeners and plugin styles survive updates. Callers own sorting, loading and actions. Wide tables scroll inside their labelled region. */
 export interface OmgTableElement extends HTMLElement {
   /** Unique column keys, headings, optional width and alignment. */
-  columns: Array<{ key: string; heading: string; align?: "left" | "right"; width?: string }>;
+  columns: Array<{
+    key: string;
+    heading: string;
+    align?: "left" | "right";
+    width?: string;
+  }>;
   /** Unique row keys and cells by column key; Node cells belong to this table while mounted. */
   rows: Array<{ key: string; cells: Record<string, string | Node> }>;
 }
@@ -139,8 +144,7 @@ export interface OmgLogAttributes {
 export interface OmgStepsElement extends HTMLElement {}
 
 /** The attributes of `<omg-steps>`, as a page writes them. */
-export interface OmgStepsAttributes {
-}
+export interface OmgStepsAttributes {}
 
 /** `<omg-step heading state open>`: one step of an `omg-steps` flow. */
 export interface OmgStepElement extends HTMLElement {}
@@ -540,8 +544,7 @@ export interface OmgCardAttributes {
 export interface OmgListElement extends HTMLElement {}
 
 /** The attributes of `<omg-list>`, as a page writes them. */
-export interface OmgListAttributes {
-}
+export interface OmgListAttributes {}
 
 /** `<omg-list-item heading description>`: a row: an icon, a title and a line under it, then a value and buttons at its end. */
 export interface OmgListItemElement extends HTMLElement {}
@@ -714,7 +717,14 @@ export interface OmgPopoverAttributes {
 /** `<omg-menu label>`: an action menu. Arrow keys, Home/End and typeahead move through enabled actions. Enter/Space selects, Esc returns to the trigger. */
 export interface OmgMenuElement extends HTMLElement {
   /** Actions; values must be unique. Setting items preserves the focused action by value when possible. */
-  items: Array<{ value: string; label: string; description?: string; disabled?: boolean; danger?: boolean; checked?: boolean }>;
+  items: Array<{
+    value: string;
+    label: string;
+    description?: string;
+    disabled?: boolean;
+    danger?: boolean;
+    checked?: boolean;
+  }>;
   /** Showing state; programmatic changes are silent. */
   open: boolean;
 }
@@ -819,7 +829,7 @@ declare global {
     /** Search text changed, or a manual-filter list opened; caller owns fetching and stale-result protection. */
     "omg-query": CustomEvent<{ query: string }>;
     /** Rejected selection; previous files remain available. */
-    "omg-reject": CustomEvent<{ files: File[], reason: "accept" | "multiple" }>;
+    "omg-reject": CustomEvent<{ files: File[]; reason: "accept" | "multiple" }>;
     /** Selected action, after closing the menu. */
     "omg-select": CustomEvent<{ value: string }>;
     /** The person opened a tab. */

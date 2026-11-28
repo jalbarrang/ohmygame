@@ -5,8 +5,15 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { DaemonRuntime } from "./daemon-process.js";
 import { pluginFrameNavigationAllowed } from "../shared/plugin-ui-protocol.js";
-import { embedNavigationAllowed, embedOrigin } from "../shared/library-embeds.js";
-import { GAME_SIGN_IN_WINDOW_OPTIONS, guardGameSignInWindow, isGameSignInRequest } from "./game-sign-in.js";
+import {
+  embedNavigationAllowed,
+  embedOrigin,
+} from "../shared/library-embeds.js";
+import {
+  GAME_SIGN_IN_WINDOW_OPTIONS,
+  guardGameSignInWindow,
+  isGameSignInRequest,
+} from "./game-sign-in.js";
 
 const moduleDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(moduleDirectory, "../..");
@@ -37,16 +44,25 @@ interface CreateWindowOptions {
   beforeLoad?: (window: BrowserWindow) => void;
 }
 
-export function isValidPlaytestViewport(value: unknown): value is { width: number; height: number } {
+export function isValidPlaytestViewport(
+  value: unknown,
+): value is { width: number; height: number } {
   if (!value || typeof value !== "object") return false;
   const viewport = value as { width?: unknown; height?: unknown };
-  return Number.isInteger(viewport.width) && Number.isInteger(viewport.height) &&
-    Number(viewport.width) >= 240 && Number(viewport.width) <= 8192 &&
-    Number(viewport.height) >= 240 && Number(viewport.height) <= 8192;
+  return (
+    Number.isInteger(viewport.width) &&
+    Number.isInteger(viewport.height) &&
+    Number(viewport.width) >= 240 &&
+    Number(viewport.width) <= 8192 &&
+    Number(viewport.height) >= 240 &&
+    Number(viewport.height) <= 8192
+  );
 }
 
 function defaultWindowBounds(minWidth = 960, minHeight = 640) {
-  const workArea = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const workArea = screen.getDisplayNearestPoint(
+    screen.getCursorScreenPoint(),
+  ).workArea;
   const width = Math.min(1200, Math.floor(workArea.width * 0.9));
   const height = Math.min(780, Math.floor(workArea.height * 0.88));
   return {
@@ -59,39 +75,48 @@ function defaultWindowBounds(minWidth = 960, minHeight = 640) {
   };
 }
 
-export async function createDesktopWindow(options: CreateWindowOptions): Promise<BrowserWindow> {
+export async function createDesktopWindow(
+  options: CreateWindowOptions,
+): Promise<BrowserWindow> {
   const rendererTarget = options.rendererUrl
     ? new URL(options.rendererUrl).href
     : options.rendererFile
       ? pathToFileURL(path.resolve(options.rendererFile)).href
       : undefined;
   if (!rendererTarget) throw new Error("A renderer URL or file is required");
-  const loadTarget = options.rendererHash ? `${rendererTarget}${options.rendererHash}` : rendererTarget;
+  const loadTarget = options.rendererHash
+    ? `${rendererTarget}${options.rendererHash}`
+    : rendererTarget;
 
-  const platformWindowOptions = process.platform === "darwin" && !options.nativeTitleBar
-    ? {
-        titleBarStyle: "hiddenInset" as const,
-        ...(options.sidebarVibrancy ? {
-          // The buttons' circles start 2px inside this box, so y: 16 centres
-          // them on the 48px title bar's middle (24px), with its tabs.
-          trafficLightPosition: { x: 24, y: 16 },
-          backgroundColor: "#00000000",
-          transparent: true,
-          vibrancy: "sidebar" as const,
-          visualEffectState: "active" as const,
-        } : {}),
-      }
-    : process.platform === "win32" && options.integratedWindowControls
-      ? { titleBarStyle: "hidden" as const }
-    : {};
+  const platformWindowOptions =
+    process.platform === "darwin" && !options.nativeTitleBar
+      ? {
+          titleBarStyle: "hiddenInset" as const,
+          ...(options.sidebarVibrancy
+            ? {
+                // The buttons' circles start 2px inside this box, so y: 16 centres
+                // them on the 48px title bar's middle (24px), with its tabs.
+                trafficLightPosition: { x: 24, y: 16 },
+                backgroundColor: "#00000000",
+                transparent: true,
+                vibrancy: "sidebar" as const,
+                visualEffectState: "active" as const,
+              }
+            : {}),
+        }
+      : process.platform === "win32" && options.integratedWindowControls
+        ? { titleBarStyle: "hidden" as const }
+        : {};
   const window = new BrowserWindow({
     icon: path.resolve(repositoryRoot, "build/icon.ico"),
-    ...(options.contentSize ? {
-      ...options.contentSize,
-      minWidth: options.minWidth ?? 960,
-      minHeight: options.minHeight ?? 640,
-      useContentSize: true,
-    } : defaultWindowBounds(options.minWidth, options.minHeight)),
+    ...(options.contentSize
+      ? {
+          ...options.contentSize,
+          minWidth: options.minWidth ?? 960,
+          minHeight: options.minHeight ?? 640,
+          useContentSize: true,
+        }
+      : defaultWindowBounds(options.minWidth, options.minHeight)),
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#171717" : "#ffffff",
     show: false,
     ...platformWindowOptions,
@@ -111,18 +136,30 @@ export async function createDesktopWindow(options: CreateWindowOptions): Promise
   // page still asks is destroyed, and reading its webContents would throw.
   window.webContents.ipc.on("ohmygame:desktop-runtime", (event) => {
     const frame = event.senderFrame;
-    event.returnValue = frame && !window.isDestroyed() && frame === window.webContents.mainFrame && isRendererPage(frame.url, rendererTarget)
-      ? { url: options.runtime.url, token: options.runtime.token }
-      : null;
+    event.returnValue =
+      frame &&
+      !window.isDestroyed() &&
+      frame === window.webContents.mainFrame &&
+      isRendererPage(frame.url, rendererTarget)
+        ? { url: options.runtime.url, token: options.runtime.token }
+        : null;
   });
 
   window.webContents.setWindowOpenHandler((details) => {
     if (isGameSignInRequest(details, options.gameSignInIssuer))
-      return { action: "allow", overrideBrowserWindowOptions: { ...GAME_SIGN_IN_WINDOW_OPTIONS, parent: window } };
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          ...GAME_SIGN_IN_WINDOW_OPTIONS,
+          parent: window,
+        },
+      };
     if (isExternalUrl(details.url)) void openInBrowser(details.url);
     return { action: "deny" };
   });
-  window.webContents.on("did-create-window", (child) => guardGameSignInWindow(child));
+  window.webContents.on("did-create-window", (child) =>
+    guardGameSignInWindow(child),
+  );
   installZoomShortcuts(window.webContents);
   window.webContents.on("will-navigate", (event, url) => {
     if (!isRendererPage(url, rendererTarget)) event.preventDefault();
@@ -138,16 +175,25 @@ export async function createDesktopWindow(options: CreateWindowOptions): Promise
   // Where each frame's current navigation started, so a redirect is held to
   // the site it was meant for even on a frame's first load.
   const navigationStarts = new Map<number, string>();
-  window.webContents.ipc.handle("ohmygame:library-embed", (event, url: unknown) => {
-    const frame = event.senderFrame;
-    const origin = typeof url === "string" ? embedOrigin(url) : undefined;
-    if (!frame || frame !== window.webContents.mainFrame || !isRendererPage(frame.url, rendererTarget) || !origin)
-      throw new Error("The Library can only embed an https page");
-    embedded.add(origin);
-  });
+  window.webContents.ipc.handle(
+    "ohmygame:library-embed",
+    (event, url: unknown) => {
+      const frame = event.senderFrame;
+      const origin = typeof url === "string" ? embedOrigin(url) : undefined;
+      if (
+        !frame ||
+        frame !== window.webContents.mainFrame ||
+        !isRendererPage(frame.url, rendererTarget) ||
+        !origin
+      )
+        throw new Error("The Library can only embed an https page");
+      embedded.add(origin);
+    },
+  );
   window.webContents.on("will-frame-navigate", (event) => {
     if (event.isMainFrame || !event.frame) return;
-    if (!embedNavigationAllowed(event.frame.url, event.url, embedded)) event.preventDefault();
+    if (!embedNavigationAllowed(event.frame.url, event.url, embedded))
+      event.preventDefault();
   });
   window.webContents.on("did-start-navigation", (event) => {
     if (event.isMainFrame || event.isSameDocument || !event.frame) return;
@@ -155,8 +201,12 @@ export async function createDesktopWindow(options: CreateWindowOptions): Promise
   });
   window.webContents.on("will-redirect", (event) => {
     if (event.isMainFrame || !event.frame) return;
-    const start = navigationStarts.get(event.frame.frameTreeNodeId) ?? event.frame.url;
-    if (!embedNavigationAllowed(event.frame.url, event.url, embedded) || !embedNavigationAllowed(start, event.url, embedded))
+    const start =
+      navigationStarts.get(event.frame.frameTreeNodeId) ?? event.frame.url;
+    if (
+      !embedNavigationAllowed(event.frame.url, event.url, embedded) ||
+      !embedNavigationAllowed(start, event.url, embedded)
+    )
       event.preventDefault();
   });
   // A plugin page's frame stays within its own plugin's files.
@@ -164,7 +214,10 @@ export async function createDesktopWindow(options: CreateWindowOptions): Promise
   if (pluginUiUrl)
     window.webContents.on("will-frame-navigate", (event) => {
       if (event.isMainFrame || !event.frame) return;
-      if (!pluginFrameNavigationAllowed(event.frame.url, event.url, pluginUiUrl)) event.preventDefault();
+      if (
+        !pluginFrameNavigationAllowed(event.frame.url, event.url, pluginUiUrl)
+      )
+        event.preventDefault();
     });
   // A hidden window, such as an agent's playtest, runs the game out of
   // sight, so it must not be heard either.
@@ -191,13 +244,18 @@ function isRendererPage(value: string, rendererTarget: string): boolean {
 function isExternalUrl(value: string): boolean {
   try {
     const protocol = new URL(value).protocol;
-    return protocol === "http:" || protocol === "https:" || protocol === "mailto:";
+    return (
+      protocol === "http:" || protocol === "https:" || protocol === "mailto:"
+    );
   } catch {
     return false;
   }
 }
 
-export async function waitForRenderer(url: string, timeoutMs = 15_000): Promise<void> {
+export async function waitForRenderer(
+  url: string,
+  timeoutMs = 15_000,
+): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {

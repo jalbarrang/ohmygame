@@ -7,10 +7,21 @@ import { useReadyRuntimeGeneration } from "./runtime-connection.js";
 // The sidebar and project card can use the same image at the same time.
 const images = new ImagePreviews();
 
-export function useProjectImagePreview(project: ProjectState, kind: "cover" | "logo" | undefined) {
+export function useProjectImagePreview(
+  project: ProjectState,
+  kind: "cover" | "logo" | undefined,
+) {
   const { id, updatedAt } = project;
   const runtime = useReadyRuntimeGeneration();
-  const load = useCallback(() => kind === "logo" ? getProjectLogo(id) : getProjectCover(id), [id, kind]);
+  const load = useCallback(
+    () => (kind === "logo" ? getProjectLogo(id) : getProjectCover(id)),
+    [id, kind],
+  );
   // The project timestamp requests a check. The image's bytes decide whether to change the URL.
-  return useImagePreview(kind ? JSON.stringify([id, kind]) : undefined, `${runtime}:${updatedAt}`, load, images);
+  return useImagePreview(
+    kind ? JSON.stringify([id, kind]) : undefined,
+    `${runtime}:${updatedAt}`,
+    load,
+    images,
+  );
 }

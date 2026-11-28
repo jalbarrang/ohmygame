@@ -22,16 +22,26 @@ export type AgentRuntimeId = BuiltInAgentRuntimeId | PluginAgentRuntimeId;
 
 const PLUGIN_AGENT_ID = /^agent(?:\.[a-z0-9]+(?:-[a-z0-9]+)*){3}$/;
 
-export function pluginAgentRuntimeId(pluginId: string, agentId: string): PluginAgentRuntimeId {
+export function pluginAgentRuntimeId(
+  pluginId: string,
+  agentId: string,
+): PluginAgentRuntimeId {
   return `agent.${pluginId.replace("/", ".")}.${agentId}`;
 }
 
-export function isPluginAgentRuntimeId(value: unknown): value is PluginAgentRuntimeId {
+export function isPluginAgentRuntimeId(
+  value: unknown,
+): value is PluginAgentRuntimeId {
   return typeof value === "string" && PLUGIN_AGENT_ID.test(value);
 }
 
-export function isBuiltInAgentRuntimeId(value: unknown): value is BuiltInAgentRuntimeId {
-  return typeof value === "string" && (AGENT_RUNTIME_IDS as readonly string[]).includes(value);
+export function isBuiltInAgentRuntimeId(
+  value: unknown,
+): value is BuiltInAgentRuntimeId {
+  return (
+    typeof value === "string" &&
+    (AGENT_RUNTIME_IDS as readonly string[]).includes(value)
+  );
 }
 
 export const ACCOUNT_RUNTIME_IDS = ["claude-code-cli", "codex-cli"] as const;
@@ -39,12 +49,26 @@ export type AccountRuntimeId = (typeof ACCOUNT_RUNTIME_IDS)[number];
 export type AccountProfileIds = Partial<Record<AccountRuntimeId, string>>;
 
 export function isAccountRuntimeId(value: unknown): value is AccountRuntimeId {
-  return typeof value === "string" && (ACCOUNT_RUNTIME_IDS as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (ACCOUNT_RUNTIME_IDS as readonly string[]).includes(value)
+  );
 }
 
-export function isAccountProfileIds(value: unknown): value is AccountProfileIds {
-  return !!value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([runtime, id]) =>
-    isAccountRuntimeId(runtime) && typeof id === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(id));
+export function isAccountProfileIds(
+  value: unknown,
+): value is AccountProfileIds {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([runtime, id]) =>
+        isAccountRuntimeId(runtime) &&
+        typeof id === "string" &&
+        /^[a-zA-Z0-9_-]{1,80}$/.test(id),
+    )
+  );
 }
 
 export function isAgentRuntimeId(value: unknown): value is AgentRuntimeId {
@@ -68,7 +92,10 @@ export function nativeEffort(
 
 /** Where the agent's model requests are billed, as far as OhMyGame can tell. */
 export type AgentRuntimeBilling =
-  "subscription" | "api-key" | "provider" | "unknown";
+  | "subscription"
+  | "api-key"
+  | "provider"
+  | "unknown";
 
 export type AgentRuntimeAuthStatus = "signed-in" | "signed-out" | "unknown";
 
@@ -109,8 +136,12 @@ export const PLUGIN_AGENT_PERMISSION_MODES = ["default", "allow"] as const;
 export type AgentPermissionMode =
   (typeof AGENT_PERMISSION_MODES)[BuiltInAgentRuntimeId][number];
 
-export function agentPermissionModes(runtime: AgentRuntimeId): readonly AgentPermissionMode[] {
-  return isBuiltInAgentRuntimeId(runtime) ? AGENT_PERMISSION_MODES[runtime] : PLUGIN_AGENT_PERMISSION_MODES;
+export function agentPermissionModes(
+  runtime: AgentRuntimeId,
+): readonly AgentPermissionMode[] {
+  return isBuiltInAgentRuntimeId(runtime)
+    ? AGENT_PERMISSION_MODES[runtime]
+    : PLUGIN_AGENT_PERMISSION_MODES;
 }
 
 /** Each agent's mode that asks nothing, as OhMyGame's own agent does. */
@@ -120,8 +151,12 @@ export const FULL_ACCESS_PERMISSION_MODES = {
   "opencode-cli": "allow",
 } as const satisfies Record<BuiltInAgentRuntimeId, AgentPermissionMode>;
 
-export function fullAccessPermissionMode(runtime: AgentRuntimeId): AgentPermissionMode {
-  return isBuiltInAgentRuntimeId(runtime) ? FULL_ACCESS_PERMISSION_MODES[runtime] : "allow";
+export function fullAccessPermissionMode(
+  runtime: AgentRuntimeId,
+): AgentPermissionMode {
+  return isBuiltInAgentRuntimeId(runtime)
+    ? FULL_ACCESS_PERMISSION_MODES[runtime]
+    : "allow";
 }
 
 export function isAgentPermissionMode(
@@ -152,7 +187,11 @@ export interface AgentAccountProfile {
 export interface AgentAccountProfileStatus extends AgentAccountProfile {
   /** The folder the CLI uses for this account, System default's included. */
   directory: string;
-  auth: { status: AgentRuntimeAuthStatus; account?: string; billing: AgentRuntimeBilling };
+  auth: {
+    status: AgentRuntimeAuthStatus;
+    account?: string;
+    billing: AgentRuntimeBilling;
+  };
   limits?: AgentUsageLimit[];
 }
 
@@ -244,7 +283,13 @@ export interface ApprovalRequestDetails {
    * word in the person's language. `title` and `reason` say the same in
    * English, for a window that doesn't read this.
    */
-  libraryAdd?: { name: string; source: string; author?: string; license?: string; url?: string };
+  libraryAdd?: {
+    name: string;
+    source: string;
+    author?: string;
+    license?: string;
+    url?: string;
+  };
   /**
    * What the agent itself offers in place of asking again, when it does:
    * for the rest of its session, or saved in its own settings. The rules

@@ -12,7 +12,12 @@ import { initials } from "./user-avatar.js";
 import { language, t } from "./i18n.js";
 
 export type UsageColor =
-  "blue" | "green" | "orange" | "purple" | "pink" | "mono";
+  | "blue"
+  | "green"
+  | "orange"
+  | "purple"
+  | "pink"
+  | "mono";
 export type CardLook = "dark" | "light";
 export type CardLayout = "landscape" | "portrait" | "strip";
 

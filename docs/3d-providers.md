@@ -4,15 +4,15 @@ Reviewed against public API documentation on 2026-10-23. These capabilities desc
 own-key connections. Free cloud currently exposes image-to-3D only, according to
 its server catalog; signing in does not enable additional upstream operations.
 
-| Operation | Meshy | Tripo V3 | Hyper3D Rodin |
-| --- | --- | --- | --- |
-| Image / multiview generation | Yes | Yes | Yes, unordered references |
-| Text generation | Preview geometry, then optional refine | Text-to-model | Rodin with prompt and no images |
-| Retexture an external GLB | Text **or** one style image | Text **or** one image | One model **and** one image; optional prompt |
-| Remesh / reduce faces | Triangle remesh | v3.0 decimate, triangle mesh, texture baking | No documented equivalent |
-| Rig and preset animations | Textured humanoid, facing +Z, ≤300k triangles | Rig-check, rig, then retarget | No documented full rig/animation API |
-| Action library | Live numeric IDs and previews | Bundled identifiers scoped to rig version/type | — |
-| Own-key balance | Balance | Available and frozen credits | Remaining credits |
+| Operation                    | Meshy                                         | Tripo V3                                       | Hyper3D Rodin                                |
+| ---------------------------- | --------------------------------------------- | ---------------------------------------------- | -------------------------------------------- |
+| Image / multiview generation | Yes                                           | Yes                                            | Yes, unordered references                    |
+| Text generation              | Preview geometry, then optional refine        | Text-to-model                                  | Rodin with prompt and no images              |
+| Retexture an external GLB    | Text **or** one style image                   | Text **or** one image                          | One model **and** one image; optional prompt |
+| Remesh / reduce faces        | Triangle remesh                               | v3.0 decimate, triangle mesh, texture baking   | No documented equivalent                     |
+| Rig and preset animations    | Textured humanoid, facing +Z, ≤300k triangles | Rig-check, rig, then retarget                  | No documented full rig/animation API         |
+| Action library               | Live numeric IDs and previews                 | Bundled identifiers scoped to rig version/type | —                                            |
+| Own-key balance              | Balance                                       | Available and frozen credits                   | Remaining credits                            |
 
 ## Canvas and agent tools
 
@@ -144,11 +144,11 @@ than silently passing geometry checks.
 
 ## Documented capabilities still outside this implementation
 
-| Provider | Further documented APIs / options |
-| --- | --- |
-| Meshy | Text to Motion; standalone rig/export; format conversion; resize; UV unwrap; task management and usage history; additional generation controls including geometry/texture resolution, seeds, texture guidance, automatic size and thumbnails |
-| Tripo | Image generation and multiview-image/edit APIs; import/convert; Smart UV and preview; segmentation/completion; standalone rig/export; task listing/cancellation and usage history; seeds, geometry quality, automatic size, low-poly/parts generation and compression; large-file presigned uploads |
-| Hyper3D | Bang and Rodin Agentic beta; usage history; texture resolution/mode, seed, lighting removal, reference strength/detail controls; bounding-box/size and further tier-specific controls |
+| Provider | Further documented APIs / options                                                                                                                                                                                                                                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meshy    | Text to Motion; standalone rig/export; format conversion; resize; UV unwrap; task management and usage history; additional generation controls including geometry/texture resolution, seeds, texture guidance, automatic size and thumbnails                                                        |
+| Tripo    | Image generation and multiview-image/edit APIs; import/convert; Smart UV and preview; segmentation/completion; standalone rig/export; task listing/cancellation and usage history; seeds, geometry quality, automatic size, low-poly/parts generation and compression; large-file presigned uploads |
+| Hyper3D  | Bang and Rodin Agentic beta; usage history; texture resolution/mode, seed, lighting removal, reference strength/detail controls; bounding-box/size and further tier-specific controls                                                                                                               |
 
 Retexture and preset rig/animation are the common workflows covered here. Standalone
 conversion, UV work, segmentation/completion, text-to-motion, Agentic and alternative

@@ -12,12 +12,21 @@ const FRONTMATTER = /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)??---[ \t]*(?:\r?\n|$)/;
 export type SkillItem = { id: string; name: string; description?: string };
 
 /** The Skills of a plugin: each opens to show its content. */
-export function SkillSection({ pluginId, items, onBrowse }: {
+export function SkillSection({
+  pluginId,
+  items,
+  onBrowse,
+}: {
   pluginId: string;
   items: SkillItem[];
   onBrowse: (skillId: string) => void;
 }): ReactNode {
-  const [expanded, setExpanded] = useState<{ id: string; phase: "loading" | "ready" | "error"; content?: string; error?: string }>();
+  const [expanded, setExpanded] = useState<{
+    id: string;
+    phase: "loading" | "ready" | "error";
+    content?: string;
+    error?: string;
+  }>();
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -30,9 +39,15 @@ export function SkillSection({ pluginId, items, onBrowse }: {
     setExpanded({ id: item.id, phase: "loading" });
     try {
       const result = await readPluginSkill(pluginId, item.id);
-      if (requestId.current === currentRequest) setExpanded({ id: item.id, phase: "ready", content: result.content });
+      if (requestId.current === currentRequest)
+        setExpanded({ id: item.id, phase: "ready", content: result.content });
     } catch (cause) {
-      if (requestId.current === currentRequest) setExpanded({ id: item.id, phase: "error", error: errorMessage(cause) });
+      if (requestId.current === currentRequest)
+        setExpanded({
+          id: item.id,
+          phase: "error",
+          error: errorMessage(cause),
+        });
     }
   }
 
@@ -46,23 +61,73 @@ export function SkillSection({ pluginId, items, onBrowse }: {
   }
 
   if (!items.length) return null;
-  return <div className="plugin-skill-list">{items.map((item) => {
-    const open = expanded?.id === item.id;
-    return <div className={`plugin-skill${open ? " is-open" : ""}`} key={item.id}>
-      <div className="plugin-skill-row">
-        <button className="plugin-skill-open" type="button" aria-expanded={open} onClick={() => toggleContent(item)}>
-          <ChevronRight size="sm" className="plugin-skill-caret" aria-hidden="true" />
-          <span className="plugin-skill-copy"><strong className="plugins-mono">{item.name}</strong>{item.description ? <span>{item.description}</span> : null}</span>
-        </button>
-        {window.ohMyGameDesktop ? <IconButton size="sm" label={t("plugins.showNameInFinder", { name: item.name })} onClick={() => onBrowse(item.id)}><FolderOpen size="sm" /></IconButton> : null}
-      </div>
-      {open && expanded ? <div className="plugin-skill-content">
-        {expanded.phase === "loading" ? <div className="plugins-state"><Spinner size={14} label={t("plugins.loadingSkill")} />{t("plugins.loadingSkill")}</div> : null}
-        {expanded.phase === "error" ? <Alert tone="danger" title={expanded.error} action={<Button size="sm" onClick={() => void loadContent(item)}>{t("common.retry")}</Button>} /> : null}
-        {expanded.phase === "ready" ? <MarkdownContent text={(expanded.content ?? "").replace(FRONTMATTER, "")} /> : null}
-      </div> : null}
-    </div>;
-  })}</div>;
+  return (
+    <div className="plugin-skill-list">
+      {items.map((item) => {
+        const open = expanded?.id === item.id;
+        return (
+          <div
+            className={`plugin-skill${open ? " is-open" : ""}`}
+            key={item.id}
+          >
+            <div className="plugin-skill-row">
+              <button
+                className="plugin-skill-open"
+                type="button"
+                aria-expanded={open}
+                onClick={() => toggleContent(item)}
+              >
+                <ChevronRight
+                  size="sm"
+                  className="plugin-skill-caret"
+                  aria-hidden="true"
+                />
+                <span className="plugin-skill-copy">
+                  <strong className="plugins-mono">{item.name}</strong>
+                  {item.description ? <span>{item.description}</span> : null}
+                </span>
+              </button>
+              {window.ohMyGameDesktop ? (
+                <IconButton
+                  size="sm"
+                  label={t("plugins.showNameInFinder", { name: item.name })}
+                  onClick={() => onBrowse(item.id)}
+                >
+                  <FolderOpen size="sm" />
+                </IconButton>
+              ) : null}
+            </div>
+            {open && expanded ? (
+              <div className="plugin-skill-content">
+                {expanded.phase === "loading" ? (
+                  <div className="plugins-state">
+                    <Spinner size={14} label={t("plugins.loadingSkill")} />
+                    {t("plugins.loadingSkill")}
+                  </div>
+                ) : null}
+                {expanded.phase === "error" ? (
+                  <Alert
+                    tone="danger"
+                    title={expanded.error}
+                    action={
+                      <Button size="sm" onClick={() => void loadContent(item)}>
+                        {t("common.retry")}
+                      </Button>
+                    }
+                  />
+                ) : null}
+                {expanded.phase === "ready" ? (
+                  <MarkdownContent
+                    text={(expanded.content ?? "").replace(FRONTMATTER, "")}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function errorMessage(cause: unknown): string {

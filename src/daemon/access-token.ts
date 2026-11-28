@@ -9,7 +9,10 @@ const MAX_TOKEN_CHARS = 4_096;
  * `OHMYGAME_DAEMON_TOKEN`. Either way it leaves the environment, which every
  * process the daemon starts inherits.
  */
-export async function takeAccessToken(environment: NodeJS.ProcessEnv, input: Readable): Promise<string | undefined> {
+export async function takeAccessToken(
+  environment: NodeJS.ProcessEnv,
+  input: Readable,
+): Promise<string | undefined> {
   const fromEnvironment = environment.OHMYGAME_DAEMON_TOKEN;
   const fromInput = environment.OHMYGAME_DAEMON_TOKEN_STDIN === "1";
   delete environment.OHMYGAME_DAEMON_TOKEN;
@@ -18,7 +21,8 @@ export async function takeAccessToken(environment: NodeJS.ProcessEnv, input: Rea
   let token = "";
   for await (const chunk of input.setEncoding("utf8")) {
     token += chunk;
-    if (token.length > MAX_TOKEN_CHARS) throw new Error("The daemon access token is too long");
+    if (token.length > MAX_TOKEN_CHARS)
+      throw new Error("The daemon access token is too long");
   }
   // An app that sends a token must never get a daemon that accepts requests without one.
   if (!token) throw new Error("The daemon access token was not received");

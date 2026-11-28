@@ -89,7 +89,10 @@ export function audioResponseEncoding(value: unknown): AudioResponseEncoding {
       value.encoding !== "hex") ||
     !validField(value.audioField) ||
     !validField(value.statusField) ||
-    (value.statusOnlyOnError !== undefined && (value.statusOnlyOnError !== true || value.format !== "json" || typeof value.statusField !== "string")) ||
+    (value.statusOnlyOnError !== undefined &&
+      (value.statusOnlyOnError !== true ||
+        value.format !== "json" ||
+        typeof value.statusField !== "string")) ||
     (value.messageField !== undefined && !validField(value.messageField)) ||
     overlaps(value.audioField, value.statusField) ||
     !Array.isArray(value.successCodes) ||
@@ -143,7 +146,11 @@ export async function readEncodedAudio(
     const audio = fieldValue(event, encoding.audioField);
     const rest = withoutField(event, encoding.audioField);
     // Successful JSONL metadata and completion events can carry a null audio field.
-    if (audio !== undefined && audio !== "" && !(encoding.format === "jsonl" && audio === null)) {
+    if (
+      audio !== undefined &&
+      audio !== "" &&
+      !(encoding.format === "jsonl" && audio === null)
+    ) {
       if (typeof audio !== "string")
         throw new Error("Invalid encoded audio field");
       if (

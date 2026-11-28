@@ -21,16 +21,16 @@ export interface ConversationInstructionsSection {
 /** What a conversation's agent is told. */
 export type ConversationInstructions =
   | {
-    /** Recorded system prompt and tool summaries, plus any current restore notice. */
-    kind: "ohmygame";
-    /** False before the first message, when nothing has been sent. */
-    started: boolean;
-    sections: ConversationInstructionsSection[];
-    tools: Array<{ name: string; description: string }>;
-  }
+      /** Recorded system prompt and tool summaries, plus any current restore notice. */
+      kind: "ohmygame";
+      /** False before the first message, when nothing has been sent. */
+      started: boolean;
+      sections: ConversationInstructionsSection[];
+      tools: Array<{ name: string; description: string }>;
+    }
   | {
-    /** A coding agent CLI: OhMyGame additions assembled from current configuration. */
-    kind: "coding-agent";
-    runtime: string;
-    text: string;
-  };
+      /** A coding agent CLI: OhMyGame additions assembled from current configuration. */
+      kind: "coding-agent";
+      runtime: string;
+      text: string;
+    };

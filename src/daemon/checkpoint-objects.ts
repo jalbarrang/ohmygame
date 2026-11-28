@@ -626,7 +626,10 @@ async function storeObject(
     // The caller's check may predate another write that just completed.
     if (await valid()) return;
     // The name git gives its own unfinished objects, which it knows to ignore.
-    const temporary = path.join(path.dirname(target), `tmp_obj_${randomUUID()}`);
+    const temporary = path.join(
+      path.dirname(target),
+      `tmp_obj_${randomUUID()}`,
+    );
     try {
       await write(temporary);
       await rename(temporary, target);

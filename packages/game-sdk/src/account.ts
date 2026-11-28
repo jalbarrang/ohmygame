@@ -37,7 +37,9 @@ export interface GameAuth extends IdentityProvider {
    * or out in another tab, renamed, or signed out because their session ended. Returns a
    * function that stops it.
    */
-  onAuthChange(listener: (player: OhMyGamePlayer | undefined) => void): () => void;
+  onAuthChange(
+    listener: (player: OhMyGamePlayer | undefined) => void,
+  ): () => void;
 }
 
 interface MessageTarget {
@@ -80,7 +82,11 @@ export interface AccountEnvironment {
 
 /** @internal */
 export function browserAccountEnvironment(): AccountEnvironment | undefined {
-  if (typeof window === "undefined" || typeof window.crypto?.subtle === "undefined") return undefined;
+  if (
+    typeof window === "undefined" ||
+    typeof window.crypto?.subtle === "undefined"
+  )
+    return undefined;
   let storage: Storage | undefined;
   try {
     storage = window.localStorage;
@@ -91,8 +97,10 @@ export function browserAccountEnvironment(): AccountEnvironment | undefined {
     fetch: (...args) => fetch(...args),
     storage,
     location: window.location,
-    replaceUrl: (url) => window.history.replaceState(window.history.state, "", url),
-    openPopup: (url) => window.open(url, "ohmygame-sign-in", "popup,width=480,height=680"),
+    replaceUrl: (url) =>
+      window.history.replaceState(window.history.state, "", url),
+    openPopup: (url) =>
+      window.open(url, "ohmygame-sign-in", "popup,width=480,height=680"),
     opener: window.opener as MessageTarget | null,
     parent: window.parent !== window ? window.parent : null,
     close: () => window.close(),
@@ -109,7 +117,10 @@ export function browserAccountEnvironment(): AccountEnvironment | undefined {
     crypto: window.crypto,
     now: () => Date.now(),
     ...(typeof navigator !== "undefined" && navigator.locks
-      ? { exclusive: <T>(name: string, task: () => Promise<T>) => navigator.locks.request(name, task) as Promise<T> }
+      ? {
+          exclusive: <T>(name: string, task: () => Promise<T>) =>
+            navigator.locks.request(name, task) as Promise<T>,
+        }
       : {}),
   };
 }
@@ -142,7 +153,10 @@ const HOST_WAIT_MS = 1500;
 function base64url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 /** The token endpoint's answer, or undefined when it is not one. */
@@ -153,7 +167,8 @@ function readSession(value: unknown, now: number): Session | undefined {
     !value.access_token ||
     typeof value.expires_in !== "number" ||
     !(value.expires_in > 0) ||
-    (value.refresh_token !== undefined && typeof value.refresh_token !== "string") ||
+    (value.refresh_token !== undefined &&
+      typeof value.refresh_token !== "string") ||
     !isOhMyGamePlayer(value.player)
   )
     return undefined;
@@ -169,7 +184,8 @@ function isStoredSession(value: unknown): value is Session {
   return (
     isRecord(value) &&
     typeof value.accessToken === "string" &&
-    (value.refreshToken === undefined || typeof value.refreshToken === "string") &&
+    (value.refreshToken === undefined ||
+      typeof value.refreshToken === "string") &&
     typeof value.expiresAt === "number" &&
     isOhMyGamePlayer(value.player)
   );
@@ -183,7 +199,9 @@ export class OhMyGameAccount implements GameAuth {
   private hostAnswer?: Promise<Session | undefined>;
   private readonly key: string;
   private readonly hostOrigins: string[];
-  private readonly listeners = new Set<(player: OhMyGamePlayer | undefined) => void>();
+  private readonly listeners = new Set<
+    (player: OhMyGamePlayer | undefined) => void
+  >();
   /** Counts sign-outs, so a renewal or an embedding page's answer that started before one is dropped. */
   private epoch = 0;
   private locallySignedOut = false;
@@ -194,12 +212,22 @@ export class OhMyGameAccount implements GameAuth {
   ) {
     const issuer = config?.issuer.replace(/\/+$/, "");
     this.key = `ohmygame:account:${issuer ?? ""}`;
-    this.hostOrigins = config ? config.hostOrigins ?? [new URL(config.issuer).origin] : [];
+    this.hostOrigins = config
+      ? (config.hostOrigins ?? [new URL(config.issuer).origin])
+      : [];
     this.session = this.load();
     // One browser is one player: a sign-in, sign-out or renewal in another tab applies here.
     env?.watchStorage?.((key) => {
-      if (key === null || key === this.key || key === `${this.key}:signed-out`) {
-        if (this.signedOut() || !this.load() || this.load()?.player.id !== this.session?.player.id) {
+      if (
+        key === null ||
+        key === this.key ||
+        key === `${this.key}:signed-out`
+      ) {
+        if (
+          this.signedOut() ||
+          !this.load() ||
+          this.load()?.player.id !== this.session?.player.id
+        ) {
           this.epoch++;
           this.hostAnswer = undefined;
         }
@@ -224,7 +252,8 @@ export class OhMyGameAccount implements GameAuth {
     if (!this.available) return undefined;
     const handed = await this.finishRedirect();
     if (handed) return handed;
-    if (!this.session && this.env!.parent && !this.signedOut()) this.hostAnswer = this.askHost();
+    if (!this.session && this.env!.parent && !this.signedOut())
+      this.hostAnswer = this.askHost();
     return undefined;
   }
 
@@ -233,12 +262,17 @@ export class OhMyGameAccount implements GameAuth {
     if (!this.session && this.hostAnswer) await this.hostAnswer;
     const session = this.session;
     if (!session) return undefined;
-    if (session.expiresAt - this.env!.now() > RENEW_BEFORE_MS) return session.accessToken;
+    if (session.expiresAt - this.env!.now() > RENEW_BEFORE_MS)
+      return session.accessToken;
     // Two tabs renewing with one refresh token would look like a stolen token and end the
     // sign-in, so tabs renew one at a time; the second then finds the first one's session.
     const epoch = this.epoch;
     const renew = () => this.renew(session, epoch);
-    this.renewing ??= (this.env!.exclusive ? this.env!.exclusive(`${this.key}:renew`, renew) : renew()).finally(() => {
+    this.renewing ??= (
+      this.env!.exclusive
+        ? this.env!.exclusive(`${this.key}:renew`, renew)
+        : renew()
+    ).finally(() => {
       this.renewing = undefined;
     });
     return (await this.renewing)?.accessToken;
@@ -267,7 +301,9 @@ export class OhMyGameAccount implements GameAuth {
     this.save(undefined);
   }
 
-  onAuthChange(listener: (player: OhMyGamePlayer | undefined) => void): () => void {
+  onAuthChange(
+    listener: (player: OhMyGamePlayer | undefined) => void,
+  ): () => void {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
   }
@@ -277,12 +313,20 @@ export class OhMyGameAccount implements GameAuth {
     this.setSignedOut(false);
     const epoch = this.epoch;
     if (env.parent) {
-      const handed = await (this.hostAnswer ?? (this.hostAnswer = this.askHost()));
+      const handed = await (this.hostAnswer ??
+        (this.hostAnswer = this.askHost()));
       this.checkSignIn(epoch);
       if (handed) return handed.player;
     }
     const verifier = base64url(env.crypto.getRandomValues(new Uint8Array(32)));
-    const challenge = base64url(new Uint8Array(await env.crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+    const challenge = base64url(
+      new Uint8Array(
+        await env.crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(verifier),
+        ),
+      ),
+    );
     this.checkSignIn(epoch);
     const current = new URL(env.location.href);
     const pending: Pending = {
@@ -308,7 +352,10 @@ export class OhMyGameAccount implements GameAuth {
       // the frame would be left on it. The player allows the popup and tries again.
       if (env.parent) {
         this.savePending(undefined);
-        throw new OhMyGameError("cancelled", "The sign-in window was blocked. Allow pop-ups for this game and try again.");
+        throw new OhMyGameError(
+          "cancelled",
+          "The sign-in window was blocked. Allow pop-ups for this game and try again.",
+        );
       }
       // A blocked popup signs in on this page instead; init() completes it when the page returns.
       this.savePending({ ...pending, popup: false });
@@ -323,15 +370,28 @@ export class OhMyGameAccount implements GameAuth {
         // A sign-in page that cut the popup off from this page finishes there and saves the player.
         const saved = this.load();
         if (saved && saved.accessToken !== before) resolve(undefined);
-        else reject(new OhMyGameError("cancelled", "Sign-in was closed before it finished."));
+        else
+          reject(
+            new OhMyGameError(
+              "cancelled",
+              "Sign-in was closed before it finished.",
+            ),
+          );
       }, 500);
       const stop = env.listen(({ data, origin, source }) => {
         // Only this game's own page, opened by this call, can answer it.
-        if (origin !== env.location.origin || source !== popup || !isRecord(data) || data.type !== SIGN_IN_MESSAGE || data.state !== pending.state)
+        if (
+          origin !== env.location.origin ||
+          source !== popup ||
+          !isRecord(data) ||
+          data.type !== SIGN_IN_MESSAGE ||
+          data.state !== pending.state
+        )
           return;
         finish();
         if (typeof data.code === "string" && data.code) resolve(data.code);
-        else reject(new OhMyGameError("cancelled", "Sign-in did not complete."));
+        else
+          reject(new OhMyGameError("cancelled", "Sign-in did not complete."));
       });
       const finish = () => {
         clearInterval(timer);
@@ -356,20 +416,33 @@ export class OhMyGameAccount implements GameAuth {
     // A game in a frame, as on its website page, keeps its storage apart from this popup's,
     // so the popup finds no sign-in of its own, or an abandoned one. It hands the result to
     // the game that opened it, which checks the state and holds the verifier.
-    if (state && pending?.state !== state && env.opener && (code || url.searchParams.has("error"))) {
-      env.opener.postMessage({ type: SIGN_IN_MESSAGE, state, code }, env.location.origin);
+    if (
+      state &&
+      pending?.state !== state &&
+      env.opener &&
+      (code || url.searchParams.has("error"))
+    ) {
+      env.opener.postMessage(
+        { type: SIGN_IN_MESSAGE, state, code },
+        env.location.origin,
+      );
       env.close();
       return "popup";
     }
     if (!state || !pending || pending.state !== state) return undefined;
     if (pending.popup) {
-      if (env.opener) env.opener.postMessage({ type: SIGN_IN_MESSAGE, state, code }, env.location.origin);
+      if (env.opener)
+        env.opener.postMessage(
+          { type: SIGN_IN_MESSAGE, state, code },
+          env.location.origin,
+        );
       // Without the opener, the popup signs in itself; the game finds the player saved when it closes.
       else if (code) await this.exchange(code, pending).catch(() => undefined);
       env.close();
       return "popup";
     }
-    for (const name of ["code", "state", "error", "error_description"]) url.searchParams.delete(name);
+    for (const name of ["code", "state", "error", "error_description"])
+      url.searchParams.delete(name);
     env.replaceUrl(url.href);
     this.savePending(undefined);
     if (code) await this.exchange(code, pending).catch(() => undefined);
@@ -378,10 +451,17 @@ export class OhMyGameAccount implements GameAuth {
 
   private checkSignIn(epoch: number): void {
     if (epoch !== this.epoch || this.signedOut())
-      throw new OhMyGameError("cancelled", "Sign-in was cancelled by signing out.");
+      throw new OhMyGameError(
+        "cancelled",
+        "Sign-in was cancelled by signing out.",
+      );
   }
 
-  private async exchange(code: string, pending: Pending, epoch = this.epoch): Promise<Session> {
+  private async exchange(
+    code: string,
+    pending: Pending,
+    epoch = this.epoch,
+  ): Promise<Session> {
     this.checkSignIn(epoch);
     const session = await this.token({
       grant_type: "authorization_code",
@@ -390,12 +470,19 @@ export class OhMyGameAccount implements GameAuth {
       redirect_uri: pending.redirectUri,
     });
     this.checkSignIn(epoch);
-    if (!session) throw new OhMyGameError("request_failed", "OhMyGame did not accept the sign-in. Try again.");
+    if (!session)
+      throw new OhMyGameError(
+        "request_failed",
+        "OhMyGame did not accept the sign-in. Try again.",
+      );
     this.save(session);
     return session;
   }
 
-  private async renew(session: Session, epoch: number): Promise<Session | undefined> {
+  private async renew(
+    session: Session,
+    epoch: number,
+  ): Promise<Session | undefined> {
     // A queued lock waiter must not spend a token after a sign-out.
     if (epoch !== this.epoch || this.signedOut()) return undefined;
     // Another tab of this game may have renewed already; its rotated token replaces ours.
@@ -410,7 +497,10 @@ export class OhMyGameAccount implements GameAuth {
       this.save(undefined);
       return (this.hostAnswer = this.askHost());
     }
-    const renewed = await this.token({ grant_type: "refresh_token", refresh_token: latest.refreshToken });
+    const renewed = await this.token({
+      grant_type: "refresh_token",
+      refresh_token: latest.refreshToken,
+    });
     // A sign-out while the renewal was on its way wins.
     if (epoch !== this.epoch || this.signedOut()) return undefined;
     this.save(renewed);
@@ -418,7 +508,9 @@ export class OhMyGameAccount implements GameAuth {
   }
 
   /** The token endpoint's session; undefined when it refuses the grant, so the player is signed out. */
-  private async token(body: Record<string, string>): Promise<Session | undefined> {
+  private async token(
+    body: Record<string, string>,
+  ): Promise<Session | undefined> {
     let response: Response;
     try {
       response = await this.env!.fetch(`${this.issuer}/v1/game-auth/token`, {
@@ -428,12 +520,27 @@ export class OhMyGameAccount implements GameAuth {
         signal: AbortSignal.timeout(10_000),
       });
     } catch (cause) {
-      throw new OhMyGameError("request_failed", "OhMyGame sign-in could not be reached.", { cause });
+      throw new OhMyGameError(
+        "request_failed",
+        "OhMyGame sign-in could not be reached.",
+        { cause },
+      );
     }
     if (response.status === 400 || response.status === 401) return undefined;
-    if (!response.ok) throw new OhMyGameError("request_failed", `OhMyGame sign-in failed (${response.status}).`);
-    const session = readSession(await response.json().catch(() => undefined), this.env!.now());
-    if (!session) throw new OhMyGameError("invalid_response", "OhMyGame sign-in answered with an invalid session.");
+    if (!response.ok)
+      throw new OhMyGameError(
+        "request_failed",
+        `OhMyGame sign-in failed (${response.status}).`,
+      );
+    const session = readSession(
+      await response.json().catch(() => undefined),
+      this.env!.now(),
+    );
+    if (!session)
+      throw new OhMyGameError(
+        "invalid_response",
+        "OhMyGame sign-in answered with an invalid session.",
+      );
     return session;
   }
 
@@ -446,8 +553,17 @@ export class OhMyGameAccount implements GameAuth {
     return new Promise((resolve) => {
       const timer = setTimeout(() => done(undefined), HOST_WAIT_MS);
       const stop = env.listen(({ data, origin, source }) => {
-        if (source !== parent || !this.hostOrigins.includes(origin) || !isRecord(data) || data.type !== HOST_RESPONSE) return;
-        const session = epoch === this.epoch && !this.signedOut() ? readSession(data.session, env.now()) : undefined;
+        if (
+          source !== parent ||
+          !this.hostOrigins.includes(origin) ||
+          !isRecord(data) ||
+          data.type !== HOST_RESPONSE
+        )
+          return;
+        const session =
+          epoch === this.epoch && !this.signedOut()
+            ? readSession(data.session, env.now())
+            : undefined;
         if (session) this.save(session);
         done(session);
       });
@@ -456,7 +572,8 @@ export class OhMyGameAccount implements GameAuth {
         stop();
         resolve(session);
       };
-      for (const origin of this.hostOrigins) parent.postMessage({ type: HOST_REQUEST }, origin);
+      for (const origin of this.hostOrigins)
+        parent.postMessage({ type: HOST_REQUEST }, origin);
     });
   }
 
@@ -466,7 +583,9 @@ export class OhMyGameAccount implements GameAuth {
 
   private load(): Session | undefined {
     try {
-      const value: unknown = JSON.parse(this.env?.storage?.getItem(this.key) ?? "null");
+      const value: unknown = JSON.parse(
+        this.env?.storage?.getItem(this.key) ?? "null",
+      );
       return isStoredSession(value) ? value : undefined;
     } catch {
       return undefined;
@@ -476,7 +595,8 @@ export class OhMyGameAccount implements GameAuth {
     const before = this.session?.player;
     this.session = session;
     try {
-      if (session) this.env?.storage?.setItem(this.key, JSON.stringify(session));
+      if (session)
+        this.env?.storage?.setItem(this.key, JSON.stringify(session));
       else this.env?.storage?.removeItem(this.key);
     } catch {
       /* Without storage the player stays signed in until the page closes. */
@@ -505,7 +625,10 @@ export class OhMyGameAccount implements GameAuth {
   /** Whether the player signed out here, so an embedding page is not asked for them. */
   private signedOut(): boolean {
     try {
-      return this.locallySignedOut || this.env?.storage?.getItem(`${this.key}:signed-out`) === "1";
+      return (
+        this.locallySignedOut ||
+        this.env?.storage?.getItem(`${this.key}:signed-out`) === "1"
+      );
     } catch {
       return this.locallySignedOut;
     }
@@ -521,7 +644,9 @@ export class OhMyGameAccount implements GameAuth {
   }
   private loadPending(): Pending | undefined {
     try {
-      const value: unknown = JSON.parse(this.env?.storage?.getItem(`${this.key}:pending`) ?? "null");
+      const value: unknown = JSON.parse(
+        this.env?.storage?.getItem(`${this.key}:pending`) ?? "null",
+      );
       if (
         isRecord(value) &&
         typeof value.state === "string" &&
@@ -539,7 +664,11 @@ export class OhMyGameAccount implements GameAuth {
   }
   private savePending(pending: Pending | undefined): void {
     try {
-      if (pending) this.env?.storage?.setItem(`${this.key}:pending`, JSON.stringify(pending));
+      if (pending)
+        this.env?.storage?.setItem(
+          `${this.key}:pending`,
+          JSON.stringify(pending),
+        );
       else this.env?.storage?.removeItem(`${this.key}:pending`);
     } catch {
       /* Sign-in in a popup still works; a page redirect cannot finish without storage. */

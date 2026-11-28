@@ -3,7 +3,11 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { SettingsWrites } from "./settings-writes.js";
 import type { PluginConfigurationValues } from "../shared/extension-host-protocol.js";
-import { configReferences, fillConfigReferences, mcpUrlIssue } from "../shared/plugin-manifest.js";
+import {
+  configReferences,
+  fillConfigReferences,
+  mcpUrlIssue,
+} from "../shared/plugin-manifest.js";
 import type { PluginIndexEntry } from "./plugin-index.js";
 
 // The person's values for plugins' `configuration` fields, one file
@@ -37,7 +41,14 @@ interface StoredValue {
 
 type Stored = Record<string, Record<string, StoredValue>>;
 
-const FIELD_TYPES = new Set(["text", "secret", "path", "boolean", "select", "json"]);
+const FIELD_TYPES = new Set([
+  "text",
+  "secret",
+  "path",
+  "boolean",
+  "select",
+  "json",
+]);
 
 export class PluginValues {
   #values: Stored = {};
@@ -45,18 +56,29 @@ export class PluginValues {
   #unreadable = false;
   #metadata: Record<string, unknown> = {};
 
-  constructor(private readonly file: string, private readonly writes = new SettingsWrites()) {}
+  constructor(
+    private readonly file: string,
+    private readonly writes = new SettingsWrites(),
+  ) {}
 
   /** Whether loading found data that an update would lose. */
-  get readOnly(): boolean { return this.#unreadable; }
+  get readOnly(): boolean {
+    return this.#unreadable;
+  }
 
   /** App-owned migration inspection without an installed manifest. Never send this to a plugin or the renderer. */
-  storedSecret(id: string, name: string): { occupied: boolean; value?: string } {
+  storedSecret(
+    id: string,
+    name: string,
+  ): { occupied: boolean; value?: string } {
     const fields = this.#values[id] ?? {};
     const stored = fields[name];
     return {
       occupied: Object.hasOwn(fields, name),
-      value: stored?.type === "secret" && typeof stored.value === "string" ? stored.value : undefined,
+      value:
+        stored?.type === "secret" && typeof stored.value === "string"
+          ? stored.value
+          : undefined,
     };
   }
 
@@ -81,11 +103,19 @@ export class PluginValues {
     const plugins: Stored = Object.create(null);
     let unreadable = false;
     for (const [id, fields] of Object.entries(value.plugins)) {
-      if (!record(fields)) { unreadable = true; continue; }
+      if (!record(fields)) {
+        unreadable = true;
+        continue;
+      }
       const entries: Record<string, StoredValue> = Object.create(null);
       for (const [name, stored] of Object.entries(fields)) {
-        if (!record(stored) || !FIELD_TYPES.has(String(stored.type)) ||
-          (stored.type === "boolean" ? typeof stored.value !== "boolean" : typeof stored.value !== "string")) {
+        if (
+          !record(stored) ||
+          !FIELD_TYPES.has(String(stored.type)) ||
+          (stored.type === "boolean"
+            ? typeof stored.value !== "boolean"
+            : typeof stored.value !== "string")
+        ) {
           unreadable = true;
           continue;
         }
@@ -104,7 +134,9 @@ export class PluginValues {
   forNative(entry: PluginIndexEntry): PluginConfigurationValues {
     const secrets = entry.manifest.capabilities?.secrets === true;
     const values: PluginConfigurationValues = {};
-    for (const [name, field] of Object.entries(entry.manifest.configuration ?? {})) {
+    for (const [name, field] of Object.entries(
+      entry.manifest.configuration ?? {},
+    )) {
       if (field.type === "secret" && !secrets) continue;
       const value = this.#value(entry, name, field) ?? field.default;
       if (value !== undefined) values[name] = value;
@@ -126,7 +158,8 @@ export class PluginValues {
    */
   secret(entry: PluginIndexEntry, name: string): string | undefined {
     const field = entry.manifest.configuration?.[name];
-    const value = field?.type === "secret" ? this.#value(entry, name, field) : undefined;
+    const value =
+      field?.type === "secret" ? this.#value(entry, name, field) : undefined;
     return typeof value === "string" && value ? value : undefined;
   }
 
@@ -139,12 +172,20 @@ export class PluginValues {
   /** What the plugin's settings page shows; secrets only say whether they are set. */
   view(entry: PluginIndexEntry): PluginConfigurationView {
     return Object.fromEntries(
-      Object.entries(entry.manifest.configuration ?? {}).map(([name, field]) => [
-        name,
-        field.type === "secret"
-          ? { type: "secret" as const, configured: this.#value(entry, name, field) !== undefined }
-          : { type: field.type, value: this.#value(entry, name, field) ?? field.default ?? null },
-      ]),
+      Object.entries(entry.manifest.configuration ?? {}).map(
+        ([name, field]) => [
+          name,
+          field.type === "secret"
+            ? {
+                type: "secret" as const,
+                configured: this.#value(entry, name, field) !== undefined,
+              }
+            : {
+                type: field.type,
+                value: this.#value(entry, name, field) ?? field.default ?? null,
+              },
+        ],
+      ),
     );
   }
 
@@ -160,7 +201,10 @@ export class PluginValues {
     const fields = entry.manifest.configuration ?? {};
     for (const [name, value] of Object.entries(changes)) {
       const field = fields[name];
-      if (!field) throw new PluginConfigurationError(`${entry.id} has no setting ${name}`);
+      if (!field)
+        throw new PluginConfigurationError(
+          `${entry.id} has no setting ${name}`,
+        );
       if (value === null) continue;
       const problem = invalid(field, value);
       if (problem) throw new PluginConfigurationError(`${name} ${problem}`);
@@ -168,19 +212,35 @@ export class PluginValues {
     return this.#write((values) => {
       // An HTTP MCP server's URL, once these values fill it in, must still be allowed.
       const configured: Record<string, unknown> = { ...this.forNative(entry) };
-      for (const [name, value] of Object.entries(changes)) configured[name] = value === null ? fields[name]!.default : typeof value === "string" ? value.trim() : value;
+      for (const [name, value] of Object.entries(changes))
+        configured[name] =
+          value === null
+            ? fields[name]!.default
+            : typeof value === "string"
+              ? value.trim()
+              : value;
       for (const server of entry.manifest.contributes?.mcpServers ?? []) {
         if (!("url" in server)) continue;
         const names = configReferences(server.url);
-        if (!names.some((name) => name in changes) || names.some((name) => configured[name] === undefined)) continue;
+        if (
+          !names.some((name) => name in changes) ||
+          names.some((name) => configured[name] === undefined)
+        )
+          continue;
         const url = fillConfigReferences(server.url, configured);
         const problem = mcpUrlIssue(url, entry.manifest.capabilities?.network);
         if (problem) throw new PluginConfigurationError(`${url} ${problem}`);
       }
       if (expected) {
         const actual = this.forNative(entry);
-        const keys = new Set([...Object.keys(actual), ...Object.keys(expected)]);
-        if ([...keys].some((key) => actual[key] !== expected[key])) throw new PluginConfigurationError("Plugin settings changed; start the connection again");
+        const keys = new Set([
+          ...Object.keys(actual),
+          ...Object.keys(expected),
+        ]);
+        if ([...keys].some((key) => actual[key] !== expected[key]))
+          throw new PluginConfigurationError(
+            "Plugin settings changed; start the connection again",
+          );
       }
       const next = { ...values[entry.id] };
       for (const [name, value] of Object.entries(changes))
@@ -197,7 +257,11 @@ export class PluginValues {
 
   /** A plugin's saved secrets, so what is shown of its log leaves them out. */
   secrets(id: string): string[] {
-    return Object.values(this.#values[id] ?? {}).flatMap((stored) => stored.type === "secret" && typeof stored.value === "string" ? [stored.value] : []);
+    return Object.values(this.#values[id] ?? {}).flatMap((stored) =>
+      stored.type === "secret" && typeof stored.value === "string"
+        ? [stored.value]
+        : [],
+    );
   }
 
   /** How many values are saved for a plugin, for what uninstalling it removes. */
@@ -213,11 +277,17 @@ export class PluginValues {
     }, true);
   }
 
-  #write(change: (values: Stored) => Stored, skipUnreadable = false): Promise<void> {
+  #write(
+    change: (values: Stored) => Stored,
+    skipUnreadable = false,
+  ): Promise<void> {
     return this.writes.run(this, async () => {
       // Uninstall preserves unknown data; decide after any queued load.
       if (this.#unreadable && skipUnreadable) return;
-      if (this.#unreadable) throw new PluginConfigurationError("Plugin settings are unreadable (saved by a newer OhMyGame or damaged); fix or update the file before changing settings");
+      if (this.#unreadable)
+        throw new PluginConfigurationError(
+          "Plugin settings are unreadable (saved by a newer OhMyGame or damaged); fix or update the file before changing settings",
+        );
       const values = change(this.#values);
       await mkdir(path.dirname(this.file), { recursive: true });
       const temporary = `${this.file}.${process.pid}.tmp`;
@@ -238,10 +308,15 @@ function invalid(field: Field, value: string | boolean): string | undefined {
     return typeof value === "boolean" ? undefined : "must be true or false";
   if (typeof value !== "string") return "must be text";
   if (field.type === "json") {
-    try { parsePluginJson(value); return undefined; }
-    catch (cause) { return (cause as Error).message; }
+    try {
+      parsePluginJson(value);
+      return undefined;
+    } catch (cause) {
+      return (cause as Error).message;
+    }
   }
-  if (value.length > VALUE_MAX_CHARS) return `is longer than ${VALUE_MAX_CHARS} characters`;
+  if (value.length > VALUE_MAX_CHARS)
+    return `is longer than ${VALUE_MAX_CHARS} characters`;
   if (/[\u0000-\u001f]/.test(value)) return "has control characters";
   if (field.type === "select" && !field.options?.includes(value))
     return `must be one of ${field.options?.join(", ")}`;

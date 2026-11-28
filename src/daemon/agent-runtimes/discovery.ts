@@ -65,11 +65,16 @@ export function isCodexNpmShim(binaryPath: string): boolean {
 }
 
 /** A script that can be chosen as a CLI: an npm shim of Codex, Claude Code, OpenCode or an ACP agent, which is read instead of run. */
-export function isReadableShim(id: AgentRuntimeId, binaryPath: string): boolean {
+export function isReadableShim(
+  id: AgentRuntimeId,
+  binaryPath: string,
+): boolean {
   if (id === "codex-cli") return isCodexNpmShim(binaryPath);
   return (
     process.platform === "win32" &&
-    (id === "claude-code-cli" || id === "opencode-cli" || Boolean(agentRuntimeDefinition(id).acp)) &&
+    (id === "claude-code-cli" ||
+      id === "opencode-cli" ||
+      Boolean(agentRuntimeDefinition(id).acp)) &&
     npmShimTarget(binaryPath) !== undefined
   );
 }
@@ -87,7 +92,11 @@ export async function resolveBinary(
   override?: string,
   recheck = false,
 ): Promise<ResolvedBinary | undefined> {
-  if (override && /\.(?:cmd|bat|ps1)$/i.test(override) && !isReadableShim(id, override))
+  if (
+    override &&
+    /\.(?:cmd|bat|ps1)$/i.test(override) &&
+    !isReadableShim(id, override)
+  )
     return undefined;
   if (recheck) await loginShellPath(true);
   if (recheck)
@@ -168,7 +177,13 @@ export async function resolveBinary(
       for (const [directory, source] of directories)
         candidates.push(
           ...["@opencode/cli", "opencode-ai"].map((pkg) => ({
-            path: path.join(directory, "node_modules", pkg, "bin", "opencode.exe"),
+            path: path.join(
+              directory,
+              "node_modules",
+              pkg,
+              "bin",
+              "opencode.exe",
+            ),
             source,
           })),
         );
@@ -186,7 +201,9 @@ export async function resolveBinary(
       const script = /\.cmd$/i.test(candidate.path);
       const shim = script ? npmShimTarget(candidate.path) : undefined;
       if (script && !shim) continue;
-      const info = await stat(shim ? (shim.args[0] ?? shim.file) : candidate.path);
+      const info = await stat(
+        shim ? (shim.args[0] ?? shim.file) : candidate.path,
+      );
       if (!info.isFile()) continue;
       // One installation is often reachable through several links.
       const target = await realpath(candidate.path);
@@ -286,7 +303,12 @@ async function searchCandidates(
   // Node cannot start a .cmd or .bat script, such as an npm shim, without a
   // shell, and the CLIs' long JSON arguments are not safe to pass through one.
   // For supported npm installs, find the shim and read its launch target.
-  const extensions = process.platform === "win32" ? (npmShims ? [".exe", ".cmd"] : [".exe"]) : [""];
+  const extensions =
+    process.platform === "win32"
+      ? npmShims
+        ? [".exe", ".cmd"]
+        : [".exe"]
+      : [""];
   return [...directories].flatMap(([directory, source]) =>
     names.flatMap((name) =>
       extensions.map((extension) => ({

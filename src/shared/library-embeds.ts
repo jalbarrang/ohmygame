@@ -5,11 +5,17 @@
  * The sites a plugin's results may show pages from: the hosts it asks to
  * connect to, on the standard https port. The person saw them when allowing it.
  */
-export function libraryEmbedHosts(network: readonly string[] | undefined): string[] {
-  return [...new Set((network ?? []).flatMap((entry) => {
-    const [host, port] = entry.split(":");
-    return host && (port === undefined || port === "443") ? [host] : [];
-  }))];
+export function libraryEmbedHosts(
+  network: readonly string[] | undefined,
+): string[] {
+  return [
+    ...new Set(
+      (network ?? []).flatMap((entry) => {
+        const [host, port] = entry.split(":");
+        return host && (port === undefined || port === "443") ? [host] : [];
+      }),
+    ),
+  ];
 }
 
 /**
@@ -17,14 +23,24 @@ export function libraryEmbedHosts(network: readonly string[] | undefined): strin
  * on one of the source's hosts; anything else is left out, and the result
  * still shows.
  */
-export function embedOf(value: string, hosts: readonly string[]): string | undefined {
+export function embedOf(
+  value: string,
+  hosts: readonly string[],
+): string | undefined {
   let url: URL;
   try {
     url = new URL(value);
   } catch {
     return undefined;
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.port || !hosts.includes(url.hostname)) return undefined;
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !hosts.includes(url.hostname)
+  )
+    return undefined;
   return url.href;
 }
 
@@ -32,7 +48,9 @@ export function embedOf(value: string, hosts: readonly string[]): string | undef
 export function embedOrigin(value: string): string | undefined {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password ? url.origin : undefined;
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.origin
+      : undefined;
   } catch {
     return undefined;
   }
@@ -43,7 +61,11 @@ export function embedOrigin(value: string): string | undefined {
  * one of the `embedded` origins stays on it, so the page can't become another
  * site inside the app. Other frames are left to their own rules.
  */
-export function embedNavigationAllowed(from: string, to: string, embedded: ReadonlySet<string>): boolean {
+export function embedNavigationAllowed(
+  from: string,
+  to: string,
+  embedded: ReadonlySet<string>,
+): boolean {
   let origin: string;
   try {
     origin = new URL(from).origin;

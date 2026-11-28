@@ -14,13 +14,27 @@ import {
 } from "@ohmygame/game-sdk/protocol";
 import { MultiplayerAuth, type MultiplayerAuthOptions } from "./auth.js";
 import { RoomStore, type StoredRoom } from "./store.js";
-import { GameRoom, ROOM_IDLE_MS, ROUND_RESTART_MS, type RoomIdentity } from "./turn-room.js";
+import {
+  GameRoom,
+  ROOM_IDLE_MS,
+  ROUND_RESTART_MS,
+  type RoomIdentity,
+} from "./turn-room.js";
 import { resolveGameAdapter, type GameAdapter } from "./adapters.js";
 import { mountGameData, type GameDataOptions } from "./game-data-routes.js";
 import { HOST_MESSAGE_MAX_BYTES } from "@ohmygame/game-sdk/host";
 import { createLocalAccounts, mountGameDataViewer } from "./local-accounts.js";
-import { checkClientAddressOptions, clientAddress, trustForwardingHeaders, type ClientAddressOptions } from "./client-address.js";
-import { deploymentFor, isDeploymentRequest, type DeploymentRegistrationOptions } from "./deployment-registration.js";
+import {
+  checkClientAddressOptions,
+  clientAddress,
+  trustForwardingHeaders,
+  type ClientAddressOptions,
+} from "./client-address.js";
+import {
+  deploymentFor,
+  isDeploymentRequest,
+  type DeploymentRegistrationOptions,
+} from "./deployment-registration.js";
 import { MemoryGameDataStore } from "./game-data.js";
 
 export interface MultiplayerServerOptions {
@@ -82,30 +96,61 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
   const host = options.host ?? "0.0.0.0";
   const port = options.port ?? 43130;
   const maxRooms = options.maxRooms ?? 100;
-  if (options.allowLocalhost && !["127.0.0.1", "::1", "localhost"].includes(host))
+  if (
+    options.allowLocalhost &&
+    !["127.0.0.1", "::1", "localhost"].includes(host)
+  )
     throw new Error("Local multiplayer must listen on a loopback address.");
   if (!Number.isInteger(maxRooms) || maxRooms < 1)
     throw new Error("maxRooms must be a positive integer.");
   const deployments = new Map<string, MultiplayerManifestConfig>();
   for (const config of options.deployments) {
     if (
-      !isMultiplayerManifestConfig(config, { allowLocalhost: options.allowLocalhost }) ||
+      !isMultiplayerManifestConfig(config, {
+        allowLocalhost: options.allowLocalhost,
+      }) ||
       deployments.has(multiplayerRoomType(config))
     )
       throw new Error("Invalid or duplicate multiplayer deployment.");
     deployments.set(multiplayerRoomType(config), config);
     resolveGameAdapter(config, options.adapters);
   }
-  if (options.localAccounts && !options.allowLocalhost) throw new Error("Local test accounts are only for a local service.");
-  const localAccounts = options.localAccounts ? createLocalAccounts() : undefined;
+  if (options.localAccounts && !options.allowLocalhost)
+    throw new Error("Local test accounts are only for a local service.");
+  const localAccounts = options.localAccounts
+    ? createLocalAccounts()
+    : undefined;
   const addressing = options.clientAddress ?? {};
   checkClientAddressOptions(addressing);
-  const clientOf = (request: { headers: import("node:http").IncomingHttpHeaders; socket: { remoteAddress?: string } }) =>
+  const clientOf = (request: {
+    headers: import("node:http").IncomingHttpHeaders;
+    socket: { remoteAddress?: string };
+  }) =>
     clientAddress(request.headers, request.socket.remoteAddress, addressing);
-  const auth = new MultiplayerAuth({ ...options.auth, ...(localAccounts ? { localAccountKey: localAccounts.publicKey } : {}) });
+  const auth = new MultiplayerAuth({
+    ...options.auth,
+    ...(localAccounts ? { localAccountKey: localAccounts.publicKey } : {}),
+  });
   const store = new RoomStore(options.databasePath);
-  if (options.registration && !isMultiplayerManifestConfig(deploymentFor("check", { mode: "turn-based", adapterId: "host", maxClients: 2, roomPolicy: "invite-or-public", reconnectSeconds: 60 }, options.registration.publicUrl)))
-    throw new Error("The registration publicUrl must be this service's HTTPS origin.");
+  if (
+    options.registration &&
+    !isMultiplayerManifestConfig(
+      deploymentFor(
+        "check",
+        {
+          mode: "turn-based",
+          adapterId: "host",
+          maxClients: 2,
+          roomPolicy: "invite-or-public",
+          reconnectSeconds: 60,
+        },
+        options.registration.publicUrl,
+      ),
+    )
+  )
+    throw new Error(
+      "The registration publicUrl must be this service's HTTPS origin.",
+    );
   // Deployments publishers registered come back after a restart, like their rooms.
   for (const config of store.deployments()) {
     const key = multiplayerRoomType(config);
@@ -114,7 +159,10 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
       resolveGameAdapter(config, options.adapters);
       deployments.set(key, config);
     } catch (cause) {
-      console.error(`A registered deployment no longer has its rules: ${key}`, cause);
+      console.error(
+        `A registered deployment no longer has its rules: ${key}`,
+        cause,
+      );
     }
   }
   store.prune(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -169,10 +217,14 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
         next();
       });
       // Saves take larger bodies than room requests, so their routes parse their own.
-      if (options.gameData) pruneGameData = mountGameData(app, options.gameData, auth, rate).prune;
+      if (options.gameData)
+        pruneGameData = mountGameData(app, options.gameData, auth, rate).prune;
       app.use(express.json({ limit: "16kb" }));
       localAccounts?.mount(app);
-      if (options.allowLocalhost && options.gameData?.store instanceof MemoryGameDataStore)
+      if (
+        options.allowLocalhost &&
+        options.gameData?.store instanceof MemoryGameDataStore
+      )
         mountGameDataViewer(app, options.gameData.store);
       app.get("/healthz", (_request, response) =>
         response.status(draining ? 503 : 200).json({ ok: !draining }),
@@ -183,20 +235,32 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
           return;
         }
         // A returning guest sends their old token and stays the same guest.
-        response.status(201).json(auth.issueGuest(bearer(request.headers.authorization)));
+        response
+          .status(201)
+          .json(auth.issueGuest(bearer(request.headers.authorization)));
       });
       // A publisher registers the deployment their published game names.
       app.post("/v1/games/:gameId/deployments", async (request, response) => {
         const registration = options.registration;
         if (!registration) {
-          response.status(404).json({ error: "This service does not take registrations." });
+          response
+            .status(404)
+            .json({ error: "This service does not take registrations." });
           return;
         }
         const gameId = String(request.params.gameId);
         const token = bearer(request.headers.authorization);
         const body = request.body as unknown;
-        if (!isDeploymentRequest(body) || !/^[A-Za-z0-9_-]{1,100}$/.test(gameId)) {
-          response.status(400).json({ error: "Send mode, adapterId, maxClients, roomPolicy and reconnectSeconds, and tickMs for a lockstep deployment." });
+        if (
+          !isDeploymentRequest(body) ||
+          !/^[A-Za-z0-9_-]{1,100}$/.test(gameId)
+        ) {
+          response
+            .status(400)
+            .json({
+              error:
+                "Send mode, adapterId, maxClients, roomPolicy and reconnectSeconds, and tickMs for a lockstep deployment.",
+            });
           return;
         }
         if (!rate.take(`register:${clientOf(request)}`, 20)) {
@@ -205,11 +269,21 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
         }
         try {
           if (!token || !(await registration.verifyOwner(gameId, token))) {
-            response.status(403).json({ error: "Only the game's publisher may register its deployments." });
+            response
+              .status(403)
+              .json({
+                error:
+                  "Only the game's publisher may register its deployments.",
+              });
             return;
           }
         } catch {
-          response.status(503).json({ error: "The service cannot check the game's publisher right now. Try again shortly." });
+          response
+            .status(503)
+            .json({
+              error:
+                "The service cannot check the game's publisher right now. Try again shortly.",
+            });
           return;
         }
         const config = deploymentFor(gameId, body, registration.publicUrl);
@@ -220,11 +294,14 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
           return;
         }
         if (store.deploymentCount(gameId) >= (registration.maxPerGame ?? 50)) {
-          response.status(409).json({ error: "This game has registered its most deployments." });
+          response
+            .status(409)
+            .json({ error: "This game has registered its most deployments." });
           return;
         }
         try {
-          if (!isMultiplayerManifestConfig(config)) throw new Error("The deployment settings are invalid.");
+          if (!isMultiplayerManifestConfig(config))
+            throw new Error("The deployment settings are invalid.");
           resolveGameAdapter(config, options.adapters);
         } catch (cause) {
           response.status(400).json({ error: publicError(cause) });
@@ -326,7 +403,10 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
           return;
         }
         try {
-          await auth.authenticate(bearer(request.headers.authorization), config);
+          await auth.authenticate(
+            bearer(request.headers.authorization),
+            config,
+          );
           if (!rate.take(`resolve:${clientOf(request)}`, 30)) {
             response
               .status(429)
@@ -362,7 +442,10 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
             response.status(404).json({ error: "Room not found." });
             return;
           }
-          const identity = await auth.authenticate(bearer(request.headers.authorization), config);
+          const identity = await auth.authenticate(
+            bearer(request.headers.authorization),
+            config,
+          );
           response.json(
             await matchMaker.remoteRoomCall(
               room!.roomId,
@@ -385,14 +468,23 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
         store,
         restoring,
         // Read when each room opens, so a local playtest's reloaded rules reach new rooms.
-        adapter: localAdapters.get(multiplayerRoomType(config)) ?? resolveGameAdapter(config, options.adapters),
+        adapter:
+          localAdapters.get(multiplayerRoomType(config)) ??
+          resolveGameAdapter(config, options.adapters),
         reserve: (roomId: string) => {
           if (activeRooms.size >= maxRooms) return false;
           activeRooms.add(roomId);
           return true;
         },
         roundRestartMs: options.roundRestartMs ?? ROUND_RESTART_MS,
-        ...(options.gameData ? { results: { store: options.gameData.store, allowGame: options.gameData.allowGame } } : {}),
+        ...(options.gameData
+          ? {
+              results: {
+                store: options.gameData.store,
+                allowGame: options.gameData.allowGame,
+              },
+            }
+          : {}),
       };
       static async onAuth(token: string, value: unknown) {
         if (
@@ -403,7 +495,9 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
           throw new Error("The game deployment does not match.");
         const protocolVersion = negotiateProtocolVersion(value);
         if (protocolVersion === undefined)
-          throw Object.assign(new Error(describeProtocolMismatch(value)), { code: MULTIPLAYER_PROTOCOL_UNSUPPORTED_CODE });
+          throw Object.assign(new Error(describeProtocolMismatch(value)), {
+            code: MULTIPLAYER_PROTOCOL_UNSUPPORTED_CODE,
+          });
         const identity = await auth.authenticate(token, config);
         if (!rate.take(`player:${identity.userId}`, 60))
           throw new Error("Too many room requests.");
@@ -428,14 +522,28 @@ export function createMultiplayerServer(options: MultiplayerServerOptions) {
      * Local testing only. adapter is the game's own rules for config.adapterId; registering
      * the same deployment again with new rules applies them to rooms opened afterwards.
      */
-    registerLocalDeployment(config: MultiplayerManifestConfig, adapter?: GameAdapter) {
-      if (!options.allowLocalhost || !isMultiplayerManifestConfig(config, { allowLocalhost: true }))
-        throw new Error("Dynamic registration is only available for local testing.");
+    registerLocalDeployment(
+      config: MultiplayerManifestConfig,
+      adapter?: GameAdapter,
+    ) {
+      if (
+        !options.allowLocalhost ||
+        !isMultiplayerManifestConfig(config, { allowLocalhost: true })
+      )
+        throw new Error(
+          "Dynamic registration is only available for local testing.",
+        );
       const key = multiplayerRoomType(config);
       const previous = deployments.get(key);
-      if (previous && !sameMultiplayerConfig(previous, config)) throw new Error("A deployment is immutable. Use a new deployment ID.");
+      if (previous && !sameMultiplayerConfig(previous, config))
+        throw new Error("A deployment is immutable. Use a new deployment ID.");
       // Checks the seats and mode the same way as a deployment registered at startup.
-      resolveGameAdapter(config, adapter ? { ...options.adapters, [config.adapterId ?? ""]: adapter } : options.adapters);
+      resolveGameAdapter(
+        config,
+        adapter
+          ? { ...options.adapters, [config.adapterId ?? ""]: adapter }
+          : options.adapters,
+      );
       if (adapter) localAdapters.set(key, adapter);
       if (previous) return;
       deployments.set(key, config);

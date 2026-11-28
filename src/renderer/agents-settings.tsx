@@ -1,13 +1,29 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, FileText, RefreshCw } from "./icons.js";
-import { AGENT_INSTRUCTIONS, AgentInstructionsSettings } from "./agent-instructions-settings.js";
+import {
+  AGENT_INSTRUCTIONS,
+  AgentInstructionsSettings,
+} from "./agent-instructions-settings.js";
 import { isAgentRuntimeId } from "../shared/agent-runtimes.js";
-import { getQuestionSettings, setQuestionSettings, listAgentRuntimes, notifyAgentModelsChanged } from "./api.js";
-import { CodingAgentDetail, CodingAgentsGroup } from "./coding-agents-settings.js";
+import {
+  getQuestionSettings,
+  setQuestionSettings,
+  listAgentRuntimes,
+  notifyAgentModelsChanged,
+} from "./api.js";
+import {
+  CodingAgentDetail,
+  CodingAgentsGroup,
+} from "./coding-agents-settings.js";
 import { useAgentModels } from "./model-selector.js";
 import type { SettingsSection } from "./routes.js";
 import { Badge, Button, IconButton, Select } from "./ui/index.js";
-import { SettingsDetailHead, SettingsGroup, SettingsNote, SettingsRow } from "./settings-parts.js";
+import {
+  SettingsDetailHead,
+  SettingsGroup,
+  SettingsNote,
+  SettingsRow,
+} from "./settings-parts.js";
 import { ChatModelDefaultRow } from "./media-model-defaults.js";
 import { t } from "./i18n.js";
 import { BrandLogo } from "./brand-logo.js";
@@ -41,8 +57,14 @@ export function AgentsSettings({
   if (agent)
     return (
       <>
-        <SettingsDetailHead title={t("settings.agents.notFound")} onBack={onBack} backLabel={t("settings.agents.back")} />
-        <div><Button onClick={onBack}>{t("settings.agents.back")}</Button></div>
+        <SettingsDetailHead
+          title={t("settings.agents.notFound")}
+          onBack={onBack}
+          backLabel={t("settings.agents.back")}
+        />
+        <div>
+          <Button onClick={onBack}>{t("settings.agents.back")}</Button>
+        </div>
       </>
     );
   return <AgentList onOpen={onOpen} />;
@@ -74,23 +96,54 @@ function AgentList({ onOpen }: { onOpen: (id: string) => void }) {
   }
   const defaultModel = catalog.defaultModel;
   // A CLI still listing its models may hold the default; decide once all have answered.
-  const settled = catalog.status === "ready" && !catalog.loadingRuntimes?.length;
+  const settled =
+    catalog.status === "ready" && !catalog.loadingRuntimes?.length;
   // Without a default, a new conversation starts on the first model, one of OhMyGame's own.
-  const defaultAgent = defaultModel && isAgentRuntimeId(defaultModel.provider) ? defaultModel.provider : undefined;
-  const ownModels = catalog.models.filter((model) => !isAgentRuntimeId(model.provider));
+  const defaultAgent =
+    defaultModel && isAgentRuntimeId(defaultModel.provider)
+      ? defaultModel.provider
+      : undefined;
+  const ownModels = catalog.models.filter(
+    (model) => !isAgentRuntimeId(model.provider),
+  );
   const noModels = catalog.status === "ready" && !ownModels.length;
-  const startsOn = !defaultAgent ? (defaultModel && ownModels.find((model) => model.provider === defaultModel.provider && model.id === defaultModel.id)) ?? ownModels[0] : undefined;
+  const startsOn = !defaultAgent
+    ? ((defaultModel &&
+        ownModels.find(
+          (model) =>
+            model.provider === defaultModel.provider &&
+            model.id === defaultModel.id,
+        )) ??
+      ownModels[0])
+    : undefined;
   return (
     <>
       <SettingsGroup title={t("agents.builtIn")}>
         <SettingsRow
           className="settings-agent-row"
           icon={<BrandMark />}
-          title={<>OhMyGame{settled && !defaultAgent ? <Badge tone="outline">{t("agents.default")}</Badge> : null}</>}
-          description={noModels ? t("agents.ohmygameNoModels") : startsOn ? t("settings.agents.ohmygameModel", { model: startsOn.name }) : t("settings.agents.ohmygameSummary")}
+          title={
+            <>
+              OhMyGame
+              {settled && !defaultAgent ? (
+                <Badge tone="outline">{t("agents.default")}</Badge>
+              ) : null}
+            </>
+          }
+          description={
+            noModels
+              ? t("agents.ohmygameNoModels")
+              : startsOn
+                ? t("settings.agents.ohmygameModel", { model: startsOn.name })
+                : t("settings.agents.ohmygameSummary")
+          }
           onClick={() => onOpen(OHMYGAME_AGENT)}
         >
-          <IconButton size="sm" label={t("settings.agents.manage", { name: "OhMyGame" })} onClick={() => onOpen(OHMYGAME_AGENT)}>
+          <IconButton
+            size="sm"
+            label={t("settings.agents.manage", { name: "OhMyGame" })}
+            onClick={() => onOpen(OHMYGAME_AGENT)}
+          >
             <ChevronRight size="md" />
           </IconButton>
         </SettingsRow>
@@ -100,7 +153,12 @@ function AgentList({ onOpen }: { onOpen: (id: string) => void }) {
         defaultAgent={defaultAgent}
         onOpen={onOpen}
         actions={
-          <IconButton size="sm" label={t("agents.rescan")} disabled={rescanning} onClick={() => void rescan()}>
+          <IconButton
+            size="sm"
+            label={t("agents.rescan")}
+            disabled={rescanning}
+            onClick={() => void rescan()}
+          >
             <RefreshCw size="sm" className={rescanning ? "spin" : undefined} />
           </IconButton>
         }
@@ -113,7 +171,11 @@ function AgentList({ onOpen }: { onOpen: (id: string) => void }) {
           description={t("settings.agents.instructions.rowHint")}
           onClick={() => onOpen(AGENT_INSTRUCTIONS)}
         >
-          <IconButton size="sm" label={t("settings.agents.instructions.title")} onClick={() => onOpen(AGENT_INSTRUCTIONS)}>
+          <IconButton
+            size="sm"
+            label={t("settings.agents.instructions.title")}
+            onClick={() => onOpen(AGENT_INSTRUCTIONS)}
+          >
             <ChevronRight size="md" />
           </IconButton>
         </SettingsRow>
@@ -127,17 +189,34 @@ function AgentList({ onOpen }: { onOpen: (id: string) => void }) {
  * The built-in agent: the model new conversations start on, from the models
  * connected in Providers. A conversation picks its own in its model picker.
  */
-function OhMyGameAgent({ onBack, onOpenSection }: {
+function OhMyGameAgent({
+  onBack,
+  onOpenSection,
+}: {
   onBack: () => void;
   onOpenSection: (section: SettingsSection) => void;
 }) {
   return (
     <>
-      <SettingsDetailHead mark={<BrandMark size={28} />} title="OhMyGame" description={t("settings.agents.ohmygameDescription")} onBack={onBack} backLabel={t("settings.agents.back")} />
+      <SettingsDetailHead
+        mark={<BrandMark size={28} />}
+        title="OhMyGame"
+        description={t("settings.agents.ohmygameDescription")}
+        onBack={onBack}
+        backLabel={t("settings.agents.back")}
+      />
       <SettingsGroup
         title={t("settings.agents.models")}
         description={t("settings.agents.modelsHint")}
-        actions={<Button size="sm" variant="ghost" onClick={() => onOpenSection("providers")}>{t("agents.manageModels")}</Button>}
+        actions={
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onOpenSection("providers")}
+          >
+            {t("agents.manageModels")}
+          </Button>
+        }
       >
         <ChatModelDefaultRow title={t("settings.agents.chatModel")} />
       </SettingsGroup>
@@ -151,23 +230,52 @@ function QuestionSettings() {
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     let disposed = false;
-    void getQuestionSettings().then((value) => {
-      if (!disposed) { setSeconds(value.delaySeconds); setError(value.problem); }
-    }).catch((cause) => { if (!disposed) setError(String(cause)); });
-    return () => { disposed = true; };
+    void getQuestionSettings()
+      .then((value) => {
+        if (!disposed) {
+          setSeconds(value.delaySeconds);
+          setError(value.problem);
+        }
+      })
+      .catch((cause) => {
+        if (!disposed) setError(String(cause));
+      });
+    return () => {
+      disposed = true;
+    };
   }, []);
   async function save(value: number) {
     setSaving(true);
-    try { setSeconds((await setQuestionSettings(value)).delaySeconds); setError(undefined); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
-    finally { setSaving(false); }
+    try {
+      setSeconds((await setQuestionSettings(value)).delaySeconds);
+      setError(undefined);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSaving(false);
+    }
   }
-  return <SettingsGroup>
-    <SettingsRow title={t("questionnaire.autoTitle")} description={t("questionnaire.autoHint")}>
-      <Select label={t("questionnaire.autoTitle")} value={String(seconds ?? 0)} disabled={seconds === undefined || saving}
-        onChange={(value) => void save(Number(value))}
-        options={[{ value: "0", label: t("questionnaire.manual") }, ...[60, 180, 300].map((value) => ({ value: String(value), label: t("questionnaire.afterMinutes", { count: value / 60 }) }))]} />
-    </SettingsRow>
-    {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
-  </SettingsGroup>;
+  return (
+    <SettingsGroup>
+      <SettingsRow
+        title={t("questionnaire.autoTitle")}
+        description={t("questionnaire.autoHint")}
+      >
+        <Select
+          label={t("questionnaire.autoTitle")}
+          value={String(seconds ?? 0)}
+          disabled={seconds === undefined || saving}
+          onChange={(value) => void save(Number(value))}
+          options={[
+            { value: "0", label: t("questionnaire.manual") },
+            ...[60, 180, 300].map((value) => ({
+              value: String(value),
+              label: t("questionnaire.afterMinutes", { count: value / 60 }),
+            })),
+          ]}
+        />
+      </SettingsRow>
+      {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
+    </SettingsGroup>
+  );
 }

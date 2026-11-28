@@ -230,9 +230,7 @@ export function OnboardingAgents({
             <Button
               variant="ghost"
               className="onboarding-text-button"
-              onClick={() =>
-                void run(login.id, () => link.open(login.url!))
-              }
+              onClick={() => void run(login.id, () => link.open(login.url!))}
             >
               {t("codingAgents.openAgain")}
             </Button>
@@ -390,10 +388,7 @@ export function OnboardingAgents({
             icon: PROVIDER_ICONS[agent.id] ?? { src: brandMark, tone: "brand" },
             status:
               pending === agent.id || checking ? (
-                <Spinner
-                  size="xs"
-                  aria-label={t("common.loading")}
-                />
+                <Spinner size="xs" aria-label={t("common.loading")} />
               ) : (
                 <>
                   {ready ? <Check size="xs" aria-hidden="true" /> : null}

@@ -32,10 +32,10 @@
 
 ## 下载
 
-| 平台                  | 下载                                                    |
-| --------------------- | ------------------------------------------------------- |
-| macOS（Apple 芯片）   | [下载 Mac 版](https://ohmygame.ai/download/mac)         |
-| Windows（x64）        | [下载 Windows 版](https://ohmygame.ai/download/windows) |
+| 平台                | 下载                                                    |
+| ------------------- | ------------------------------------------------------- |
+| macOS（Apple 芯片） | [下载 Mac 版](https://ohmygame.ai/download/mac)         |
+| Windows（x64）      | [下载 Windows 版](https://ohmygame.ai/download/windows) |
 
 历史版本和更新说明见 [Releases](https://github.com/WhiteTowerAI/ohmygame/releases)。Windows 版暂未做代码签名，首次安装时可能会弹出 SmartScreen 警告。Intel Mac 和 Linux 版本已在[计划中](https://github.com/WhiteTowerAI/ohmygame/issues)。
 

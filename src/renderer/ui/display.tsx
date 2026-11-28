@@ -21,7 +21,14 @@ import "./display.css";
 
 /** The category hues in tokens.css; a category color always means the same kind of thing. */
 export type Category =
-  "document" | "text" | "image" | "video" | "audio" | "model" | "code" | "data";
+  | "document"
+  | "text"
+  | "image"
+  | "video"
+  | "audio"
+  | "model"
+  | "code"
+  | "data";
 
 export function Badge({
   tone = "neutral",
@@ -196,7 +203,14 @@ export function Spinner({
   size?: number;
   label?: string;
 }) {
-  return <SpinnerIcon className="ui-spinner" size={size} role="status" aria-label={label ?? t("ui.loading")} />;
+  return (
+    <SpinnerIcon
+      className="ui-spinner"
+      size={size}
+      role="status"
+      aria-label={label ?? t("ui.loading")}
+    />
+  );
 }
 
 export function Skeleton({
@@ -245,10 +259,20 @@ export function Empty({
   tone?: "error";
 }) {
   return (
-    <div className={`ui-empty${fill ? " is-fill" : ""}${tone ? ` is-${tone}` : ""}`} role={tone === "error" ? "alert" : undefined}>
-      {art ?? (icon ? <span className="ui-empty-icon" aria-hidden="true">{icon}</span> : null)}
+    <div
+      className={`ui-empty${fill ? " is-fill" : ""}${tone ? ` is-${tone}` : ""}`}
+      role={tone === "error" ? "alert" : undefined}
+    >
+      {art ??
+        (icon ? (
+          <span className="ui-empty-icon" aria-hidden="true">
+            {icon}
+          </span>
+        ) : null)}
       <strong className="ui-empty-title">{title}</strong>
-      {description ? <div className="ui-empty-description">{description}</div> : null}
+      {description ? (
+        <div className="ui-empty-description">{description}</div>
+      ) : null}
       {action ? <div className="ui-empty-actions">{action}</div> : null}
       {details ? <ErrorDetails text={details} /> : null}
     </div>
@@ -383,7 +407,9 @@ export function Tabs<T extends string>({
             <span className="ui-tab-count">{tab.count}</span>
           ) : null}
           {tab.attention ? (
-            <span className="ui-tab-dot"><span className="visually-hidden">{tab.attention}</span></span>
+            <span className="ui-tab-dot">
+              <span className="visually-hidden">{tab.attention}</span>
+            </span>
           ) : null}
         </button>
       ))}
@@ -487,7 +513,9 @@ export function Disclosure({
   const [shown, setShown] = useState(open ?? defaultOpen ?? false);
   return (
     <details
-      className={["ui-disclosure", `is-${variant}`, className].filter(Boolean).join(" ")}
+      className={["ui-disclosure", `is-${variant}`, className]
+        .filter(Boolean)
+        .join(" ")}
       open={open ?? defaultOpen}
       onToggle={(event) => {
         const next = event.currentTarget.open;
@@ -496,9 +524,23 @@ export function Disclosure({
       }}
     >
       <summary className="ui-disclosure-summary">
-        {variant === "inline" ? <ChevronRight size="xs" className="ui-disclosure-chevron" aria-hidden="true" /> : icon}
+        {variant === "inline" ? (
+          <ChevronRight
+            size="xs"
+            className="ui-disclosure-chevron"
+            aria-hidden="true"
+          />
+        ) : (
+          icon
+        )}
         <span className="ui-disclosure-label">{summary}</span>
-        {variant === "section" ? <ChevronDown size="sm" className="ui-disclosure-chevron" aria-hidden="true" /> : null}
+        {variant === "section" ? (
+          <ChevronDown
+            size="sm"
+            className="ui-disclosure-chevron"
+            aria-hidden="true"
+          />
+        ) : null}
       </summary>
       {lazy && !shown ? null : children}
     </details>
@@ -589,14 +631,25 @@ export function CodeBlock({ code, title }: { code: string; title: string }) {
     <div className="ui-code-block">
       <div className="ui-code-block-head">
         <span>{title}</span>
-        <IconButton size="sm" label={copied ? t("common.copied") : t("common.copy")} onClick={() => {
-          void navigator.clipboard?.writeText(code).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1400);
-          }).catch(() => undefined);
-        }}>{copied ? <Check size="sm" /> : <Copy size="sm" />}</IconButton>
+        <IconButton
+          size="sm"
+          label={copied ? t("common.copied") : t("common.copy")}
+          onClick={() => {
+            void navigator.clipboard
+              ?.writeText(code)
+              .then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1400);
+              })
+              .catch(() => undefined);
+          }}
+        >
+          {copied ? <Check size="sm" /> : <Copy size="sm" />}
+        </IconButton>
       </div>
-      <pre><code>{code}</code></pre>
+      <pre>
+        <code>{code}</code>
+      </pre>
     </div>
   );
 }

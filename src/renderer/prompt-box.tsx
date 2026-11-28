@@ -1,9 +1,29 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import type { ConversationCapabilities, PluginMention } from "../shared/contracts.js";
-import { clipboardFiles, hasTransferredFiles, pasteNativeFiles, transferredFiles, type TransferredFile } from "./file-transfer.js";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import type {
+  ConversationCapabilities,
+  PluginMention,
+} from "../shared/contracts.js";
+import {
+  clipboardFiles,
+  hasTransferredFiles,
+  pasteNativeFiles,
+  transferredFiles,
+  type TransferredFile,
+} from "./file-transfer.js";
 import { promptHistoryDirection } from "./prompt-history.js";
 import { editPromptList } from "./prompt-lists.js";
-import { PromptEditor, type PromptInput, type PromptSelection } from "./prompt-editor.js";
+import {
+  PromptEditor,
+  type PromptInput,
+  type PromptSelection,
+} from "./prompt-editor.js";
 import { sendsMessage } from "./general-preferences.js";
 import { t } from "./i18n.js";
 
@@ -33,7 +53,10 @@ interface PromptBoxProps {
   content?: ReactNode;
   leading?: ReactNode;
   actions: ReactNode;
-  onCommandKeyDown?: (event: KeyboardEvent, selection: PromptSelection) => boolean;
+  onCommandKeyDown?: (
+    event: KeyboardEvent,
+    selection: PromptSelection,
+  ) => boolean;
   onSelectionChange?: (cursor: number) => void;
   onDropFiles?: (files: DroppedFile[]) => void;
   onDropError?: (error: Error) => void;
@@ -80,10 +103,24 @@ export function PromptBox({
     onSubmit();
   }
 
-  function handleKeyDown(event: KeyboardEvent, selection: PromptSelection): boolean {
+  function handleKeyDown(
+    event: KeyboardEvent,
+    selection: PromptSelection,
+  ): boolean {
     if (onCommandKeyDown?.(event, selection)) return true;
-    if (variant === "project" && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      const edit = editPromptList(value, selection.start, selection.end, event.key, event.shiftKey);
+    if (
+      variant === "project" &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    ) {
+      const edit = editPromptList(
+        value,
+        selection.start,
+        selection.end,
+        event.key,
+        event.shiftKey,
+      );
       if (edit) {
         event.preventDefault();
         if (edit.value !== value) {
@@ -93,7 +130,12 @@ export function PromptBox({
         return true;
       }
     }
-    const historyDirection = promptHistoryDirection(event.key, selection.start, selection.end, value.length);
+    const historyDirection = promptHistoryDirection(
+      event.key,
+      selection.start,
+      selection.end,
+      value.length,
+    );
     if (historyDirection === "previous" && onHistoryPrevious) {
       event.preventDefault();
       onHistoryPrevious();
@@ -116,33 +158,62 @@ export function PromptBox({
     <form
       className={`prompt-box prompt-box-${variant}${dropActive ? " prompt-box-drop-active" : ""}`}
       onSubmit={submit}
-      onKeyDown={(event) => { if (onDropFiles && !disabled) pasteNativeFiles(event, onDropFiles, onDropError); }}
+      onKeyDown={(event) => {
+        if (onDropFiles && !disabled)
+          pasteNativeFiles(event, onDropFiles, onDropError);
+      }}
       onDragEnter={(event) => {
-        if (!onDropFiles || disabled || !hasTransferredFiles(event.dataTransfer)) return;
+        if (
+          !onDropFiles ||
+          disabled ||
+          !hasTransferredFiles(event.dataTransfer)
+        )
+          return;
         event.preventDefault();
         dragDepth.current += 1;
         setDropActive(true);
       }}
       onDragOver={(event) => {
-        if (!onDropFiles || disabled || !hasTransferredFiles(event.dataTransfer)) return;
+        if (
+          !onDropFiles ||
+          disabled ||
+          !hasTransferredFiles(event.dataTransfer)
+        )
+          return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
       }}
       onDragLeave={(event) => {
-        if (!onDropFiles || disabled || !hasTransferredFiles(event.dataTransfer)) return;
+        if (
+          !onDropFiles ||
+          disabled ||
+          !hasTransferredFiles(event.dataTransfer)
+        )
+          return;
         event.preventDefault();
         dragDepth.current = Math.max(0, dragDepth.current - 1);
         if (dragDepth.current === 0) setDropActive(false);
       }}
       onDrop={(event) => {
-        if (!onDropFiles || disabled || !hasTransferredFiles(event.dataTransfer)) return;
+        if (
+          !onDropFiles ||
+          disabled ||
+          !hasTransferredFiles(event.dataTransfer)
+        )
+          return;
         event.preventDefault();
         dragDepth.current = 0;
         setDropActive(false);
         const dataTransfer = event.dataTransfer;
-        void transferredFiles(dataTransfer).then((files) => {
-          if (files.length) onDropFiles(files);
-        }).catch((cause) => onDropError?.(cause instanceof Error ? cause : new Error(String(cause))));
+        void transferredFiles(dataTransfer)
+          .then((files) => {
+            if (files.length) onDropFiles(files);
+          })
+          .catch((cause) =>
+            onDropError?.(
+              cause instanceof Error ? cause : new Error(String(cause)),
+            ),
+          );
       }}
       onPaste={(event) => {
         if (!onDropFiles || disabled) return;
@@ -152,7 +223,9 @@ export function PromptBox({
         onDropFiles(files.map((file) => ({ file })));
       }}
     >
-      {dropActive ? <div className="prompt-box-drop-overlay">{t("composer.drop")}</div> : null}
+      {dropActive ? (
+        <div className="prompt-box-drop-overlay">{t("composer.drop")}</div>
+      ) : null}
       {overlay}
       {content}
       <div className="prompt-box-input">

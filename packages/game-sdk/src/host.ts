@@ -50,17 +50,26 @@ export function hasPlayerView(rules: unknown): boolean {
 }
 
 /** What each seat, and a spectator, may see of state. */
-export function hostViews(adapter: GameAdapter, state: MultiplayerGameState): HostViews {
+export function hostViews(
+  adapter: GameAdapter,
+  state: MultiplayerGameState,
+): HostViews {
   const views: HostViews = {};
   for (const id of [...state.players.map((player) => player.playerId), ""]) {
-    const view = adapter.viewFor ? adapter.viewFor(state, id || undefined) : state;
+    const view = adapter.viewFor
+      ? adapter.viewFor(state, id || undefined)
+      : state;
     views[id] = (view.game ?? {}) as Record<string, unknown>;
   }
   return views;
 }
 
 /** Applies one request with the rules, as the service would if it ran them. */
-export function runHostRequest(adapter: GameAdapter, request: HostRequest, playerView: boolean): HostReply {
+export function runHostRequest(
+  adapter: GameAdapter,
+  request: HostRequest,
+  playerView: boolean,
+): HostReply {
   const { requestId, state, now } = request;
   try {
     let next: MultiplayerGameState;
@@ -68,26 +77,43 @@ export function runHostRequest(adapter: GameAdapter, request: HostRequest, playe
       case "command": {
         const { playerId, command } = request;
         if (command.type === "start" || command.type === "restart") {
-          const connected = state.players.filter((player) => player.connected).length;
+          const connected = state.players.filter(
+            (player) => player.connected,
+          ).length;
           if (connected < adapter.players.min) {
             const { min, max } = adapter.players;
-            throw new Error(`This game needs ${min === max ? `exactly ${min}` : `${min} to ${max}`} connected players to start.`);
+            throw new Error(
+              `This game needs ${min === max ? `exactly ${min}` : `${min} to ${max}`} connected players to start.`,
+            );
           }
         }
         adapter.validateCommand(state, playerId, command);
         next = adapter.applyCommand(state, playerId, command);
-        if ((command.type === "start" || command.type === "restart") && adapter.onRoundStart)
-          next = adapter.onRoundStart(next, now, command.type === "restart" ? state : undefined);
+        if (
+          (command.type === "start" || command.type === "restart") &&
+          adapter.onRoundStart
+        )
+          next = adapter.onRoundStart(
+            next,
+            now,
+            command.type === "restart" ? state : undefined,
+          );
         break;
       }
       case "join":
-        next = adapter.onPlayerJoin ? adapter.onPlayerJoin(state, request.playerId, now) : state;
+        next = adapter.onPlayerJoin
+          ? adapter.onPlayerJoin(state, request.playerId, now)
+          : state;
         break;
       case "leave":
-        next = adapter.onPlayerLeave ? adapter.onPlayerLeave(state, request.playerId, now) : state;
+        next = adapter.onPlayerLeave
+          ? adapter.onPlayerLeave(state, request.playerId, now)
+          : state;
         break;
       case "round":
-        next = adapter.onRoundStart ? adapter.onRoundStart(state, now, request.finished) : state;
+        next = adapter.onRoundStart
+          ? adapter.onRoundStart(state, now, request.finished)
+          : state;
         break;
       case "timeout":
         if (adapter.onTurnTimeout) next = adapter.onTurnTimeout(state, now);
@@ -97,9 +123,19 @@ export function runHostRequest(adapter: GameAdapter, request: HostRequest, playe
         }
         break;
     }
-    return { requestId, state: next, ...(playerView ? { views: hostViews(adapter, next) } : {}) };
+    return {
+      requestId,
+      state: next,
+      ...(playerView ? { views: hostViews(adapter, next) } : {}),
+    };
   } catch (cause) {
-    return { requestId, error: cause instanceof Error ? cause.message.slice(0, 300) : "The rules refused the request." };
+    return {
+      requestId,
+      error:
+        cause instanceof Error
+          ? cause.message.slice(0, 300)
+          : "The rules refused the request.",
+    };
   }
 }
 
@@ -118,19 +154,30 @@ export function mergeHostState(
   base?: MultiplayerGameState,
 ): MultiplayerGameState {
   const seats = new Set(room.players.map((player) => player.playerId));
-  const hostPlayers = new Map(host.players.map((player) => [player.playerId, player]));
-  const phaseSettled = base ? base.phase === room.phase : room.phase === "playing";
-  const phase = phaseSettled && HOST_PHASES.has(host.phase) ? host.phase : room.phase;
+  const hostPlayers = new Map(
+    host.players.map((player) => [player.playerId, player]),
+  );
+  const phaseSettled = base
+    ? base.phase === room.phase
+    : room.phase === "playing";
+  const phase =
+    phaseSettled && HOST_PHASES.has(host.phase) ? host.phase : room.phase;
   const winners = (host.winnerPlayerIds ?? []).filter((id) => seats.has(id));
   const next: MultiplayerGameState = {
     ...room,
     phase,
-    currentPlayerId: seats.has(host.currentPlayerId) ? host.currentPlayerId : "",
-    turnDeadline: Number.isFinite(host.turnDeadline) ? host.turnDeadline : room.turnDeadline,
+    currentPlayerId: seats.has(host.currentPlayerId)
+      ? host.currentPlayerId
+      : "",
+    turnDeadline: Number.isFinite(host.turnDeadline)
+      ? host.turnDeadline
+      : room.turnDeadline,
     winnerPlayerId: seats.has(host.winnerPlayerId) ? host.winnerPlayerId : "",
     players: room.players.map((player) => {
       const placed = hostPlayers.get(player.playerId);
-      return placed && Number.isFinite(placed.x) && Number.isFinite(placed.y) ? { ...player, x: placed.x, y: placed.y } : player;
+      return placed && Number.isFinite(placed.x) && Number.isFinite(placed.y)
+        ? { ...player, x: placed.x, y: placed.y }
+        : player;
     }),
   };
   if (host.winnerPlayerIds) next.winnerPlayerIds = winners;
@@ -155,10 +202,19 @@ const MAX_CATCH_UP_TICKS = 5;
  * hosting player looks at another tab or window. Falls back to the page's timer.
  */
 export function startTicker(ms: number, tick: () => void): () => void {
-  if (typeof document !== "undefined" && typeof Worker === "function" && typeof Blob === "function" && typeof URL.createObjectURL === "function") {
+  if (
+    typeof document !== "undefined" &&
+    typeof Worker === "function" &&
+    typeof Blob === "function" &&
+    typeof URL.createObjectURL === "function"
+  ) {
     let url: string | undefined;
     try {
-      url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms});`], { type: "text/javascript" }));
+      url = URL.createObjectURL(
+        new Blob([`setInterval(() => postMessage(0), ${ms});`], {
+          type: "text/javascript",
+        }),
+      );
       const worker = new Worker(url);
       let fallback: (() => void) | undefined;
       worker.onmessage = () => tick();
@@ -201,7 +257,10 @@ export class HostLoop {
     private readonly adapter: GameAdapter,
     private readonly tickMs: number,
     private readonly playerView: boolean,
-    private readonly send: (state: MultiplayerGameState, views?: HostViews) => void,
+    private readonly send: (
+      state: MultiplayerGameState,
+      views?: HostViews,
+    ) => void,
     private readonly show?: (state: MultiplayerGameState) => void,
   ) {}
 
@@ -218,7 +277,10 @@ export class HostLoop {
   /** The room changed without this player's rules, for example a seat was taken. */
   sync(state: MultiplayerGameState): void {
     if (!this.state) return;
-    this.state = this.state.phase === "playing" && state.phase === "playing" ? mergeHostState(this.state, state) : state;
+    this.state =
+      this.state.phase === "playing" && state.phase === "playing"
+        ? mergeHostState(this.state, state)
+        : state;
     if (state.phase !== "playing") {
       this.inputs.clear();
       this.actions = [];
@@ -244,15 +306,26 @@ export class HostLoop {
     const now = Date.now();
     // An input counts until the player has missed five ticks, as on the service.
     const lifetime = Math.max(250, 5 * this.tickMs);
-    for (const [id, held] of this.inputs) if (now - held.at > lifetime) this.inputs.delete(id);
+    for (const [id, held] of this.inputs)
+      if (now - held.at > lifetime) this.inputs.delete(id);
     // A timer fires a little early or late; a tick is due within half a tick of its time.
     // A held-back timer makes up missed ticks, up to a few, so the round keeps its pace.
     let state = start;
     let ticks = 0;
-    while (now >= this.due - this.tickMs / 2 && ticks < MAX_CATCH_UP_TICKS && state.phase === "playing") {
+    while (
+      now >= this.due - this.tickMs / 2 &&
+      ticks < MAX_CATCH_UP_TICKS &&
+      state.phase === "playing"
+    ) {
       const actions = ticks === 0 ? this.actions : [];
       if (ticks === 0) this.actions = [];
-      state = this.adapter.step(state, this.inputs, now, this.tickMs / 1000, actions);
+      state = this.adapter.step(
+        state,
+        this.inputs,
+        now,
+        this.tickMs / 1000,
+        actions,
+      );
       this.due += this.tickMs;
       ticks++;
     }
@@ -260,6 +333,9 @@ export class HostLoop {
     if (JSON.stringify(state) === JSON.stringify(start)) return;
     this.state = state;
     this.show?.(state);
-    this.send(state, this.playerView ? hostViews(this.adapter, state) : undefined);
+    this.send(
+      state,
+      this.playerView ? hostViews(this.adapter, state) : undefined,
+    );
   }
 }

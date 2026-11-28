@@ -14,7 +14,10 @@ export interface LimitContinuationSnapshot {
 }
 
 /** Undefined once the conversation can't take a message: it is gone, off the coding agents, or its project isn't ready. */
-type LimitContinuationLookup = (projectId: string, conversationId: string) => Promise<LimitContinuationSnapshot | undefined>;
+type LimitContinuationLookup = (
+  projectId: string,
+  conversationId: string,
+) => Promise<LimitContinuationSnapshot | undefined>;
 
 interface Scheduled {
   projectId: string;
@@ -37,10 +40,19 @@ export class LimitContinuations {
 
   constructor(private readonly lookup: LimitContinuationLookup) {}
 
-  changed(projectId: string, conversationId: string, limitReached: boolean): void {
+  changed(
+    projectId: string,
+    conversationId: string,
+    limitReached: boolean,
+  ): void {
     this.#remove(key(projectId, conversationId));
     if (!limitReached) return;
-    const scheduled: Scheduled = { projectId, conversationId, failedAt: Date.now(), skipped: false };
+    const scheduled: Scheduled = {
+      projectId,
+      conversationId,
+      failedAt: Date.now(),
+      skipped: false,
+    };
     this.#scheduled.set(key(projectId, conversationId), scheduled);
     this.#settleInBackground(scheduled);
   }
@@ -53,11 +65,21 @@ export class LimitContinuations {
   }
 
   /** What the card of the turn that stopped shows. */
-  async status(projectId: string, conversationId: string): Promise<LimitResume | undefined> {
+  async status(
+    projectId: string,
+    conversationId: string,
+  ): Promise<LimitResume | undefined> {
     const scheduled = this.#scheduled.get(key(projectId, conversationId));
-    const snapshot = scheduled && await this.#settle(scheduled);
+    const snapshot = scheduled && (await this.#settle(scheduled));
     if (!snapshot || scheduled?.at === undefined) return undefined;
-    return { at: scheduled.at, state: !snapshot.enabled ? "off" : scheduled.skipped ? "skipped" : "armed" };
+    return {
+      at: scheduled.at,
+      state: !snapshot.enabled
+        ? "off"
+        : scheduled.skipped
+          ? "skipped"
+          : "armed",
+    };
   }
 
   /** The person began writing a message, so what to say next is theirs. */
@@ -71,36 +93,59 @@ export class LimitContinuations {
   }
 
   /** Works out when it is due. Undefined when it was replaced or has ended meanwhile. */
-  async #settle(scheduled: Scheduled): Promise<LimitContinuationSnapshot | undefined> {
-    const snapshot = await this.lookup(scheduled.projectId, scheduled.conversationId);
+  async #settle(
+    scheduled: Scheduled,
+  ): Promise<LimitContinuationSnapshot | undefined> {
+    const snapshot = await this.lookup(
+      scheduled.projectId,
+      scheduled.conversationId,
+    );
     if (!this.#applies(scheduled, snapshot)) return undefined;
     scheduled.account = snapshot.account;
     scheduled.at ??= limitResumeAt(snapshot.limits, scheduled.failedAt);
-    if (scheduled.at !== undefined) scheduled.timer ??= this.#start(scheduled, scheduled.at - Date.now());
+    if (scheduled.at !== undefined)
+      scheduled.timer ??= this.#start(scheduled, scheduled.at - Date.now());
     return snapshot;
   }
 
   #settleInBackground(scheduled: Scheduled): void {
-    void this.#settle(scheduled).catch((cause) => console.warn("Could not schedule the continue after a usage limit", cause));
+    void this.#settle(scheduled).catch((cause) =>
+      console.warn(
+        "Could not schedule the continue after a usage limit",
+        cause,
+      ),
+    );
   }
 
   /** Asked straight after each lookup, with nothing awaited in between. Ends a schedule that no longer applies. */
-  #applies(scheduled: Scheduled, snapshot: LimitContinuationSnapshot | undefined): snapshot is LimitContinuationSnapshot {
+  #applies(
+    scheduled: Scheduled,
+    snapshot: LimitContinuationSnapshot | undefined,
+  ): snapshot is LimitContinuationSnapshot {
     const id = key(scheduled.projectId, scheduled.conversationId);
     if (this.#scheduled.get(id) !== scheduled) return false;
-    if (snapshot && (scheduled.account ?? snapshot.account) === snapshot.account) return true;
+    if (
+      snapshot &&
+      (scheduled.account ?? snapshot.account) === snapshot.account
+    )
+      return true;
     this.#remove(id);
     return false;
   }
 
   #start(scheduled: Scheduled, delay: number): ReturnType<typeof setTimeout> {
     return setTimeout(() => {
-      void this.#due(scheduled).catch((cause) => console.warn("Could not continue after a usage limit", cause));
+      void this.#due(scheduled).catch((cause) =>
+        console.warn("Could not continue after a usage limit", cause),
+      );
     }, delay);
   }
 
   async #due(scheduled: Scheduled): Promise<void> {
-    const snapshot = await this.lookup(scheduled.projectId, scheduled.conversationId);
+    const snapshot = await this.lookup(
+      scheduled.projectId,
+      scheduled.conversationId,
+    );
     if (!this.#applies(scheduled, snapshot)) return;
     if (snapshot.enabled && !scheduled.skipped && snapshot.projectBusy) {
       scheduled.timer = this.#start(scheduled, PROJECT_BUSY_RETRY_MS);

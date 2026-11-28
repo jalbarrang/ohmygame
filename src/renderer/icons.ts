@@ -151,14 +151,26 @@ import {
   PlugCircleIcon as PlugCircleBoldIcon,
   UsersGroupRoundedIcon as UsersGroupRoundedBoldIcon,
 } from "@solar-icons/react/bold";
-import type { Icon as SolarIcon, IconProps as SolarIconProps } from "@solar-icons/react/lib/types";
-import { createElement, forwardRef, type ForwardRefExoticComponent, type RefAttributes } from "react";
+import type {
+  Icon as SolarIcon,
+  IconProps as SolarIconProps,
+} from "@solar-icons/react/lib/types";
+import {
+  createElement,
+  forwardRef,
+  type ForwardRefExoticComponent,
+  type RefAttributes,
+} from "react";
 
 /** Named icon sizes in px; keep in step with --icon-size-* in tokens.css. */
 export const ICON_SIZES = { xs: 12, sm: 14, md: 16, lg: 20 } as const;
 export type IconSize = keyof typeof ICON_SIZES;
-export type IconProps = Omit<SolarIconProps, "size" | "ref"> & { size?: IconSize | number };
-export type IconComponent = ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
+export type IconProps = Omit<SolarIconProps, "size" | "ref"> & {
+  size?: IconSize | number;
+};
+export type IconComponent = ForwardRefExoticComponent<
+  IconProps & RefAttributes<SVGSVGElement>
+>;
 
 function iconPx(size: IconProps["size"]): number {
   return typeof size === "number" ? size : ICON_SIZES[size ?? "md"];
@@ -170,20 +182,48 @@ export function iconStroke(px: number): number {
 }
 
 function icon(Base: SolarIcon): IconComponent {
-  const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon({ size, strokeWidth, ...props }, ref) {
+  const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
+    { size, strokeWidth, ...props },
+    ref,
+  ) {
     const px = iconPx(size);
-    return createElement(Base, { ref, ...props, size: px, strokeWidth: strokeWidth ?? iconStroke(px) });
+    return createElement(Base, {
+      ref,
+      ...props,
+      size: px,
+      strokeWidth: strokeWidth ?? iconStroke(px),
+    });
   });
   Icon.displayName = Base.displayName;
   return Icon;
 }
 
-type Shape = readonly [tag: "path" | "circle", attrs: Record<string, string | number>];
+type Shape = readonly [
+  tag: "path" | "circle",
+  attrs: Record<string, string | number>,
+];
 
 /** An icon drawn here, sized and stroked like the Solar ones. */
-function drawn(name: string, shapes: readonly Shape[], extraClass?: string): IconComponent {
+function drawn(
+  name: string,
+  shapes: readonly Shape[],
+  extraClass?: string,
+): IconComponent {
   const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
-    { size, strokeWidth, className, style, color, alt, children, secondaryColor: _secondary, secondaryOpacity: _opacity, iconName: _name, isolated: _isolated, ...props },
+    {
+      size,
+      strokeWidth,
+      className,
+      style,
+      color,
+      alt,
+      children,
+      secondaryColor: _secondary,
+      secondaryOpacity: _opacity,
+      iconName: _name,
+      isolated: _isolated,
+      ...props
+    },
     ref,
   ) {
     const px = iconPx(size);
@@ -200,11 +240,21 @@ function drawn(name: string, shapes: readonly Shape[], extraClass?: string): Ico
         strokeLinejoin: "round",
         ...(labelled ? {} : { "aria-hidden": "true" }),
         ...props,
-        className: ["solar", `solar-${name}`, extraClass, className].filter(Boolean).join(" "),
-        style: { width: px, height: px, strokeWidth: strokeWidth ?? iconStroke(px), ...(color ? { color } : {}), ...style },
+        className: ["solar", `solar-${name}`, extraClass, className]
+          .filter(Boolean)
+          .join(" "),
+        style: {
+          width: px,
+          height: px,
+          strokeWidth: strokeWidth ?? iconStroke(px),
+          ...(color ? { color } : {}),
+          ...style,
+        },
       },
       alt ? createElement("title", null, alt) : null,
-      ...shapes.map(([tag, attrs], key) => createElement(tag, { key, ...attrs })),
+      ...shapes.map(([tag, attrs], key) =>
+        createElement(tag, { key, ...attrs }),
+      ),
       children,
     );
   });
@@ -212,13 +262,35 @@ function drawn(name: string, shapes: readonly Shape[], extraClass?: string): Ico
   return Icon;
 }
 
-export const Check = drawn("check-linear", [["path", { d: "M4.5 12.5L9 17L19.5 6.5" }]]);
+export const Check = drawn("check-linear", [
+  ["path", { d: "M4.5 12.5L9 17L19.5 6.5" }],
+]);
 
 export const Hand = drawn("hand-linear", [
-  ["path", { d: "M8 13.5V5.75C8 4.92 8.67 4.25 9.5 4.25C10.33 4.25 11 4.92 11 5.75V11" }],
-  ["path", { d: "M11 11V4.25C11 3.42 11.67 2.75 12.5 2.75C13.33 2.75 14 3.42 14 4.25V11" }],
-  ["path", { d: "M14 11V5.75C14 4.92 14.67 4.25 15.5 4.25C16.33 4.25 17 4.92 17 5.75V12" }],
-  ["path", { d: "M17 12V8.75C17 7.92 17.67 7.25 18.5 7.25C19.33 7.25 20 7.92 20 8.75V14C20 18.42 16.92 21.25 13 21.25H12.5C10.4 21.25 9.1 20.6 7.8 19.2L4.45 15.6C3.88 14.98 3.92 14.02 4.55 13.45C5.12 12.94 5.98 12.95 6.54 13.47L8 14.8" }],
+  [
+    "path",
+    {
+      d: "M8 13.5V5.75C8 4.92 8.67 4.25 9.5 4.25C10.33 4.25 11 4.92 11 5.75V11",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M11 11V4.25C11 3.42 11.67 2.75 12.5 2.75C13.33 2.75 14 3.42 14 4.25V11",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M14 11V5.75C14 4.92 14.67 4.25 15.5 4.25C16.33 4.25 17 4.92 17 5.75V12",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M17 12V8.75C17 7.92 17.67 7.25 18.5 7.25C19.33 7.25 20 7.92 20 8.75V14C20 18.42 16.92 21.25 13 21.25H12.5C10.4 21.25 9.1 20.6 7.8 19.2L4.45 15.6C3.88 14.98 3.92 14.02 4.55 13.45C5.12 12.94 5.98 12.95 6.54 13.47L8 14.8",
+    },
+  ],
 ]);
 
 export const Move = drawn("move-linear", [
@@ -231,26 +303,66 @@ export const Move = drawn("move-linear", [
 ]);
 
 /** Six dots for drag handles. */
-export const Grip = drawn("grip-linear", [9, 15].flatMap((cx) => [6, 12, 18].map((cy): Shape => ["circle", { cx, cy, r: 1, fill: "currentColor" }])));
+export const Grip = drawn(
+  "grip-linear",
+  [9, 15].flatMap((cx) =>
+    [6, 12, 18].map((cy): Shape => [
+      "circle",
+      { cx, cy, r: 1, fill: "currentColor" },
+    ]),
+  ),
+);
 
 /** A quarter arc over a faint ring; spins on its own. */
-export const Spinner = drawn("spinner-linear", [
-  ["path", { d: "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3", opacity: 0.25 }],
-  ["path", { d: "M12 3C16.97 3 21 7.03 21 12" }],
-], "spin");
+export const Spinner = drawn(
+  "spinner-linear",
+  [
+    [
+      "path",
+      {
+        d: "M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3",
+        opacity: 0.25,
+      },
+    ],
+    ["path", { d: "M12 3C16.97 3 21 7.03 21 12" }],
+  ],
+  "spin",
+);
 
 /*! Solar Icons by 480 Design (CC BY 4.0): git-branch-linear, not exported by @solar-icons/react.
  * Source: https://github.com/iconify/icon-sets/blob/master/json/solar.json
  */
 export const GitBranch = drawn("git-branch-linear", [
-  ["path", { d: "M9 4.5C9 5.88071 7.88071 7 6.5 7C5.11929 7 4 5.88071 4 4.5C4 3.11929 5.11929 2 6.5 2C7.88071 2 9 3.11929 9 4.5Z" }],
-  ["path", { d: "M20.1821 7.5C20.1821 8.88071 19.0628 10 17.6821 10C16.3014 10 15.1821 8.88071 15.1821 7.5C15.1821 6.11929 16.3014 5 17.6821 5C19.0628 5 20.1821 6.11929 20.1821 7.5Z" }],
-  ["path", { d: "M9 19.5C9 20.8807 7.88071 22 6.5 22C5.11929 22 4 20.8807 4 19.5C4 18.1193 5.11929 17 6.5 17C7.88071 17 9 18.1193 9 19.5Z" }],
+  [
+    "path",
+    {
+      d: "M9 4.5C9 5.88071 7.88071 7 6.5 7C5.11929 7 4 5.88071 4 4.5C4 3.11929 5.11929 2 6.5 2C7.88071 2 9 3.11929 9 4.5Z",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M20.1821 7.5C20.1821 8.88071 19.0628 10 17.6821 10C16.3014 10 15.1821 8.88071 15.1821 7.5C15.1821 6.11929 16.3014 5 17.6821 5C19.0628 5 20.1821 6.11929 20.1821 7.5Z",
+    },
+  ],
+  [
+    "path",
+    {
+      d: "M9 19.5C9 20.8807 7.88071 22 6.5 22C5.11929 22 4 20.8807 4 19.5C4 18.1193 5.11929 17 6.5 17C7.88071 17 9 18.1193 9 19.5Z",
+    },
+  ],
   ["path", { d: "M6.5 17L6.5 7" }],
-  ["path", { d: "M17.6821 10C17.6821 12.3383 15.4514 13.5914 12.0878 13.5914C8.72419 13.5914 6.5 14.6747 6.5 17" }],
+  [
+    "path",
+    {
+      d: "M17.6821 10C17.6821 12.3383 15.4514 13.5914 12.0878 13.5914C8.72419 13.5914 6.5 14.6747 6.5 17",
+    },
+  ],
 ]);
 
-export const Circle = drawn("circle-linear", [["circle", { cx: 12, cy: 12, r: 9 }]]);
+export const Circle = drawn("circle-linear", [
+  ["circle", { cx: 12, cy: 12, r: 9 }],
+]);
 
 export const CircleDot = drawn("circle-dot-linear", [
   ["circle", { cx: 12, cy: 12, r: 9 }],

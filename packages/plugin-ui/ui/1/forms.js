@@ -32,7 +32,8 @@ const BOX = css(`
 const AFTER_FIELD = `<p class="hint" id="hint" part="hint"></p><p class="error" id="error" part="error"></p>`;
 
 /** A native control under its label, then a hint or an error. */
-const field = (control) => `<label class="field" part="field"><span class="label" part="label"></span>${control}</label>${AFTER_FIELD}`;
+const field = (control) =>
+  `<label class="field" part="field"><span class="label" part="label"></span>${control}</label>${AFTER_FIELD}`;
 
 /**
  * What every form control has.
@@ -50,7 +51,13 @@ const field = (control) => `<label class="field" part="field"><span class="label
  * @part error - The error; hidden when empty.
  */
 class OmgField extends OmgElement {
-  static observedAttributes = ["label", "hint", "error", "disabled", "aria-label"];
+  static observedAttributes = [
+    "label",
+    "hint",
+    "error",
+    "disabled",
+    "aria-label",
+  ];
   static delegatesFocus = true;
   /** The part that is the native control. */
   static control = "";
@@ -60,13 +67,35 @@ class OmgField extends OmgElement {
   constructor() {
     super();
     const field = this.part("field");
-    this.shadowRoot.addEventListener("pointerdown", () => field.classList.add("pointer-focus"), true);
-    this.shadowRoot.addEventListener("keydown", (event) => {
-      if (["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) field.classList.remove("pointer-focus");
-    }, true);
-    this.shadowRoot.addEventListener("focusout", () => queueMicrotask(() => {
-      if (!this.shadowRoot.activeElement) field.classList.remove("pointer-focus");
-    }));
+    this.shadowRoot.addEventListener(
+      "pointerdown",
+      () => field.classList.add("pointer-focus"),
+      true,
+    );
+    this.shadowRoot.addEventListener(
+      "keydown",
+      (event) => {
+        if (
+          [
+            "Tab",
+            "ArrowUp",
+            "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "Home",
+            "End",
+          ].includes(event.key)
+        )
+          field.classList.remove("pointer-focus");
+      },
+      true,
+    );
+    this.shadowRoot.addEventListener("focusout", () =>
+      queueMicrotask(() => {
+        if (!this.shadowRoot.activeElement)
+          field.classList.remove("pointer-focus");
+      }),
+    );
     // `input` crosses the shadow boundary by itself; `change` doesn't. A box, a
     // radio or an option is chosen by the time `input` fires, so the choice is
     // recorded then: a page that changes the hint as it hears `input` mustn't
@@ -100,7 +129,8 @@ class OmgField extends OmgElement {
     text(this.part("hint"), hint);
     if (error) control.setAttribute("aria-invalid", "true");
     else control.removeAttribute("aria-invalid");
-    if (error || hint) control.setAttribute("aria-describedby", error ? "error" : "hint");
+    if (error || hint)
+      control.setAttribute("aria-describedby", error ? "error" : "hint");
     else control.removeAttribute("aria-describedby");
   }
 }
@@ -114,7 +144,12 @@ class OmgField extends OmgElement {
  * @prop {string} value - Its text.
  */
 class OmgTextField extends OmgField {
-  static observedAttributes = [...OmgField.observedAttributes, "value", "placeholder", "readonly"];
+  static observedAttributes = [
+    ...OmgField.observedAttributes,
+    "value",
+    "placeholder",
+    "readonly",
+  ];
   static styles = [
     FIELD,
     BOX,
@@ -155,7 +190,13 @@ class OmgTextField extends OmgField {
  * @part input - The native input.
  */
 class OmgInput extends OmgTextField {
-  static observedAttributes = [...OmgTextField.observedAttributes, "type", "min", "max", "step"];
+  static observedAttributes = [
+    ...OmgTextField.observedAttributes,
+    "type",
+    "min",
+    "max",
+    "step",
+  ];
   static control = "input";
   static styles = [...OmgTextField.styles, css(`input { height: 32px; }`)];
   static template = field(`<input class="box" part="input" />`);
@@ -170,7 +211,9 @@ class OmgInput extends OmgTextField {
     }
   }
 
-  checkValidity() { return this.control.checkValidity(); }
+  checkValidity() {
+    return this.control.checkValidity();
+  }
 }
 
 /**
@@ -182,7 +225,12 @@ class OmgInput extends OmgTextField {
 class OmgTextarea extends OmgTextField {
   static observedAttributes = [...OmgTextField.observedAttributes, "rows"];
   static control = "textarea";
-  static styles = [...OmgTextField.styles, css(`textarea.box { display: block; padding-block: var(--space-2); line-height: 1.5; resize: vertical; }`)];
+  static styles = [
+    ...OmgTextField.styles,
+    css(
+      `textarea.box { display: block; padding-block: var(--space-2); line-height: 1.5; resize: vertical; }`,
+    ),
+  ];
   static template = field(`<textarea class="box" part="textarea"></textarea>`);
 
   update() {
@@ -255,7 +303,9 @@ class OmgSwitch extends OmgToggle {
       input:checked::before { background: var(--omg-on-accent, var(--color-on-accent)); transform: translateX(14px); }
     `),
   ];
-  static template = field(`<input type="checkbox" role="switch" part="switch" />`);
+  static template = field(
+    `<input type="checkbox" role="switch" part="switch" />`,
+  );
 }
 
 /**
@@ -301,11 +351,21 @@ class OmgChoice extends OmgField {
 
   // Options added, removed or changed; the host's own attributes aren't options.
   #observer = new MutationObserver((records) => {
-    if (records.some((record) => record.type !== "attributes" || record.target !== this)) this.#read();
+    if (
+      records.some(
+        (record) => record.type !== "attributes" || record.target !== this,
+      )
+    )
+      this.#read();
   });
 
   connectedCallback() {
-    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, characterData: true });
+    this.#observer.observe(this, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+    });
     this.#read();
     super.connectedCallback();
   }
@@ -317,7 +377,11 @@ class OmgChoice extends OmgField {
   /** The value to show: the attribute's, or the option marked `selected`'s. A parser may add options one at a time. */
   #read() {
     const sources = [...this.querySelectorAll("option")];
-    this.drawOptions(sources, this.getAttribute("value") ?? sources.find((source) => source.hasAttribute("selected"))?.value);
+    this.drawOptions(
+      sources,
+      this.getAttribute("value") ??
+        sources.find((source) => source.hasAttribute("selected"))?.value,
+    );
   }
 
   /** Copies the page's options into the control. */
@@ -392,7 +456,8 @@ class OmgSelect extends OmgChoice {
     super.update();
     // As a native select: a value no option has leaves nothing chosen.
     const value = this.getAttribute("value");
-    if (value !== null && this.control.value !== value) this.control.value = value;
+    if (value !== null && this.control.value !== value)
+      this.control.value = value;
   }
 }
 
@@ -405,7 +470,11 @@ class OmgRadioChoice extends OmgChoice {
   }
 
   #radios() {
-    return [.../** @type {NodeListOf<HTMLInputElement>} */ (this.control.querySelectorAll("input"))];
+    return [
+      .../** @type {NodeListOf<HTMLInputElement>} */ (
+        this.control.querySelectorAll("input")
+      ),
+    ];
   }
 
   get value() {
@@ -422,7 +491,9 @@ class OmgRadioChoice extends OmgChoice {
 
   drawOptions(sources, chosen) {
     // The radios are drawn again, so one that had focus gives it to its successor.
-    const focused = /** @type {HTMLInputElement | null} */ (this.shadowRoot?.activeElement ?? null);
+    const focused = /** @type {HTMLInputElement | null} */ (
+      this.shadowRoot?.activeElement ?? null
+    );
     const had = focused?.type === "radio" ? focused.value : undefined;
     this.control.replaceChildren(
       ...sources.map((source) => {
@@ -442,14 +513,19 @@ class OmgRadioChoice extends OmgChoice {
     this.#mark();
     if (had !== undefined) {
       const radios = this.#radios().filter((radio) => !radio.disabled);
-      (radios.find((radio) => radio.value === had) ?? radios.find((radio) => radio.checked) ?? radios[0])?.focus();
+      (
+        radios.find((radio) => radio.value === had) ??
+        radios.find((radio) => radio.checked) ??
+        radios[0]
+      )?.focus();
     }
   }
 
   #mark() {
     const value = this.getAttribute("value");
     for (const radio of this.#radios()) {
-      radio.disabled = this.hasAttribute("disabled") || radio.dataset.disabled === "true";
+      radio.disabled =
+        this.hasAttribute("disabled") || radio.dataset.disabled === "true";
       if (value !== null) radio.checked = radio.value === value;
     }
   }
@@ -457,7 +533,8 @@ class OmgRadioChoice extends OmgChoice {
   update() {
     super.update();
     const control = this.control;
-    if (this.getAttribute("label")) control.setAttribute("aria-labelledby", "label");
+    if (this.getAttribute("label"))
+      control.setAttribute("aria-labelledby", "label");
     else control.removeAttribute("aria-labelledby");
     this.#mark();
   }
@@ -490,7 +567,6 @@ class OmgSegmented extends OmgRadioChoice {
     `),
   ];
   static template = `<div class="field" part="field"><span class="label" id="label" part="label"></span><div class="segments" part="segments" role="radiogroup"></div></div>${AFTER_FIELD}`;
-
 }
 
 /**
@@ -504,7 +580,9 @@ class OmgSegmented extends OmgRadioChoice {
 class OmgRadioGroup extends OmgRadioChoice {
   static control = "options";
   static optionPart = "option";
-  static styles = [FIELD, css(`
+  static styles = [
+    FIELD,
+    css(`
     .options { display: flex; flex-direction: column; gap: var(--space-2); }
     .choice { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
     .choice:has(:disabled) { color: var(--color-text-tertiary); cursor: default; }
@@ -513,7 +591,8 @@ class OmgRadioGroup extends OmgRadioChoice {
     input:disabled { opacity: 0.4; }
     .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
     small { color: var(--color-text-tertiary); font-size: var(--text-sm); line-height: 1.45; }
-  `)];
+  `),
+  ];
   static template = `<div class="field" part="field"><span class="label" id="label" part="label"></span><div class="options" part="options" role="radiogroup"></div></div>${AFTER_FIELD}`;
 
   optionContent(source) {
@@ -543,21 +622,38 @@ class OmgRadioGroup extends OmgRadioChoice {
  * @part output - Current numeric value.
  */
 class OmgSlider extends OmgField {
-  static observedAttributes = [...OmgField.observedAttributes, "min", "max", "step", "value"];
+  static observedAttributes = [
+    ...OmgField.observedAttributes,
+    "min",
+    "max",
+    "step",
+    "value",
+  ];
   static control = "input";
-  static styles = [FIELD, css(`
+  static styles = [
+    FIELD,
+    css(`
     .slider { display: flex; align-items: center; gap: var(--space-3); min-height: 28px; }
     input { flex: 1; min-width: 0; height: 4px; margin: 0; border-radius: 2px; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--omg-accent, var(--color-accent)) var(--fill), var(--color-border-strong) var(--fill)); }
     input::-webkit-slider-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--omg-accent, var(--color-accent)); box-shadow: 0 0 0 3px var(--color-surface); appearance: none; }
     input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--omg-accent, var(--color-accent)); box-shadow: 0 0 0 3px var(--color-surface); }
     input:disabled { cursor: default; opacity: 0.4; }
     output { min-width: 36px; color: var(--color-text-secondary); font-family: var(--font-mono); font-size: var(--text-sm); text-align: right; }
-  `)];
-  static template = field(`<span class="slider"><input type="range" id="range" part="input"><output for="range" part="output" aria-hidden="true"></output></span>`);
+  `),
+  ];
+  static template = field(
+    `<span class="slider"><input type="range" id="range" part="input"><output for="range" part="output" aria-hidden="true"></output></span>`,
+  );
 
-  get value() { return Number(this.control.value); }
-  set value(value) { this.setAttribute("value", String(value)); }
-  commit() { this.setAttribute("value", this.control.value); }
+  get value() {
+    return Number(this.control.value);
+  }
+  set value(value) {
+    this.setAttribute("value", String(value));
+  }
+  commit() {
+    this.setAttribute("value", this.control.value);
+  }
 
   update() {
     super.update();
@@ -567,13 +663,18 @@ class OmgSlider extends OmgField {
     input.step = this.getAttribute("step") ?? "1";
     input.value = this.getAttribute("value") ?? "";
     const min = Number.isFinite(Number(input.min)) ? Number(input.min) : 0;
-    const max = input.max.trim() && Number.isFinite(Number(input.max)) ? Number(input.max) : 100;
-    const percent = max > min ? Math.max(0, Math.min(100, (this.value - min) / (max - min) * 100)) : 0;
+    const max =
+      input.max.trim() && Number.isFinite(Number(input.max))
+        ? Number(input.max)
+        : 100;
+    const percent =
+      max > min
+        ? Math.max(0, Math.min(100, ((this.value - min) / (max - min)) * 100))
+        : 0;
     input.style.setProperty("--fill", `${percent}%`);
     this.part("output").textContent = input.value;
   }
 }
-
 
 /**
  * `<omg-combobox label value>` with `<option>` children: a searchable choice.
@@ -595,9 +696,20 @@ class OmgSlider extends OmgField {
  */
 class OmgCombobox extends OmgChoice {
   static nativeValueEvents = false;
-  static observedAttributes = [...OmgChoice.observedAttributes, "placeholder", "loading", "manual-filter", "empty-label", "loading-label"];
+  static observedAttributes = [
+    ...OmgChoice.observedAttributes,
+    "placeholder",
+    "loading",
+    "manual-filter",
+    "empty-label",
+    "loading-label",
+  ];
   static control = "input";
-  static styles = [FIELD, BOX, FLOATING, css(`
+  static styles = [
+    FIELD,
+    BOX,
+    FLOATING,
+    css(`
     .input-wrap { position: relative; }
     input { height: 32px; padding-inline-end: 28px !important; }
     .caret { position: absolute; right: 11px; top: 12px; width: 6px; height: 6px; rotate: 45deg; border: solid var(--color-text-tertiary); border-width: 0 1.5px 1.5px 0; pointer-events: none; }
@@ -605,8 +717,13 @@ class OmgCombobox extends OmgChoice {
     .option.active { background: var(--color-hover); }
     .option[aria-disabled="true"] { color: var(--color-text-tertiary); cursor: default; }
     .status { padding: var(--space-2); color: var(--color-text-tertiary); font-size: var(--text-sm); }
-  `)];
-  static template = field(`<span class="input-wrap"><input class="box" part="input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options" autocomplete="off"><span class="caret" aria-hidden="true"></span></span>`) + `<div class="floating" part="panel" popover="manual" hidden><div id="options" part="options" role="listbox"></div><div class="status" part="status" role="status" hidden></div></div>`;
+  `),
+  ];
+  static template =
+    field(
+      `<span class="input-wrap"><input class="box" part="input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="options" autocomplete="off"><span class="caret" aria-hidden="true"></span></span>`,
+    ) +
+    `<div class="floating" part="panel" popover="manual" hidden><div id="options" part="options" role="listbox"></div><div class="status" part="status" role="status" hidden></div></div>`;
   #sources = [];
   #filtered = [];
   #chosenLabel;
@@ -616,7 +733,9 @@ class OmgCombobox extends OmgChoice {
 
   constructor() {
     super();
-    this.floating = new Floating(this, this.control, this.part("panel"), () => this.#close());
+    this.floating = new Floating(this, this.control, this.part("panel"), () =>
+      this.#close(),
+    );
     this.floating.matchWidth = true;
     this.control.addEventListener("focus", () => this.#show());
     this.control.addEventListener("click", () => this.#show());
@@ -626,44 +745,105 @@ class OmgCombobox extends OmgChoice {
       this.#query = this.control.value;
       this.#active = -1;
       this.#show();
-      this.dispatchEvent(new CustomEvent("omg-query", { bubbles: true, composed: true, detail: { query: this.#query } }));
+      this.dispatchEvent(
+        new CustomEvent("omg-query", {
+          bubbles: true,
+          composed: true,
+          detail: { query: this.#query },
+        }),
+      );
     });
     this.control.addEventListener("keydown", (event) => {
       if (event.isComposing) return;
-      if (event.key === "Tab") { this.#close(); return; }
-      if (event.key === "Enter" && this.#open) { event.preventDefault(); this.#pick(this.#active); return; }
+      if (event.key === "Tab") {
+        this.#close();
+        return;
+      }
+      if (event.key === "Enter" && this.#open) {
+        event.preventDefault();
+        this.#pick(this.#active);
+        return;
+      }
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
       if (!this.#open && ["Home", "End"].includes(event.key)) return;
       event.preventDefault();
       this.#show();
-      const enabled = this.#filtered.map((item, index) => item.disabled ? -1 : index).filter((index) => index !== -1);
+      const enabled = this.#filtered
+        .map((item, index) => (item.disabled ? -1 : index))
+        .filter((index) => index !== -1);
       const current = enabled.indexOf(this.#active);
-      this.#active = event.key === "Home" ? enabled[0] : event.key === "End" ? enabled.at(-1) : enabled[(current + (event.key === "ArrowDown" ? 1 : -1) + enabled.length) % enabled.length] ?? -1;
+      this.#active =
+        event.key === "Home"
+          ? enabled[0]
+          : event.key === "End"
+            ? enabled.at(-1)
+            : (enabled[
+                (current +
+                  (event.key === "ArrowDown" ? 1 : -1) +
+                  enabled.length) %
+                  enabled.length
+              ] ?? -1);
       this.#mark();
-      this.part("options").children[this.#active]?.scrollIntoView({ block: "nearest" });
+      this.part("options").children[this.#active]?.scrollIntoView({
+        block: "nearest",
+      });
     });
     // Mouse selection keeps input focus, so active-descendant remains authoritative.
-    this.part("panel").addEventListener("mousedown", (event) => event.preventDefault());
+    this.part("panel").addEventListener("mousedown", (event) =>
+      event.preventDefault(),
+    );
   }
 
-  get value() { return this.getAttribute("value") ?? this.#sources.find((item) => item.selected)?.value ?? ""; }
-  set value(value) { this.setAttribute("value", String(value ?? "")); }
-  get query() { return this.#query; }
+  get value() {
+    return (
+      this.getAttribute("value") ??
+      this.#sources.find((item) => item.selected)?.value ??
+      ""
+    );
+  }
+  set value(value) {
+    this.setAttribute("value", String(value ?? ""));
+  }
+  get query() {
+    return this.#query;
+  }
 
-  drawOptions(sources) { this.#sources = sources; this.#draw(); this.#display(); }
+  drawOptions(sources) {
+    this.#sources = sources;
+    this.#draw();
+    this.#display();
+  }
   #display() {
     const selected = this.#sources.find((item) => item.value === this.value);
-    if (selected) this.#chosenLabel = { value: selected.value, label: selected.textContent };
-    if (!this.#open) this.control.value = this.#chosenLabel?.value === this.value ? this.#chosenLabel.label : this.value;
+    if (selected)
+      this.#chosenLabel = {
+        value: selected.value,
+        label: selected.textContent,
+      };
+    if (!this.#open)
+      this.control.value =
+        this.#chosenLabel?.value === this.value
+          ? this.#chosenLabel.label
+          : this.value;
   }
   #show() {
     if (this.hasAttribute("disabled")) return;
     const opening = !this.#open;
-    if (opening) { this.#open = true; this.control.value = this.#query; }
+    if (opening) {
+      this.#open = true;
+      this.control.value = this.#query;
+    }
     this.control.setAttribute("aria-expanded", "true");
     this.#draw();
     this.floating.show();
-    if (opening && this.hasAttribute("manual-filter")) this.dispatchEvent(new CustomEvent("omg-query", { bubbles: true, composed: true, detail: { query: this.#query } }));
+    if (opening && this.hasAttribute("manual-filter"))
+      this.dispatchEvent(
+        new CustomEvent("omg-query", {
+          bubbles: true,
+          composed: true,
+          detail: { query: this.#query },
+        }),
+      );
   }
   #close() {
     this.#open = false;
@@ -676,7 +856,13 @@ class OmgCombobox extends OmgChoice {
   }
   #pick(index) {
     const option = this.#filtered[index];
-    if (!option || option.disabled || this.hasAttribute("disabled") || this.hasAttribute("loading")) return;
+    if (
+      !option ||
+      option.disabled ||
+      this.hasAttribute("disabled") ||
+      this.hasAttribute("loading")
+    )
+      return;
     this.value = option.value;
     this.#close();
     this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
@@ -685,35 +871,79 @@ class OmgCombobox extends OmgChoice {
   #draw() {
     const oldValue = this.#filtered[this.#active]?.value;
     const needle = this.#query.trim().toLowerCase();
-    this.#filtered = this.hasAttribute("loading") ? [] : this.#sources.filter((item) => this.hasAttribute("manual-filter") || `${item.textContent} ${item.value} ${item.getAttribute("data-keywords") || ""}`.toLowerCase().includes(needle));
-    this.#active = this.#filtered.findIndex((item) => item.value === oldValue && !item.disabled);
-    this.part("options").replaceChildren(...this.#filtered.map((item, index) => {
-      const option = document.createElement("div");
-      option.id = `option-${index}`;
-      option.className = "option";
-      option.setAttribute("role", "option");
-      option.setAttribute("aria-selected", String(item.value === this.value));
-      option.setAttribute("aria-disabled", String(item.disabled));
-      const label = document.createElement("span");
-      label.textContent = item.textContent;
-      option.append(label);
-      if (item.value === this.value) { const check = document.createElement("span"); check.textContent = "✓"; check.setAttribute("aria-hidden", "true"); option.append(check); }
-      option.addEventListener("click", () => this.#pick(index));
-      option.addEventListener("pointermove", () => { if (!item.disabled) { this.#active = index; this.#mark(); } });
-      return option;
-    }));
-    this.part("options").setAttribute("aria-label", this.getAttribute("label") || this.getAttribute("aria-label") || "");
-    this.part("options").setAttribute("aria-busy", String(this.hasAttribute("loading")));
-    text(this.part("status"), this.hasAttribute("loading") ? this.getAttribute("loading-label") || "Loading…" : !this.#filtered.length ? this.getAttribute("empty-label") || "No results" : "");
+    this.#filtered = this.hasAttribute("loading")
+      ? []
+      : this.#sources.filter(
+          (item) =>
+            this.hasAttribute("manual-filter") ||
+            `${item.textContent} ${item.value} ${item.getAttribute("data-keywords") || ""}`
+              .toLowerCase()
+              .includes(needle),
+        );
+    this.#active = this.#filtered.findIndex(
+      (item) => item.value === oldValue && !item.disabled,
+    );
+    this.part("options").replaceChildren(
+      ...this.#filtered.map((item, index) => {
+        const option = document.createElement("div");
+        option.id = `option-${index}`;
+        option.className = "option";
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", String(item.value === this.value));
+        option.setAttribute("aria-disabled", String(item.disabled));
+        const label = document.createElement("span");
+        label.textContent = item.textContent;
+        option.append(label);
+        if (item.value === this.value) {
+          const check = document.createElement("span");
+          check.textContent = "✓";
+          check.setAttribute("aria-hidden", "true");
+          option.append(check);
+        }
+        option.addEventListener("click", () => this.#pick(index));
+        option.addEventListener("pointermove", () => {
+          if (!item.disabled) {
+            this.#active = index;
+            this.#mark();
+          }
+        });
+        return option;
+      }),
+    );
+    this.part("options").setAttribute(
+      "aria-label",
+      this.getAttribute("label") || this.getAttribute("aria-label") || "",
+    );
+    this.part("options").setAttribute(
+      "aria-busy",
+      String(this.hasAttribute("loading")),
+    );
+    text(
+      this.part("status"),
+      this.hasAttribute("loading")
+        ? this.getAttribute("loading-label") || "Loading…"
+        : !this.#filtered.length
+          ? this.getAttribute("empty-label") || "No results"
+          : "",
+    );
     this.#mark();
     if (this.#open) this.floating.position();
   }
   #mark() {
-    [...this.part("options").children].forEach((option, index) => option.classList.toggle("active", index === this.#active));
-    if (this.#open && this.#active >= 0) this.control.setAttribute("aria-activedescendant", `option-${this.#active}`);
+    [...this.part("options").children].forEach((option, index) =>
+      option.classList.toggle("active", index === this.#active),
+    );
+    if (this.#open && this.#active >= 0)
+      this.control.setAttribute(
+        "aria-activedescendant",
+        `option-${this.#active}`,
+      );
     else this.control.removeAttribute("aria-activedescendant");
   }
-  disconnectedCallback() { super.disconnectedCallback(); this.#close(); }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#close();
+  }
   update() {
     super.update();
     this.control.placeholder = this.getAttribute("placeholder") || "";
@@ -744,10 +974,20 @@ class OmgCombobox extends OmgChoice {
  * @part clear - Clear button.
  */
 class OmgFilePicker extends OmgField {
-  static observedAttributes = [...OmgField.observedAttributes, "accept", "multiple", "choose-label", "drop-label", "clear-label", "rejected-label"];
+  static observedAttributes = [
+    ...OmgField.observedAttributes,
+    "accept",
+    "multiple",
+    "choose-label",
+    "drop-label",
+    "clear-label",
+    "rejected-label",
+  ];
   static control = "input";
   static nativeValueEvents = false;
-  static styles = [FIELD, css(`
+  static styles = [
+    FIELD,
+    css(`
     .dropzone { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-4); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); cursor: pointer; text-align: center; }
     .dropzone:hover, .dropzone.dragging { background: var(--color-hover); }
     .dropzone:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -761,7 +1001,8 @@ class OmgFilePicker extends OmgField {
     button { border: 0; border-radius: var(--radius-md); padding: 3px var(--space-2); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
     button:hover { background: var(--color-hover); color: var(--color-text); }
     button:disabled { opacity: 0.4; cursor: default; }
-  `)];
+  `),
+  ];
   static template = `<div class="field" part="field"><span class="label" id="label" part="label"></span><label class="dropzone" part="dropzone"><input type="file" part="input"><span class="choose"></span><span class="drop"></span></label><div class="selection" hidden><ul part="files"></ul><button type="button" part="clear"></button></div></div>${AFTER_FIELD}`;
   #files = [];
   #rejected = false;
@@ -783,7 +1024,11 @@ class OmgFilePicker extends OmgField {
     });
     const zone = this.part("dropzone");
     zone.addEventListener("dragenter", (event) => {
-      if (!event.dataTransfer?.types.includes("Files") || this.hasAttribute("disabled")) return;
+      if (
+        !event.dataTransfer?.types.includes("Files") ||
+        this.hasAttribute("disabled")
+      )
+        return;
       event.preventDefault();
       this.#dragDepth++;
       zone.classList.add("dragging");
@@ -791,7 +1036,9 @@ class OmgFilePicker extends OmgField {
     zone.addEventListener("dragover", (event) => {
       if (!event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
-      event.dataTransfer.dropEffect = this.hasAttribute("disabled") ? "none" : "copy";
+      event.dataTransfer.dropEffect = this.hasAttribute("disabled")
+        ? "none"
+        : "copy";
     });
     zone.addEventListener("dragleave", () => {
       this.#dragDepth = Math.max(0, this.#dragDepth - 1);
@@ -805,51 +1052,100 @@ class OmgFilePicker extends OmgField {
     });
   }
 
-  get files() { return [...this.#files]; }
-  clear() { this.#files = []; this.#rejected = false; this.control.value = ""; this.update(); }
+  get files() {
+    return [...this.#files];
+  }
+  clear() {
+    this.#files = [];
+    this.#rejected = false;
+    this.control.value = "";
+    this.update();
+  }
   #changed() {
     this.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     this.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
   }
   #choose(files) {
     if (!files.length || this.hasAttribute("disabled")) return;
-    const types = (this.getAttribute("accept") || "").toLowerCase().split(",").map((type) => type.trim()).filter(Boolean);
-    const accepts = (file) => !types.length || types.some((type) => type.startsWith(".") ? file.name.toLowerCase().endsWith(type) : type.endsWith("/*") ? file.type.toLowerCase().startsWith(type.slice(0, -1)) : file.type.toLowerCase() === type);
-    const reason = !this.hasAttribute("multiple") && files.length > 1 ? "multiple" : files.some((file) => !accepts(file)) ? "accept" : null;
+    const types = (this.getAttribute("accept") || "")
+      .toLowerCase()
+      .split(",")
+      .map((type) => type.trim())
+      .filter(Boolean);
+    const accepts = (file) =>
+      !types.length ||
+      types.some((type) =>
+        type.startsWith(".")
+          ? file.name.toLowerCase().endsWith(type)
+          : type.endsWith("/*")
+            ? file.type.toLowerCase().startsWith(type.slice(0, -1))
+            : file.type.toLowerCase() === type,
+      );
+    const reason =
+      !this.hasAttribute("multiple") && files.length > 1
+        ? "multiple"
+        : files.some((file) => !accepts(file))
+          ? "accept"
+          : null;
     this.#rejected = Boolean(reason);
     if (reason) {
       this.update();
-      this.dispatchEvent(new CustomEvent("omg-reject", { bubbles: true, composed: true, detail: { files, reason } }));
+      this.dispatchEvent(
+        new CustomEvent("omg-reject", {
+          bubbles: true,
+          composed: true,
+          detail: { files, reason },
+        }),
+      );
       return;
     }
     this.#files = files;
     this.update();
     this.#changed();
   }
-  disconnectedCallback() { this.#dragDepth = 0; this.part("dropzone").classList.remove("dragging"); }
+  disconnectedCallback() {
+    this.#dragDepth = 0;
+    this.part("dropzone").classList.remove("dragging");
+  }
   update() {
     super.update();
     this.control.accept = this.getAttribute("accept") || "";
     this.control.multiple = this.hasAttribute("multiple");
-    if (this.getAttribute("label")) this.control.setAttribute("aria-labelledby", "label");
+    if (this.getAttribute("label"))
+      this.control.setAttribute("aria-labelledby", "label");
     else this.control.removeAttribute("aria-labelledby");
-    text(this.shadowRoot.querySelector(".choose"), this.getAttribute("choose-label") || "Choose files");
-    text(this.shadowRoot.querySelector(".drop"), this.getAttribute("drop-label") || "or drop files here");
+    text(
+      this.shadowRoot.querySelector(".choose"),
+      this.getAttribute("choose-label") || "Choose files",
+    );
+    text(
+      this.shadowRoot.querySelector(".drop"),
+      this.getAttribute("drop-label") || "or drop files here",
+    );
     text(this.part("clear"), this.getAttribute("clear-label") || "Clear");
     this.part("clear").disabled = this.hasAttribute("disabled");
     this.shadowRoot.querySelector(".selection").hidden = !this.#files.length;
-    this.part("files").replaceChildren(...this.#files.map((file) => {
-      const name = document.createElement("li");
-      name.textContent = file.name;
-      return name;
-    }));
+    this.part("files").replaceChildren(
+      ...this.#files.map((file) => {
+        const name = document.createElement("li");
+        name.textContent = file.name;
+        return name;
+      }),
+    );
     if (this.#rejected && !this.getAttribute("error")) {
       text(this.part("hint"), "");
-      text(this.part("error"), this.getAttribute("rejected-label") || "Check the file type and number of files.");
+      text(
+        this.part("error"),
+        this.getAttribute("rejected-label") ||
+          "Check the file type and number of files.",
+      );
       this.control.setAttribute("aria-invalid", "true");
       this.control.setAttribute("aria-describedby", "error");
     }
-    if (this.hasAttribute("disabled")) { this.#dragDepth = 0; this.part("dropzone").classList.remove("dragging"); }
+    if (this.hasAttribute("disabled")) {
+      this.#dragDepth = 0;
+      this.part("dropzone").classList.remove("dragging");
+    }
   }
 }
 

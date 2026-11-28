@@ -27,7 +27,8 @@ export function useCanvasTables(
   useEffect(() => {
     if (!storage.readFailed || !loaded || closing) return;
     const timer = window.setTimeout(() => {
-      if (!isDesktopClosing()) void storage.sync({ tables, tableIssues: issues });
+      if (!isDesktopClosing())
+        void storage.sync({ tables, tableIssues: issues });
     }, 3000);
     return () => window.clearTimeout(timer);
   }, [storage, version, loaded, tables, issues, closing]);

@@ -159,18 +159,18 @@ image connection to generate again.
 
 ## Protocol templates
 
-| Use | Protocol | Endpoint format |
-| --- | --- | --- |
-| Language | OpenAI Chat Completions / Responses, Anthropic, Google | Existing language adapters |
-| Image | OpenAI Images | `/images/generations`, or multipart `/images/edits` with references |
-| Image | Gemini Generate Content | `/v1beta/models/{id}:generateContent` |
-| Image | OpenRouter Images | `/images` |
-| Image | Seedream | `/images/generations` with Seedream JSON parameters |
-| Video | OpenRouter Videos | `/videos`, task polling and output download |
-| Video | Seedance | `/contents/generations/tasks`, task polling and output download |
-| 3D | Meshy | `/image-to-3d` or `/multi-image-to-3d`, task polling and GLB download |
-| 3D | Tripo V3 | `/files`, `/generation/image-to-model` or `/generation/multiview-to-model`, `/tasks/{id}` and GLB download |
-| 3D | Hyper3D Rodin | multipart `/rodin`, `/status`, `/download` and GLB download |
+| Use      | Protocol                                               | Endpoint format                                                                                            |
+| -------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Language | OpenAI Chat Completions / Responses, Anthropic, Google | Existing language adapters                                                                                 |
+| Image    | OpenAI Images                                          | `/images/generations`, or multipart `/images/edits` with references                                        |
+| Image    | Gemini Generate Content                                | `/v1beta/models/{id}:generateContent`                                                                      |
+| Image    | OpenRouter Images                                      | `/images`                                                                                                  |
+| Image    | Seedream                                               | `/images/generations` with Seedream JSON parameters                                                        |
+| Video    | OpenRouter Videos                                      | `/videos`, task polling and output download                                                                |
+| Video    | Seedance                                               | `/contents/generations/tasks`, task polling and output download                                            |
+| 3D       | Meshy                                                  | `/image-to-3d` or `/multi-image-to-3d`, task polling and GLB download                                      |
+| 3D       | Tripo V3                                               | `/files`, `/generation/image-to-model` or `/generation/multiview-to-model`, `/tasks/{id}` and GLB download |
+| 3D       | Hyper3D Rodin                                          | multipart `/rodin`, `/status`, `/download` and GLB download                                                |
 
 Custom models use the exact model ID you save, including gateway aliases. The
 endpoint must implement the selected protocol and accept that ID. A matching name

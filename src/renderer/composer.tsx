@@ -1,19 +1,80 @@
 import { DangerCircle, FileText, InfoCircle, X } from "./icons.js";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { AgentModel, AgentModelRef, AgentReasoningLevel, ConversationCapabilities, PendingPrompt, PlanState, PluginMention, PromptAttachment, PromptContext, PromptImage, PromptMode, PromptReference, ScheduledMessage } from "../shared/contracts.js";
-import { AttachmentStrip, appendAttachments, attachmentFiles, uploadAttachments, type ComposerAttachment } from "./composer-attachments.js";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type {
+  AgentModel,
+  AgentModelRef,
+  AgentReasoningLevel,
+  ConversationCapabilities,
+  PendingPrompt,
+  PlanState,
+  PluginMention,
+  PromptAttachment,
+  PromptContext,
+  PromptImage,
+  PromptMode,
+  PromptReference,
+  ScheduledMessage,
+} from "../shared/contracts.js";
+import {
+  AttachmentStrip,
+  appendAttachments,
+  attachmentFiles,
+  uploadAttachments,
+  type ComposerAttachment,
+} from "./composer-attachments.js";
 import type { AgentModelCatalogStatus } from "./model-selector.js";
 import { MessageQueue, ScheduledMessages } from "./message-queue.js";
-import { isLaterCommand, laterCommand, parseLaterCommand } from "./later-command.js";
-import { PromptBox, type DroppedFile, type PromptInput, type PromptSelection } from "./prompt-box.js";
+import {
+  isLaterCommand,
+  laterCommand,
+  parseLaterCommand,
+} from "./later-command.js";
+import {
+  PromptBox,
+  type DroppedFile,
+  type PromptInput,
+  type PromptSelection,
+} from "./prompt-box.js";
 import { ComposerActions } from "./composer-actions.js";
 import { PlanStatus } from "./plan-status.js";
-import { compactInstructions, matchesCompactCommand, matchesPlanCommand, PlanModeIndicator } from "./plan-mode-control.js";
-import { createPromptHistory, nextPrompt, previousPrompt, recordPrompt } from "./prompt-history.js";
-import { formatChatPrompt, PromptContextIcon, type ChatContextChip } from "./chat-reference.js";
-import { useComposerContextMenu, type ComposerPluginCommands } from "./composer-context-menu.js";
+import {
+  compactInstructions,
+  matchesCompactCommand,
+  matchesPlanCommand,
+  PlanModeIndicator,
+} from "./plan-mode-control.js";
+import {
+  createPromptHistory,
+  nextPrompt,
+  previousPrompt,
+  recordPrompt,
+} from "./prompt-history.js";
+import {
+  formatChatPrompt,
+  PromptContextIcon,
+  type ChatContextChip,
+} from "./chat-reference.js";
+import {
+  useComposerContextMenu,
+  type ComposerPluginCommands,
+} from "./composer-context-menu.js";
 import type { ProjectPluginCommand } from "../shared/plugins.js";
-import { activePluginMentions, formatPluginInvocation, formatSkillInvocation, insertMention, parseSkillInvocation, toPluginMention, type ComposerMention, type ComposerMentionQuery } from "./composer-mentions.js";
+import {
+  activePluginMentions,
+  formatPluginInvocation,
+  formatSkillInvocation,
+  insertMention,
+  parseSkillInvocation,
+  toPluginMention,
+  type ComposerMention,
+  type ComposerMentionQuery,
+} from "./composer-mentions.js";
 import { getCanvasDocument } from "./canvas-api.js";
 import { canvasDocumentPath } from "../shared/canvas-document.js";
 import { composerDrafts, type ComposerDraft } from "./composer-drafts.js";
@@ -52,7 +113,15 @@ interface ComposerProps {
   capabilities: ConversationCapabilities;
   initialDraft?: ComposerDraft;
   onInitialDraftHandled?: () => void;
-  onSubmit: (prompt: string, mentions: PluginMention[], images: PromptImage[], mode: PromptMode, attachments: PromptAttachment[], references: PromptReference[], contexts: PromptContext[]) => Promise<boolean>;
+  onSubmit: (
+    prompt: string,
+    mentions: PluginMention[],
+    images: PromptImage[],
+    mode: PromptMode,
+    attachments: PromptAttachment[],
+    references: PromptReference[],
+    contexts: PromptContext[],
+  ) => Promise<boolean>;
   onCompact: (instructions?: string) => Promise<void>;
   /** `passive` reads what is known without loading the agent's session. */
   onContextUsage: (passive?: boolean) => Promise<AgentContextUsage | undefined>;
@@ -74,7 +143,9 @@ interface ComposerProps {
   pluginCommands?: ComposerPluginCommands;
   onPluginCommand?: (command: ProjectPluginCommand) => void;
   /** Turns on a plugin that is off in the project, for mentioning it; false when the person declined. */
-  onTurnOnPlugin?: (plugin: ConversationCapabilities["plugins"][number]) => Promise<boolean>;
+  onTurnOnPlugin?: (
+    plugin: ConversationCapabilities["plugins"][number],
+  ) => Promise<boolean>;
   /** What the empty box asks for, in place of a change to the game. */
   placeholder?: string;
 }
@@ -125,19 +196,41 @@ export function Composer({
   pluginCommands,
   onPluginCommand,
 }: ComposerProps) {
-  const [draftSession] = useState(() => composerDrafts.get(
-    projectId && conversationId ? { projectId, conversationId } : undefined,
-    initialDraft,
-  ));
-  const draft = useSyncExternalStore(draftSession.subscribe, draftSession.getSnapshot, draftSession.getSnapshot);
-  const { prompt, mentions: pluginMentions, attachments, uploaded: carried = [], designReference, reference, planning, submitting } = draft;
+  const [draftSession] = useState(() =>
+    composerDrafts.get(
+      projectId && conversationId ? { projectId, conversationId } : undefined,
+      initialDraft,
+    ),
+  );
+  const draft = useSyncExternalStore(
+    draftSession.subscribe,
+    draftSession.getSnapshot,
+    draftSession.getSnapshot,
+  );
+  const {
+    prompt,
+    mentions: pluginMentions,
+    attachments,
+    uploaded: carried = [],
+    designReference,
+    reference,
+    planning,
+    submitting,
+  } = draft;
   const updateDraft = draftSession.update;
   const [referencingDesign, setReferencingDesign] = useState(false);
   const [attachmentError, setAttachmentError] = useState<string>();
-  const [history, setHistory] = useState(() => createPromptHistory(promptHistory.map((entry) => entry.prompt)));
-  const [mentionHistory, setMentionHistory] = useState(() => new Map(promptHistory.map((entry) => [entry.prompt, entry.mentions])));
+  const [history, setHistory] = useState(() =>
+    createPromptHistory(promptHistory.map((entry) => entry.prompt)),
+  );
+  const [mentionHistory, setMentionHistory] = useState(
+    () => new Map(promptHistory.map((entry) => [entry.prompt, entry.mentions])),
+  );
   const [runtimeUsage, setRuntimeUsage] = useState<AgentContextUsage>();
-  const contextPercent = runtimeUsage?.percent == null ? undefined : Math.round(Math.max(0, Math.min(100, runtimeUsage.percent)));
+  const contextPercent =
+    runtimeUsage?.percent == null
+      ? undefined
+      : Math.round(Math.max(0, Math.min(100, runtimeUsage.percent)));
   const [mentionCursor, setMentionCursor] = useState(0);
   const input = useRef<PromptInput>(null);
   // The text now, for a mention that goes in once its plugin is on.
@@ -147,14 +240,18 @@ export function Composer({
     // compat: since beta.5.1, remove from beta.7 and 2026-12-03. Drafts with selectedPlugin.
     // A draft saved when a plugin sat in a slot before the text gets it back in the text, after its Skill as it was sent.
     const legacy = draftSession.getSnapshot().selectedPlugin;
-    if (legacy) updateDraft((current) => {
-      const skill = parseSkillInvocation(current.prompt);
-      return {
-        prompt: formatSkillInvocation(skill?.name, formatPluginInvocation(legacy, skill?.prompt ?? current.prompt)),
-        selectedPlugin: undefined,
-        mentions: [...current.mentions, legacy],
-      };
-    });
+    if (legacy)
+      updateDraft((current) => {
+        const skill = parseSkillInvocation(current.prompt);
+        return {
+          prompt: formatSkillInvocation(
+            skill?.name,
+            formatPluginInvocation(legacy, skill?.prompt ?? current.prompt),
+          ),
+          selectedPlugin: undefined,
+          mentions: [...current.mentions, legacy],
+        };
+      });
     if (!initialDraft) return;
     focusAt(draftSession.getSnapshot().prompt.length);
     onInitialDraftHandled?.();
@@ -167,16 +264,28 @@ export function Composer({
 
   async function submit() {
     const value = prompt.trim();
-    if (!conversationReady || (!value && attachments.length === 0 && carried.length === 0) || stopping || draftSession.getSnapshot().submitting || !projectId) return;
+    if (
+      !conversationReady ||
+      (!value && attachments.length === 0 && carried.length === 0) ||
+      stopping ||
+      draftSession.getSnapshot().submitting ||
+      !projectId
+    )
+      return;
     setAttachmentError(undefined);
     updateDraft({ submitting: true });
     try {
       const batchId = crypto.randomUUID();
       let uploaded: PromptAttachment[];
       try {
-        uploaded = [...carried, ...await uploadAttachments(projectId, batchId, attachments)];
+        uploaded = [
+          ...carried,
+          ...(await uploadAttachments(projectId, batchId, attachments)),
+        ];
       } catch (error) {
-        setAttachmentError(error instanceof Error ? error.message : String(error));
+        setAttachmentError(
+          error instanceof Error ? error.message : String(error),
+        );
         return;
       }
       const submitted = await onSubmit(
@@ -190,7 +299,12 @@ export function Composer({
       );
       if (submitted) {
         setHistory((current) => recordPrompt(current, value));
-        setMentionHistory((current) => new Map(current).set(value, activePluginMentions(value, pluginMentions)));
+        setMentionHistory((current) =>
+          new Map(current).set(
+            value,
+            activePluginMentions(value, pluginMentions),
+          ),
+        );
         if (draftSession.clearSubmitted(draft)) setMentionCursor(0);
         setAttachmentError(undefined);
         input.current?.focus();
@@ -207,17 +321,26 @@ export function Composer({
     try {
       const result = await getCanvasDocument(projectId);
       if (!result) throw new Error(t("composer.noDesign"));
-      updateDraft({ designReference: {
-        references: [{ type: "workspace-file", path: canvasDocumentPath(result.document.id) }],
-        context: {
-          kind: "design-document",
-          label: result.document.title || t("composer.gameDesign"),
-          text: "Reference the saved game design document for this message.",
+      updateDraft({
+        designReference: {
+          references: [
+            {
+              type: "workspace-file",
+              path: canvasDocumentPath(result.document.id),
+            },
+          ],
+          context: {
+            kind: "design-document",
+            label: result.document.title || t("composer.gameDesign"),
+            text: "Reference the saved game design document for this message.",
+          },
         },
-      } });
+      });
       input.current?.focus();
     } catch (cause) {
-      setAttachmentError(cause instanceof Error ? cause.message : String(cause));
+      setAttachmentError(
+        cause instanceof Error ? cause.message : String(cause),
+      );
     } finally {
       setReferencingDesign(false);
       requestAnimationFrame(() => input.current?.focus());
@@ -225,24 +348,41 @@ export function Composer({
   }
 
   function browseHistory(direction: "previous" | "next") {
-    const result = direction === "previous" ? previousPrompt(history, prompt) : nextPrompt(history);
+    const result =
+      direction === "previous"
+        ? previousPrompt(history, prompt)
+        : nextPrompt(history);
     if (!result) return;
     setHistory(result.history);
-    updateDraft({ prompt: result.prompt, mentions: mentionHistory.get(result.prompt) ?? [] });
+    updateDraft({
+      prompt: result.prompt,
+      mentions: mentionHistory.get(result.prompt) ?? [],
+    });
     focusAt(result.prompt.length);
   }
 
   function changePrompt(value: string, mentions = pluginMentions) {
-    updateDraft({ prompt: value, mentions: activePluginMentions(value, mentions) });
-    setHistory((current) => current.index === current.entries.length
-      ? current
-      : { ...current, index: current.entries.length, draft: value });
+    updateDraft({
+      prompt: value,
+      mentions: activePluginMentions(value, mentions),
+    });
+    setHistory((current) =>
+      current.index === current.entries.length
+        ? current
+        : { ...current, index: current.entries.length, draft: value },
+    );
   }
 
   function addAttachments(next: ComposerAttachment[]): void {
     setAttachmentError(undefined);
-    try { updateDraft({ attachments: appendAttachments(attachments, next) }); }
-    catch (cause) { setAttachmentError(cause instanceof Error ? cause.message : String(cause)); return; }
+    try {
+      updateDraft({ attachments: appendAttachments(attachments, next) });
+    } catch (cause) {
+      setAttachmentError(
+        cause instanceof Error ? cause.message : String(cause),
+      );
+      return;
+    }
     input.current?.focus();
   }
 
@@ -250,37 +390,70 @@ export function Composer({
     addAttachments(attachmentFiles(files));
   }
 
-  function selectMention(mention: ComposerMention, query?: ComposerMentionQuery) {
+  function selectMention(
+    mention: ComposerMention,
+    query?: ComposerMentionQuery,
+  ) {
     // A plugin that is off here is turned on first, then mentioned.
     if (mention.type === "plugin" && mention.value.off && onTurnOnPlugin) {
       setAttachmentError(undefined);
       const before = prompt;
       void onTurnOnPlugin(mention.value).then(
         // Text typed meanwhile stays; the plugin is on, so `@` puts it in at once.
-        (on) => { if (on && latestPrompt.current === before) insertSelectedMention(mention, query); },
-        (cause: unknown) => setAttachmentError(cause instanceof Error ? cause.message : String(cause)),
+        (on) => {
+          if (on && latestPrompt.current === before)
+            insertSelectedMention(mention, query);
+        },
+        (cause: unknown) =>
+          setAttachmentError(
+            cause instanceof Error ? cause.message : String(cause),
+          ),
       );
       return;
     }
     insertSelectedMention(mention, query);
   }
 
-  function insertSelectedMention(mention: ComposerMention, query?: ComposerMentionQuery) {
+  function insertSelectedMention(
+    mention: ComposerMention,
+    query?: ComposerMentionQuery,
+  ) {
     // Plugins and Skills go where they are typed, any number of each.
-    const inserted = insertMention(prompt, query ?? { start: mentionCursor, end: mentionCursor, trigger: "@", query: "" }, mention);
+    const inserted = insertMention(
+      prompt,
+      query ?? {
+        start: mentionCursor,
+        end: mentionCursor,
+        trigger: "@",
+        query: "",
+      },
+      mention,
+    );
     if (mention.type === "plugin") {
       const selected = toPluginMention(mention.value);
-      changePrompt(inserted.value, [...pluginMentions.filter((item) => item.name !== selected.name || item.marketplaceId !== selected.marketplaceId), selected]);
+      changePrompt(inserted.value, [
+        ...pluginMentions.filter(
+          (item) =>
+            item.name !== selected.name ||
+            item.marketplaceId !== selected.marketplaceId,
+        ),
+        selected,
+      ]);
     } else {
       changePrompt(inserted.value);
     }
     focusAt(inserted.cursor);
   }
 
-  const showStop = running && !prompt.trim() && attachments.length === 0 && carried.length === 0;
+  const showStop =
+    running &&
+    !prompt.trim() &&
+    attachments.length === 0 &&
+    carried.length === 0;
   const canTogglePlanning = conversationReady && !running && !stopping;
   const showPlanCommand = canTogglePlanning && matchesPlanCommand(prompt);
-  const showCompactCommand = conversationReady && !running && !stopping && matchesCompactCommand(prompt);
+  const showCompactCommand =
+    conversationReady && !running && !stopping && matchesCompactCommand(prompt);
   // A planning turn takes no follow-ups: a message for it waits until it ends.
   const planInputLocked = planning && running;
   const textareaDisabled = !conversationReady || planInputLocked;
@@ -288,8 +461,13 @@ export function Composer({
   // Backspace (delete the selected Node) would take the next keystrokes.
   const textareaReadOnly = submitting || referencingDesign;
   const inputDisabled = textareaDisabled || textareaReadOnly;
-  const skillNames = useMemo(() => capabilities.skills.map((skill) => skill.name), [capabilities.skills]);
-  const publishAvailable = Boolean(canPublish && onPublish && !running && !stopping);
+  const skillNames = useMemo(
+    () => capabilities.skills.map((skill) => skill.name),
+    [capabilities.skills],
+  );
+  const publishAvailable = Boolean(
+    canPublish && onPublish && !running && !stopping,
+  );
   useEffect(() => {
     const requestId = draft.focusRequestId;
     if (!requestId || inputDisabled) return;
@@ -313,9 +491,20 @@ export function Composer({
     planning,
     canTogglePlanning,
     onFiles: addAttachments,
-    onDesignReference: supportsDesign ? () => { void referenceDesign(); } : undefined,
-    onTogglePlanning: () => { togglePlanning(false); },
-    onCompact: conversationReady && !running && !stopping ? () => { void runCompact(compactInstructions(prompt) ?? undefined); } : undefined,
+    onDesignReference: supportsDesign
+      ? () => {
+          void referenceDesign();
+        }
+      : undefined,
+    onTogglePlanning: () => {
+      togglePlanning(false);
+    },
+    onCompact:
+      conversationReady && !running && !stopping
+        ? () => {
+            void runCompact(compactInstructions(prompt) ?? undefined);
+          }
+        : undefined,
     onLater: later,
     onPublish,
     onMention: selectMention,
@@ -323,7 +512,9 @@ export function Composer({
     onSelectionChange: setMentionCursor,
     contextPercent,
     canPublish: publishAvailable,
-    usageLimits: isAgentRuntimeId(model?.provider) ? runtimeUsage?.limits : undefined,
+    usageLimits: isAgentRuntimeId(model?.provider)
+      ? runtimeUsage?.limits
+      : undefined,
     pluginCommands,
     onPluginCommand,
   });
@@ -335,21 +526,40 @@ export function Composer({
     }
     let disposed = false;
     setRuntimeUsage(undefined);
-    void onContextUsage().then((usage) => {
-      if (!disposed) setRuntimeUsage(usage);
-    }).catch(() => {
-      if (!disposed) setRuntimeUsage(undefined);
-    });
-    return () => { disposed = true; };
-  }, [showCompactCommand, running, modelStatus, model?.provider, model?.id, conversationId, accountProfileId, contextMenu.open]);
+    void onContextUsage()
+      .then((usage) => {
+        if (!disposed) setRuntimeUsage(usage);
+      })
+      .catch(() => {
+        if (!disposed) setRuntimeUsage(undefined);
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [
+    showCompactCommand,
+    running,
+    modelStatus,
+    model?.provider,
+    model?.id,
+    conversationId,
+    accountProfileId,
+    contextMenu.open,
+  ]);
 
   // The status line under the composer follows each finished response.
   const [statusUsage, setStatusUsage] = useState<AgentContextUsage>();
   useEffect(() => {
     if (!conversationId || running) return;
     let disposed = false;
-    void onContextUsage(true).then((usage) => { if (!disposed) setStatusUsage(usage); }).catch(() => {});
-    return () => { disposed = true; };
+    void onContextUsage(true)
+      .then((usage) => {
+        if (!disposed) setStatusUsage(usage);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+    };
   }, [conversationId, running, model?.provider, model?.id]);
   useEffect(() => setStatusUsage(undefined), [conversationId]);
 
@@ -372,7 +582,11 @@ export function Composer({
       later();
       return;
     }
-    if (publishAvailable && !inputDisabled && prompt.trim().toLowerCase() === "/publish") {
+    if (
+      publishAvailable &&
+      !inputDisabled &&
+      prompt.trim().toLowerCase() === "/publish"
+    ) {
       changePrompt("");
       setMentionCursor(0);
       onPublish?.();
@@ -403,13 +617,24 @@ export function Composer({
   async function scheduleLater(): Promise<void> {
     if (!conversationReady || draftSession.getSnapshot().submitting) return;
     const scheduled = parseLaterCommand(prompt);
-    const textOnly = !attachments.length && !carried.length && !reference && !designReference && !activePluginMentions(prompt, pluginMentions).length;
-    const problem = planning ? t("later.planning") : !textOnly ? t("later.textOnly") : scheduled ? undefined : t("later.invalid");
+    const textOnly =
+      !attachments.length &&
+      !carried.length &&
+      !reference &&
+      !designReference &&
+      !activePluginMentions(prompt, pluginMentions).length;
+    const problem = planning
+      ? t("later.planning")
+      : !textOnly
+        ? t("later.textOnly")
+        : scheduled
+          ? undefined
+          : t("later.invalid");
     setAttachmentError(problem);
     if (problem || !scheduled) return;
     updateDraft({ submitting: true });
     try {
-      if (!await onScheduleMessage(scheduled.prompt, scheduled.at)) return;
+      if (!(await onScheduleMessage(scheduled.prompt, scheduled.at))) return;
       setHistory((current) => recordPrompt(current, prompt.trim()));
       if (draftSession.clearSubmitted(draft)) setMentionCursor(0);
       input.current?.focus();
@@ -422,7 +647,14 @@ export function Composer({
     if (inputDisabled || !(await onRemoveScheduled(item.id))) return;
     // A missed message comes back to send as it is, or to put a new time on.
     const command = item.missed ? item.prompt : laterCommand(item);
-    updateDraft({ prompt: command, mentions: [], attachments: [], uploaded: undefined, reference: undefined, designReference: undefined });
+    updateDraft({
+      prompt: command,
+      mentions: [],
+      attachments: [],
+      uploaded: undefined,
+      reference: undefined,
+      designReference: undefined,
+    });
     setAttachmentError(undefined);
     focusAt(command.length);
   }
@@ -437,111 +669,225 @@ export function Composer({
   async function editPending(item: PendingPrompt): Promise<void> {
     if (inputDisabled || !(await onEditPending(item))) return;
     const nextPrompt = item.prompt;
-    const referencedDesign = item.references.find((reference) => reference.type === "workspace-file" && /^canvas\/documents\/[a-zA-Z0-9_-]+\.md$/.test(reference.path));
-    updateDraft({ prompt: nextPrompt, mentions: item.mentions,
-      attachments: [], reference: undefined, designReference: referencedDesign ? {
-      references: [referencedDesign],
-      context: {
-        kind: "design-document",
-        label: t("composer.gameDesign"),
-        text: "The user explicitly referenced this saved design document.",
-      },
-    } : undefined });
+    const referencedDesign = item.references.find(
+      (reference) =>
+        reference.type === "workspace-file" &&
+        /^canvas\/documents\/[a-zA-Z0-9_-]+\.md$/.test(reference.path),
+    );
+    updateDraft({
+      prompt: nextPrompt,
+      mentions: item.mentions,
+      attachments: [],
+      reference: undefined,
+      designReference: referencedDesign
+        ? {
+            references: [referencedDesign],
+            context: {
+              kind: "design-document",
+              label: t("composer.gameDesign"),
+              text: "The user explicitly referenced this saved design document.",
+            },
+          }
+        : undefined,
+    });
     setAttachmentError(undefined);
     focusAt(nextPrompt.length);
   }
 
-  function handleCommandKeyDown(event: KeyboardEvent, selection: PromptSelection): boolean {
+  function handleCommandKeyDown(
+    event: KeyboardEvent,
+    selection: PromptSelection,
+  ): boolean {
     setMentionCursor(selection.start);
     return contextMenu.handleKeyDown(event);
   }
 
   return (
     <div className="composer">
-      <PlanStatus
-        plan={plan}
-      />
+      <PlanStatus plan={plan} />
       <MessageQueue
         prioritizeOnly={isAgentRuntimeId(model?.provider)}
         items={pendingPrompts}
         disabled={!running || stopping}
-        onRemove={(turnId) => { void onRemovePending(turnId); }}
-        onSteer={(turnId) => { void onSteerPending(turnId); }}
-        onEdit={(item) => { void editPending(item); }}
+        onRemove={(turnId) => {
+          void onRemovePending(turnId);
+        }}
+        onSteer={(turnId) => {
+          void onSteerPending(turnId);
+        }}
+        onEdit={(item) => {
+          void editPending(item);
+        }}
       />
       <ScheduledMessages
         items={scheduledMessages}
         disabled={!conversationReady}
         editDisabled={inputDisabled}
-        onEdit={(item) => { void editScheduled(item); }}
-        onRemove={(id) => { void onRemoveScheduled(id); }}
+        onEdit={(item) => {
+          void editScheduled(item);
+        }}
+        onRemove={(id) => {
+          void onRemoveScheduled(id);
+        }}
       />
-      {status ? <div className="composer-notice composer-info" role="status">
-        <InfoCircle size="sm" aria-hidden="true" />
-        <span>{status}</span>
-      </div> : null}
-      {notice || attachmentError ? <div className="composer-notice composer-error" role="alert">
-        <DangerCircle size="sm" aria-hidden="true" />
-        <span>{attachmentError ?? notice}</span>
-      </div> : null}
+      {status ? (
+        <div className="composer-notice composer-info" role="status">
+          <InfoCircle size="sm" aria-hidden="true" />
+          <span>{status}</span>
+        </div>
+      ) : null}
+      {notice || attachmentError ? (
+        <div className="composer-notice composer-error" role="alert">
+          <DangerCircle size="sm" aria-hidden="true" />
+          <span>{attachmentError ?? notice}</span>
+        </div>
+      ) : null}
       <PromptBox
-        actions={<ComposerActions
-          models={models} status={modelStatus} value={model} reasoningLevel={reasoningLevel}
-          nativeReasoningLevel={nativeReasoningLevel} onNativeReasoningChange={onNativeReasoningChange}
-          disabled={!conversationReady || running || stopping || modelChanging}
-          onChange={onModelChange} onReasoningChange={onReasoningChange}
-          showStop={showStop} stopping={stopping} onStop={onStop}
-          sendDisabled={inputDisabled || (!prompt.trim() && attachments.length === 0 && carried.length === 0) || stopping}
-          sendLabel={running ? t("composer.queue") : t("composer.send")}
-          usage={<ComposerStatus usage={runtimeUsage ?? statusUsage} />}
-        />}
-        content={<>
-          {contexts.length ? <div className="composer-contexts" aria-label={t("composer.contexts")}>
-            {contexts.map((context) => <div className={`composer-context is-${context.kind}`} key={context.key} title={context.detail ?? context.label}>
-              <PromptContextIcon kind={context.kind} />
-              <span>{context.label}</span>
-              {context.detail ? <small>{context.detail}</small> : null}
-              <button type="button" onClick={() => onRemoveContext?.(context.key)} aria-label={t("composer.removeContext", { label: context.label })}><X size="xs" /></button>
-            </div>)}
-          </div> : null}
-          {reference ? <div className="composer-reference">
-            <div className="composer-reference-label">{t("composer.selectedText")}</div>
-            <div className="composer-reference-text">{reference.text}</div>
-            <button type="button" className="composer-reference-remove" onClick={() => updateDraft({ reference: undefined })} aria-label={t("composer.removeSelectedText")}>×</button>
-          </div> : null}
-          {designReference ? <div className="composer-contexts" aria-label={t("composer.referencedDesign")}>
-            <div className="composer-context is-design-document" title={designReference.context.label}>
-              <FileText size="xs" />
-              <span>{designReference.context.label}</span>
-              <small>{t("composer.gameDesign")}</small>
-              <button type="button" onClick={() => updateDraft({ designReference: undefined })} aria-label={t("composer.removeDesign")}><X size="xs" /></button>
-            </div>
-          </div> : null}
-          <AttachmentStrip items={attachments} uploaded={carried} onRemove={(id) => updateDraft((current) => ({
-            attachments: current.attachments.filter((attachment) => attachment.id !== id),
-            uploaded: current.uploaded?.filter((attachment) => attachment.id !== id),
-          }))} />
-        </>}
+        actions={
+          <ComposerActions
+            models={models}
+            status={modelStatus}
+            value={model}
+            reasoningLevel={reasoningLevel}
+            nativeReasoningLevel={nativeReasoningLevel}
+            onNativeReasoningChange={onNativeReasoningChange}
+            disabled={
+              !conversationReady || running || stopping || modelChanging
+            }
+            onChange={onModelChange}
+            onReasoningChange={onReasoningChange}
+            showStop={showStop}
+            stopping={stopping}
+            onStop={onStop}
+            sendDisabled={
+              inputDisabled ||
+              (!prompt.trim() &&
+                attachments.length === 0 &&
+                carried.length === 0) ||
+              stopping
+            }
+            sendLabel={running ? t("composer.queue") : t("composer.send")}
+            usage={<ComposerStatus usage={runtimeUsage ?? statusUsage} />}
+          />
+        }
+        content={
+          <>
+            {contexts.length ? (
+              <div
+                className="composer-contexts"
+                aria-label={t("composer.contexts")}
+              >
+                {contexts.map((context) => (
+                  <div
+                    className={`composer-context is-${context.kind}`}
+                    key={context.key}
+                    title={context.detail ?? context.label}
+                  >
+                    <PromptContextIcon kind={context.kind} />
+                    <span>{context.label}</span>
+                    {context.detail ? <small>{context.detail}</small> : null}
+                    <button
+                      type="button"
+                      onClick={() => onRemoveContext?.(context.key)}
+                      aria-label={t("composer.removeContext", {
+                        label: context.label,
+                      })}
+                    >
+                      <X size="xs" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {reference ? (
+              <div className="composer-reference">
+                <div className="composer-reference-label">
+                  {t("composer.selectedText")}
+                </div>
+                <div className="composer-reference-text">{reference.text}</div>
+                <button
+                  type="button"
+                  className="composer-reference-remove"
+                  onClick={() => updateDraft({ reference: undefined })}
+                  aria-label={t("composer.removeSelectedText")}
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
+            {designReference ? (
+              <div
+                className="composer-contexts"
+                aria-label={t("composer.referencedDesign")}
+              >
+                <div
+                  className="composer-context is-design-document"
+                  title={designReference.context.label}
+                >
+                  <FileText size="xs" />
+                  <span>{designReference.context.label}</span>
+                  <small>{t("composer.gameDesign")}</small>
+                  <button
+                    type="button"
+                    onClick={() => updateDraft({ designReference: undefined })}
+                    aria-label={t("composer.removeDesign")}
+                  >
+                    <X size="xs" />
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            <AttachmentStrip
+              items={attachments}
+              uploaded={carried}
+              onRemove={(id) =>
+                updateDraft((current) => ({
+                  attachments: current.attachments.filter(
+                    (attachment) => attachment.id !== id,
+                  ),
+                  uploaded: current.uploaded?.filter(
+                    (attachment) => attachment.id !== id,
+                  ),
+                }))
+              }
+            />
+          </>
+        }
         disabled={textareaDisabled}
         readOnly={textareaReadOnly}
-        leading={(
+        leading={
           <>
             {contextMenu.button}
             {planning ? (
-              <PlanModeIndicator disabled={running || stopping} onExit={() => { togglePlanning(); }} />
+              <PlanModeIndicator
+                disabled={running || stopping}
+                onExit={() => {
+                  togglePlanning();
+                }}
+              />
             ) : null}
           </>
-        )}
+        }
         onChange={changePrompt}
         onCommandKeyDown={handleCommandKeyDown}
         onHistoryNext={() => browseHistory("next")}
         onHistoryPrevious={() => browseHistory("previous")}
         onDropFiles={inputDisabled ? undefined : addFiles}
-        onDropError={(error) => setAttachmentError(t("composer.droppedFolder", { error: error.message }))}
+        onDropError={(error) =>
+          setAttachmentError(
+            t("composer.droppedFolder", { error: error.message }),
+          )
+        }
         onSubmit={submitOrRunCommand}
         suggestions={contextMenu.suggestions}
         overlay={contextMenu.open ? contextMenu.overlay : null}
-        placeholder={planning ? t("creator.planPlaceholder") : running ? t("composer.placeholder.followUp") : idlePlaceholder ?? t("composer.placeholder.change")}
+        placeholder={
+          planning
+            ? t("creator.planPlaceholder")
+            : running
+              ? t("composer.placeholder.followUp")
+              : (idlePlaceholder ?? t("composer.placeholder.change"))
+        }
         inputRef={input}
         onSelectionChange={setMentionCursor}
         value={prompt}

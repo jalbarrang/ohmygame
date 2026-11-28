@@ -1,4 +1,13 @@
-import { createContext, createElement, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 type LoadImage = (signal: AbortSignal) => Promise<Blob | undefined>;
 type ImagePreview = { url?: string; error?: string; loading: boolean };
@@ -33,7 +42,8 @@ export class ImagePreviews {
     return () => {
       current.listeners.delete(listener);
       queueMicrotask(() => {
-        if (current.listeners.size || this.#entries.get(key) !== current) return;
+        if (current.listeners.size || this.#entries.get(key) !== current)
+          return;
         this.#entries.delete(key);
         current.request?.abort();
         if (current.ready) URL.revokeObjectURL(current.ready.url);
@@ -41,7 +51,12 @@ export class ImagePreviews {
     };
   }
 
-  load(key: string, revision: string | number, load: LoadImage, retry = false): void {
+  load(
+    key: string,
+    revision: string | number,
+    load: LoadImage,
+    retry = false,
+  ): void {
     const entry = this.#entries.get(key);
     if (!entry || (!retry && entry.revision === revision)) return;
     entry.request?.abort();
@@ -52,7 +67,11 @@ export class ImagePreviews {
     void this.#replace(entry, request.signal, load);
   }
 
-  async #replace(entry: ImageEntry, signal: AbortSignal, load: LoadImage): Promise<void> {
+  async #replace(
+    entry: ImageEntry,
+    signal: AbortSignal,
+    load: LoadImage,
+  ): Promise<void> {
     let candidate: string | undefined;
     const discard = () => {
       if (candidate) URL.revokeObjectURL(candidate);
@@ -67,7 +86,8 @@ export class ImagePreviews {
         return;
       }
       const previous = entry.ready;
-      const unchanged = previous && await sameBytes(previous.blob, blob, signal);
+      const unchanged =
+        previous && (await sameBytes(previous.blob, blob, signal));
       if (signal.aborted) return;
       if (unchanged) {
         this.#publish(entry, { url: previous.url, loading: false });
@@ -85,17 +105,30 @@ export class ImagePreviews {
       this.#ready(entry, next);
     } catch (cause) {
       if (signal.aborted) return;
-      const status = cause instanceof Error && "status" in cause ? cause.status : undefined;
+      const status =
+        cause instanceof Error && "status" in cause ? cause.status : undefined;
       const error = cause instanceof Error ? cause.message : String(cause);
-      if (status === 400 || status === 401 || status === 403 || status === 404 || status === 410) this.#ready(entry, undefined, error);
-      else this.#publish(entry, { url: entry.ready?.url, error, loading: false });
+      if (
+        status === 400 ||
+        status === 401 ||
+        status === 403 ||
+        status === 404 ||
+        status === 410
+      )
+        this.#ready(entry, undefined, error);
+      else
+        this.#publish(entry, { url: entry.ready?.url, error, loading: false });
     } finally {
       signal.removeEventListener("abort", discard);
       discard();
     }
   }
 
-  #ready(entry: ImageEntry, image: ReadyImage | undefined, error?: string): void {
+  #ready(
+    entry: ImageEntry,
+    image: ReadyImage | undefined,
+    error?: string,
+  ): void {
     const previous = entry.ready;
     entry.ready = image;
     this.#publish(entry, { url: image?.url, error, loading: false });
@@ -104,7 +137,12 @@ export class ImagePreviews {
 
   #publish(entry: ImageEntry, snapshot: ImagePreview): void {
     const previous = entry.snapshot;
-    if (previous.url === snapshot.url && previous.error === snapshot.error && previous.loading === snapshot.loading) return;
+    if (
+      previous.url === snapshot.url &&
+      previous.error === snapshot.error &&
+      previous.loading === snapshot.loading
+    )
+      return;
     entry.snapshot = snapshot;
     for (const listener of entry.listeners) listener();
   }
@@ -116,18 +154,37 @@ export function ImagePreviewProvider({ children }: { children: ReactNode }) {
   return createElement(ImagePreviewScope.Provider, { value: scope }, children);
 }
 
-export function useImagePreview(key: string | undefined, revision: string | number, load: LoadImage, shared?: ImagePreviews) {
+export function useImagePreview(
+  key: string | undefined,
+  revision: string | number,
+  load: LoadImage,
+  shared?: ImagePreviews,
+) {
   const parent = useContext(ImagePreviewScope);
   const [local] = useState(() => shared ?? parent ?? new ImagePreviews());
   const scope = shared ?? parent ?? local;
-  const subscribe = useCallback((listener: () => void) => key ? scope.subscribe(key, listener) : () => {}, [key, scope]);
-  const read = () => key ? scope.read(key) : IDLE;
+  const subscribe = useCallback(
+    (listener: () => void) => (key ? scope.subscribe(key, listener) : () => {}),
+    [key, scope],
+  );
+  const read = () => (key ? scope.read(key) : IDLE);
   const preview = useSyncExternalStore(subscribe, read, read);
-  useEffect(() => { if (key) scope.load(key, revision, load); }, [scope, key, revision, load]);
-  return { ...preview, retry: () => { if (key) scope.load(key, revision, load, true); } };
+  useEffect(() => {
+    if (key) scope.load(key, revision, load);
+  }, [scope, key, revision, load]);
+  return {
+    ...preview,
+    retry: () => {
+      if (key) scope.load(key, revision, load, true);
+    },
+  };
 }
 
-async function sameBytes(left: Blob, right: Blob, signal: AbortSignal): Promise<boolean> {
+async function sameBytes(
+  left: Blob,
+  right: Blob,
+  signal: AbortSignal,
+): Promise<boolean> {
   if (left === right) return true;
   if (left.size !== right.size || left.type !== right.type) return false;
   const chunkSize = 256 * 1024;
@@ -138,7 +195,8 @@ async function sameBytes(left: Blob, right: Blob, signal: AbortSignal): Promise<
       right.slice(offset, offset + chunkSize).arrayBuffer(),
     ]);
     const rightBytes = new Uint8Array(b);
-    if (!new Uint8Array(a).every((byte, index) => byte === rightBytes[index])) return false;
+    if (!new Uint8Array(a).every((byte, index) => byte === rightBytes[index]))
+      return false;
   }
   return true;
 }

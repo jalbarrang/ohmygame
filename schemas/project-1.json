@@ -3,9 +3,7 @@
   "$id": "https://www.ohmygame.ai/schema/project-1.json",
   "title": "OhMyGame project file (ohmygame.json)",
   "type": "object",
-  "required": [
-    "type"
-  ],
+  "required": ["type"],
   "properties": {
     "$schema": {
       "type": "string"

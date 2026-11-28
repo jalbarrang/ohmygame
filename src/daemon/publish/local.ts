@@ -5,8 +5,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import yauzl, { type Entry, type ZipFile } from "yauzl";
-import type { CommunityGame, ProjectState, PublishResult } from "../../shared/contracts.js";
-import { LOCAL_DEBUG_ACCESS_TOKEN, LOCAL_DEBUG_USER } from "../../shared/local-debug.js";
+import type {
+  CommunityGame,
+  ProjectState,
+  PublishResult,
+} from "../../shared/contracts.js";
+import {
+  LOCAL_DEBUG_ACCESS_TOKEN,
+  LOCAL_DEBUG_USER,
+} from "../../shared/local-debug.js";
 import {
   COMMUNITY_COMMENT_MAX_LENGTH,
   type CommunityComment,
@@ -35,7 +42,10 @@ interface LocalPublishedGame {
 export class LocalPublisher {
   readonly #files = new LoopbackFileServer();
   readonly #games = new Map<string, LocalPublishedGame>();
-  readonly #directories = new Map<string, { gameId: string; directory: string; token: string }>();
+  readonly #directories = new Map<
+    string,
+    { gameId: string; directory: string; token: string }
+  >();
 
   /** Takes the artifact, or a function that builds it for the game's ID, as RemotePublisher does. */
   async publish(
@@ -44,10 +54,15 @@ export class LocalPublisher {
     accessToken: string,
     metadata: { title: string; description?: string },
   ): Promise<PublishResult> {
-    if (accessToken !== LOCAL_DEBUG_ACCESS_TOKEN) throw new RemotePublishError("Sign in with the local debug account", 401);
-    const gameId = project.publication?.gameId.startsWith("local-") ? project.publication.gameId : `local-${randomUUID()}`;
+    if (accessToken !== LOCAL_DEBUG_ACCESS_TOKEN)
+      throw new RemotePublishError("Sign in with the local debug account", 401);
+    const gameId = project.publication?.gameId.startsWith("local-")
+      ? project.publication.gameId
+      : `local-${randomUUID()}`;
     if (typeof artifact === "function") artifact = await artifact(gameId);
-    const directory = await mkdtemp(path.join(tmpdir(), "ohmygame-local-publish-"));
+    const directory = await mkdtemp(
+      path.join(tmpdir(), "ohmygame-local-publish-"),
+    );
     let mount: { token: string; url: string } | undefined;
     try {
       await extractArtifact(artifact, directory);
@@ -57,8 +72,12 @@ export class LocalPublisher {
         if (current?.game.deploymentId === deploymentId) current.viewCount += 1;
       });
       const playUrl = `${mount.url}index.html`;
-      const cover = await readFile(path.join(directory, PUBLISH_GAME_COVER_PATH)).catch(() => undefined);
-      const coverUrl = cover ? `${mount.url}${PUBLISH_GAME_COVER_PATH}` : undefined;
+      const cover = await readFile(
+        path.join(directory, PUBLISH_GAME_COVER_PATH),
+      ).catch(() => undefined);
+      const coverUrl = cover
+        ? `${mount.url}${PUBLISH_GAME_COVER_PATH}`
+        : undefined;
       const publishedAt = new Date().toISOString();
       const game = {
         id: gameId,
@@ -71,14 +90,24 @@ export class LocalPublisher {
       };
       const previous = this.#games.get(gameId);
       this.#games.set(gameId, {
-        game: { ...game, author: { id: LOCAL_DEBUG_USER.id, displayName: LOCAL_DEBUG_USER.name } },
+        game: {
+          ...game,
+          author: {
+            id: LOCAL_DEBUG_USER.id,
+            displayName: LOCAL_DEBUG_USER.name,
+          },
+        },
         firstListedAt: previous?.firstListedAt ?? publishedAt,
         updatedAt: publishedAt,
         viewCount: previous?.viewCount ?? 0,
         liked: previous?.liked ?? false,
         comments: previous?.comments ?? [],
       });
-      this.#directories.set(deploymentId, { gameId, directory, token: mount.token });
+      this.#directories.set(deploymentId, {
+        gameId,
+        directory,
+        token: mount.token,
+      });
       return {
         game,
         deployment: {
@@ -97,23 +126,36 @@ export class LocalPublisher {
     }
   }
 
-  async community(metrics = false, accessToken?: string, options: CommunityGamesQuery = {}): Promise<CommunityGame[]> {
+  async community(
+    metrics = false,
+    accessToken?: string,
+    options: CommunityGamesQuery = {},
+  ): Promise<CommunityGame[]> {
     if (accessToken) this.#authorize(accessToken);
-    return [...this.#games.values()].reverse()
-      .filter(record => record.game.id !== options.excludeGameId)
+    return [...this.#games.values()]
+      .reverse()
+      .filter((record) => record.game.id !== options.excludeGameId)
       .slice(0, options.limit)
-      .map(record => this.#publicGame(record, metrics));
+      .map((record) => this.#publicGame(record, metrics));
   }
 
-  async communityGame(gameId: string, metrics = false, accessToken?: string): Promise<CommunityGame> {
+  async communityGame(
+    gameId: string,
+    metrics = false,
+    accessToken?: string,
+  ): Promise<CommunityGame> {
     if (accessToken) this.#authorize(accessToken);
     return this.#publicGame(this.#listedGame(gameId), metrics);
   }
 
-  async profile(authorId: string, accessToken?: string): Promise<CommunityProfile> {
+  async profile(
+    authorId: string,
+    accessToken?: string,
+  ): Promise<CommunityProfile> {
     if (accessToken) this.#authorize(accessToken);
     const records = [...this.#games.values()].reverse();
-    if (authorId !== LOCAL_DEBUG_USER.id || !records.length) throw new RemotePublishError("Creator has no public games", 404);
+    if (authorId !== LOCAL_DEBUG_USER.id || !records.length)
+      throw new RemotePublishError("Creator has no public games", 404);
     return this.#profile(records);
   }
 
@@ -133,11 +175,19 @@ export class LocalPublisher {
     }
   }
 
-  async updateCommunityGame(gameId: string, accessToken: string, metadata: { title: string; description?: string }): Promise<void> {
+  async updateCommunityGame(
+    gameId: string,
+    accessToken: string,
+    metadata: { title: string; description?: string },
+  ): Promise<void> {
     this.#authorize(accessToken);
     const record = this.#games.get(gameId);
     if (!record) throw new RemotePublishError("Local game not found", 404);
-    record.game = { ...record.game, title: metadata.title.trim(), description: metadata.description?.trim() ?? "" };
+    record.game = {
+      ...record.game,
+      title: metadata.title.trim(),
+      description: metadata.description?.trim() ?? "",
+    };
     record.updatedAt = new Date().toISOString();
   }
 
@@ -149,7 +199,11 @@ export class LocalPublisher {
     throw new RemotePublishError("Local games have no page names", 501);
   }
 
-  async setLike(gameId: string, accessToken: string | undefined, liked: boolean): Promise<CommunityGameStats> {
+  async setLike(
+    gameId: string,
+    accessToken: string | undefined,
+    liked: boolean,
+  ): Promise<CommunityGameStats> {
     if (accessToken) this.#authorize(accessToken);
     const record = this.#listedGame(gameId);
     record.liked = liked;
@@ -161,25 +215,43 @@ export class LocalPublisher {
     return { comments: structuredClone(this.#listedGame(gameId).comments) };
   }
 
-  async addComment(gameId: string, accessToken: string, body: string): Promise<CreateCommunityCommentResult> {
+  async addComment(
+    gameId: string,
+    accessToken: string,
+    body: string,
+  ): Promise<CreateCommunityCommentResult> {
     this.#authorize(accessToken);
     const record = this.#listedGame(gameId);
     const text = body.trim();
     if (!text || [...text].length > COMMUNITY_COMMENT_MAX_LENGTH)
-      throw new RemotePublishError(`A comment must have 1 to ${COMMUNITY_COMMENT_MAX_LENGTH} characters`, 400, "validation_failed");
+      throw new RemotePublishError(
+        `A comment must have 1 to ${COMMUNITY_COMMENT_MAX_LENGTH} characters`,
+        400,
+        "validation_failed",
+      );
     const comment: CommunityComment = {
-      id: randomUUID(), body: text, createdAt: new Date().toISOString(),
+      id: randomUUID(),
+      body: text,
+      createdAt: new Date().toISOString(),
       author: { id: LOCAL_DEBUG_USER.id, displayName: LOCAL_DEBUG_USER.name },
     };
     record.comments.unshift(comment);
-    return { comment: structuredClone(comment), commentCount: record.comments.length };
+    return {
+      comment: structuredClone(comment),
+      commentCount: record.comments.length,
+    };
   }
 
   async deleteComment(commentId: string, accessToken: string): Promise<void> {
     this.#authorize(accessToken);
     for (const record of this.#games.values()) {
-      const index = record.comments.findIndex(comment => comment.id === commentId);
-      if (index >= 0) { record.comments.splice(index, 1); return; }
+      const index = record.comments.findIndex(
+        (comment) => comment.id === commentId,
+      );
+      if (index >= 0) {
+        record.comments.splice(index, 1);
+        return;
+      }
     }
     throw new RemotePublishError("Comment not found", 404);
   }
@@ -191,51 +263,88 @@ export class LocalPublisher {
   }
 
   #stats(record: LocalPublishedGame): CommunityGameStats {
-    return { viewCount: record.viewCount, likeCount: record.liked ? 1 : 0,
-      liked: record.liked, commentCount: record.comments.length };
+    return {
+      viewCount: record.viewCount,
+      likeCount: record.liked ? 1 : 0,
+      liked: record.liked,
+      commentCount: record.comments.length,
+    };
   }
 
   #publicGame(record: LocalPublishedGame, metrics: boolean): CommunityGame {
-    return { ...record.game, ...(metrics ? { stats: this.#stats(record), firstListedAt: record.firstListedAt } : {}) };
+    return {
+      ...record.game,
+      ...(metrics
+        ? { stats: this.#stats(record), firstListedAt: record.firstListedAt }
+        : {}),
+    };
   }
 
   #profile(records: LocalPublishedGame[]): CommunityProfile {
-    const games: ManagedCommunityGame[] = records.map(record => ({
-      ...this.#publicGame(record, true), listingStatus: "listed", updatedAt: record.updatedAt,
+    const games: ManagedCommunityGame[] = records.map((record) => ({
+      ...this.#publicGame(record, true),
+      listingStatus: "listed",
+      updatedAt: record.updatedAt,
     }));
-    return { author: { id: LOCAL_DEBUG_USER.id, displayName: LOCAL_DEBUG_USER.name },
-      totalLikes: games.reduce((sum, game) => sum + (game.stats?.likeCount ?? 0), 0),
-      games };
+    return {
+      author: { id: LOCAL_DEBUG_USER.id, displayName: LOCAL_DEBUG_USER.name },
+      totalLikes: games.reduce(
+        (sum, game) => sum + (game.stats?.likeCount ?? 0),
+        0,
+      ),
+      games,
+    };
   }
 
   #authorize(accessToken: string): void {
-    if (accessToken !== LOCAL_DEBUG_ACCESS_TOKEN) throw new RemotePublishError("Sign in with the local debug account", 401);
+    if (accessToken !== LOCAL_DEBUG_ACCESS_TOKEN)
+      throw new RemotePublishError("Sign in with the local debug account", 401);
   }
 
-  async communityGameCover(gameId: string, deploymentId: string, accessToken?: string): Promise<Buffer> {
+  async communityGameCover(
+    gameId: string,
+    deploymentId: string,
+    accessToken?: string,
+  ): Promise<Buffer> {
     if (accessToken) this.#authorize(accessToken);
-    if (!this.#games.has(gameId)) throw new RemotePublishError("Local cover not found", 404);
+    if (!this.#games.has(gameId))
+      throw new RemotePublishError("Local cover not found", 404);
     const deployment = this.#directories.get(deploymentId);
-    if (deployment?.gameId !== gameId) throw new RemotePublishError("Local cover not found", 404);
-    return readFile(path.join(deployment.directory, PUBLISH_GAME_COVER_PATH)).catch(() => {
+    if (deployment?.gameId !== gameId)
+      throw new RemotePublishError("Local cover not found", 404);
+    return readFile(
+      path.join(deployment.directory, PUBLISH_GAME_COVER_PATH),
+    ).catch(() => {
       throw new RemotePublishError("Local cover not found", 404);
     });
   }
 
   async close(): Promise<void> {
     await this.#files.close();
-    await Promise.all([...this.#directories.values()].map(({ directory }) => rm(directory, { recursive: true, force: true })));
+    await Promise.all(
+      [...this.#directories.values()].map(({ directory }) =>
+        rm(directory, { recursive: true, force: true }),
+      ),
+    );
     this.#directories.clear();
     this.#games.clear();
   }
 }
 
-async function extractArtifact(artifact: Buffer, directory: string): Promise<void> {
+async function extractArtifact(
+  artifact: Buffer,
+  directory: string,
+): Promise<void> {
   const zip = await new Promise<ZipFile>((resolve, reject) => {
-    yauzl.fromBuffer(artifact, { lazyEntries: true, validateEntrySizes: true }, (error, result) => {
-      if (error || !result) reject(error ?? new Error("Invalid publish archive"));
-      else resolve(result);
-    });
+    yauzl.fromBuffer(
+      artifact,
+      { lazyEntries: true, validateEntrySizes: true },
+      (error, result) => {
+        if (error || !result)
+          reject(error ?? new Error("Invalid publish archive"));
+        else resolve(result);
+      },
+    );
   });
   try {
     while (true) {
@@ -243,7 +352,12 @@ async function extractArtifact(artifact: Buffer, directory: string): Promise<voi
       if (!entry) break;
       const target = path.resolve(directory, entry.fileName);
       const relative = path.relative(directory, target);
-      if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+      if (
+        !relative ||
+        relative === ".." ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+      ) {
         throw new Error("Invalid publish archive path");
       }
       if (entry.fileName.endsWith("/")) {
@@ -251,12 +365,15 @@ async function extractArtifact(artifact: Buffer, directory: string): Promise<voi
         continue;
       }
       await mkdir(path.dirname(target), { recursive: true });
-      const stream = await new Promise<NodeJS.ReadableStream>((resolve, reject) => {
-        zip.openReadStream(entry, (error, result) => {
-          if (error || !result) reject(error ?? new Error("Could not read publish archive"));
-          else resolve(result);
-        });
-      });
+      const stream = await new Promise<NodeJS.ReadableStream>(
+        (resolve, reject) => {
+          zip.openReadStream(entry, (error, result) => {
+            if (error || !result)
+              reject(error ?? new Error("Could not read publish archive"));
+            else resolve(result);
+          });
+        },
+      );
       await pipeline(stream, createWriteStream(target, { flags: "wx" }));
     }
   } finally {
@@ -266,10 +383,26 @@ async function extractArtifact(artifact: Buffer, directory: string): Promise<voi
 
 function nextEntry(zip: ZipFile): Promise<Entry | undefined> {
   return new Promise((resolve, reject) => {
-    const cleanup = () => { zip.off("entry", onEntry); zip.off("end", onEnd); zip.off("error", onError); };
-    const onEntry = (entry: Entry) => { cleanup(); resolve(entry); };
-    const onEnd = () => { cleanup(); resolve(undefined); };
-    const onError = (error: Error) => { cleanup(); reject(error); };
-    zip.once("entry", onEntry); zip.once("end", onEnd); zip.once("error", onError); zip.readEntry();
+    const cleanup = () => {
+      zip.off("entry", onEntry);
+      zip.off("end", onEnd);
+      zip.off("error", onError);
+    };
+    const onEntry = (entry: Entry) => {
+      cleanup();
+      resolve(entry);
+    };
+    const onEnd = () => {
+      cleanup();
+      resolve(undefined);
+    };
+    const onError = (error: Error) => {
+      cleanup();
+      reject(error);
+    };
+    zip.once("entry", onEntry);
+    zip.once("end", onEnd);
+    zip.once("error", onError);
+    zip.readEntry();
   });
 }

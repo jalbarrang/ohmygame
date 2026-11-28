@@ -93,7 +93,8 @@ export class BrowserViews {
   /** The agent uses the person's tab, with the same page and sign-in session. */
   page(projectId: string, tabId: string): WebContents {
     const tab = this.#requireTab(this.#require(projectId), tabId);
-    if (!tab.view || tab.view.webContents.isDestroyed()) throw new Error("This tab has no page");
+    if (!tab.view || tab.view.webContents.isDestroyed())
+      throw new Error("This tab has no page");
     return tab.view.webContents;
   }
 
@@ -270,7 +271,8 @@ export class BrowserViews {
     ]);
     for (const [projectId, project] of this.#projects) {
       for (const tab of project.tabs) {
-        if (tab.view && !tab.view.webContents.isDestroyed()) this.reload(projectId, tab.id);
+        if (tab.view && !tab.view.webContents.isDestroyed())
+          this.reload(projectId, tab.id);
       }
     }
     const failure = results.find((result) => result.status === "rejected");

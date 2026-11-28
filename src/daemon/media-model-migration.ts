@@ -42,13 +42,34 @@ export function migratedMediaModel<T extends AgentModelRef>(
   state: MediaMigrationState,
 ): T {
   if (kind === "3d") return migratedModel3DReference(model, state);
-  if (kind === "audio" || kind === "speech" || kind === "sound-effect" || kind === "music") {
+  if (
+    kind === "audio" ||
+    kind === "speech" ||
+    kind === "sound-effect" ||
+    kind === "music"
+  ) {
     const mapping = ELEVENLABS_MIGRATION_MAPPINGS[0];
-    if (state.elevenlabs && model.provider === mapping.source && mapping.audioModels.some(
-      (entry) => entry.id === model.id && (entry.kinds as readonly AudioKind[]).some((value) => kind === "audio" || value === kind),
-    )) return { ...model, provider: mapping.target };
-    return state.doubao && DOUBAO_MIGRATION_MAPPINGS.some(entry => entry.source === model.provider && entry.model === model.id && entry.kinds.some(value => kind === "audio" || value === kind))
-      ? { ...model, provider: "plugin.ohmygame.doubao-voice.doubao-voice" } : model;
+    if (
+      state.elevenlabs &&
+      model.provider === mapping.source &&
+      mapping.audioModels.some(
+        (entry) =>
+          entry.id === model.id &&
+          (entry.kinds as readonly AudioKind[]).some(
+            (value) => kind === "audio" || value === kind,
+          ),
+      )
+    )
+      return { ...model, provider: mapping.target };
+    return state.doubao &&
+      DOUBAO_MIGRATION_MAPPINGS.some(
+        (entry) =>
+          entry.source === model.provider &&
+          entry.model === model.id &&
+          entry.kinds.some((value) => kind === "audio" || value === kind),
+      )
+      ? { ...model, provider: "plugin.ohmygame.doubao-voice.doubao-voice" }
+      : model;
   }
   if (kind === "video" && state.minimax) {
     const mapped = migratedMinimaxModel(model);
@@ -72,9 +93,21 @@ export function migratedAudioSelection(
   kind: AudioKind | undefined,
   state: MediaMigrationState,
 ): AgentModelRef | undefined {
-  if (!model || typeof model !== "object" || Array.isArray(model)
-    || typeof model.provider !== "string" || typeof model.id !== "string") return model;
-  if (kind !== undefined && kind !== "speech" && kind !== "sound-effect" && kind !== "music") return model;
+  if (
+    !model ||
+    typeof model !== "object" ||
+    Array.isArray(model) ||
+    typeof model.provider !== "string" ||
+    typeof model.id !== "string"
+  )
+    return model;
+  if (
+    kind !== undefined &&
+    kind !== "speech" &&
+    kind !== "sound-effect" &&
+    kind !== "music"
+  )
+    return model;
   return migratedMediaModel(model, kind ?? "audio", state);
 }
 
@@ -87,15 +120,24 @@ export function migratedModel3DSelection(
   if (model !== undefined) {
     // Request validation runs after selection mapping. Do not turn malformed
     // selections into a default or a valid processing connection.
-    if (!model || typeof model !== "object" || Array.isArray(model)
-      || typeof model.provider !== "string" || typeof model.id !== "string") return model;
+    if (
+      !model ||
+      typeof model !== "object" ||
+      Array.isArray(model) ||
+      typeof model.provider !== "string" ||
+      typeof model.id !== "string"
+    )
+      return model;
     return migratedModel3DReference(model, state, operation);
   }
   if (operation !== "animate") return undefined;
   const mapping = state.model3D?.find(
-    ({ source, processing }) => source === "meshy" && processing?.operations.includes("animate"),
+    ({ source, processing }) =>
+      source === "meshy" && processing?.operations.includes("animate"),
   );
-  return mapping ? { provider: mapping.target, id: mapping.processing!.id } : undefined;
+  return mapping
+    ? { provider: mapping.target, id: mapping.processing!.id }
+    : undefined;
 }
 
 // compat: since beta.5.8, remove from beta.7 and 2026-12-18. Only future
@@ -139,9 +181,21 @@ export function migratedMediaBoard(
   const nodes = board.nodes.map((node) => {
     // Stored boards can still use pre-beta.5.6 audio node types. Change only
     // the raw model reference; the existing reader owns their normalization.
-    const audioNode = node as { type: string; data?: { model?: AgentModelRef; text?: unknown; prompt?: unknown } };
-    if (["audio", "speech", "sound-effect", "music", "audio-scene"].includes(audioNode.type)) {
-      const kind = audioNode.type === "speech" || audioNode.type === "sound-effect" || audioNode.type === "music" ? audioNode.type : undefined;
+    const audioNode = node as {
+      type: string;
+      data?: { model?: AgentModelRef; text?: unknown; prompt?: unknown };
+    };
+    if (
+      ["audio", "speech", "sound-effect", "music", "audio-scene"].includes(
+        audioNode.type,
+      )
+    ) {
+      const kind =
+        audioNode.type === "speech" ||
+        audioNode.type === "sound-effect" ||
+        audioNode.type === "music"
+          ? audioNode.type
+          : undefined;
       const model = migratedAudioSelection(audioNode.data?.model, kind, state);
       if (model === audioNode.data?.model) return node;
       changed = true;
@@ -149,8 +203,18 @@ export function migratedMediaBoard(
       // load migration. Preserve that intent before replacing the old provider ID.
       const field = kind === "speech" ? "text" : "prompt";
       const original = audioNode.data?.[field];
-      const prompt = kind && typeof original === "string" ? legacyAudioPrompt(audioNode.data?.model, kind, original) : original;
-      return { ...node, data: { ...node.data, ...(prompt !== original ? { [field]: prompt } : {}), model } } as typeof node;
+      const prompt =
+        kind && typeof original === "string"
+          ? legacyAudioPrompt(audioNode.data?.model, kind, original)
+          : original;
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          ...(prompt !== original ? { [field]: prompt } : {}),
+          model,
+        },
+      } as typeof node;
     }
     if (node.type === "model-3d" || node.type === "animate-3d") {
       const operation =
@@ -193,9 +257,18 @@ export function retiredMediaRetry(
       : job.input && "model" in job.input
         ? job.input.model
         : job.model;
-  if (state.doubao && job.toolId === "generate-audio" && (model?.provider === "volcengine-tts" || model?.provider === "volcengine-seed-audio"))
+  if (
+    state.doubao &&
+    job.toolId === "generate-audio" &&
+    (model?.provider === "volcengine-tts" ||
+      model?.provider === "volcengine-seed-audio")
+  )
     return DOUBAO_RETIRED_RETRY;
-  if (state.elevenlabs && job.toolId === "generate-audio" && model?.provider === "elevenlabs")
+  if (
+    state.elevenlabs &&
+    job.toolId === "generate-audio" &&
+    model?.provider === "elevenlabs"
+  )
     return ELEVENLABS_RETIRED_RETRY;
   if (
     state.minimax &&

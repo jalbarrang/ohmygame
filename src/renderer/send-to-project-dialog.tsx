@@ -1,4 +1,11 @@
-import { Check, ChevronRight, FolderOpen, Spinner, Search, X } from "./icons.js";
+import {
+  Check,
+  ChevronRight,
+  FolderOpen,
+  Spinner,
+  Search,
+  X,
+} from "./icons.js";
 import { useEffect, useState } from "react";
 import type { ProjectState } from "../shared/contracts.js";
 import { addLibraryAssetToProject, listProjects } from "./api.js";
@@ -15,7 +22,15 @@ type Phase =
   | { kind: "sent"; project: ProjectState; path: string };
 
 /** Picks a game project and copies a Library asset into its `assets/` folder. */
-export function SendToProjectDialog({ assetId, name, onClose }: { assetId: string; name: string; onClose: () => void }) {
+export function SendToProjectDialog({
+  assetId,
+  name,
+  onClose,
+}: {
+  assetId: string;
+  name: string;
+  onClose: () => void;
+}) {
   const [projects, setProjects] = useState<ProjectState[]>([]);
   const [query, setQuery] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
@@ -24,10 +39,18 @@ export function SendToProjectDialog({ assetId, name, onClose }: { assetId: strin
     setPhase({ kind: "loading" });
     try {
       const items = await listProjects();
-      setProjects(items.filter((project) => project.type !== "asset-canvas").sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)));
+      setProjects(
+        items
+          .filter((project) => project.type !== "asset-canvas")
+          .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
+      );
       setPhase({ kind: "ready" });
     } catch (cause) {
-      setPhase({ kind: "error", message: errorMessage(cause), retry: () => void load() });
+      setPhase({
+        kind: "error",
+        message: errorMessage(cause),
+        retry: () => void load(),
+      });
     }
   }
 
@@ -37,7 +60,14 @@ export function SendToProjectDialog({ assetId, name, onClose }: { assetId: strin
       const result = await addLibraryAssetToProject(project.id, assetId);
       setPhase({ kind: "sent", project, path: result.path });
     } catch (cause) {
-      setPhase({ kind: "error", message: t("sendToProject.failed", { project: project.name, error: errorMessage(cause) }), retry: () => setPhase({ kind: "ready" }) });
+      setPhase({
+        kind: "error",
+        message: t("sendToProject.failed", {
+          project: project.name,
+          error: errorMessage(cause),
+        }),
+        retry: () => setPhase({ kind: "ready" }),
+      });
     }
   }
 
@@ -54,49 +84,129 @@ export function SendToProjectDialog({ assetId, name, onClose }: { assetId: strin
   }, [onClose]);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleProjects = projects.filter((project) => !normalizedQuery || project.name.toLowerCase().includes(normalizedQuery));
+  const visibleProjects = projects.filter(
+    (project) =>
+      !normalizedQuery || project.name.toLowerCase().includes(normalizedQuery),
+  );
   // React Flow ignores key presses inside .nokey, so typing in the search never edits the canvas behind the dialog.
-  return <div className="ui-backdrop nokey" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="ui-dialog ui-dialog-sm send-to-project-dialog" role="dialog" aria-modal="true" aria-labelledby="send-to-project-title">
-      <div className="ui-dialog-head">
-        <div>
-          <h2 id="send-to-project-title" className="ui-dialog-title">{t("sendToProject.title", { name })}</h2>
-          <p className="ui-dialog-description">{t("sendToProject.hint")}</p>
-        </div>
-        <IconButton size="sm" label={t("common.close")} className="ui-dialog-close" onClick={onClose}><X size="md" /></IconButton>
-      </div>
-      {phase.kind === "sent" ? <>
-        <div className="project-switcher-state send-to-project-result" role="status">
-          <Check size="sm" />
-          <span>{tNodes("sendToProject.added", { project: <strong>{phase.project.name}</strong>, path: <code>{phase.path}</code> })}</span>
-        </div>
-        <div className="ui-dialog-footer">
-          <Button variant="primary" icon={<FolderOpen size="sm" />} onClick={() => { window.location.hash = projectHash(phase.project.id); }}>{t("common.openName", { name: phase.project.name })}</Button>
-        </div>
-      </> : <>
-        <label className="project-switcher-search">
-          <Search size="sm" />
-          <input value={query} autoFocus placeholder={t("projects.search")} aria-label={t("projects.search")} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <div className="project-switcher-list">
-          {phase.kind === "loading" ? <div className="project-switcher-state"><Spinner size="sm" />{t("projects.loading")}</div> : null}
-          {phase.kind === "error" ? <div className="project-switcher-state is-error"><span>{phase.message}</span><button type="button" onClick={phase.retry}>{t("common.retry")}</button></div> : null}
-          {phase.kind === "ready" || phase.kind === "sending" ? visibleProjects.map((project) => <button
-            className="project-switcher-item"
-            type="button"
-            key={project.id}
-            disabled={phase.kind === "sending"}
-            onClick={() => void send(project)}
+  return (
+    <div
+      className="ui-backdrop nokey"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="ui-dialog ui-dialog-sm send-to-project-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="send-to-project-title"
+      >
+        <div className="ui-dialog-head">
+          <div>
+            <h2 id="send-to-project-title" className="ui-dialog-title">
+              {t("sendToProject.title", { name })}
+            </h2>
+            <p className="ui-dialog-description">{t("sendToProject.hint")}</p>
+          </div>
+          <IconButton
+            size="sm"
+            label={t("common.close")}
+            className="ui-dialog-close"
+            onClick={onClose}
           >
-            <ProjectTypeIcon type={project.type} />
-            <span><strong>{project.name}</strong><small>{projectTypeLabel(project.type)}</small></span>
-            {phase.kind === "sending" && phase.projectId === project.id ? <Spinner size="sm" /> : <ChevronRight size="sm" />}
-          </button>) : null}
-          {phase.kind === "ready" && !visibleProjects.length ? <div className="project-switcher-state">{normalizedQuery ? t("sendToProject.noMatch") : t("sendToProject.none")}</div> : null}
+            <X size="md" />
+          </IconButton>
         </div>
-      </>}
+        {phase.kind === "sent" ? (
+          <>
+            <div
+              className="project-switcher-state send-to-project-result"
+              role="status"
+            >
+              <Check size="sm" />
+              <span>
+                {tNodes("sendToProject.added", {
+                  project: <strong>{phase.project.name}</strong>,
+                  path: <code>{phase.path}</code>,
+                })}
+              </span>
+            </div>
+            <div className="ui-dialog-footer">
+              <Button
+                variant="primary"
+                icon={<FolderOpen size="sm" />}
+                onClick={() => {
+                  window.location.hash = projectHash(phase.project.id);
+                }}
+              >
+                {t("common.openName", { name: phase.project.name })}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label className="project-switcher-search">
+              <Search size="sm" />
+              <input
+                value={query}
+                autoFocus
+                placeholder={t("projects.search")}
+                aria-label={t("projects.search")}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <div className="project-switcher-list">
+              {phase.kind === "loading" ? (
+                <div className="project-switcher-state">
+                  <Spinner size="sm" />
+                  {t("projects.loading")}
+                </div>
+              ) : null}
+              {phase.kind === "error" ? (
+                <div className="project-switcher-state is-error">
+                  <span>{phase.message}</span>
+                  <button type="button" onClick={phase.retry}>
+                    {t("common.retry")}
+                  </button>
+                </div>
+              ) : null}
+              {phase.kind === "ready" || phase.kind === "sending"
+                ? visibleProjects.map((project) => (
+                    <button
+                      className="project-switcher-item"
+                      type="button"
+                      key={project.id}
+                      disabled={phase.kind === "sending"}
+                      onClick={() => void send(project)}
+                    >
+                      <ProjectTypeIcon type={project.type} />
+                      <span>
+                        <strong>{project.name}</strong>
+                        <small>{projectTypeLabel(project.type)}</small>
+                      </span>
+                      {phase.kind === "sending" &&
+                      phase.projectId === project.id ? (
+                        <Spinner size="sm" />
+                      ) : (
+                        <ChevronRight size="sm" />
+                      )}
+                    </button>
+                  ))
+                : null}
+              {phase.kind === "ready" && !visibleProjects.length ? (
+                <div className="project-switcher-state">
+                  {normalizedQuery
+                    ? t("sendToProject.noMatch")
+                    : t("sendToProject.none")}
+                </div>
+              ) : null}
+            </div>
+          </>
+        )}
+      </div>
     </div>
-  </div>;
+  );
 }
 
 function errorMessage(cause: unknown): string {

@@ -100,7 +100,12 @@ export function CommunityToolbar({
       />
       {search ? (
         // A profile lists one creator's games, so its search is for games only.
-        <CommunitySearch size="sm" value={value} onChange={onChange} placeholder={t("community.searchGames")} />
+        <CommunitySearch
+          size="sm"
+          value={value}
+          onChange={onChange}
+          placeholder={t("community.searchGames")}
+        />
       ) : null}
     </div>
   );

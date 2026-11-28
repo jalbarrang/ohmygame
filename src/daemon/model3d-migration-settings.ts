@@ -184,7 +184,10 @@ export async function proposeModel3DSettings(
       preferenceData.nativeModels3D?.[provider] ?? [];
     const modelIds = new Set(models.map((model) => model.id));
     const references = new Map(
-      models.map(({ id, operations }) => [id, { id, operations: [...operations] }]),
+      models.map(({ id, operations }) => [
+        id,
+        { id, operations: [...operations] },
+      ]),
     );
     stage = "unsupported-model-definition";
     for (const raw of rawDefinitions) {
@@ -246,7 +249,10 @@ export async function proposeModel3DSettings(
         counts.definitions++;
       }
       modelIds.add(converted.id);
-      references.set(converted.id, { id: converted.id, operations: [...converted.operations] });
+      references.set(converted.id, {
+        id: converted.id,
+        operations: [...converted.operations],
+      });
     }
     const currentDefault = preferenceData.defaultModel3D;
     if (
@@ -266,8 +272,15 @@ export async function proposeModel3DSettings(
       };
       counts.keys++;
     }
-    if (provider === "hyper3d" && !sourceVisibility.enabled && preferences.isEnabled("cloud-hyper3d")) {
-      preferenceData.disabled = [...(preferenceData.disabled ?? []), "cloud-hyper3d"];
+    if (
+      provider === "hyper3d" &&
+      !sourceVisibility.enabled &&
+      preferences.isEnabled("cloud-hyper3d")
+    ) {
+      preferenceData.disabled = [
+        ...(preferenceData.disabled ?? []),
+        "cloud-hyper3d",
+      ];
       counts.providerPreferences++;
     }
     if (!targetConfigured && sourceVisibility.configured) {
@@ -319,10 +332,22 @@ export async function proposeModel3DSettings(
     if (configuration.readOnly) throw new Error("Invalid target configuration");
     await preferences.load();
     await new PluginMediaModelChoices(directory).get(target, "3d");
-    return { report, changes, counts, references: [...references.values()], recovery: {
-      models: sourceDefinitions.map(({ id, settings }) => ({ id, settings: structuredClone(settings) })),
-      processing: { id: "connection", settings: structuredClone(MODEL_3D_PRESETS[provider][0]!.settings) },
-    } };
+    return {
+      report,
+      changes,
+      counts,
+      references: [...references.values()],
+      recovery: {
+        models: sourceDefinitions.map(({ id, settings }) => ({
+          id,
+          settings: structuredClone(settings),
+        })),
+        processing: {
+          id: "connection",
+          settings: structuredClone(MODEL_3D_PRESETS[provider][0]!.settings),
+        },
+      },
+    };
   } catch {
     report.blockers = [...new Set([...report.blockers, stage])];
     return { report, changes: new Map() as Snapshot<SettingsFile>, counts };

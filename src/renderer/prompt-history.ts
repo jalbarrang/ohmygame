@@ -19,30 +19,46 @@ export function promptHistoryDirection(
 }
 
 export function createPromptHistory(entries: string[]): PromptHistory {
-  const normalized = entries.reduce<string[]>((history, entry) => appendEntry(history, entry), []);
+  const normalized = entries.reduce<string[]>(
+    (history, entry) => appendEntry(history, entry),
+    [],
+  );
   return { entries: normalized, index: normalized.length, draft: "" };
 }
 
-export function recordPrompt(history: PromptHistory, prompt: string): PromptHistory {
+export function recordPrompt(
+  history: PromptHistory,
+  prompt: string,
+): PromptHistory {
   const entries = appendEntry(history.entries, prompt);
   return { entries, index: entries.length, draft: "" };
 }
 
-export function previousPrompt(history: PromptHistory, current: string): { history: PromptHistory; prompt: string } | undefined {
+export function previousPrompt(
+  history: PromptHistory,
+  current: string,
+): { history: PromptHistory; prompt: string } | undefined {
   if (history.index === 0 || history.entries.length === 0) return undefined;
   const index = history.index - 1;
   return {
-    history: { ...history, index, draft: history.index === history.entries.length ? current : history.draft },
+    history: {
+      ...history,
+      index,
+      draft: history.index === history.entries.length ? current : history.draft,
+    },
     prompt: history.entries[index],
   };
 }
 
-export function nextPrompt(history: PromptHistory): { history: PromptHistory; prompt: string } | undefined {
+export function nextPrompt(
+  history: PromptHistory,
+): { history: PromptHistory; prompt: string } | undefined {
   if (history.index === history.entries.length) return undefined;
   const index = history.index + 1;
   return {
     history: { ...history, index },
-    prompt: index === history.entries.length ? history.draft : history.entries[index],
+    prompt:
+      index === history.entries.length ? history.draft : history.entries[index],
   };
 }
 
@@ -55,22 +71,40 @@ const HOME_PROMPT_HISTORY_KEY = "ohmygame.home-prompt-history";
 const HOME_PROMPT_HISTORY_LIMIT = 50;
 
 /** Prompts submitted from the home composers, oldest first. Each one starts a new project, so they have no conversation to come from. */
-export function loadHomePromptHistory(storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): StoredPrompt[] {
+export function loadHomePromptHistory(
+  storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage,
+): StoredPrompt[] {
   try {
-    const parsed: unknown = JSON.parse(storage?.getItem(HOME_PROMPT_HISTORY_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(
+      storage?.getItem(HOME_PROMPT_HISTORY_KEY) ?? "[]",
+    );
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((entry): entry is StoredPrompt => typeof entry?.prompt === "string" && Array.isArray(entry.mentions));
+    return parsed.filter(
+      (entry): entry is StoredPrompt =>
+        typeof entry?.prompt === "string" && Array.isArray(entry.mentions),
+    );
   } catch {
     return [];
   }
 }
 
-export function saveHomePrompt(entry: StoredPrompt, storage: Pick<Storage, "getItem" | "setItem"> | undefined = globalThis.localStorage): void {
+export function saveHomePrompt(
+  entry: StoredPrompt,
+  storage:
+    | Pick<Storage, "getItem" | "setItem">
+    | undefined = globalThis.localStorage,
+): void {
   const prompt = entry.prompt.trim();
   if (!prompt || !storage) return;
-  const entries = [...loadHomePromptHistory(storage).filter((item) => item.prompt !== prompt), { prompt, mentions: entry.mentions }];
+  const entries = [
+    ...loadHomePromptHistory(storage).filter((item) => item.prompt !== prompt),
+    { prompt, mentions: entry.mentions },
+  ];
   try {
-    storage.setItem(HOME_PROMPT_HISTORY_KEY, JSON.stringify(entries.slice(-HOME_PROMPT_HISTORY_LIMIT)));
+    storage.setItem(
+      HOME_PROMPT_HISTORY_KEY,
+      JSON.stringify(entries.slice(-HOME_PROMPT_HISTORY_LIMIT)),
+    );
   } catch {
     // History is a convenience; a full or unavailable storage must not block project creation.
   }

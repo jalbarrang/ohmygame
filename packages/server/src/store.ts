@@ -92,13 +92,26 @@ export class RoomStore {
   }
   /** Deployments publishers registered, which outlive restarts like rooms do. */
   saveDeployment(roomType: string, config: MultiplayerManifestConfig): void {
-    this.db.prepare("INSERT INTO deployments VALUES (?, ?, ?) ON CONFLICT(room_type) DO NOTHING").run(roomType, config.gameId, JSON.stringify(config));
+    this.db
+      .prepare(
+        "INSERT INTO deployments VALUES (?, ?, ?) ON CONFLICT(room_type) DO NOTHING",
+      )
+      .run(roomType, config.gameId, JSON.stringify(config));
   }
   deployments(): MultiplayerManifestConfig[] {
-    return this.db.prepare("SELECT config FROM deployments").all().map((row) => JSON.parse(String(row.config)) as MultiplayerManifestConfig);
+    return this.db
+      .prepare("SELECT config FROM deployments")
+      .all()
+      .map(
+        (row) => JSON.parse(String(row.config)) as MultiplayerManifestConfig,
+      );
   }
   deploymentCount(gameId: string): number {
-    return Number(this.db.prepare("SELECT count(*) AS n FROM deployments WHERE game_id = ?").get(gameId)?.n ?? 0);
+    return Number(
+      this.db
+        .prepare("SELECT count(*) AS n FROM deployments WHERE game_id = ?")
+        .get(gameId)?.n ?? 0,
+    );
   }
   close(): void {
     this.db.close();

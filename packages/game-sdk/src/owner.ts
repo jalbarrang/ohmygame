@@ -61,7 +61,10 @@ export class OwnerSession {
   /** The state the service holds for this page, so only changed keys are sent. */
   private sent: Record<string, unknown> = {};
   private readonly pacer: TickPacer;
-  private readonly waiting = new Map<string, { done: (ok: boolean) => void; timer: ReturnType<typeof setTimeout> }>();
+  private readonly waiting = new Map<
+    string,
+    { done: (ok: boolean) => void; timer: ReturnType<typeof setTimeout> }
+  >();
   private requests = 0;
   /** This page's state version: each setState counts one. */
   private seq = 0;
@@ -82,7 +85,9 @@ export class OwnerSession {
   }
 
   game(): OwnerGame {
-    const players: Record<string, Record<string, unknown>> = Object.fromEntries(this.others);
+    const players: Record<string, Record<string, unknown>> = Object.fromEntries(
+      this.others,
+    );
     const me = this.hooks.playerId();
     if (me !== undefined) players[me] = this.own;
     return { players, shared: Object.fromEntries(this.shared) };
@@ -97,13 +102,16 @@ export class OwnerSession {
     this.others.clear();
     this.versions.clear();
     this.departed.clear();
-    for (const [id, state] of Object.entries(value.players)) if (id !== me && isRecord(state)) this.others.set(id, state);
-    for (const [id, seq] of Object.entries(value.seqs ?? {})) if (id !== me && isSequence(seq)) this.versions.set(id, seq);
+    for (const [id, state] of Object.entries(value.players))
+      if (id !== me && isRecord(state)) this.others.set(id, state);
+    for (const [id, seq] of Object.entries(value.seqs ?? {}))
+      if (id !== me && isSequence(seq)) this.versions.set(id, seq);
     this.shared = new Map(Object.entries(value.shared));
     const held = me === undefined ? undefined : value.players[me];
     this.sent = isRecord(held) ? { ...held } : {};
     const heldSeq = me === undefined ? undefined : value.seqs?.[me];
-    if (heldSeq !== undefined) this.seq = Math.max(this.seq, heldSeq + SEQ_RESUME_GAP);
+    if (heldSeq !== undefined)
+      this.seq = Math.max(this.seq, heldSeq + SEQ_RESUME_GAP);
     // A new round starts empty; back in the same round, the page carries on with its own state.
     if (newRound) this.own = { ...this.sent };
     this.flush();
@@ -121,8 +129,13 @@ export class OwnerSession {
       // newer patch still applies on top of a direct state.
       const seq = isSequence(patch.seq) ? patch.seq : undefined;
       if (seq !== undefined && seq <= (this.versions.get(id) ?? -1)) continue;
-      const next = { ...this.others.get(id), ...(isRecord(patch.set) ? patch.set : undefined) };
-      if (Array.isArray(patch.delete)) for (const key of patch.delete) if (typeof key === "string") delete next[key];
+      const next = {
+        ...this.others.get(id),
+        ...(isRecord(patch.set) ? patch.set : undefined),
+      };
+      if (Array.isArray(patch.delete))
+        for (const key of patch.delete)
+          if (typeof key === "string") delete next[key];
       this.others.set(id, next);
       if (seq !== undefined) this.versions.set(id, seq);
     }
@@ -139,8 +152,19 @@ export class OwnerSession {
 
   /** A player's whole state straight from their page, shown if it is newer than what this page has. */
   direct(from: string, value: unknown): void {
-    if (!isRecord(value) || value.round !== this.round || !isSequence(value.seq) || !isOwnerState(value.state)) return;
-    if (from === this.hooks.playerId() || this.departed.has(from) || value.seq <= (this.versions.get(from) ?? -1)) return;
+    if (
+      !isRecord(value) ||
+      value.round !== this.round ||
+      !isSequence(value.seq) ||
+      !isOwnerState(value.state)
+    )
+      return;
+    if (
+      from === this.hooks.playerId() ||
+      this.departed.has(from) ||
+      value.seq <= (this.versions.get(from) ?? -1)
+    )
+      return;
     this.others.set(from, value.state);
     this.versions.set(from, value.seq);
     this.hooks.show();
@@ -171,7 +195,10 @@ export class OwnerSession {
    * and keeps going while the page keeps changing it.
    */
   setState(state: Record<string, unknown>): void {
-    if (!isOwnerState(state)) throw new Error("A player's state must be a small plain object of JSON data.");
+    if (!isOwnerState(state))
+      throw new Error(
+        "A player's state must be a small plain object of JSON data.",
+      );
     this.own = structuredClone(state);
     this.seq++;
     this.pacer.wake();
@@ -223,7 +250,11 @@ export class OwnerSession {
       this.directTimer = undefined;
       if (!this.active) return;
       this.directAt = Date.now();
-      this.hooks.sendDirect?.({ round: this.round!, seq: this.seq, state: this.own });
+      this.hooks.sendDirect?.({
+        round: this.round!,
+        seq: this.seq,
+        state: this.own,
+      });
     };
     if (wait <= 0) send();
     else this.directTimer = setTimeout(send, wait);
@@ -234,8 +265,10 @@ export class OwnerSession {
     if (!this.active) return false;
     const patch: OwnerPatch = {};
     for (const [key, value] of Object.entries(this.own))
-      if (JSON.stringify(value) !== JSON.stringify(this.sent[key])) (patch.set ??= {})[key] = value;
-    for (const key of Object.keys(this.sent)) if (!Object.hasOwn(this.own, key)) (patch.delete ??= []).push(key);
+      if (JSON.stringify(value) !== JSON.stringify(this.sent[key]))
+        (patch.set ??= {})[key] = value;
+    for (const key of Object.keys(this.sent))
+      if (!Object.hasOwn(this.own, key)) (patch.delete ??= []).push(key);
     if (!patch.set && !patch.delete) return false;
     patch.seq = this.seq;
     this.hooks.send("owner.state", patch);

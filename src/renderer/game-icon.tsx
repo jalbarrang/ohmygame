@@ -25,7 +25,14 @@ const GAME_ICONS = {
 export type GameIconName = keyof typeof GAME_ICONS;
 /** Tile colours, named for the category hues in tokens.css they use. */
 export type GameIconTone =
-  "blue" | "orange" | "pink" | "green" | "purple" | "teal" | "gold" | "neutral";
+  | "blue"
+  | "orange"
+  | "pink"
+  | "green"
+  | "purple"
+  | "teal"
+  | "gold"
+  | "neutral";
 
 /** A game icon in a rounded tile of its tone, for content rather than controls. */
 export function GameIcon({

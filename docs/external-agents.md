@@ -6,13 +6,13 @@ server, `ohmygame-studio`. This is the reverse of
 [coding agents](coding-agents.md), where OhMyGame starts a CLI and offers it
 OhMyGame's tools for one conversation.
 
-| Part               | Code                                                                                      | Tests                                       |
-| ------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Daemon MCP server  | `src/daemon/external-mcp.ts`                                                              | `test/external-mcp.test.ts`                 |
-| Launcher           | `src/desktop/external-mcp-launcher.ts`, `external-mcp-main.ts`, `external-mcp-install.ts` | `test/external-mcp-launcher.test.ts`        |
-| Settings           | `src/renderer/external-agents-settings.tsx`                                               | `test/external-agents-settings-ui.test.tsx` |
-| Skill              | `integrations/skills/ohmygame-studio/SKILL.md`                                            | Manual                                      |
-| Shared contract    | `src/shared/external-mcp.ts`                                                              |                                             |
+| Part              | Code                                                                                      | Tests                                       |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Daemon MCP server | `src/daemon/external-mcp.ts`                                                              | `test/external-mcp.test.ts`                 |
+| Launcher          | `src/desktop/external-mcp-launcher.ts`, `external-mcp-main.ts`, `external-mcp-install.ts` | `test/external-mcp-launcher.test.ts`        |
+| Settings          | `src/renderer/external-agents-settings.tsx`                                               | `test/external-agents-settings-ui.test.tsx` |
+| Skill             | `integrations/skills/ohmygame-studio/SKILL.md`                                            | Manual                                      |
+| Shared contract   | `src/shared/external-mcp.ts`                                                              |                                             |
 
 ## Goal and scope
 
@@ -108,9 +108,9 @@ its session is still open. The daemon keeps these in memory only, at most
 eight. See the [MCP Server page](assets/external-agents-settings.webp).
 The renderer uses:
 
-| Route                                              | Purpose                                        |
-| -------------------------------------------------- | ---------------------------------------------- |
-| `GET`, `PUT /settings/external-agents`             | `{ enabled }`, the launcher, the Skill folder, and recent connections |
+| Route                                  | Purpose                                                               |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `GET`, `PUT /settings/external-agents` | `{ enabled }`, the launcher, the Skill folder, and recent connections |
 
 Files in `<dataDirectory>/external-mcp/`:
 
@@ -203,23 +203,23 @@ and answers with JSON; nothing is streamed, so `GET` returns 405.
 Every session lists the same tools, whichever project it uses. A tool the
 bound project does not have returns an error that says why.
 
-| Tool                                                                        | Notes                                                                       |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `list_projects`, `open_project`, `get_project`                              | Project ID, name, type and workspace folder; `open_project` by ID or folder |
-| `get_job`, `wait_job`, `cancel_job`                                         | Generation jobs, see below                                                  |
-| `inspect_media_models` | Read the effective image, audio or video model and its capabilities. Pass `alternatives: true` or `search` to discover other connected models. For audio, pass the intended `kind`. |
-| `list_background_removal_models` | Read available processing models without submitting an image |
-| `generate_image`, `remove_image_background`, `generate_video`, `generate_3d_asset`, `animate_3d_asset` | Run as jobs                                                                 |
-| `generate_audio`                                                            | Run as jobs                                                                 |
-| `canvas_check`, `canvas_initialize`, `generate_canvas_media`                | `generate_canvas_media` runs as a job                                       |
-| `game_use`                                                                  | Needs the desktop app and a project with a game preview; opens a window     |
-| `browser_use` | Uses the selected project’s visible Browser panel in the desktop app; shared tabs remain open when the MCP session ends |
-| `panel_screenshot` | Captures one of the selected project’s plugin panels as the desktop app shows it; needs the project open there |
-| `web_fetch` | Reads HTTP(S) HTML or text without browser cookies or JavaScript |
-| `project_guide` | Read-only authoring contracts: `topic: "plugins"`; available in every project |
-| `fork_plugin` | Copies an installed plugin into the project's `.ohmygame/plugins/`, where the client edits it; recorded as a plugin change the app can undo |
-| `library_search` | Read-only: the person's saved Library assets, or with `source` a turned-on plugin's Library source; see [runtime](runtime.md#library) |
-| `library_use` | Copies one of the person's saved Library assets into the project and records its credit; a source's result is added from the Library page instead |
+| Tool                                                                                                   | Notes                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_projects`, `open_project`, `get_project`                                                         | Project ID, name, type and workspace folder; `open_project` by ID or folder                                                                                                         |
+| `get_job`, `wait_job`, `cancel_job`                                                                    | Generation jobs, see below                                                                                                                                                          |
+| `inspect_media_models`                                                                                 | Read the effective image, audio or video model and its capabilities. Pass `alternatives: true` or `search` to discover other connected models. For audio, pass the intended `kind`. |
+| `list_background_removal_models`                                                                       | Read available processing models without submitting an image                                                                                                                        |
+| `generate_image`, `remove_image_background`, `generate_video`, `generate_3d_asset`, `animate_3d_asset` | Run as jobs                                                                                                                                                                         |
+| `generate_audio`                                                                                       | Run as jobs                                                                                                                                                                         |
+| `canvas_check`, `canvas_initialize`, `generate_canvas_media`                                           | `generate_canvas_media` runs as a job                                                                                                                                               |
+| `game_use`                                                                                             | Needs the desktop app and a project with a game preview; opens a window                                                                                                             |
+| `browser_use`                                                                                          | Uses the selected project’s visible Browser panel in the desktop app; shared tabs remain open when the MCP session ends                                                             |
+| `panel_screenshot`                                                                                     | Captures one of the selected project’s plugin panels as the desktop app shows it; needs the project open there                                                                      |
+| `web_fetch`                                                                                            | Reads HTTP(S) HTML or text without browser cookies or JavaScript                                                                                                                    |
+| `project_guide`                                                                                        | Read-only authoring contracts: `topic: "plugins"`; available in every project                                                                                                       |
+| `fork_plugin`                                                                                          | Copies an installed plugin into the project's `.ohmygame/plugins/`, where the client edits it; recorded as a plugin change the app can undo                                         |
+| `library_search`                                                                                       | Read-only: the person's saved Library assets, or with `source` a turned-on plugin's Library source; see [runtime](runtime.md#library)                                               |
+| `library_use`                                                                                          | Copies one of the person's saved Library assets into the project and records its credit; a source's result is added from the Library page instead                                   |
 
 OhMyGame and external agents can call `inspect_media_models` when they need
 the current model or its capabilities. It and generation choose the model the
@@ -286,10 +286,10 @@ is 60 seconds.
 
 ## Clients
 
-| Client      | Added with                                    | Skill folder        |
-| ----------- | --------------------------------------------- | ------------------- |
-| Claude Code | `claude mcp add --scope user ohmygame-studio` | `~/.claude/skills`  |
-| Codex       | `codex mcp add ohmygame-studio`               | `~/.agents/skills`  |
+| Client      | Added with                                    | Skill folder                 |
+| ----------- | --------------------------------------------- | ---------------------------- |
+| Claude Code | `claude mcp add --scope user ohmygame-studio` | `~/.claude/skills`           |
+| Codex       | `codex mcp add ohmygame-studio`               | `~/.agents/skills`           |
 | dsh, others | Hand configuration with the launcher shown    | `~/.agents/skills` for `dsh` |
 
 The Skill is optional: `initialize` returns short instructions for clients

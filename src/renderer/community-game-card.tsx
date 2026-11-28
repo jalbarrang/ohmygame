@@ -31,23 +31,32 @@ export function GameGrid<T extends CommunityGame>({
 }) {
   const page = useListPage(games.length, keepPageAs);
   return (
-    <><div className="community-grid">
-      {games.slice(0, page.limit).map((game) => (
-        <GameTile
-          key={game.id}
-          game={game}
-          onOpen={() => onOpen(game)}
-          accessToken={accessToken}
-          onStatsChange={onStatsChange}
-          actions={owned?.(game)}
-        />
-      ))}
-    </div>{page.next}</>
+    <>
+      <div className="community-grid">
+        {games.slice(0, page.limit).map((game) => (
+          <GameTile
+            key={game.id}
+            game={game}
+            onOpen={() => onOpen(game)}
+            accessToken={accessToken}
+            onStatsChange={onStatsChange}
+            actions={owned?.(game)}
+          />
+        ))}
+      </div>
+      {page.next}
+    </>
   );
 }
 
 /** Cards' shapes while the first list loads, so the grid doesn't jump when it arrives. */
-export function GameGridSkeleton({ label, count = 8 }: { label: string; count?: number }) {
+export function GameGridSkeleton({
+  label,
+  count = 8,
+}: {
+  label: string;
+  count?: number;
+}) {
   return (
     <div className="community-grid" aria-busy="true" aria-label={label}>
       {Array.from({ length: count }, (_, index) => (
@@ -105,7 +114,13 @@ export function GameTile({
         </button>
       </h2>
       <div className="community-card-meta">
-        {actions ? <span className="community-card-date">{publishedDay(game.publishedAt)}</span> : <CreatorLink author={game.author} />}
+        {actions ? (
+          <span className="community-card-date">
+            {publishedDay(game.publishedAt)}
+          </span>
+        ) : (
+          <CreatorLink author={game.author} />
+        )}
         <GameStats
           game={game}
           onChange={
@@ -230,11 +245,7 @@ export function GameStats({
   const likeLabel = stats
     ? t("community.likes", { count: stats.likeCount })
     : t("community.likesUnavailable");
-  const likeIcon = busy ? (
-    <Spinner size="sm" />
-  ) : (
-    <Heart size="sm" />
-  );
+  const likeIcon = busy ? <Spinner size="sm" /> : <Heart size="sm" />;
   const likeProps = {
     onClick: () => void like(),
     disabled: busy || !stats,
@@ -338,7 +349,9 @@ function isHttpsUrl(value: string): boolean {
 
 /** The day a game was published, as its page and its creator's own card show it. */
 export function publishedDay(value: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(value));
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
+    new Date(value),
+  );
 }
 
 export function compactCount(count: number): string {

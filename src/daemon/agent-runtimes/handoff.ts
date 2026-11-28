@@ -34,7 +34,9 @@ export function handoffSummary(
   // Failures the agent has not moved on from, by the assistant message they followed.
   let unanswered: Array<{ text: string; after: number }> = [];
   let assistantMessages = 0;
-  let lastAssistant: { stopReason?: unknown; errorMessage?: unknown } | undefined;
+  let lastAssistant:
+    | { stopReason?: unknown; errorMessage?: unknown }
+    | undefined;
   for (const entry of entries) {
     if (entry.type === "compaction") {
       turns.push([`Earlier conversation summary:\n${clip(entry.summary)}`]);
@@ -45,7 +47,8 @@ export function handoffSummary(
       const item = record(data?.item);
       if (data?.version === 1 && item?.status === "completed") {
         const answers = questionAnswers(item, item.questions);
-        if (answers) (turns.at(-1) ?? (turns.push([]), turns.at(-1)!)).push(answers);
+        if (answers)
+          (turns.at(-1) ?? (turns.push([]), turns.at(-1)!)).push(answers);
       }
       continue;
     }
@@ -74,8 +77,12 @@ export function handoffSummary(
       if (name === "questionnaire") {
         const details = record(message.details);
         if (details?.cancelled === false) {
-          const answers = questionAnswers(details, record(call?.args)?.questions);
-          if (answers) (turns.at(-1) ?? (turns.push([]), turns.at(-1)!)).push(answers);
+          const answers = questionAnswers(
+            details,
+            record(call?.args)?.questions,
+          );
+          if (answers)
+            (turns.at(-1) ?? (turns.push([]), turns.at(-1)!)).push(answers);
         }
       }
       if (FILE_CHANGING_TOOLS.has(name)) {
@@ -110,7 +117,8 @@ export function handoffSummary(
           current.push(`Assistant: ${clip(block.text.trim())}`);
         if (block.type === "toolCall" && block.name === PROPOSED_PLAN_TOOL) {
           const plan = record(block.arguments)?.plan;
-          if (typeof plan === "string" && plan.trim()) current.push(`Proposed plan: ${clip(plan.trim())}`);
+          if (typeof plan === "string" && plan.trim())
+            current.push(`Proposed plan: ${clip(plan.trim())}`);
         }
         if (block.type === "toolCall") {
           const name = String(block.name ?? "tool");
@@ -244,16 +252,28 @@ function clip(text: string, limit = MAX_MESSAGE): string {
 }
 
 /** Choices affect later work even when the agent never repeats them in prose. */
-function questionAnswers(value: Record<string, unknown>, questions: unknown): string | undefined {
-  if (!Array.isArray(value.answers) || !Array.isArray(questions)) return undefined;
-  const labels = new Map(questions.flatMap((raw) => {
-    const question = record(raw);
-    return typeof question?.id === "string" && typeof question.prompt === "string" ? [[question.id, question.prompt] as const] : [];
-  }));
+function questionAnswers(
+  value: Record<string, unknown>,
+  questions: unknown,
+): string | undefined {
+  if (!Array.isArray(value.answers) || !Array.isArray(questions))
+    return undefined;
+  const labels = new Map(
+    questions.flatMap((raw) => {
+      const question = record(raw);
+      return typeof question?.id === "string" &&
+        typeof question.prompt === "string"
+        ? [[question.id, question.prompt] as const]
+        : [];
+    }),
+  );
   const answers = value.answers.flatMap((raw) => {
     const answer = record(raw);
-    return typeof answer?.questionId === "string" && typeof answer.label === "string" && labels.has(answer.questionId)
-      ? [{ question: labels.get(answer.questionId), answer: answer.label }] : [];
+    return typeof answer?.questionId === "string" &&
+      typeof answer.label === "string" &&
+      labels.has(answer.questionId)
+      ? [{ question: labels.get(answer.questionId), answer: answer.label }]
+      : [];
   });
   if (!answers.length) return undefined;
   return `${value.autoAnswered ? "Automatic recommended answers" : "User answers"}: ${clip(JSON.stringify(answers))}`;

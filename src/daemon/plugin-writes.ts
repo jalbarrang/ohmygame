@@ -60,7 +60,10 @@ export interface PluginChange {
 }
 
 /** A plugin write that started and isn't in the history yet. */
-type PendingChange = Pick<PluginChange, "id" | "plugin" | "action" | "title" | "before" | "at" | "failed" | "inPlace">;
+type PendingChange = Pick<
+  PluginChange,
+  "id" | "plugin" | "action" | "title" | "before" | "at" | "failed" | "inPlace"
+>;
 
 interface History {
   changes: PluginChange[];
@@ -78,9 +81,12 @@ export class PluginChangeError extends Error {
 }
 
 // These reach plugin pages, so they name no paths on the computer. The disk being full is the likely cause.
-const RECORD_EARLIER = "An earlier plugin change still can't be recorded for Undo, so nothing was changed. Check that the disk has free space and that no other program has the project's files locked, then try again.";
-const RECORD_START = "This change can't be recorded for Undo, so nothing was changed. Check that the disk has free space, then try again.";
-const RECORD_AFTER = "The change was made, but it couldn't be recorded for Undo yet. Check that the disk has free space; it will then appear in Plugin changes.";
+const RECORD_EARLIER =
+  "An earlier plugin change still can't be recorded for Undo, so nothing was changed. Check that the disk has free space and that no other program has the project's files locked, then try again.";
+const RECORD_START =
+  "This change can't be recorded for Undo, so nothing was changed. Check that the disk has free space, then try again.";
+const RECORD_AFTER =
+  "The change was made, but it couldn't be recorded for Undo yet. Check that the disk has free space; it will then appear in Plugin changes.";
 
 type Project = Pick<ProjectState, "id" | "workspacePath" | "storagePath">;
 
@@ -125,7 +131,10 @@ export class PluginWrites {
         at: new Date().toISOString(),
       };
       try {
-        await this.#updateHistory(project, (history) => ({ ...history, pending }));
+        await this.#updateHistory(project, (history) => ({
+          ...history,
+          pending,
+        }));
       } catch (cause) {
         // Nothing has run yet, so nothing is lost by stopping here.
         throw new PluginChangeError(RECORD_START, 500, cause);
@@ -144,17 +153,26 @@ export class PluginWrites {
           : String(outcome.error);
       let change: PluginChange | undefined;
       try {
-        change = await this.#record(project, { ...pending, ...(failed === undefined ? {} : { failed }) }, false);
+        change = await this.#record(
+          project,
+          { ...pending, ...(failed === undefined ? {} : { failed }) },
+          false,
+        );
       } catch (cause) {
         // The note stays, so this is recorded later. Why the command failed matters more than this.
         if (!outcome.ok) {
-          await this.#updateHistory(project, (history) => ({ ...history, pending: { ...pending, failed: failed! } })).catch(() => {});
+          await this.#updateHistory(project, (history) => ({
+            ...history,
+            pending: { ...pending, failed: failed! },
+          })).catch(() => {});
           throw outcome.error;
         }
         throw new PluginChangeError(RECORD_AFTER, 500, cause);
       }
       // It's in the history now, so a notice that can't be written isn't a change left unrecorded.
-      const told = change ? this.#tellChange(project, change) : Promise.resolve();
+      const told = change
+        ? this.#tellChange(project, change)
+        : Promise.resolve();
       if (!outcome.ok) {
         await told.catch(() => {});
         throw outcome.error;
@@ -165,10 +183,17 @@ export class PluginWrites {
   }
 
   /** Puts a change that has run into the history, in one write with taking its note away. */
-  async #record(project: ProjectState, pending: PendingChange, late: boolean): Promise<PluginChange | undefined> {
+  async #record(
+    project: ProjectState,
+    pending: PendingChange,
+    late: boolean,
+  ): Promise<PluginChange | undefined> {
     const after = await this.options.snapshot(project);
     // A file locked by now may be part of a change this is the last chance to record, so its note waits until it can be read.
-    if (late && (await this.options.checkpoints.lostSight(project, pending.before, after)))
+    if (
+      late &&
+      (await this.options.checkpoints.lostSight(project, pending.before, after))
+    )
       throw new Error("A file that may be part of this change can't be read");
     const changed = (
       await this.options.checkpoints.diff(project, pending.before, after)
@@ -186,7 +211,9 @@ export class PluginWrites {
         }
       : undefined;
     await this.#updateHistory(project, ({ changes }) => ({
-      changes: change ? [...changes, change].slice(-HISTORY_MAX_ENTRIES) : changes,
+      changes: change
+        ? [...changes, change].slice(-HISTORY_MAX_ENTRIES)
+        : changes,
     }));
     return change;
   }
@@ -203,7 +230,9 @@ export class PluginWrites {
   /** Records a change left unrecorded. The caller holds the workspace. */
   async #settle(project: ProjectState): Promise<void> {
     // A history that can't be read has no note to act on, and shouldn't stop a turn or a restore; writing to it still fails.
-    const { pending } = await this.#read(project).catch((): Partial<History> => ({}));
+    const { pending } = await this.#read(project).catch(
+      (): Partial<History> => ({}),
+    );
     if (!pending) return;
     const change = await this.#record(project, pending, true);
     // It's in the history now, whether or not the notice can be written.
@@ -239,17 +268,34 @@ export class PluginWrites {
   async history(project: ProjectState): Promise<PluginChange[]> {
     // A write running now has a note too, and isn't left unrecorded.
     const running = () => this.options.writes.isMutating(project.id);
-    if (!running() && (await this.#read(project)).pending && !this.options.busy(project))
-      await this.options.writes.exclusive(project.id, () => this.#settle(project)).catch(() => {});
+    if (
+      !running() &&
+      (await this.#read(project)).pending &&
+      !this.options.busy(project)
+    )
+      await this.options.writes
+        .exclusive(project.id, () => this.#settle(project))
+        .catch(() => {});
     const { changes, pending } = await this.#read(project);
     const clearedBefore = await this.options.checkpoints.cleared(project);
     return [
       ...(pending && !running()
-        ? [{ ...pending, after: pending.before, changed: [], unrecorded: true as const }]
+        ? [
+            {
+              ...pending,
+              after: pending.before,
+              changed: [],
+              unrecorded: true as const,
+            },
+          ]
         : []),
-      ...changes.reverse().map((change) =>
-        !change.undone && madeBefore(change, clearedBefore) ? { ...change, cleared: true as const } : change,
-      ),
+      ...changes
+        .reverse()
+        .map((change) =>
+          !change.undone && madeBefore(change, clearedBefore)
+            ? { ...change, cleared: true as const }
+            : change,
+        ),
     ];
   }
 
@@ -268,7 +314,10 @@ export class PluginWrites {
       if (change.undone)
         throw new PluginChangeError("This change was already undone");
       if (madeBefore(change, await this.options.checkpoints.cleared(project)))
-        throw new PluginChangeError("The file history of this change was cleared, so it can no longer be undone", 404);
+        throw new PluginChangeError(
+          "The file history of this change was cleared, so it can no longer be undone",
+          404,
+        );
       const result = await this.options.checkpoints.undo(project, {
         before: change.before,
         after: change.after,
@@ -276,7 +325,9 @@ export class PluginWrites {
       const undone = { ...change, undone: true };
       await this.#updateHistory(project, (history) => ({
         ...history,
-        changes: history.changes.map((entry) => (entry.id === id ? undone : entry)),
+        changes: history.changes.map((entry) =>
+          entry.id === id ? undone : entry,
+        ),
       }));
       if (result.changed.length)
         await this.#tell(
@@ -306,9 +357,18 @@ export class PluginWrites {
     ]);
   }
 
-  async #tell(project: ProjectState, changed: string[], notice: string, inPlace?: boolean) {
+  async #tell(
+    project: ProjectState,
+    changed: string[],
+    notice: string,
+    inPlace?: boolean,
+  ) {
     if (inPlace) {
-      await writeWorkspaceNotice(project, notice, this.options.writes.version(project.id));
+      await writeWorkspaceNotice(
+        project,
+        notice,
+        this.options.writes.version(project.id),
+      );
       return;
     }
     const version = this.options.writes.changed(project.id);
@@ -331,10 +391,14 @@ export class PluginWrites {
     try {
       text = await readFile(this.#file(project), "utf8");
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return { changes: [] };
+      if ((error as NodeJS.ErrnoException).code === "ENOENT")
+        return { changes: [] };
       throw error;
     }
-    const value = JSON.parse(text) as { changes?: unknown; pending?: Partial<PendingChange> };
+    const value = JSON.parse(text) as {
+      changes?: unknown;
+      pending?: Partial<PendingChange>;
+    };
     const pending = value.pending;
     return {
       changes: Array.isArray(value.changes)
@@ -368,7 +432,10 @@ export class PluginWrites {
 }
 
 /** Whether a change was made before `time`. One that does not say when it was made is kept. */
-function madeBefore(change: Pick<PluginChange, "at">, time: number | undefined): boolean {
+function madeBefore(
+  change: Pick<PluginChange, "at">,
+  time: number | undefined,
+): boolean {
   const at = Date.parse(change.at);
   return time !== undefined && Number.isFinite(at) && at < time;
 }

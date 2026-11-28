@@ -1,17 +1,43 @@
-import type { McpServerDefinition, PluginConfigurationField, PluginConfigurationValues } from "../shared/plugins.js";
+import type {
+  McpServerDefinition,
+  PluginConfigurationField,
+  PluginConfigurationValues,
+} from "../shared/plugins.js";
 import { PluginConfigurationError } from "./plugin-configuration.js";
 
 // MCP server definitions as the person's connections hold them: secrets live in
 // the configuration store and the definition keeps a `${config.name}` reference.
 
-export function isMcpServerDefinition(value: unknown): value is McpServerDefinition {
+export function isMcpServerDefinition(
+  value: unknown,
+): value is McpServerDefinition {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const d = value as Record<string, unknown>;
-  if ((typeof d.command === "string" && Boolean(d.command.trim())) === (typeof d.url === "string" && Boolean(d.url.trim()))) return false;
-  if (d.args !== undefined && (!Array.isArray(d.args) || !d.args.every(a => typeof a === "string"))) return false;
-  for (const key of ["env", "headers"]) if (d[key] !== undefined && (!d[key] || typeof d[key] !== "object" || Array.isArray(d[key]) || !Object.values(d[key] as object).every(v => typeof v === "string"))) return false;
+  if (
+    (typeof d.command === "string" && Boolean(d.command.trim())) ===
+    (typeof d.url === "string" && Boolean(d.url.trim()))
+  )
+    return false;
+  if (
+    d.args !== undefined &&
+    (!Array.isArray(d.args) || !d.args.every((a) => typeof a === "string"))
+  )
+    return false;
+  for (const key of ["env", "headers"])
+    if (
+      d[key] !== undefined &&
+      (!d[key] ||
+        typeof d[key] !== "object" ||
+        Array.isArray(d[key]) ||
+        !Object.values(d[key] as object).every((v) => typeof v === "string"))
+    )
+      return false;
   if (typeof d.url === "string" && !d.url.includes("${config.")) {
-    try { if (!["http:", "https:"].includes(new URL(d.url).protocol)) return false; } catch { return false; }
+    try {
+      if (!["http:", "https:"].includes(new URL(d.url).protocol)) return false;
+    } catch {
+      return false;
+    }
   }
   return true;
 }
@@ -50,8 +76,7 @@ export function protectDefinitions(
   function visit(value: unknown, parts: string[], sensitive = false): unknown {
     if (
       typeof value === "string" &&
-      (sensitive ||
-        (parts.at(-1) === "url" && sensitiveUrl(value))) &&
+      (sensitive || (parts.at(-1) === "url" && sensitiveUrl(value))) &&
       !value.includes("${config.")
     ) {
       let key = parts
@@ -72,13 +97,22 @@ export function protectDefinitions(
         label: parts.join(" / "),
         required: true,
       };
-      const argumentPrefix = parts.at(-2) === "args" ? sensitiveArgumentPrefix(value) : undefined;
+      const argumentPrefix =
+        parts.at(-2) === "args" ? sensitiveArgumentPrefix(value) : undefined;
       values[key] = argumentPrefix ? value.slice(argumentPrefix.length) : value;
       return `${argumentPrefix ?? ""}\${config.${key}}`;
     }
     if (Array.isArray(value))
-      return value.map((v, i) => visit(v, [...parts, String(i)], sensitive ||
-        (parts.at(-1) === "args" && typeof v === "string" && sensitiveArgument(v, value[i - 1]))));
+      return value.map((v, i) =>
+        visit(
+          v,
+          [...parts, String(i)],
+          sensitive ||
+            (parts.at(-1) === "args" &&
+              typeof v === "string" &&
+              sensitiveArgument(v, value[i - 1])),
+        ),
+      );
     if (value && typeof value === "object")
       return Object.fromEntries(
         Object.entries(value).map(([k, v]) => [
@@ -102,7 +136,8 @@ export function protectDefinitions(
   return visit(servers, []) as Record<string, McpServerDefinition>;
 }
 
-const SECRET_NAME = /^(?:[a-z0-9]+[-_])*(?:api[-_]?key|key|token|secret|password|passwd|pat|auth|authorization|credentials?|bearer|signature|sig)(?:[-_](?!(?:file|path|dir|url|uri)$)[a-z0-9]+)*$/i;
+const SECRET_NAME =
+  /^(?:[a-z0-9]+[-_])*(?:api[-_]?key|key|token|secret|password|passwd|pat|auth|authorization|credentials?|bearer|signature|sig)(?:[-_](?!(?:file|path|dir|url|uri)$)[a-z0-9]+)*$/i;
 
 // Names catch flagged credentials; the value shape catches positional ones and
 // URL path segments, so exported packages do not carry literal tokens.
@@ -110,8 +145,12 @@ function sensitiveArgument(value: string, previous: unknown): boolean {
   const flag = /^--?([^=]+)=(.*)$/.exec(value);
   if (flag) return SECRET_NAME.test(flag[1]!) || looksLikeSecret(flag[2]!);
   if (value.startsWith("-")) return false;
-  return (typeof previous === "string" && /^--?[^=]+$/.test(previous) && SECRET_NAME.test(previous.replace(/^--?/, ""))) ||
-    looksLikeSecret(value);
+  return (
+    (typeof previous === "string" &&
+      /^--?[^=]+$/.test(previous) &&
+      SECRET_NAME.test(previous.replace(/^--?/, ""))) ||
+    looksLikeSecret(value)
+  );
 }
 
 function sensitiveArgumentPrefix(value: string): string | undefined {
@@ -119,16 +158,32 @@ function sensitiveArgumentPrefix(value: string): string | undefined {
 }
 
 function looksLikeSecret(value: string): boolean {
-  if (/^(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}$|^(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}$|^github_pat_[A-Za-z0-9_]{20,}$|^glpat-[A-Za-z0-9_-]{16,}$|^xox[abposr]-[A-Za-z0-9-]{10,}$|^AKIA[A-Z0-9]{16}$|^eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\./.test(value))
+  if (
+    /^(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}$|^(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}$|^github_pat_[A-Za-z0-9_]{20,}$|^glpat-[A-Za-z0-9_-]{16,}$|^xox[abposr]-[A-Za-z0-9-]{10,}$|^AKIA[A-Z0-9]{16}$|^eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\./.test(
+      value,
+    )
+  )
     return true;
-  return value.length >= 24 && /^[A-Za-z0-9_-]+$/.test(value) && /[A-Z]/.test(value) && /[a-z]/.test(value) && /[0-9]/.test(value);
+  return (
+    value.length >= 24 &&
+    /^[A-Za-z0-9_-]+$/.test(value) &&
+    /[A-Z]/.test(value) &&
+    /[a-z]/.test(value) &&
+    /[0-9]/.test(value)
+  );
 }
 
 function sensitiveUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return Boolean(url.username || url.password) ||
-      [...url.searchParams].some(([key, item]) => SECRET_NAME.test(key) || looksLikeSecret(item)) ||
-      url.pathname.split("/").some(looksLikeSecret);
-  } catch { return false; }
+    return (
+      Boolean(url.username || url.password) ||
+      [...url.searchParams].some(
+        ([key, item]) => SECRET_NAME.test(key) || looksLikeSecret(item),
+      ) ||
+      url.pathname.split("/").some(looksLikeSecret)
+    );
+  } catch {
+    return false;
+  }
 }

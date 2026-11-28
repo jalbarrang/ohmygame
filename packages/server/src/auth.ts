@@ -47,7 +47,9 @@ export class MultiplayerAuth {
       this.issuer = options.accountIssuer.replace(/\/+$/, "");
       if (new URL(this.issuer).protocol !== "https:" && !options.accountKeys)
         throw new Error("The account issuer must use HTTPS.");
-      this.keys = options.accountKeys ?? createRemoteJWKSet(new URL(`${this.issuer}/v1/game-auth/jwks.json`));
+      this.keys =
+        options.accountKeys ??
+        createRemoteJWKSet(new URL(`${this.issuer}/v1/game-auth/jwks.json`));
     }
   }
   /**
@@ -59,10 +61,13 @@ export class MultiplayerAuth {
     const now = Date.now();
     const expiresAt = now + GUEST_TOKEN_MS;
     const known = previous ? this.readGuest(previous) : undefined;
-    const id = known && known.expiresAt + GUEST_RENEWAL_MS > now ? known.id : randomUUID();
-    const payload = Buffer.from(
-      JSON.stringify({ id, expiresAt }),
-    ).toString("base64url");
+    const id =
+      known && known.expiresAt + GUEST_RENEWAL_MS > now
+        ? known.id
+        : randomUUID();
+    const payload = Buffer.from(JSON.stringify({ id, expiresAt })).toString(
+      "base64url",
+    );
     return {
       token: `guest.${payload}.${this.sign(payload).toString("base64url")}`,
       expiresAt,
@@ -86,10 +91,13 @@ export class MultiplayerAuth {
     }
     if (policy === "anonymous")
       throw new Error("This game only accepts guests.");
-    const local = this.options.localAccountKey && await this.localAccount(token);
+    const local =
+      this.options.localAccountKey && (await this.localAccount(token));
     if (local) return local;
     if (!this.issuer || !this.keys)
-      throw new Error("OhMyGame accounts are not configured on the multiplayer service.");
+      throw new Error(
+        "OhMyGame accounts are not configured on the multiplayer service.",
+      );
     // A game token is signed by the account service for one game; the deployment's gameId is that game.
     try {
       const { payload } = await jwtVerify(token, this.keys, {
@@ -98,14 +106,22 @@ export class MultiplayerAuth {
         algorithms: ["ES256"],
         requiredClaims: ["sub", "exp"],
       });
-      if (typeof payload.sub !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(payload.sub)) throw new Error();
+      if (
+        typeof payload.sub !== "string" ||
+        !/^[A-Za-z0-9_-]{1,100}$/.test(payload.sub)
+      )
+        throw new Error();
       return {
         kind: "account",
         userId: `account:${payload.sub}`,
-        ...(typeof payload.name === "string" ? { name: normalizeDisplayName(payload.name) } : {}),
+        ...(typeof payload.name === "string"
+          ? { name: normalizeDisplayName(payload.name) }
+          : {}),
       };
     } catch {
-      throw new Error("The account token is invalid, expired or for another game.");
+      throw new Error(
+        "The account token is invalid, expired or for another game.",
+      );
     }
   }
   /**
@@ -114,37 +130,60 @@ export class MultiplayerAuth {
    */
   renewableGuest(token: string): string | undefined {
     const claims = this.readGuest(token);
-    return claims && claims.expiresAt + GUEST_RENEWAL_MS > Date.now() ? `guest:${claims.id}` : undefined;
+    return claims && claims.expiresAt + GUEST_RENEWAL_MS > Date.now()
+      ? `guest:${claims.id}`
+      : undefined;
   }
   /** A test player from this service's local account service, when the token is one. */
-  private async localAccount(token: string): Promise<MultiplayerIdentity | undefined> {
+  private async localAccount(
+    token: string,
+  ): Promise<MultiplayerIdentity | undefined> {
     try {
-      const { payload } = await jwtVerify(token, this.options.localAccountKey!, {
-        audience: LOCAL_ACCOUNT_AUDIENCE,
-        algorithms: ["ES256"],
-        requiredClaims: ["sub", "exp"],
-      });
-      if (typeof payload.sub !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(payload.sub)) return undefined;
+      const { payload } = await jwtVerify(
+        token,
+        this.options.localAccountKey!,
+        {
+          audience: LOCAL_ACCOUNT_AUDIENCE,
+          algorithms: ["ES256"],
+          requiredClaims: ["sub", "exp"],
+        },
+      );
+      if (
+        typeof payload.sub !== "string" ||
+        !/^[A-Za-z0-9_-]{1,100}$/.test(payload.sub)
+      )
+        return undefined;
       return {
         kind: "account",
         userId: `account:${payload.sub}`,
-        ...(typeof payload.name === "string" ? { name: normalizeDisplayName(payload.name) } : {}),
+        ...(typeof payload.name === "string"
+          ? { name: normalizeDisplayName(payload.name) }
+          : {}),
       };
     } catch {
       return undefined;
     }
   }
   /** A guest token's claims when this service signed it, expired or not. */
-  private readGuest(token: string): { id: string; expiresAt: number } | undefined {
+  private readGuest(
+    token: string,
+  ): { id: string; expiresAt: number } | undefined {
     if (token.length > 10_000 || !token.startsWith("guest.")) return undefined;
     const [, payload, signature, extra] = token.split(".");
     try {
       if (!payload || !signature || extra !== undefined) return undefined;
       const actual = Buffer.from(signature, "base64url");
       const expected = this.sign(payload);
-      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return undefined;
-      const claims = JSON.parse(Buffer.from(payload, "base64url").toString()) as { id?: unknown; expiresAt?: unknown };
-      return typeof claims.id === "string" && typeof claims.expiresAt === "number"
+      if (
+        actual.length !== expected.length ||
+        !timingSafeEqual(actual, expected)
+      )
+        return undefined;
+      const claims = JSON.parse(
+        Buffer.from(payload, "base64url").toString(),
+      ) as { id?: unknown; expiresAt?: unknown };
+      return typeof claims.id === "string" &&
+        typeof claims.expiresAt === "number"
         ? { id: claims.id, expiresAt: claims.expiresAt }
         : undefined;
     } catch {

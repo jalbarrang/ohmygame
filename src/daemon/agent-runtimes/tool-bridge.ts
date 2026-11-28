@@ -1,4 +1,8 @@
-import { notifyToolResult, toolHookResult, type HostedToolHooks } from "../tool-hooks.js";
+import {
+  notifyToolResult,
+  toolHookResult,
+  type HostedToolHooks,
+} from "../tool-hooks.js";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { Check, Errors } from "typebox/value";
 import type { NativeToolResult } from "./native-session.js";
@@ -39,7 +43,11 @@ export class ToolBridge {
   #tools: Map<string, ToolDefinition>;
   #active?: Set<string>;
 
-  constructor(tools: readonly ToolDefinition[], private readonly hooks?: HostedToolHooks, private readonly source: "agent" | "external" = "agent") {
+  constructor(
+    tools: readonly ToolDefinition[],
+    private readonly hooks?: HostedToolHooks,
+    private readonly source: "agent" | "external" = "agent",
+  ) {
     this.#tools = new Map(
       tools
         .filter((tool) => !AGENT_OWN_TOOLS.has(tool.name))
@@ -99,7 +107,12 @@ export class ToolBridge {
         .join("; ");
       return failure(`Invalid arguments for ${name}: ${problems}`);
     }
-    const call = { callId, tool: name, args: structuredClone(input) as Record<string, unknown>, source: this.source };
+    const call = {
+      callId,
+      tool: name,
+      args: structuredClone(input) as Record<string, unknown>,
+      source: this.source,
+    };
     // MCP's own boundary gates each actual call, including calls inside scripts.
     const hooks = name === "mcp" ? undefined : this.hooks;
     let started = false;
@@ -126,8 +139,14 @@ export class ToolBridge {
         isError: false,
       };
     } catch (cause) {
-      const result = failure(cause instanceof Error ? cause.message : String(cause));
-      if (started) notifyToolResult(hooks, toolHookResult(call, true, result.result.content));
+      const result = failure(
+        cause instanceof Error ? cause.message : String(cause),
+      );
+      if (started)
+        notifyToolResult(
+          hooks,
+          toolHookResult(call, true, result.result.content),
+        );
       return result;
     }
   }

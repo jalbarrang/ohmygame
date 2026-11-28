@@ -52,10 +52,7 @@ interface OpenCodeTurn {
   signal: AbortSignal;
   resolve: (outcome: NativeTurnOutcome) => void;
   /** Parts already reported, by part id. */
-  parts: Map<
-    string,
-    { length: number; done: boolean }
-  >;
+  parts: Map<string, { length: number; done: boolean }>;
   tools: Set<string>;
   error?: string;
   manualCompaction?: boolean;
@@ -75,10 +72,7 @@ interface OpenCodeTurn {
 export class OpenCodeDriver implements NativeDriver {
   /** Probe the same server used by real turns, without a session or inference. */
   static async discover(
-    context: Pick<
-      DriverContext,
-      "binaryPath" | "env" | "privateDirectory"
-    >,
+    context: Pick<DriverContext, "binaryPath" | "env" | "privateDirectory">,
   ): Promise<unknown> {
     const driver = new OpenCodeDriver({
       ...context,
@@ -264,7 +258,9 @@ export class OpenCodeDriver implements NativeDriver {
     signal.throwIfAborted();
     await this.#api("POST", `/session/${sessionId}/prompt`, {
       // OpenCode loads Skills with its own tool, so named ones are asked for in words.
-      text: input.skills?.length ? `${skillInstruction(input.skills)}\n\n${input.text}` : input.text,
+      text: input.skills?.length
+        ? `${skillInstruction(input.skills)}\n\n${input.text}`
+        : input.text,
       files: input.images.map((image, index) => ({
         name: `image-${index + 1}`,
         uri: `data:${image.mimeType};base64,${image.data}`,
@@ -315,8 +311,14 @@ export class OpenCodeDriver implements NativeDriver {
    * full access, outside planning, that everything is allowed. Sessions made
    * before carry OhMyGame's former ask-everything rule, which this replaces.
    */
-  async #applySessionRules(sessionId: string, readOnly: boolean): Promise<void> {
-    const skills = stagedSkillsRoot("opencode-cli", this.context.privateDirectory);
+  async #applySessionRules(
+    sessionId: string,
+    readOnly: boolean,
+  ): Promise<void> {
+    const skills = stagedSkillsRoot(
+      "opencode-cli",
+      this.context.privateDirectory,
+    );
     const rules = [
       { action: "external_directory", resource: skills, effect: "allow" },
       {

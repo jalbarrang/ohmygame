@@ -7,7 +7,10 @@ import {
   type ExternalMcpClientActivity,
   type ExternalMcpLauncher,
 } from "../shared/external-mcp.js";
-import { getExternalAgentSettings, updateExternalAgentSettings } from "./api.js";
+import {
+  getExternalAgentSettings,
+  updateExternalAgentSettings,
+} from "./api.js";
 import { language, t } from "./i18n.js";
 import { Badge, CodeBlock, Switch } from "./ui/index.js";
 import { SettingsGroup, SettingsNote, SettingsRow } from "./settings-parts.js";
@@ -51,7 +54,10 @@ export function ExternalAgentsSettings() {
       ) : null}
       {settings ? (
         <SettingsGroup>
-          <SettingsRow title={t("externalAgents.title")} description={t("externalAgents.description")}>
+          <SettingsRow
+            title={t("externalAgents.title")}
+            description={t("externalAgents.description")}
+          >
             <Switch
               label={t("externalAgents.title")}
               checked={settings.enabled}
@@ -64,31 +70,66 @@ export function ExternalAgentsSettings() {
       {settings?.enabled && !settings.launcher ? (
         <SettingsNote>{t("externalAgents.desktopOnly")}</SettingsNote>
       ) : null}
-      {settings?.enabled && settings.launcher ? <Connect launcher={settings.launcher} skillDirectory={settings.skillDirectory} /> : null}
-      {settings?.enabled && settings.recent?.length ? <RecentClients clients={settings.recent} /> : null}
+      {settings?.enabled && settings.launcher ? (
+        <Connect
+          launcher={settings.launcher}
+          skillDirectory={settings.skillDirectory}
+        />
+      ) : null}
+      {settings?.enabled && settings.recent?.length ? (
+        <RecentClients clients={settings.recent} />
+      ) : null}
       {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
     </>
   );
 }
 
 /** Each client's `mcp add` command, the launcher for every other client, and the Skill to copy. */
-function Connect({ launcher, skillDirectory }: { launcher: ExternalMcpLauncher; skillDirectory?: string }) {
-  const command = (id: ExternalAgentClientId, cli: string) => [cli, ...externalClientAddArguments(id, launcher)].map(quote).join(" ");
+function Connect({
+  launcher,
+  skillDirectory,
+}: {
+  launcher: ExternalMcpLauncher;
+  skillDirectory?: string;
+}) {
+  const command = (id: ExternalAgentClientId, cli: string) =>
+    [cli, ...externalClientAddArguments(id, launcher)].map(quote).join(" ");
   // Other clients ask for the command, its arguments and its environment in
   // fields of their own, so each is shown as is: one shell line would need
   // quoting that differs between shells (`NAME=value command` and a quoted
   // path both fail in PowerShell).
-  const environment = Object.entries(launcher.env).map(([name, value]) => `${name}=${value}`);
-  const other = (part: string) => `${t("externalAgents.otherClients")} · ${part}`;
+  const environment = Object.entries(launcher.env).map(
+    ([name, value]) => `${name}=${value}`,
+  );
+  const other = (part: string) =>
+    `${t("externalAgents.otherClients")} · ${part}`;
   return (
     <SettingsGroup title={t("externalAgents.manual")}>
       <div className="settings-pad settings-form">
-        <CodeBlock title="Claude Code" code={command("claude-code", "claude")} />
+        <CodeBlock
+          title="Claude Code"
+          code={command("claude-code", "claude")}
+        />
         <CodeBlock title="Codex" code={command("codex", "codex")} />
-        <CodeBlock title={other(t("externalAgents.otherClientsCommand"))} code={launcher.command} />
-        {launcher.args.length ? <CodeBlock title={other(t("externalAgents.otherClientsArguments"))} code={launcher.args.join("\n")} /> : null}
-        {environment.length ? <CodeBlock title={other(t("externalAgents.otherClientsEnvironment"))} code={environment.join("\n")} /> : null}
-        {skillDirectory ? <CodeBlock title={t("externalAgents.skill")} code={skillDirectory} /> : null}
+        <CodeBlock
+          title={other(t("externalAgents.otherClientsCommand"))}
+          code={launcher.command}
+        />
+        {launcher.args.length ? (
+          <CodeBlock
+            title={other(t("externalAgents.otherClientsArguments"))}
+            code={launcher.args.join("\n")}
+          />
+        ) : null}
+        {environment.length ? (
+          <CodeBlock
+            title={other(t("externalAgents.otherClientsEnvironment"))}
+            code={environment.join("\n")}
+          />
+        ) : null}
+        {skillDirectory ? (
+          <CodeBlock title={t("externalAgents.skill")} code={skillDirectory} />
+        ) : null}
       </div>
     </SettingsGroup>
   );
@@ -99,8 +140,21 @@ function RecentClients({ clients }: { clients: ExternalMcpClientActivity[] }) {
   return (
     <SettingsGroup title={t("externalAgents.recent")}>
       {clients.map((client) => (
-        <SettingsRow key={client.name} title={clientLabel(client.name)} description={t("externalAgents.recentDetail", { time: usedAgo(client.lastUsedAt), count: client.calls })}>
-          <Badge tone={client.active ? "success" : "outline"}>{t(client.active ? "externalAgents.online" : "externalAgents.offline")}</Badge>
+        <SettingsRow
+          key={client.name}
+          title={clientLabel(client.name)}
+          description={t("externalAgents.recentDetail", {
+            time: usedAgo(client.lastUsedAt),
+            count: client.calls,
+          })}
+        >
+          <Badge tone={client.active ? "success" : "outline"}>
+            {t(
+              client.active
+                ? "externalAgents.online"
+                : "externalAgents.offline",
+            )}
+          </Badge>
         </SettingsRow>
       ))}
     </SettingsGroup>
@@ -118,8 +172,13 @@ function clientLabel(name: string): string {
 function usedAgo(value: string, now = Date.now()): string {
   const seconds = Math.round((new Date(value).getTime() - now) / 1000);
   const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
-  for (const [unit, size] of [["day", 86_400], ["hour", 3_600], ["minute", 60]] as const) {
-    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  for (const [unit, size] of [
+    ["day", 86_400],
+    ["hour", 3_600],
+    ["minute", 60],
+  ] as const) {
+    if (Math.abs(seconds) >= size)
+      return format.format(Math.round(seconds / size), unit);
   }
   return format.format(0, "second");
 }

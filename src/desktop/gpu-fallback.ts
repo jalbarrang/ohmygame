@@ -26,7 +26,8 @@ interface GpuFallbackFile {
 function read(file: string): GpuFallbackFile | undefined {
   try {
     const value = JSON.parse(readFileSync(file, "utf8"));
-    if (!value || value.version !== 1 || typeof value.disabled !== "boolean") return undefined;
+    if (!value || value.version !== 1 || typeof value.disabled !== "boolean")
+      return undefined;
     return value;
   } catch {
     return undefined;
@@ -96,7 +97,8 @@ export class GpuCrashCounter {
     // Relaunching cannot recover a launch that already uses software rendering.
     if (this.startedWithFallback) return false;
     const at = this.now();
-    this.#crashes = at - this.#lastCrash > this.windowMs ? 1 : this.#crashes + 1;
+    this.#crashes =
+      at - this.#lastCrash > this.windowMs ? 1 : this.#crashes + 1;
     this.#lastCrash = at;
     if (this.#crashes < this.limit) return false;
     setGpuFallback(this.file, true);

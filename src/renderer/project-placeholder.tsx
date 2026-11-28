@@ -26,7 +26,10 @@ import {
   type IconComponent,
 } from "./icons.js";
 import type { ProjectAppearance } from "../shared/contracts.js";
-import { projectSymbol, type ProjectIcon } from "../shared/project-appearance.js";
+import {
+  projectSymbol,
+  type ProjectIcon,
+} from "../shared/project-appearance.js";
 
 /** The default icon library, by the names projects save. */
 export const PROJECT_ICON_SYMBOLS: Record<ProjectIcon, IconComponent> = {
@@ -57,7 +60,15 @@ export const PROJECT_ICON_SYMBOLS: Record<ProjectIcon, IconComponent> = {
 };
 
 /** The default template: a project's icon centred on its background tone. */
-export function ProjectPlaceholder({ projectId, appearance, size = 38 }: { projectId: string; appearance?: ProjectAppearance; size?: number }) {
+export function ProjectPlaceholder({
+  projectId,
+  appearance,
+  size = 38,
+}: {
+  projectId: string;
+  appearance?: ProjectAppearance;
+  size?: number;
+}) {
   const { icon, tone } = projectSymbol(projectId, appearance);
   const Symbol = PROJECT_ICON_SYMBOLS[icon];
   return (

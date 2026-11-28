@@ -40,7 +40,6 @@ import {
 // type's plugin builds a web version of the game, which the host serves in
 // the game panel like any web game.
 
-
 type ProjectTypeContribution = NonNullable<
   NonNullable<PluginIndexEntry["manifest"]["contributes"]>["projectTypes"]
 >[number];
@@ -107,7 +106,10 @@ export async function availableProjectTypes(
     const newest = services.index.get(entry.id)!;
     if (services.grants.plugin(newest.id)?.enabled === false) continue;
     const hasCreate = Boolean(newest.manifest.entrypoints?.native);
-    const asks = missingGrants(capabilityGrants(newest.manifest), services.grants.plugin(newest.id)?.allowed ?? []);
+    const asks = missingGrants(
+      capabilityGrants(newest.manifest),
+      services.grants.plugin(newest.id)?.allowed ?? [],
+    );
     for (const type of newest.manifest.contributes?.projectTypes ?? [])
       types.push({
         id: `${newest.id}:${type.id}`,
@@ -122,7 +124,12 @@ export async function availableProjectTypes(
             }
           : {}),
         preview: type.preview,
-        plugin: { id: newest.id, version: newest.version, ...(newest.manifest.icon ? { icon: newest.manifest.icon } : {}), revision: newest.digest },
+        plugin: {
+          id: newest.id,
+          version: newest.version,
+          ...(newest.manifest.icon ? { icon: newest.manifest.icon } : {}),
+          revision: newest.digest,
+        },
         ...(type.cover ? { cover: true } : {}),
         creates: type.template ? "template" : hasCreate ? "hook" : "template",
         ...(asks.length ? { asks } : {}),
@@ -144,16 +151,35 @@ export async function availableProjectTemplates(
     seen.add(entry.id);
     const newest = services.index.get(entry.id)!;
     if (services.grants.plugin(newest.id)?.enabled === false) continue;
-    const displayName = localizePluginString(newest, newest.manifest.displayName, locale);
+    const displayName = localizePluginString(
+      newest,
+      newest.manifest.displayName,
+      locale,
+    );
     for (const template of newest.manifest.contributes?.templates ?? [])
       templates.push({
         id: `${newest.id}:${template.id}`,
         type: templateType(template.projectType),
         name: localizePluginString(newest, template.title, locale),
-        ...(template.description ? { description: localizePluginString(newest, template.description, locale) } : {}),
+        ...(template.description
+          ? {
+              description: localizePluginString(
+                newest,
+                template.description,
+                locale,
+              ),
+            }
+          : {}),
         plugin: {
-          id: newest.id, displayName, version: newest.version,
-          ...(newest.manifest.icon ? { icon: { type: "asset" as const, path: newest.manifest.icon }, iconRevision: newest.digest } : {}),
+          id: newest.id,
+          displayName,
+          version: newest.version,
+          ...(newest.manifest.icon
+            ? {
+                icon: { type: "asset" as const, path: newest.manifest.icon },
+                iconRevision: newest.digest,
+              }
+            : {}),
         },
       });
   }
@@ -161,20 +187,37 @@ export async function availableProjectTemplates(
 }
 
 /** A template by its id, with its folder; throws when no installed plugin that's on has it. */
-export async function projectTemplate(services: PluginServices, id: string): Promise<{ type: ProjectTemplateSummary["type"]; title: string; folder: string }> {
+export async function projectTemplate(
+  services: PluginServices,
+  id: string,
+): Promise<{
+  type: ProjectTemplateSummary["type"];
+  title: string;
+  folder: string;
+}> {
   await services.ready();
   const at = id.lastIndexOf(":");
   const owner = at > 0 ? id.slice(0, at) : "";
   const entry = owner ? services.index.get(owner) : undefined;
-  const template = entry && services.grants.plugin(entry.id)?.enabled !== false
-    ? entry.manifest.contributes?.templates?.find((item) => item.id === id.slice(at + 1))
-    : undefined;
-  if (!entry || !template) throw new Error(`${id} isn't a template of an installed plugin`);
-  return { type: templateType(template.projectType), title: localizePluginString(entry, template.title, "en"), folder: path.resolve(entry.root, template.folder) };
+  const template =
+    entry && services.grants.plugin(entry.id)?.enabled !== false
+      ? entry.manifest.contributes?.templates?.find(
+          (item) => item.id === id.slice(at + 1),
+        )
+      : undefined;
+  if (!entry || !template)
+    throw new Error(`${id} isn't a template of an installed plugin`);
+  return {
+    type: templateType(template.projectType),
+    title: localizePluginString(entry, template.title, "en"),
+    folder: path.resolve(entry.root, template.folder),
+  };
 }
 
 /** compat: deprecated since API 2.38, remove in API 3 together with the manifest value. */
-function templateType(type: "general" | "web-game" | "interactive-story"): ProjectTemplateSummary["type"] {
+function templateType(
+  type: "general" | "web-game" | "interactive-story",
+): ProjectTemplateSummary["type"] {
   return type === "interactive-story" ? "web-game" : type;
 }
 
@@ -210,7 +253,10 @@ export async function recognizeProjectTypes(
 }
 
 /** Copies a template into an empty folder; links and special files are refused. */
-export async function copyTemplate(source: string, target: string): Promise<void> {
+export async function copyTemplate(
+  source: string,
+  target: string,
+): Promise<void> {
   for (const item of await readdir(source, { withFileTypes: true })) {
     const from = path.join(source, item.name);
     const to = path.join(target, item.name);
@@ -385,7 +431,12 @@ export async function projectKindAt(
   if (!read?.ok) return undefined;
   const owner = projectTypePlugin(read.file.type);
   const version = owner ? read.file.plugins?.[owner] : undefined;
-  const entry = owner ? await services.carried(folder, owner) ?? (typeof version === "string" ? services.index.get(owner, version) : undefined) : undefined;
+  const entry = owner
+    ? ((await services.carried(folder, owner)) ??
+      (typeof version === "string"
+        ? services.index.get(owner, version)
+        : undefined))
+    : undefined;
   const contributed = entry
     ? contribution(entry, read.file.type.slice(owner!.length + 1))
     : undefined;
@@ -409,7 +460,10 @@ export async function projectPreviewMode(
   const owner = projectTypePlugin(read.file.type);
   const version = owner ? read.file.plugins?.[owner] : undefined;
   const entry = owner
-    ? await services.carried(folder, owner) ?? (typeof version === "string" ? services.index.get(owner, version) : undefined)
+    ? ((await services.carried(folder, owner)) ??
+      (typeof version === "string"
+        ? services.index.get(owner, version)
+        : undefined))
     : undefined;
   return entry
     ? contribution(entry, read.file.type.slice(owner!.length + 1))?.preview
@@ -424,15 +478,25 @@ export async function projectPreviewMode(
 export async function projectGameUse(
   folder: string,
   services: PluginServices,
-): Promise<{ provider: string; version: string; spec: PluginGameUseSpec } | undefined> {
+): Promise<
+  { provider: string; version: string; spec: PluginGameUseSpec } | undefined
+> {
   const resolved = await services.resolve(folder).catch(() => undefined);
   if (!resolved?.ok || !resolved.file || !resolved.typeReady) return undefined;
   const type = resolved.file.type;
   const owner = projectTypePlugin(type);
   const entry = resolved.plugins.find((plugin) => plugin.providesType)?.entry;
-  const contributed = owner && entry ? contribution(entry, type.slice(owner.length + 1)) : undefined;
-  if (contributed?.preview !== "native" || !contributed.gameUse) return undefined;
-  return { provider: type, version: entry!.version, spec: contributed.gameUse as PluginGameUseSpec };
+  const contributed =
+    owner && entry
+      ? contribution(entry, type.slice(owner.length + 1))
+      : undefined;
+  if (contributed?.preview !== "native" || !contributed.gameUse)
+    return undefined;
+  return {
+    provider: type,
+    version: entry!.version,
+    spec: contributed.gameUse as PluginGameUseSpec,
+  };
 }
 
 /** What a `PluginGameRuntime` for the project's type asks of its extension host. */
@@ -455,11 +519,11 @@ export function projectGameHooks(
     generation: () => services.native.hostGeneration(folder),
     hold: () => services.native.holdHost(folder),
     current: async () => {
-      const now = await projectGameUse(folder, services).catch(
-        () => undefined,
-      );
+      const now = await projectGameUse(folder, services).catch(() => undefined);
       // Another version's sessions are its own; that version gets a runtime of its own.
-      return now?.provider === provider && now.version === version ? now.spec : undefined;
+      return now?.provider === provider && now.version === version
+        ? now.spec
+        : undefined;
     },
   };
 }

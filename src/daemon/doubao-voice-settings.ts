@@ -52,17 +52,25 @@ export class DoubaoVoiceSettingsStore {
       if (
         current.version !== 1 ||
         !current.services ||
-        typeof current.services !== "object" || Array.isArray(current.services) ||
-        Object.entries(current.services).some(([service, key]) =>
-          !Object.hasOwn(LEGACY_FILES, service) || (key !== null && typeof key !== "string")) ||
+        typeof current.services !== "object" ||
+        Array.isArray(current.services) ||
+        Object.entries(current.services).some(
+          ([service, key]) =>
+            !Object.hasOwn(LEGACY_FILES, service) ||
+            (key !== null && typeof key !== "string"),
+        ) ||
         (current.apiKey !== undefined && typeof current.apiKey !== "string") ||
-        (current.defaultVoiceId !== undefined && typeof current.defaultVoiceId !== "string")
+        (current.defaultVoiceId !== undefined &&
+          typeof current.defaultVoiceId !== "string")
       )
         throw new Error("Invalid Doubao Voice settings");
       this.#settings = current as unknown as Settings;
     }
     const tts = await readLegacySettings(this.#legacy("volcengine-tts"), true);
-    const seed = await readLegacySettings(this.#legacy("volcengine-seed-audio"), false);
+    const seed = await readLegacySettings(
+      this.#legacy("volcengine-seed-audio"),
+      false,
+    );
     this.#unreadable = false;
     if (!tts && !seed) return;
     const ttsKey = stringValue(tts?.apiKey),
@@ -146,7 +154,10 @@ export class DoubaoVoiceSettingsStore {
   }
   async #mutate(next: () => Settings): Promise<void> {
     const pending = this.#mutations.then(async () => {
-      if (this.#unreadable) throw new Error("Doubao Voice settings cannot be overwritten after an unreadable load");
+      if (this.#unreadable)
+        throw new Error(
+          "Doubao Voice settings cannot be overwritten after an unreadable load",
+        );
       const settings = next();
       await mkdir(path.dirname(this.#file), { recursive: true });
       const temporary = `${this.#file}.${randomUUID()}.tmp`;
@@ -181,8 +192,11 @@ async function readSettings(
   try {
     const text = await readFile(file, "utf8");
     let value: unknown;
-    try { value = JSON.parse(text); }
-    catch { throw new Error("Invalid Doubao Voice settings"); }
+    try {
+      value = JSON.parse(text);
+    } catch {
+      throw new Error("Invalid Doubao Voice settings");
+    }
     if (!value || typeof value !== "object" || Array.isArray(value))
       throw new Error(`Invalid Doubao Voice settings: ${file}`);
     return value as Record<string, unknown>;
@@ -196,15 +210,23 @@ function stringValue(value: unknown): string | undefined {
   return typeof value === "string" && value ? value : undefined;
 }
 
-
 /** Validate before the loader can merge/delete either old file. Unknown data stays untouched. */
-async function readLegacySettings(file: string, voice: boolean): Promise<Record<string, unknown> | undefined> {
+async function readLegacySettings(
+  file: string,
+  voice: boolean,
+): Promise<Record<string, unknown> | undefined> {
   const value = await readSettings(file);
   if (!value) return;
-  const allowed = voice ? ["version", "apiKey", "defaultVoiceId"] : ["version", "apiKey"];
-  if (value.version !== 1 || Object.keys(value).some(key => !allowed.includes(key)) ||
+  const allowed = voice
+    ? ["version", "apiKey", "defaultVoiceId"]
+    : ["version", "apiKey"];
+  if (
+    value.version !== 1 ||
+    Object.keys(value).some((key) => !allowed.includes(key)) ||
     (value.apiKey !== undefined && typeof value.apiKey !== "string") ||
-    (value.defaultVoiceId !== undefined && typeof value.defaultVoiceId !== "string"))
+    (value.defaultVoiceId !== undefined &&
+      typeof value.defaultVoiceId !== "string")
+  )
     throw new Error("Unsupported legacy Doubao Voice settings");
   return value;
 }

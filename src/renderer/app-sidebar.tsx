@@ -1,4 +1,17 @@
-import { cloneElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type DragEvent, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import {
+  cloneElement,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ButtonHTMLAttributes,
+  type CSSProperties,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   ArrowDownToLine,
   ChevronDown,
@@ -34,14 +47,40 @@ import { useAuth } from "./auth.js";
 import { BrandLogo } from "./brand-logo.js";
 import { ProjectPlaceholder } from "./project-placeholder.js";
 import { openNewGame } from "./new-game.js";
-import { communityProfileHash, conversationHash, projectHash, settingsHash, type AppNavigationTarget, type SidebarPage } from "./routes.js";
+import {
+  communityProfileHash,
+  conversationHash,
+  projectHash,
+  settingsHash,
+  type AppNavigationTarget,
+  type SidebarPage,
+} from "./routes.js";
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
-import { DropdownMenu, IconButton, Kbd, Popover, Tooltip, type MenuEntry } from "./ui/index.js";
+import {
+  DropdownMenu,
+  IconButton,
+  Kbd,
+  Popover,
+  Tooltip,
+  type MenuEntry,
+} from "./ui/index.js";
 import { installingText, useDesktopUpdate } from "./use-desktop-update.js";
 import { useProjectImagePreview } from "./use-project-image-preview.js";
 import { UserAvatar } from "./user-avatar.js";
-import { attentionLabel, ProjectAttentionMark, useProjectAttention } from "./project-attention.js";
-import { moveSidebarProject, PROJECT_COUNTS, publishSidebarProjects, setVisibleProjects, shownProjects, useSidebarProjectList, type VisibleProjects } from "./sidebar-projects.js";
+import {
+  attentionLabel,
+  ProjectAttentionMark,
+  useProjectAttention,
+} from "./project-attention.js";
+import {
+  moveSidebarProject,
+  PROJECT_COUNTS,
+  publishSidebarProjects,
+  setVisibleProjects,
+  shownProjects,
+  useSidebarProjectList,
+  type VisibleProjects,
+} from "./sidebar-projects.js";
 import type { ConversationSummary, ProjectState } from "../shared/contracts.js";
 import { language, t } from "./i18n.js";
 import { openCommandMenu, shortcut, shortcutKeys } from "./command-menu.js";
@@ -82,7 +121,10 @@ function readPreferences(): SidebarPreferences {
   return preferences;
 }
 
-function setPreferences(change: Partial<SidebarPreferences>, persist = true): void {
+function setPreferences(
+  change: Partial<SidebarPreferences>,
+  persist = true,
+): void {
   preferences = { ...readPreferences(), ...change };
   if (persist) {
     localStorage.setItem(COLLAPSED_KEY, String(preferences.collapsed));
@@ -102,8 +144,16 @@ function subscribeNarrow(listener: () => void): () => void {
 }
 
 function useSidebarPreferences(): SidebarPreferences & { narrow: boolean } {
-  const current = useSyncExternalStore(subscribePreferences, readPreferences, readPreferences);
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const current = useSyncExternalStore(
+    subscribePreferences,
+    readPreferences,
+    readPreferences,
+  );
+  const narrow = useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
   return { ...current, collapsed: current.collapsed || narrow, narrow };
 }
 
@@ -112,11 +162,17 @@ function clampWidth(width: number): number {
 }
 
 /** The frame's class and sidebar width; the collapsed column's width is in the CSS. */
-export function useSidebarLayout(): { className: string; style?: CSSProperties } {
+export function useSidebarLayout(): {
+  className: string;
+  style?: CSSProperties;
+} {
   const { collapsed, width } = useSidebarPreferences();
   return collapsed
     ? { className: " is-sidebar-collapsed" }
-    : { className: "", style: { "--sidebar-width": `${width}px` } as CSSProperties };
+    : {
+        className: "",
+        style: { "--sidebar-width": `${width}px` } as CSSProperties,
+      };
 }
 
 // Pages that load the project list hand it over so a rename or removal shows
@@ -129,9 +185,12 @@ function useSidebarProjects(active?: SidebarActive) {
   useEffect(() => {
     if (pageLoadsList) return;
     let disposed = false;
-    void waitForRuntime().then(listProjects).then((projects) => {
-      if (!disposed) publishSidebarProjects(projects);
-    }).catch(() => undefined);
+    void waitForRuntime()
+      .then(listProjects)
+      .then((projects) => {
+        if (!disposed) publishSidebarProjects(projects);
+      })
+      .catch(() => undefined);
     return () => {
       disposed = true;
     };
@@ -144,7 +203,11 @@ function useSidebarProjects(active?: SidebarActive) {
  * arrows. The insertion line sits in the list, so it scrolls along with it.
  */
 function useProjectReorder(shown: readonly ProjectState[]) {
-  const [drag, setDrag] = useState<{ id: string; before?: string | null; line?: number }>();
+  const [drag, setDrag] = useState<{
+    id: string;
+    before?: string | null;
+    line?: number;
+  }>();
   const refocus = useRef<HTMLButtonElement>(undefined);
   const ids = shown.map((project) => project.id);
   // Moving a row can drop its focus, and the keyboard is still on it.
@@ -156,16 +219,29 @@ function useProjectReorder(shown: readonly ProjectState[]) {
     if (!drag) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
-    const others = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-project-id]")]
+    const others = [
+      ...event.currentTarget.querySelectorAll<HTMLElement>("[data-project-id]"),
+    ]
       .filter((row) => row.dataset.projectId !== drag.id)
-      .map((row) => ({ id: row.dataset.projectId!, rect: row.getBoundingClientRect() }));
-    const at = others.findIndex(({ rect }) => event.clientY < rect.top + rect.height / 2);
+      .map((row) => ({
+        id: row.dataset.projectId!,
+        rect: row.getBoundingClientRect(),
+      }));
+    const at = others.findIndex(
+      ({ rect }) => event.clientY < rect.top + rect.height / 2,
+    );
     const next = others[at];
     const previous = at < 0 ? others.at(-1) : others[at - 1];
     if (!next && !previous) return;
-    const edge = next && previous ? (previous.rect.bottom + next.rect.top) / 2 : next?.rect.top ?? previous!.rect.bottom;
+    const edge =
+      next && previous
+        ? (previous.rect.bottom + next.rect.top) / 2
+        : (next?.rect.top ?? previous!.rect.bottom);
     const before = next?.id ?? null;
-    const line = edge - event.currentTarget.getBoundingClientRect().top + event.currentTarget.scrollTop;
+    const line =
+      edge -
+      event.currentTarget.getBoundingClientRect().top +
+      event.currentTarget.scrollTop;
     if (before !== drag.before) setDrag({ id: drag.id, before, line });
   };
   return {
@@ -173,17 +249,25 @@ function useProjectReorder(shown: readonly ProjectState[]) {
       className: "sidebar-project-list",
       onDragOver: over,
       onDragLeave: (event: DragEvent<HTMLDivElement>) => {
-        if (drag && !event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag({ id: drag.id });
+        if (
+          drag &&
+          !event.currentTarget.contains(event.relatedTarget as Node | null)
+        )
+          setDrag({ id: drag.id });
       },
       onDrop: (event: DragEvent<HTMLDivElement>) => {
         if (!drag) return;
         event.preventDefault();
-        if (drag.before !== undefined) moveSidebarProject(ids, drag.id, drag.before);
+        if (drag.before !== undefined)
+          moveSidebarProject(ids, drag.id, drag.before);
         setDrag(undefined);
       },
       onDragEnd: () => setDrag(undefined),
     },
-    line: drag?.before !== undefined ? <span className="sidebar-drop-line" style={{ top: drag.line }} /> : null,
+    line:
+      drag?.before !== undefined ? (
+        <span className="sidebar-drop-line" style={{ top: drag.line }} />
+      ) : null,
     itemProps: (id: string) => ({
       draggable: true,
       "data-project-id": id,
@@ -194,38 +278,64 @@ function useProjectReorder(shown: readonly ProjectState[]) {
         setDrag({ id });
       },
       onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
-        if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+        if (
+          !event.altKey ||
+          (event.key !== "ArrowUp" && event.key !== "ArrowDown")
+        )
+          return;
         event.preventDefault();
         const at = ids.indexOf(id);
         const up = event.key === "ArrowUp";
         if (up ? at === 0 : at === ids.length - 1) return;
         refocus.current = event.currentTarget;
-        moveSidebarProject(ids, id, up ? ids[at - 1]! : ids[at + 2] ?? null);
+        moveSidebarProject(ids, id, up ? ids[at - 1]! : (ids[at + 2] ?? null));
       },
     }),
   };
 }
 
-type ProjectItemProps = ReturnType<ReturnType<typeof useProjectReorder>["itemProps"]>;
+type ProjectItemProps = ReturnType<
+  ReturnType<typeof useProjectReorder>["itemProps"]
+>;
 
 /** How many projects the list shows. */
-function ProjectListMenu({ visible, placement }: {
+function ProjectListMenu({
+  visible,
+  placement,
+}: {
   visible: VisibleProjects;
   placement: "bottom-end" | "right-start";
 }) {
   const items: MenuEntry[] = [
     { heading: t("sidebar.projectsShown") },
-    ...PROJECT_COUNTS.map((count): MenuEntry => ({ label: t("sidebar.projectCount", { count }), checked: visible === count, onSelect: () => setVisibleProjects(count) })),
-    { label: t("sidebar.projectCountAll"), checked: visible === "all", onSelect: () => setVisibleProjects("all") },
+    ...PROJECT_COUNTS.map((count): MenuEntry => ({
+      label: t("sidebar.projectCount", { count }),
+      checked: visible === count,
+      onSelect: () => setVisibleProjects(count),
+    })),
+    {
+      label: t("sidebar.projectCountAll"),
+      checked: visible === "all",
+      onSelect: () => setVisibleProjects("all"),
+    },
     "separator",
     { heading: t("sidebar.reorderHint") },
   ];
   return (
-    <DropdownMenu placement={placement} items={items} trigger={(props) => (
-      <IconButton {...props} size="sm" className="sidebar-project-menu" label={t("sidebar.projectListMenu")}>
-        <SlidersHorizontal size="md" />
-      </IconButton>
-    )} />
+    <DropdownMenu
+      placement={placement}
+      items={items}
+      trigger={(props) => (
+        <IconButton
+          {...props}
+          size="sm"
+          className="sidebar-project-menu"
+          label={t("sidebar.projectListMenu")}
+        >
+          <SlidersHorizontal size="md" />
+        </IconButton>
+      )}
+    />
   );
 }
 
@@ -233,21 +343,54 @@ function ProjectListMenu({ visible, placement }: {
  * A listed project's mark: its uploaded logo, the default icon it chose, its
  * cover, or else the default template, with the icon centred at the given size.
  */
-function SidebarCover({ project, className, iconSize }: { project: ProjectState; className: string; iconSize: number }) {
+function SidebarCover({
+  project,
+  className,
+  iconSize,
+}: {
+  project: ProjectState;
+  className: string;
+  iconSize: number;
+}) {
   const appearance = project.appearance;
-  const kind = appearance?.logo ? "logo" : appearance?.icon || appearance?.cover === "template" ? undefined : "cover";
+  const kind = appearance?.logo
+    ? "logo"
+    : appearance?.icon || appearance?.cover === "template"
+      ? undefined
+      : "cover";
   const [failedUrl, setFailedUrl] = useState<string>();
   const { url } = useProjectImagePreview(project, kind);
   return (
     <span className={className} aria-hidden="true">
-      {url && url !== failedUrl ? <img src={url} alt="" draggable={false} onError={() => setFailedUrl(url)} /> : <ProjectPlaceholder projectId={project.id} appearance={appearance} size={iconSize} />}
+      {url && url !== failedUrl ? (
+        <img
+          src={url}
+          alt=""
+          draggable={false}
+          onError={() => setFailedUrl(url)}
+        />
+      ) : (
+        <ProjectPlaceholder
+          projectId={project.id}
+          appearance={appearance}
+          size={iconSize}
+        />
+      )}
     </span>
   );
 }
 
 /** The shortcut the app uses for settings. */
 
-function SidebarItem({ icon, label, shortcut: keys, active = false, onClick, button, trailing }: {
+function SidebarItem({
+  icon,
+  label,
+  shortcut: keys,
+  active = false,
+  onClick,
+  button,
+  trailing,
+}: {
   icon: ReactNode;
   label: string;
   /** The keyboard shortcut's keys, shown as keycaps at the end while the sidebar is expanded. */
@@ -259,12 +402,25 @@ function SidebarItem({ icon, label, shortcut: keys, active = false, onClick, but
 }) {
   return (
     <SidebarTip label={label}>
-      <button {...button} type="button" className={`sidebar-item${active ? " is-active" : ""}`}
-        aria-current={active ? "page" : undefined} onClick={onClick}>
-        <span className="sidebar-item-icon" aria-hidden="true">{icon}</span>
+      <button
+        {...button}
+        type="button"
+        className={`sidebar-item${active ? " is-active" : ""}`}
+        aria-current={active ? "page" : undefined}
+        onClick={onClick}
+      >
+        <span className="sidebar-item-icon" aria-hidden="true">
+          {icon}
+        </span>
         <span className="sidebar-item-label">{label}</span>
         {trailing}
-        {keys ? <span className="sidebar-item-shortcut">{keys.map((key) => <Kbd key={key}>{key}</Kbd>)}</span> : null}
+        {keys ? (
+          <span className="sidebar-item-shortcut">
+            {keys.map((key) => (
+              <Kbd key={key}>{key}</Kbd>
+            ))}
+          </span>
+        ) : null}
       </button>
     </SidebarTip>
   );
@@ -272,26 +428,46 @@ function SidebarItem({ icon, label, shortcut: keys, active = false, onClick, but
 
 // Collapsed, an item is only its icon, so its name shows beside it on hover;
 // expanded, a long name cut off by the width shows in full the same way.
-function SidebarTip({ label, children }: { label: string; children: ReactElement<Record<string, unknown>> }) {
+function SidebarTip({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactElement<Record<string, unknown>>;
+}) {
   const { collapsed } = useSidebarPreferences();
   // Collapsed, the label is hidden, so the button carries its name itself.
-  return collapsed
-    ? <Tooltip content={label} placement="right">{cloneElement(children, { "aria-label": label })}</Tooltip>
-    : cloneElement(children, { title: label });
+  return collapsed ? (
+    <Tooltip content={label} placement="right">
+      {cloneElement(children, { "aria-label": label })}
+    </Tooltip>
+  ) : (
+    cloneElement(children, { title: label })
+  );
 }
 
 // The expanded sidebar's right edge: drag or use the arrow keys to resize,
 // double-click to go back to the default width.
 function SidebarResizer({ width }: { width: number }) {
-  const resize = (next: number, persist = true) => setPreferences({ width: clampWidth(next) }, persist);
+  const resize = (next: number, persist = true) =>
+    setPreferences({ width: clampWidth(next) }, persist);
   const stop = () => {
-    if (!document.documentElement.classList.contains("is-resizing-sidebar")) return;
+    if (!document.documentElement.classList.contains("is-resizing-sidebar"))
+      return;
     document.documentElement.classList.remove("is-resizing-sidebar");
     setPreferences({});
   };
   return (
-    <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label={t("sidebar.resize")} tabIndex={0}
-      aria-valuenow={width} aria-valuemin={MIN_WIDTH} aria-valuemax={MAX_WIDTH} title={t("sidebar.resizeHint")}
+    <div
+      className="sidebar-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t("sidebar.resize")}
+      tabIndex={0}
+      aria-valuenow={width}
+      aria-valuemin={MIN_WIDTH}
+      aria-valuemax={MAX_WIDTH}
+      title={t("sidebar.resizeHint")}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0) return;
         event.preventDefault();
@@ -300,31 +476,74 @@ function SidebarResizer({ width }: { width: number }) {
       }}
       onPointerMove={(event) => {
         if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        resize(event.clientX - event.currentTarget.parentElement!.getBoundingClientRect().left, false);
+        resize(
+          event.clientX -
+            event.currentTarget.parentElement!.getBoundingClientRect().left,
+          false,
+        );
       }}
-      onPointerUp={stop} onLostPointerCapture={stop} onDoubleClick={() => resize(DEFAULT_WIDTH)}
+      onPointerUp={stop}
+      onLostPointerCapture={stop}
+      onDoubleClick={() => resize(DEFAULT_WIDTH)}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") resize(width - 16);
         else if (event.key === "ArrowRight") resize(width + 16);
         else return;
         event.preventDefault();
-      }} />
+      }}
+    />
   );
 }
 
 /** Each page's icon, and its filled version while the page is open. */
-const SECTIONS: { page: SidebarPage; label: () => string; icon: IconComponent; activeIcon: IconComponent }[] = [
-  { page: "home", label: () => t("sidebar.home"), icon: House, activeIcon: HouseBold },
-  { page: "projects", label: () => t("sidebar.projects"), icon: FolderWithFiles, activeIcon: FolderWithFilesBold },
-  { page: "library", label: () => t("sidebar.library"), icon: Layers3, activeIcon: Layers3Bold },
-  { page: "community", label: () => t("sidebar.community"), icon: UsersGroupRounded, activeIcon: UsersGroupRoundedBold },
-  { page: "plugins", label: () => t("sidebar.plugins"), icon: Plug, activeIcon: PlugBold },
+const SECTIONS: {
+  page: SidebarPage;
+  label: () => string;
+  icon: IconComponent;
+  activeIcon: IconComponent;
+}[] = [
+  {
+    page: "home",
+    label: () => t("sidebar.home"),
+    icon: House,
+    activeIcon: HouseBold,
+  },
+  {
+    page: "projects",
+    label: () => t("sidebar.projects"),
+    icon: FolderWithFiles,
+    activeIcon: FolderWithFilesBold,
+  },
+  {
+    page: "library",
+    label: () => t("sidebar.library"),
+    icon: Layers3,
+    activeIcon: Layers3Bold,
+  },
+  {
+    page: "community",
+    label: () => t("sidebar.community"),
+    icon: UsersGroupRounded,
+    activeIcon: UsersGroupRoundedBold,
+  },
+  {
+    page: "plugins",
+    label: () => t("sidebar.plugins"),
+    icon: Plug,
+    activeIcon: PlugBold,
+  },
 ];
 
 // The pages' sidebar, flat on the app background: search, the sections, the
 // person's projects in their own order, then the update and the account, whose
 // menu holds settings. It collapses to icons, and its edge drags to resize.
-export function AppSidebar({ active, onNavigate }: { active?: SidebarActive; onNavigate: (page: AppNavigationTarget) => void }) {
+export function AppSidebar({
+  active,
+  onNavigate,
+}: {
+  active?: SidebarActive;
+  onNavigate: (page: AppNavigationTarget) => void;
+}) {
   const { collapsed, width, quickAccessOpen, narrow } = useSidebarPreferences();
   const { projects, visible } = useSidebarProjects(active);
   const shown = shownProjects(projects, visible);
@@ -332,11 +551,16 @@ export function AppSidebar({ active, onNavigate }: { active?: SidebarActive; onN
   const mac = window.ohMyGameDesktop?.platform === "darwin";
   const toggle = () => setPreferences({ collapsed: !collapsed });
   const toggleButton = narrow ? null : (
-    <IconButton size="sm" label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")} onClick={toggle}>
+    <IconButton
+      size="sm"
+      label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+      onClick={toggle}
+    >
       <PanelToggle size="md" />
     </IconButton>
   );
-  const foldQuickAccess = () => setPreferences({ quickAccessOpen: !quickAccessOpen });
+  const foldQuickAccess = () =>
+    setPreferences({ quickAccessOpen: !quickAccessOpen });
 
   return (
     <>
@@ -346,54 +570,113 @@ export function AppSidebar({ active, onNavigate }: { active?: SidebarActive; onN
             the window: the controls, then the toggle. */}
         {mac ? <div className="sidebar-titlebar">{toggleButton}</div> : null}
         <div className="sidebar-head">
-          <button type="button" className="sidebar-brand" aria-label={t("sidebar.brandHome")} onClick={() => onNavigate("home")}>
+          <button
+            type="button"
+            className="sidebar-brand"
+            aria-label={t("sidebar.brandHome")}
+            onClick={() => onNavigate("home")}
+          >
             {/* Collapsed, the logo stands alone above the project icons, at their size as in a project's rail. */}
-            <BrandLogo size={collapsed ? 32 : 22} /><span>OhMyGame</span>
+            <BrandLogo size={collapsed ? 32 : 22} />
+            <span>OhMyGame</span>
           </button>
           {mac || collapsed ? null : toggleButton}
         </div>
         <div className="sidebar-group">
-          {collapsed && !mac && !narrow ? <SidebarItem icon={<PanelToggle size="md" />} label={t("sidebar.expand")} onClick={toggle} /> : null}
-          <SidebarItem icon={<Search size="md" />} label={t("sidebar.search")} shortcut={shortcutKeys("k")} onClick={openCommandMenu} />
+          {collapsed && !mac && !narrow ? (
+            <SidebarItem
+              icon={<PanelToggle size="md" />}
+              label={t("sidebar.expand")}
+              onClick={toggle}
+            />
+          ) : null}
+          <SidebarItem
+            icon={<Search size="md" />}
+            label={t("sidebar.search")}
+            shortcut={shortcutKeys("k")}
+            onClick={openCommandMenu}
+          />
         </div>
         <div className="sidebar-group">
           {/* The library is on its way out: it stays listed only while open. */}
-          {SECTIONS.filter((item) => item.page !== "library" || active === "library").map(({ page, label, icon: Icon, activeIcon: ActiveIcon }) => (
-            <SidebarItem key={page} icon={active === page ? <ActiveIcon size="md" /> : <Icon size="md" />} label={label()} active={active === page}
-              onClick={() => onNavigate(page)} />
+          {SECTIONS.filter(
+            (item) => item.page !== "library" || active === "library",
+          ).map(({ page, label, icon: Icon, activeIcon: ActiveIcon }) => (
+            <SidebarItem
+              key={page}
+              icon={
+                active === page ? <ActiveIcon size="md" /> : <Icon size="md" />
+              }
+              label={label()}
+              active={active === page}
+              onClick={() => onNavigate(page)}
+            />
           ))}
         </div>
         {projects.length ? (
-          <div className={`sidebar-group sidebar-recent${quickAccessOpen ? "" : " is-folded"}`}>
+          <div
+            className={`sidebar-group sidebar-recent${quickAccessOpen ? "" : " is-folded"}`}
+          >
             {/* The heading folds the list. Collapsed, a bare chevron does the
                 same above the icons. */}
             {collapsed ? (
-              <IconButton size="sm" className="sidebar-recent-fold" label={quickAccessOpen ? t("sidebar.hideQuickAccess") : t("sidebar.showQuickAccess")}
-                aria-expanded={quickAccessOpen} onClick={foldQuickAccess}>
-                {quickAccessOpen ? <ChevronUp size="sm" /> : <ChevronDown size="sm" />}
+              <IconButton
+                size="sm"
+                className="sidebar-recent-fold"
+                label={
+                  quickAccessOpen
+                    ? t("sidebar.hideQuickAccess")
+                    : t("sidebar.showQuickAccess")
+                }
+                aria-expanded={quickAccessOpen}
+                onClick={foldQuickAccess}
+              >
+                {quickAccessOpen ? (
+                  <ChevronUp size="sm" />
+                ) : (
+                  <ChevronDown size="sm" />
+                )}
               </IconButton>
             ) : (
               <div className="sidebar-label-row">
-                <button type="button" className="sidebar-label sidebar-label-fold" aria-expanded={quickAccessOpen} onClick={foldQuickAccess}>
-                  {t("sidebar.quickAccess")}<ChevronRight size="xs" className="sidebar-label-caret" />
+                <button
+                  type="button"
+                  className="sidebar-label sidebar-label-fold"
+                  aria-expanded={quickAccessOpen}
+                  onClick={foldQuickAccess}
+                >
+                  {t("sidebar.quickAccess")}
+                  <ChevronRight size="xs" className="sidebar-label-caret" />
                 </button>
                 <ProjectListMenu visible={visible} placement="bottom-end" />
               </div>
             )}
             {quickAccessOpen ? (
               <div {...reorder.listProps}>
-                {shown.map((project) => <QuickAccessProject key={project.id} project={project} collapsed={collapsed}
-                  reorder={reorder.itemProps(project.id)} />)}
+                {shown.map((project) => (
+                  <QuickAccessProject
+                    key={project.id}
+                    project={project}
+                    collapsed={collapsed}
+                    reorder={reorder.itemProps(project.id)}
+                  />
+                ))}
                 {reorder.line}
               </div>
             ) : null}
-            {collapsed && quickAccessOpen ? <ProjectListMenu visible={visible} placement="right-start" /> : null}
+            {collapsed && quickAccessOpen ? (
+              <ProjectListMenu visible={visible} placement="right-start" />
+            ) : null}
           </div>
         ) : null}
         <span className="sidebar-spacer" />
         <div className="sidebar-group">
           <div className="sidebar-account-row">
-            <AccountMenu active={active === "settings"} avatarSize={collapsed ? 28 : 24} onNavigate={onNavigate} />
+            <AccountMenu
+              active={active === "settings"}
+              avatarSize={collapsed ? 28 : 24}
+              onNavigate={onNavigate}
+            />
             <UpdatePill />
           </div>
         </div>
@@ -403,19 +686,55 @@ export function AppSidebar({ active, onNavigate }: { active?: SidebarActive; onN
   );
 }
 
-function QuickAccessProject({ project, collapsed, reorder }: { project: ProjectState; collapsed: boolean; reorder: ProjectItemProps }) {
+function QuickAccessProject({
+  project,
+  collapsed,
+  reorder,
+}: {
+  project: ProjectState;
+  collapsed: boolean;
+  reorder: ProjectItemProps;
+}) {
   const attention = useProjectAttention(project.id);
-  const open = () => { window.location.hash = projectHash(project.id); };
+  const open = () => {
+    window.location.hash = projectHash(project.id);
+  };
   const button = { ...reorder, "aria-description": attentionLabel(attention) };
   const mark = <ProjectAttentionMark attention={attention} />;
-  if (!collapsed) return <SidebarItem icon={<SidebarCover project={project} className="sidebar-cover" iconSize={12} />}
-    label={project.name} onClick={open} button={button} trailing={mark} />;
-  return <SidebarTip label={project.name}>
-    <button {...button} type="button" className="sidebar-app" aria-label={project.name} onClick={open}>
-      <SidebarCover project={project} className="sidebar-app-cover" iconSize={18} />
-      {mark}
-    </button>
-  </SidebarTip>;
+  if (!collapsed)
+    return (
+      <SidebarItem
+        icon={
+          <SidebarCover
+            project={project}
+            className="sidebar-cover"
+            iconSize={12}
+          />
+        }
+        label={project.name}
+        onClick={open}
+        button={button}
+        trailing={mark}
+      />
+    );
+  return (
+    <SidebarTip label={project.name}>
+      <button
+        {...button}
+        type="button"
+        className="sidebar-app"
+        aria-label={project.name}
+        onClick={open}
+      >
+        <SidebarCover
+          project={project}
+          className="sidebar-app-cover"
+          iconSize={18}
+        />
+        {mark}
+      </button>
+    </SidebarTip>
+  );
 }
 
 const HOVER_OPEN = 220;
@@ -433,23 +752,50 @@ export interface RailConversations {
 export function editedAgo(value: string, now = Date.now()): string {
   const seconds = Math.round((new Date(value).getTime() - now) / 1000);
   const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
-  for (const [unit, size] of [["year", 31_536_000], ["month", 2_592_000], ["day", 86_400], ["hour", 3_600], ["minute", 60]] as const) {
-    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  for (const [unit, size] of [
+    ["year", 31_536_000],
+    ["month", 2_592_000],
+    ["day", 86_400],
+    ["hour", 3_600],
+    ["minute", 60],
+  ] as const) {
+    if (Math.abs(seconds) >= size)
+      return format.format(Math.round(seconds / size), unit);
   }
   return format.format(0, "second");
 }
 
 // A project in the rail.
-function RailProject({ project, open, conversations, reorder }: {
+function RailProject({
+  project,
+  open,
+  conversations,
+  reorder,
+}: {
   project: ProjectState;
   open: (hash: string) => void;
   conversations?: RailConversations;
   reorder: ProjectItemProps;
 }) {
-  return <RailConversationsItem projectId={project.id} name={project.name} updatedAt={project.updatedAt}
-    cover={<SidebarCover project={project} className="sidebar-app-cover" iconSize={18} />}
-    hash={projectHash(project.id)} conversationHash={(id) => conversationHash(project.id, id)}
-    open={open} conversations={conversations} reorder={reorder} />;
+  return (
+    <RailConversationsItem
+      projectId={project.id}
+      name={project.name}
+      updatedAt={project.updatedAt}
+      cover={
+        <SidebarCover
+          project={project}
+          className="sidebar-app-cover"
+          iconSize={18}
+        />
+      }
+      hash={projectHash(project.id)}
+      conversationHash={(id) => conversationHash(project.id, id)}
+      open={open}
+      conversations={conversations}
+      reorder={reorder}
+    />
+  );
 }
 
 // An item in a full-window rail that holds a project: a game's, or a plugin's
@@ -457,7 +803,18 @@ function RailProject({ project, open, conversations, reorder }: {
 // between them, or to another item, is one move. From the keyboard, the right
 // arrow opens the list and the arrows move through it; the left arrow or Escape
 // goes back to the icon.
-export function RailConversationsItem({ projectId, name, updatedAt, cover, hash, conversationHash: hashOf, open: openProject, conversations, reorder, className = "" }: {
+export function RailConversationsItem({
+  projectId,
+  name,
+  updatedAt,
+  cover,
+  hash,
+  conversationHash: hashOf,
+  open: openProject,
+  conversations,
+  reorder,
+  className = "",
+}: {
   projectId: string;
   name: string;
   /** When it last changed, as an ISO date. */
@@ -490,15 +847,21 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
   useEffect(() => {
     if (!open || active) return;
     let disposed = false;
-    void listConversations(projectId).then((next) => {
-      if (!disposed) setLoaded(next);
-    }).catch(() => undefined);
+    void listConversations(projectId)
+      .then((next) => {
+        if (!disposed) setLoaded(next);
+      })
+      .catch(() => undefined);
     return () => {
       disposed = true;
     };
   }, [open, active, projectId]);
   const focusInside = () => !!body.current?.contains(document.activeElement);
-  const menuItems = () => [...(body.current?.querySelectorAll<HTMLButtonElement>(".rail-popover-item") ?? [])];
+  const menuItems = () => [
+    ...(body.current?.querySelectorAll<HTMLButtonElement>(
+      ".rail-popover-item",
+    ) ?? []),
+  ];
   useEffect(() => {
     if (!open || !focusFirst.current) return;
     const first = menuItems()[0];
@@ -510,7 +873,10 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
     window.clearTimeout(timer.current);
     // The pointer leaving doesn't close a list the keyboard is in.
     if (!next && focusInside()) return;
-    timer.current = window.setTimeout(() => setOpen(next), next ? HOVER_OPEN : HOVER_CLOSE);
+    timer.current = window.setTimeout(
+      () => setOpen(next),
+      next ? HOVER_OPEN : HOVER_CLOSE,
+    );
   };
   // Closing now also drops a pending hover, which would open it again. Focus
   // inside the list goes back to the icon.
@@ -527,8 +893,16 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
   };
   return (
     <>
-      <button {...reorder} ref={anchor} type="button" className={`sidebar-app${active ? " is-active" : ""}${className ? ` ${className}` : ""}`} aria-label={name}
-        aria-description={attentionLabel(attention)} aria-current={active ? "page" : undefined} aria-haspopup="dialog" aria-expanded={open}
+      <button
+        {...reorder}
+        ref={anchor}
+        type="button"
+        className={`sidebar-app${active ? " is-active" : ""}${className ? ` ${className}` : ""}`}
+        aria-label={name}
+        aria-description={attentionLabel(attention)}
+        aria-current={active ? "page" : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => {
           close();
           if (!active) openProject(hash);
@@ -537,7 +911,8 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
           close();
           reorder?.onDragStart(event);
         }}
-        onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}
+        onMouseEnter={() => hover(true)}
+        onMouseLeave={() => hover(false)}
         onKeyDown={(event) => {
           reorder?.onKeyDown(event);
           if (event.key !== "ArrowRight") return;
@@ -549,18 +924,34 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
         }}
         onBlur={(event) => {
           // Leaving before the list loaded cancels moving into it.
-          if (!focusFirst.current || body.current?.contains(event.relatedTarget as Node | null)) return;
+          if (
+            !focusFirst.current ||
+            body.current?.contains(event.relatedTarget as Node | null)
+          )
+            return;
           close();
-        }}>
+        }}
+      >
         {cover}
         <ProjectAttentionMark attention={attention} />
       </button>
-      <Popover open={open} onClose={close} anchor={anchor} placement="right-start" className="rail-popover"
-        label={t("sidebar.projectConversations", { name })}>
-        <div ref={body} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}
+      <Popover
+        open={open}
+        onClose={close}
+        anchor={anchor}
+        placement="right-start"
+        className="rail-popover"
+        label={t("sidebar.projectConversations", { name })}
+      >
+        <div
+          ref={body}
+          onMouseEnter={() => hover(true)}
+          onMouseLeave={() => hover(false)}
           onKeyDown={(event) => {
             const list = menuItems();
-            const at = list.indexOf(document.activeElement as HTMLButtonElement);
+            const at = list.indexOf(
+              document.activeElement as HTMLButtonElement,
+            );
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               const step = event.key === "ArrowDown" ? 1 : -1;
               list[(at + step + list.length) % list.length]?.focus();
@@ -570,23 +961,42 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
           }}
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
-            if (next && (body.current?.contains(next) || anchor.current?.contains(next))) return;
+            if (
+              next &&
+              (body.current?.contains(next) || anchor.current?.contains(next))
+            )
+              return;
             close();
-          }}>
+          }}
+        >
           <div className="rail-popover-head">
             <strong>{name}</strong>
-            <small>{t("sidebar.editedAgo", { time: editedAgo(updatedAt) })}</small>
+            <small>
+              {t("sidebar.editedAgo", { time: editedAgo(updatedAt) })}
+            </small>
           </div>
-          {[...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((item) => (
-            <RailConversationButton key={item.id} projectId={projectId} item={item} current={item.id === conversations?.current}
-              onClick={() => pick(item.id)} />
-          ))}
+          {[...items]
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .map((item) => (
+              <RailConversationButton
+                key={item.id}
+                projectId={projectId}
+                item={item}
+                current={item.id === conversations?.current}
+                onClick={() => pick(item.id)}
+              />
+            ))}
           {conversations ? (
-            <button type="button" className="rail-popover-item rail-popover-new" onClick={() => {
-              close();
-              conversations.onNew();
-            }}>
-              <CirclePlus size="sm" /><span>{t("projectShell.newConversation")}</span>
+            <button
+              type="button"
+              className="rail-popover-item rail-popover-new"
+              onClick={() => {
+                close();
+                conversations.onNew();
+              }}
+            >
+              <CirclePlus size="sm" />
+              <span>{t("projectShell.newConversation")}</span>
             </button>
           ) : null}
         </div>
@@ -595,20 +1005,32 @@ export function RailConversationsItem({ projectId, name, updatedAt, cover, hash,
   );
 }
 
-function RailConversationButton({ projectId, item, current, onClick }: {
+function RailConversationButton({
+  projectId,
+  item,
+  current,
+  onClick,
+}: {
   projectId: string;
   item: ConversationSummary;
   current: boolean;
   onClick: () => void;
 }) {
   const attention = useProjectAttention(projectId, item.id);
-  return <button type="button" className={`rail-popover-item${current ? " is-current" : ""}`}
-    aria-current={current ? "true" : undefined} aria-description={attentionLabel(attention)} onClick={onClick}>
-    <MessageCircle size="sm" />
-    <span>{item.title}</span>
-    <ProjectAttentionMark attention={attention} />
-    <small>{editedAgo(item.updatedAt)}</small>
-  </button>;
+  return (
+    <button
+      type="button"
+      className={`rail-popover-item${current ? " is-current" : ""}`}
+      aria-current={current ? "true" : undefined}
+      aria-description={attentionLabel(attention)}
+      onClick={onClick}
+    >
+      <MessageCircle size="sm" />
+      <span>{item.title}</span>
+      <ProjectAttentionMark attention={attention} />
+      <small>{editedAgo(item.updatedAt)}</small>
+    </button>
+  );
 }
 
 // Inside a project the app's sections step aside: the rail keeps the way home,
@@ -616,7 +1038,13 @@ function RailConversationButton({ projectId, item, current, onClick }: {
 // search and the account. The pages' sidebar comes back on the way out.
 // `onLeave` runs before anything here leaves the project, so the project can
 // save first.
-export function ProjectRail({ projectId, project, conversations, onNavigate, onLeave }: {
+export function ProjectRail({
+  projectId,
+  project,
+  conversations,
+  onNavigate,
+  onLeave,
+}: {
   projectId: string;
   /** The open project; listed after the others while it is past the chosen count. */
   project?: ProjectState;
@@ -627,21 +1055,43 @@ export function ProjectRail({ projectId, project, conversations, onNavigate, onL
   const { projects, visible } = useSidebarProjects();
   const listed = shownProjects(projects, visible);
   const current = project ?? projects.find((item) => item.id === projectId);
-  const shown = !current || listed.some((item) => item.id === current.id) ? listed : [...listed, current];
+  const shown =
+    !current || listed.some((item) => item.id === current.id)
+      ? listed
+      : [...listed, current];
   const reorder = useProjectReorder(shown);
-  const openHash = (hash: string) => onLeave(() => { window.location.hash = hash; });
+  const openHash = (hash: string) =>
+    onLeave(() => {
+      window.location.hash = hash;
+    });
   return (
-    <AppRail label={t("sidebar.projectNavigation")} onNavigate={onNavigate} onLeave={onLeave}>
+    <AppRail
+      label={t("sidebar.projectNavigation")}
+      onNavigate={onNavigate}
+      onLeave={onLeave}
+    >
       <div {...reorder.listProps}>
         {shown.map((item) => (
-          <RailProject key={item.id} project={item} open={openHash} reorder={reorder.itemProps(item.id)}
-            conversations={item.id === projectId ? conversations : undefined} />
+          <RailProject
+            key={item.id}
+            project={item}
+            open={openHash}
+            reorder={reorder.itemProps(item.id)}
+            conversations={item.id === projectId ? conversations : undefined}
+          />
         ))}
         {reorder.line}
       </div>
-      {projects.length ? <ProjectListMenu visible={visible} placement="right-start" /> : null}
+      {projects.length ? (
+        <ProjectListMenu visible={visible} placement="right-start" />
+      ) : null}
       <Tooltip content={t("sidebar.newProject")} placement="right-start">
-        <button type="button" className="sidebar-app sidebar-app-new" aria-label={t("sidebar.newProject")} onClick={(event) => openNewGame({ from: event.currentTarget })}>
+        <button
+          type="button"
+          className="sidebar-app sidebar-app-new"
+          aria-label={t("sidebar.newProject")}
+          onClick={(event) => openNewGame({ from: event.currentTarget })}
+        >
           <CirclePlus size="md" />
         </button>
       </Tooltip>
@@ -653,20 +1103,31 @@ export function ProjectRail({ projectId, project, conversations, onNavigate, onL
  * The narrow rail of a full-window workspace: the way home, the workspace's
  * own items, then search and the account.
  */
-export function AppRail({ label, onNavigate, onLeave = (go) => go(), children }: {
+export function AppRail({
+  label,
+  onNavigate,
+  onLeave = (go) => go(),
+  children,
+}: {
   label: string;
   onNavigate: (page: AppNavigationTarget) => void;
   onLeave?: (go: () => void) => void;
   children: ReactNode;
 }) {
-  const leaveTo = (page: AppNavigationTarget) => onLeave(() => onNavigate(page));
+  const leaveTo = (page: AppNavigationTarget) =>
+    onLeave(() => onNavigate(page));
   return (
     <nav className="sidebar project-rail" aria-label={label}>
       {/* The rail's corner of the title bar, under the macOS window controls. */}
       <div className="sidebar-titlebar" />
       <div className="sidebar-head">
         <Tooltip content={t("sidebar.home")} placement="right-start">
-          <button type="button" className="sidebar-brand" aria-label={t("sidebar.brandHome")} onClick={() => leaveTo("home")}>
+          <button
+            type="button"
+            className="sidebar-brand"
+            aria-label={t("sidebar.brandHome")}
+            onClick={() => leaveTo("home")}
+          >
             {/* the size of the project icons below it */}
             <BrandLogo size={32} />
           </button>
@@ -675,7 +1136,11 @@ export function AppRail({ label, onNavigate, onLeave = (go) => go(), children }:
       <div className="sidebar-group sidebar-recent">{children}</div>
       <span className="sidebar-spacer" />
       <div className="sidebar-group">
-        <SidebarItem icon={<Search size="md" />} label={t("sidebar.search")} onClick={openCommandMenu} />
+        <SidebarItem
+          icon={<Search size="md" />}
+          label={t("sidebar.search")}
+          onClick={openCommandMenu}
+        />
         <div className="sidebar-account-row">
           <AccountMenu active={false} avatarSize={28} onNavigate={leaveTo} />
           <UpdatePill />
@@ -691,40 +1156,101 @@ function openSettings(section: "account" | "about"): void {
 
 // The account at the foot of the sidebar: your avatar and name, or Sign in
 // while signed out. Its menu holds settings either way.
-function AccountMenu({ active, avatarSize, onNavigate }: { active: boolean; avatarSize: number; onNavigate: (page: AppNavigationTarget) => void }) {
+function AccountMenu({
+  active,
+  avatarSize,
+  onNavigate,
+}: {
+  active: boolean;
+  avatarSize: number;
+  onNavigate: (page: AppNavigationTarget) => void;
+}) {
   const auth = useAuth();
-  const signedIn = auth.state.status === "signed-in" ? auth.state.user : undefined;
+  const signedIn =
+    auth.state.status === "signed-in" ? auth.state.user : undefined;
   const loading = auth.state.status === "loading";
-  const name = signedIn?.name ?? (loading ? t("sidebar.loadingAccount") : t("common.signIn"));
-  const settings: MenuEntry = { label: t("common.settings"), icon: <Settings size="md" />, shortcut: shortcut(","), onSelect: () => onNavigate("settings") };
-  const about: MenuEntry = { label: t("sidebar.about"), icon: <InfoCircle size="md" />, onSelect: () => openSettings("about") };
-  const items: MenuEntry[] = signedIn ? [
-    settings,
-    { label: t("sidebar.account"), icon: <UserRound size="md" />, onSelect: () => openSettings("account") },
-    // The games you published, to edit or unpublish.
-    { label: t("community.myGames"), icon: <Gamepad2 size="md" />, onSelect: () => { window.location.hash = communityProfileHash(signedIn.id); } },
-    "separator",
-    about,
-  ] : [
-    // Signed out, the menu leads with signing in; settings stay one step away.
-    { label: t("sidebar.signIn"), icon: <LogIn size="md" />, disabled: loading, onSelect: auth.openSignIn },
-    settings,
-    "separator",
-    about,
-  ];
+  const name =
+    signedIn?.name ??
+    (loading ? t("sidebar.loadingAccount") : t("common.signIn"));
+  const settings: MenuEntry = {
+    label: t("common.settings"),
+    icon: <Settings size="md" />,
+    shortcut: shortcut(","),
+    onSelect: () => onNavigate("settings"),
+  };
+  const about: MenuEntry = {
+    label: t("sidebar.about"),
+    icon: <InfoCircle size="md" />,
+    onSelect: () => openSettings("about"),
+  };
+  const items: MenuEntry[] = signedIn
+    ? [
+        settings,
+        {
+          label: t("sidebar.account"),
+          icon: <UserRound size="md" />,
+          onSelect: () => openSettings("account"),
+        },
+        // The games you published, to edit or unpublish.
+        {
+          label: t("community.myGames"),
+          icon: <Gamepad2 size="md" />,
+          onSelect: () => {
+            window.location.hash = communityProfileHash(signedIn.id);
+          },
+        },
+        "separator",
+        about,
+      ]
+    : [
+        // Signed out, the menu leads with signing in; settings stay one step away.
+        {
+          label: t("sidebar.signIn"),
+          icon: <LogIn size="md" />,
+          disabled: loading,
+          onSelect: auth.openSignIn,
+        },
+        settings,
+        "separator",
+        about,
+      ];
   return (
-    <DropdownMenu placement="top-start" items={items} trigger={(props) => (
-      <button type="button" {...props} className={`sidebar-account${active ? " is-active" : ""}`} title={signedIn?.email ?? name}>
-        {signedIn ? (
-          <span className="sidebar-avatar" style={{ width: avatarSize, height: avatarSize }}>
-            <UserAvatar className="sidebar-avatar-image" name={signedIn.name} avatarUrl={signedIn.avatarUrl} />
+    <DropdownMenu
+      placement="top-start"
+      items={items}
+      trigger={(props) => (
+        <button
+          type="button"
+          {...props}
+          className={`sidebar-account${active ? " is-active" : ""}`}
+          title={signedIn?.email ?? name}
+        >
+          {signedIn ? (
+            <span
+              className="sidebar-avatar"
+              style={{ width: avatarSize, height: avatarSize }}
+            >
+              <UserAvatar
+                className="sidebar-avatar-image"
+                name={signedIn.name}
+                avatarUrl={signedIn.avatarUrl}
+              />
+            </span>
+          ) : (
+            <span
+              className="sidebar-guest"
+              style={{ width: avatarSize, height: avatarSize }}
+              aria-hidden="true"
+            >
+              <UserRound size="md" />
+            </span>
+          )}
+          <span className="sidebar-item-label">
+            <strong>{name}</strong>
           </span>
-        ) : (
-          <span className="sidebar-guest" style={{ width: avatarSize, height: avatarSize }} aria-hidden="true"><UserRound size="md" /></span>
-        )}
-        <span className="sidebar-item-label"><strong>{name}</strong></span>
-      </button>
-    )} />
+        </button>
+      )}
+    />
   );
 }
 
@@ -737,27 +1263,57 @@ function UpdatePill() {
   if (!status || !updates) return null;
   if (status.type === "downloading") {
     return (
-      <div className="sidebar-update-progress" role="progressbar" aria-label={t("sidebar.downloadingUpdate")}
+      <div
+        className="sidebar-update-progress"
+        role="progressbar"
+        aria-label={t("sidebar.downloadingUpdate")}
         title={t("sidebar.downloadProgress", { percent: status.percent })}
-        aria-valuenow={status.percent} aria-valuemin={0} aria-valuemax={100}>
-        <span className="sidebar-update-fill" style={{ width: `${status.percent}%` }} />
+        aria-valuenow={status.percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span
+          className="sidebar-update-fill"
+          style={{ width: `${status.percent}%` }}
+        />
         <span className="sidebar-update-percent">{status.percent}%</span>
       </div>
     );
   }
-  const action = status.type === "available"
-    ? { icon: <ArrowDownToLine size="sm" />, name: t("sidebar.update"), label: t("sidebar.updateTo", { version: status.version }), run: () => void updates.download() }
-    : status.type === "ready"
-      ? { icon: <RefreshCw size="sm" />, name: t("sidebar.restart"), label: t("sidebar.restartToUpdate"), run: () => void updates.install() }
-      : status.type === "error"
-        ? { icon: <DangerCircle size="sm" />, name: t("sidebar.updateIssue"), label: t("sidebar.updateFailed"), run: () => openSettings("about") }
-        : undefined;
+  const action =
+    status.type === "available"
+      ? {
+          icon: <ArrowDownToLine size="sm" />,
+          name: t("sidebar.update"),
+          label: t("sidebar.updateTo", { version: status.version }),
+          run: () => void updates.download(),
+        }
+      : status.type === "ready"
+        ? {
+            icon: <RefreshCw size="sm" />,
+            name: t("sidebar.restart"),
+            label: t("sidebar.restartToUpdate"),
+            run: () => void updates.install(),
+          }
+        : status.type === "error"
+          ? {
+              icon: <DangerCircle size="sm" />,
+              name: t("sidebar.updateIssue"),
+              label: t("sidebar.updateFailed"),
+              run: () => openSettings("about"),
+            }
+          : undefined;
   if (status.type === "installing") {
     // Nothing to click: the app is closing to put the update in place.
     return (
       <SidebarTip label={installingText()}>
-        <span className="sidebar-update is-busy" role="status" aria-label={t("sidebar.installingUpdate")}>
-          <Spinner size="sm" /><span>{t("sidebar.installingUpdate")}</span>
+        <span
+          className="sidebar-update is-busy"
+          role="status"
+          aria-label={t("sidebar.installingUpdate")}
+        >
+          <Spinner size="sm" />
+          <span>{t("sidebar.installingUpdate")}</span>
         </span>
       </SidebarTip>
     );
@@ -765,9 +1321,14 @@ function UpdatePill() {
   if (!action) return null;
   return (
     <SidebarTip label={action.label}>
-      <button type="button" className={`sidebar-update${status.type === "error" ? " is-warning" : ""}`}
-        aria-label={action.label} onClick={action.run}>
-        {action.icon}<span>{action.name}</span>
+      <button
+        type="button"
+        className={`sidebar-update${status.type === "error" ? " is-warning" : ""}`}
+        aria-label={action.label}
+        onClick={action.run}
+      >
+        {action.icon}
+        <span>{action.name}</span>
       </button>
     </SidebarTip>
   );

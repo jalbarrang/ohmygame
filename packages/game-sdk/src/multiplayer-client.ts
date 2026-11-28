@@ -34,8 +34,17 @@ import {
   type TurnCommand,
   type TurnCommandResult,
 } from "./multiplayer-protocol.js";
-import { isOhMyGameError, OhMyGameError, type OhMyGameErrorCode } from "./errors.js";
-import { browserStorage, GuestIdentity, serviceRequest, type IdentityProvider } from "./identity.js";
+import {
+  isOhMyGameError,
+  OhMyGameError,
+  type OhMyGameErrorCode,
+} from "./errors.js";
+import {
+  browserStorage,
+  GuestIdentity,
+  serviceRequest,
+  type IdentityProvider,
+} from "./identity.js";
 import type { ClientAction, ClientInput, ClientMoves } from "./define-game.js";
 import { compileGame, tickMsOf, type GameAdapter } from "./rules.js";
 import {
@@ -55,7 +64,11 @@ import { PING_INTERVAL_MS, TickClock, TickPacer } from "./pacing.js";
 import { OwnPrediction } from "./prediction.js";
 import { offerPlaytestSnapshot } from "./playtest.js";
 
-export { Smoother, type SmoothingMode, type SmoothingOptions } from "./smoothing.js";
+export {
+  Smoother,
+  type SmoothingMode,
+  type SmoothingOptions,
+} from "./smoothing.js";
 
 /**
  * Inputs that change send early, before the next tick's send, at most this often on average
@@ -66,7 +79,12 @@ const EARLY_SENDS_PER_SECOND = 4;
 const EARLY_SENDS_BURST = 2;
 
 export type MultiplayerConnectionStatus =
-  "idle" | "connecting" | "connected" | "reconnecting" | "closed" | "error";
+  | "idle"
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "closed"
+  | "error";
 export interface MultiplayerClientOptions {
   manifest: MultiplayerManifestConfig;
   /**
@@ -159,7 +177,8 @@ export class MultiplayerClient<Game = unknown> {
   readonly moves: ClientMoves<Game> = new Proxy({} as ClientMoves<Game>, {
     get: (_target, name) =>
       typeof name === "string"
-        ? (args?: Record<string, unknown>) => this.sendCommand("action", { ...args, action: name })
+        ? (args?: Record<string, unknown>) =>
+            this.sendCommand("action", { ...args, action: name })
         : undefined,
   });
   private readonly client: RoomTransport;
@@ -185,11 +204,15 @@ export class MultiplayerClient<Game = unknown> {
   private roomTickMs = DEFAULT_TICK_MS;
   /** Where the service's tick falls, so input and owner states reach it just before it. */
   private readonly tickClock = new TickClock(() => this.roomTickMs);
-  private readonly inputPacer = new TickPacer(this.tickClock, () => this.roomTickMs, () => {
-    if (!this.latestInput) return false;
-    this.flushInput();
-    return true;
-  });
+  private readonly inputPacer = new TickPacer(
+    this.tickClock,
+    () => this.roomTickMs,
+    () => {
+      if (!this.latestInput) return false;
+      this.flushInput();
+      return true;
+    },
+  );
   private pingTimer?: ReturnType<typeof setInterval>;
   /** The input the page last sent, so a change can go out before the next tick's send. */
   private sentInput?: RealtimeInput;
@@ -240,12 +263,18 @@ export class MultiplayerClient<Game = unknown> {
       (!Number.isFinite(options.connectionTimeoutMs) ||
         options.connectionTimeoutMs <= 0)
     )
-      throw new OhMyGameError("invalid_option", "connectionTimeoutMs must be positive.");
+      throw new OhMyGameError(
+        "invalid_option",
+        "connectionTimeoutMs must be positive.",
+      );
     // Only owner rooms connect pages directly. Elsewhere the option is ignored, so a game
     // whose deployment stops being an owner one still connects through the service.
-    const p2p = options.manifest.adapterId === OWNER_ADAPTER_ID ? options.p2p : undefined;
+    const p2p =
+      options.manifest.adapterId === OWNER_ADAPTER_ID ? options.p2p : undefined;
     if (options.p2p && !p2p)
-      console.warn("p2p is for owner deployments; this game connects through the service only.");
+      console.warn(
+        "p2p is for owner deployments; this game connects through the service only.",
+      );
     if (p2p) {
       this.mesh = new PeerMesh(
         {
@@ -253,7 +282,8 @@ export class MultiplayerClient<Game = unknown> {
           playerId: () => this.saved?.playerId,
           state: (from, packet) => this.owner?.direct(from, packet),
           message: (from, packet) => {
-            if (isOwnerEmit(packet)) this.deliverMessage(from, packet.id, packet.message);
+            if (isOwnerEmit(packet))
+              this.deliverMessage(from, packet.id, packet.message);
           },
         },
         p2p === true ? {} : p2p,
@@ -262,14 +292,23 @@ export class MultiplayerClient<Game = unknown> {
     if (options.manifest.adapterId === OWNER_ADAPTER_ID)
       this.owner = new OwnerSession({
         send: (type, value) => this.room?.send(type, value),
-        ...(this.mesh ? { sendDirect: (packet) => this.mesh!.sendState(packet) } : {}),
+        ...(this.mesh
+          ? { sendDirect: (packet) => this.mesh!.sendState(packet) }
+          : {}),
         show: () => this.showOwner(),
         playerId: () => this.saved?.playerId,
         tickMs: () => this.tickMs,
         clock: this.tickClock,
       });
-    const runsRules = options.manifest.adapterId === HOST_ADAPTER_ID || options.manifest.adapterId === LOCKSTEP_ADAPTER_ID;
-    if (!runsRules && options.manifest.mode === "realtime" && options.manifest.adapterId !== OWNER_ADAPTER_ID && options.rules !== undefined)
+    const runsRules =
+      options.manifest.adapterId === HOST_ADAPTER_ID ||
+      options.manifest.adapterId === LOCKSTEP_ADAPTER_ID;
+    if (
+      !runsRules &&
+      options.manifest.mode === "realtime" &&
+      options.manifest.adapterId !== OWNER_ADAPTER_ID &&
+      options.rules !== undefined
+    )
       this.prediction = this.predictionFor(options.rules);
     if (runsRules) {
       if (options.rules === undefined)
@@ -279,20 +318,37 @@ export class MultiplayerClient<Game = unknown> {
         );
       let adapter: GameAdapter;
       try {
-        adapter = compileGame(options.rules as Parameters<typeof compileGame>[0]);
+        adapter = compileGame(
+          options.rules as Parameters<typeof compileGame>[0],
+        );
       } catch (cause) {
-        throw new OhMyGameError("invalid_option", `The game's rules are invalid: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+        throw new OhMyGameError(
+          "invalid_option",
+          `The game's rules are invalid: ${cause instanceof Error ? cause.message : String(cause)}`,
+          { cause },
+        );
       }
       if (adapter.mode !== options.manifest.mode)
-        throw new OhMyGameError("invalid_option", `The game's rules are ${adapter.mode}, but the deployment is ${options.manifest.mode}. Run multiplayer_setup again.`);
+        throw new OhMyGameError(
+          "invalid_option",
+          `The game's rules are ${adapter.mode}, but the deployment is ${options.manifest.mode}. Run multiplayer_setup again.`,
+        );
       if (options.manifest.adapterId === LOCKSTEP_ADAPTER_ID) {
         // Every page must step the rules at the tick the service numbers frames at.
         if (tickMsOf(adapter) !== options.manifest.tickMs || adapter.playerView)
-          throw new OhMyGameError("invalid_option", "The game's rules changed since its multiplayer deployment was set up. Run multiplayer_setup again.");
-        this.lockstep = { adapter, runner: new LockstepRunner(adapter, this.lockstepHooks()) };
-      } else this.hostRules = { adapter, playerView: hasPlayerView(options.rules) };
+          throw new OhMyGameError(
+            "invalid_option",
+            "The game's rules changed since its multiplayer deployment was set up. Run multiplayer_setup again.",
+          );
+        this.lockstep = {
+          adapter,
+          runner: new LockstepRunner(adapter, this.lockstepHooks()),
+        };
+      } else
+        this.hostRules = { adapter, playerView: hasPlayerView(options.rules) };
     }
-    this.client = options.transport ?? colyseusClient(options.manifest.serverUrl);
+    this.client =
+      options.transport ?? colyseusClient(options.manifest.serverUrl);
     this.storage = options.storage ?? browserStorage();
     this.guest = new GuestIdentity({
       serverUrl: options.manifest.serverUrl,
@@ -378,7 +434,13 @@ export class MultiplayerClient<Game = unknown> {
     if (this.prediction) return this.fromService ?? this.current;
     const round = this.lockstep?.runner.current;
     const base = this.fromService;
-    if (!round || !base || base.state.phase !== "playing" || this.current?.state.phase !== "playing") return this.current;
+    if (
+      !round ||
+      !base ||
+      base.state.phase !== "playing" ||
+      this.current?.state.phase !== "playing"
+    )
+      return this.current;
     return { ...base, state: mergeHostState(round, base.state) };
   }
   /**
@@ -394,18 +456,24 @@ export class MultiplayerClient<Game = unknown> {
         status: this.status,
         roomId: this.roomId,
         roomCode: this.roomCode,
-        ...(shown && state ? {
-          sequence: shown.sequence,
-          confirmedSequence: this.confirmed?.sequence,
-          phase: state.phase,
-          ownerId: state.ownerId,
-          currentPlayerId: state.currentPlayerId,
-          winnerPlayerId: state.winnerPlayerId,
-          ...(state.winnerPlayerIds ? { winnerPlayerIds: state.winnerPlayerIds } : {}),
-          ...(state.hostPlayerId ? { hostPlayerId: state.hostPlayerId } : {}),
-          players: state.players,
-          ...(state.game ? { game: state.game } : {}),
-        } : {}),
+        ...(shown && state
+          ? {
+              sequence: shown.sequence,
+              confirmedSequence: this.confirmed?.sequence,
+              phase: state.phase,
+              ownerId: state.ownerId,
+              currentPlayerId: state.currentPlayerId,
+              winnerPlayerId: state.winnerPlayerId,
+              ...(state.winnerPlayerIds
+                ? { winnerPlayerIds: state.winnerPlayerIds }
+                : {}),
+              ...(state.hostPlayerId
+                ? { hostPlayerId: state.hostPlayerId }
+                : {}),
+              players: state.players,
+              ...(state.game ? { game: state.game } : {}),
+            }
+          : {}),
       },
     };
   }
@@ -430,22 +498,41 @@ export class MultiplayerClient<Game = unknown> {
    */
   async quickPlay(options: { displayName?: string } = {}): Promise<void> {
     if (this.options.manifest.roomPolicy !== "drop-in")
-      throw new OhMyGameError("unsupported", "Quick play needs a drop-in deployment. Create or join a room instead.");
+      throw new OhMyGameError(
+        "unsupported",
+        "Quick play needs a drop-in deployment. Create or join a room instead.",
+      );
     this.displayName = options.displayName;
     await this.connect(async () => {
       const join = this.joinOptions(options);
-      for (const delay of [...(this.options.roomLimitRetryMs ?? [1000, 2000]), undefined]) {
+      for (const delay of [
+        ...(this.options.roomLimitRetryMs ?? [1000, 2000]),
+        undefined,
+      ]) {
         try {
-          return await this.client.joinOrCreate(multiplayerRoomType(this.options.manifest), join);
+          return await this.client.joinOrCreate(
+            multiplayerRoomType(this.options.manifest),
+            join,
+          );
         } catch (cause) {
-          const full = isRecord(cause) && cause.code === MULTIPLAYER_ROOM_LIMIT_CODE;
+          const full =
+            isRecord(cause) && cause.code === MULTIPLAYER_ROOM_LIMIT_CODE;
           if (full && delay === undefined)
-            throw new OhMyGameError("room_limit", cause instanceof Error ? cause.message : "The multiplayer service is full.", { cause });
+            throw new OhMyGameError(
+              "room_limit",
+              cause instanceof Error
+                ? cause.message
+                : "The multiplayer service is full.",
+              { cause },
+            );
           if (!full) throw cause;
           await new Promise((resolve) => setTimeout(resolve, delay));
         }
       }
-      throw new OhMyGameError("room_limit", "Quick play could not find a room.");
+      throw new OhMyGameError(
+        "room_limit",
+        "Quick play could not find a room.",
+      );
     });
   }
   async joinRoom(
@@ -495,7 +582,10 @@ export class MultiplayerClient<Game = unknown> {
       !this.current ||
       !this.saved
     )
-      throw new OhMyGameError("not_connected", "The multiplayer room is not connected.");
+      throw new OhMyGameError(
+        "not_connected",
+        "The multiplayer room is not connected.",
+      );
     if (this.saved.pending.length >= 32)
       throw new OhMyGameError("busy", "Wait for pending commands to finish.");
     const value: TurnCommand = {
@@ -529,13 +619,23 @@ export class MultiplayerClient<Game = unknown> {
     this.latestInput = input;
     // A changed input, such as a key just pressed, goes out now rather than at the next
     // tick's send, as long as the early-send allowance lasts.
-    if (this.inputPacer.running && !sameJson(input, this.sentInput) && this.earlySend() && this.inputPacer.hurry()) this.earlySends--;
+    if (
+      this.inputPacer.running &&
+      !sameJson(input, this.sentInput) &&
+      this.earlySend() &&
+      this.inputPacer.hurry()
+    )
+      this.earlySends--;
     else this.inputPacer.wake();
   }
   /** Whether an early send is allowed now; refills EARLY_SENDS_PER_SECOND, up to EARLY_SENDS_BURST. */
   private earlySend(): boolean {
     const now = performance.now();
-    this.earlySends = Math.min(EARLY_SENDS_BURST, this.earlySends + ((now - this.earlySendsAt) * EARLY_SENDS_PER_SECOND) / 1000);
+    this.earlySends = Math.min(
+      EARLY_SENDS_BURST,
+      this.earlySends +
+        ((now - this.earlySendsAt) * EARLY_SENDS_PER_SECOND) / 1000,
+    );
     this.earlySendsAt = now;
     return this.earlySends >= 1;
   }
@@ -555,11 +655,18 @@ export class MultiplayerClient<Game = unknown> {
    * own keys. Throws invalid_option for anything else, or outside an owner deployment.
    */
   setState(state: Record<string, unknown>): void {
-    if (!this.owner) throw new OhMyGameError("invalid_option", "setState is for owner deployments.");
+    if (!this.owner)
+      throw new OhMyGameError(
+        "invalid_option",
+        "setState is for owner deployments.",
+      );
     try {
       this.owner.setState(state);
     } catch (cause) {
-      throw new OhMyGameError("invalid_option", cause instanceof Error ? cause.message : "The state is invalid.");
+      throw new OhMyGameError(
+        "invalid_option",
+        cause instanceof Error ? cause.message : "The state is invalid.",
+      );
     }
   }
   /**
@@ -569,7 +676,11 @@ export class MultiplayerClient<Game = unknown> {
    * gets it. Resolves true when the service applied them, false otherwise.
    */
   updateShared(changes: OwnerSharedChange[]): Promise<boolean> {
-    if (!this.owner) throw new OhMyGameError("invalid_option", "updateShared is for owner deployments.");
+    if (!this.owner)
+      throw new OhMyGameError(
+        "invalid_option",
+        "updateShared is for owner deployments.",
+      );
     return this.owner.updateShared(changes);
   }
   /**
@@ -583,57 +694,95 @@ export class MultiplayerClient<Game = unknown> {
    * ROOM_MESSAGES_PER_SECOND.
    */
   emit(message: Record<string, unknown>): boolean {
-    if (!isOwnerMessage(message)) throw new OhMyGameError("invalid_option", "A message must be a small plain object of JSON data.");
+    if (!isOwnerMessage(message))
+      throw new OhMyGameError(
+        "invalid_option",
+        "A message must be a small plain object of JSON data.",
+      );
     if (!this.room || this.status !== "connected") return false;
     const second = Math.floor(Date.now() / 1000);
-    this.messagesSent = this.messagesSent.second === second ? { second, count: this.messagesSent.count + 1 } : { second, count: 1 };
+    this.messagesSent =
+      this.messagesSent.second === second
+        ? { second, count: this.messagesSent.count + 1 }
+        : { second, count: 1 };
     if (this.messagesSent.count > ROOM_MESSAGES_PER_SECOND)
-      throw new OhMyGameError("rate_limited", `A player may send at most ${ROOM_MESSAGES_PER_SECOND} messages a second.`);
-    const emitted: OwnerEmit = { id: `${Date.now().toString(36)}.${(this.messageCount++).toString(36)}`, message };
+      throw new OhMyGameError(
+        "rate_limited",
+        `A player may send at most ${ROOM_MESSAGES_PER_SECOND} messages a second.`,
+      );
+    const emitted: OwnerEmit = {
+      id: `${Date.now().toString(36)}.${(this.messageCount++).toString(36)}`,
+      message,
+    };
     this.mesh?.sendMessage(emitted);
     this.room.send("owner.emit", emitted);
     return true;
   }
   /** Owner rooms: ends the round with these winners; the first page to say so decides. */
   finishRound(winners: string[]): void {
-    if (!this.owner) throw new OhMyGameError("invalid_option", "finishRound is for owner deployments.");
+    if (!this.owner)
+      throw new OhMyGameError(
+        "invalid_option",
+        "finishRound is for owner deployments.",
+      );
     this.room?.send("owner.finish", { winners });
   }
   /** Passes a message on once, whichever path brought it first. */
-  private deliverMessage(from: string, id: string, message: Record<string, unknown>): void {
+  private deliverMessage(
+    from: string,
+    id: string,
+    message: Record<string, unknown>,
+  ): void {
     const key = `${from} ${id}`;
     if (this.delivered.has(key)) return;
     this.delivered.add(key);
     // Copies arrive within moments of each other; older IDs need not be kept.
-    if (this.delivered.size > 512) this.delivered.delete(this.delivered.values().next().value!);
+    if (this.delivered.size > 512)
+      this.delivered.delete(this.delivered.values().next().value!);
     this.callbacks.onMessage?.(from, message);
   }
   /** Connects straight to the room's connected players, and drops those who left. */
   private updatePeers(): void {
     if (!this.mesh) return;
     const players = this.room ? (this.fromService?.state.players ?? []) : [];
-    this.mesh.update(players.filter((player) => player.connected).map((player) => player.playerId));
+    this.mesh.update(
+      players
+        .filter((player) => player.connected)
+        .map((player) => player.playerId),
+    );
   }
   /** Shows an owner round: the room's seats and phase, with every player's state and the shared data. */
   private showOwner(): void {
     this.updatePeers();
     const base = this.fromService;
     if (!this.owner?.active || !base || base.state.phase !== "playing") return;
-    this.current = { ...base, state: { ...base.state, game: this.owner.game() } };
+    this.current = {
+      ...base,
+      state: { ...base.state, game: this.owner.game() },
+    };
     this.callbacks.onSnapshot?.(this.current);
   }
   sendAction(action: ClientAction<Game>): boolean {
     if (!isRealtimeAction(action))
-      throw new OhMyGameError("invalid_option", "An action must be a small plain object of JSON data.");
+      throw new OhMyGameError(
+        "invalid_option",
+        "An action must be a small plain object of JSON data.",
+      );
     if (!this.room || this.status !== "connected") return false;
     const local = this.localLoop();
     if (local) {
       try {
-        if (!this.hostRules!.adapter.validateAction) throw new Error("This game takes no actions.");
+        if (!this.hostRules!.adapter.validateAction)
+          throw new Error("This game takes no actions.");
         this.hostRules!.adapter.validateAction(action, local.playerId);
         local.loop.action(local.playerId, action);
       } catch (cause) {
-        this.error(new OhMyGameError("request_failed", cause instanceof Error ? cause.message : "The action is invalid."));
+        this.error(
+          new OhMyGameError(
+            "request_failed",
+            cause instanceof Error ? cause.message : "The action is invalid.",
+          ),
+        );
       }
       return true;
     }
@@ -644,7 +793,12 @@ export class MultiplayerClient<Game = unknown> {
         if (!validateAction) throw new Error("This game takes no actions.");
         validateAction(action, this.saved?.playerId ?? "");
       } catch (cause) {
-        this.error(new OhMyGameError("request_failed", cause instanceof Error ? cause.message : "The action is invalid."));
+        this.error(
+          new OhMyGameError(
+            "request_failed",
+            cause instanceof Error ? cause.message : "The action is invalid.",
+          ),
+        );
         return true;
       }
     }
@@ -663,19 +817,35 @@ export class MultiplayerClient<Game = unknown> {
         this.hostRules!.adapter.validateInput?.(input, local.playerId);
         local.loop.input(local.playerId, input);
       } catch (cause) {
-        this.error(new OhMyGameError("request_failed", cause instanceof Error ? cause.message : "The input is invalid."));
+        this.error(
+          new OhMyGameError(
+            "request_failed",
+            cause instanceof Error ? cause.message : "The input is invalid.",
+          ),
+        );
       }
       return;
     }
     if (this.lockstep) {
       try {
-        this.lockstep.adapter.validateInput?.(input, this.saved?.playerId ?? "");
+        this.lockstep.adapter.validateInput?.(
+          input,
+          this.saved?.playerId ?? "",
+        );
       } catch (cause) {
-        this.error(new OhMyGameError("request_failed", cause instanceof Error ? cause.message : "The input is invalid."));
+        this.error(
+          new OhMyGameError(
+            "request_failed",
+            cause instanceof Error ? cause.message : "The input is invalid.",
+          ),
+        );
         return;
       }
       // For the frame this page shows it in, which runs ahead of the service.
-      this.room.send("lockstep.input", this.lockstep.runner.input(this.inputId++, input));
+      this.room.send(
+        "lockstep.input",
+        this.lockstep.runner.input(this.inputId++, input),
+      );
       return;
     }
     const inputId = this.inputId++;
@@ -692,18 +862,33 @@ export class MultiplayerClient<Game = unknown> {
    */
   private predictionFor(rules: unknown): OwnPrediction | undefined {
     let adapter: GameAdapter;
-    if (isRecord(rules) && typeof rules.step === "function" && rules.mode === "realtime") adapter = rules as unknown as GameAdapter;
+    if (
+      isRecord(rules) &&
+      typeof rules.step === "function" &&
+      rules.mode === "realtime"
+    )
+      adapter = rules as unknown as GameAdapter;
     else {
       try {
         adapter = compileGame(rules as Parameters<typeof compileGame>[0]);
       } catch (cause) {
-        throw new OhMyGameError("invalid_option", `The game's rules are invalid: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+        throw new OhMyGameError(
+          "invalid_option",
+          `The game's rules are invalid: ${cause instanceof Error ? cause.message : String(cause)}`,
+          { cause },
+        );
       }
       if (adapter.mode !== "realtime")
-        throw new OhMyGameError("invalid_option", "The game's rules are turn-based, but the deployment is realtime.");
+        throw new OhMyGameError(
+          "invalid_option",
+          "The game's rules are turn-based, but the deployment is realtime.",
+        );
     }
     if (adapter.playerView || adapter.viewFor) return undefined;
-    return new OwnPrediction(adapter, { playerId: () => this.saved?.playerId, tickMs: () => this.roomTickMs });
+    return new OwnPrediction(adapter, {
+      playerId: () => this.saved?.playerId,
+      tickMs: () => this.roomTickMs,
+    });
   }
   /** Shows this player's predicted moves on the room's latest seats and phase. */
   private showPredicted(): void {
@@ -718,10 +903,13 @@ export class MultiplayerClient<Game = unknown> {
     return {
       show: (state: MultiplayerSnapshot["state"]) => this.showLockstep(state),
       finish: (report: unknown) => this.room?.send("lockstep.finish", report),
-      checkpoint: (report: unknown) => this.room?.send("lockstep.checkpoint", report),
+      checkpoint: (report: unknown) =>
+        this.room?.send("lockstep.checkpoint", report),
       // The first connected seat reports checkpoints; every page can tell which that is.
       reporter: () => {
-        const first = this.fromService?.state.players.find((player) => player.connected);
+        const first = this.fromService?.state.players.find(
+          (player) => player.connected,
+        );
         return !!first && first.playerId === this.saved?.playerId;
       },
       resync: () => this.room?.send("sync"),
@@ -745,7 +933,9 @@ export class MultiplayerClient<Game = unknown> {
    */
   private localLoop(): { loop: HostLoop; playerId: string } | undefined {
     const playerId = this.saved?.playerId;
-    return this.hostingRoom && this.hostLoop?.phase === "playing" && playerId ? { loop: this.hostLoop, playerId } : undefined;
+    return this.hostingRoom && this.hostLoop?.phase === "playing" && playerId
+      ? { loop: this.hostLoop, playerId }
+      : undefined;
   }
   /**
    * Shows a tick of this player's own loop at once, as the service will once the tick has
@@ -755,7 +945,13 @@ export class MultiplayerClient<Game = unknown> {
   private showHosted(room: Room, state: MultiplayerSnapshot["state"]): void {
     const base = this.fromService;
     // A round starts when the service says so; until then the game shows the service's room.
-    if (this.room !== room || !base || base.state.phase !== "playing" || !this.hostRules) return;
+    if (
+      this.room !== room ||
+      !base ||
+      base.state.phase !== "playing" ||
+      !this.hostRules
+    )
+      return;
     let shown = mergeHostState(state, base.state);
     const { viewFor } = this.hostRules.adapter;
     if (this.hostRules.playerView && viewFor) {
@@ -776,11 +972,14 @@ export class MultiplayerClient<Game = unknown> {
     if (this.options.manifest.roomPolicy !== "drop-in" || this.disposed) return;
     clearTimeout(this.mergeTimer);
     const interval = this.options.mergeCheckMs ?? 5000;
-    this.mergeTimer = setTimeout(() => {
-      void this.checkMerge().finally(() => {
-        if (this.room) this.scheduleMerge();
-      });
-    }, interval * (0.5 + Math.random()));
+    this.mergeTimer = setTimeout(
+      () => {
+        void this.checkMerge().finally(() => {
+          if (this.room) this.scheduleMerge();
+        });
+      },
+      interval * (0.5 + Math.random()),
+    );
   }
   private stopMerge(): void {
     clearTimeout(this.mergeTimer);
@@ -788,22 +987,38 @@ export class MultiplayerClient<Game = unknown> {
     this.aloneSince = undefined;
   }
   private alone(): boolean {
-    const connected = this.current?.state.players.filter((player) => player.connected) ?? [];
-    return connected.length === 1 && connected[0]!.playerId === this.saved?.playerId;
+    const connected =
+      this.current?.state.players.filter((player) => player.connected) ?? [];
+    return (
+      connected.length === 1 && connected[0]!.playerId === this.saved?.playerId
+    );
   }
   private async checkMerge(): Promise<void> {
-    if (this.merging || this.busy || this.disposed || !this.room || this.status !== "connected") return;
+    if (
+      this.merging ||
+      this.busy ||
+      this.disposed ||
+      !this.room ||
+      this.status !== "connected"
+    )
+      return;
     if (!this.alone()) {
       this.aloneSince = undefined;
       return;
     }
     this.aloneSince ??= Date.now();
-    if (Date.now() - this.aloneSince < (this.options.mergeCheckMs ?? 5000)) return;
+    if (Date.now() - this.aloneSince < (this.options.mergeCheckMs ?? 5000))
+      return;
     const here = this.room.roomId;
     let target: PublicMultiplayerRoom | undefined;
     try {
       target = (await this.publicRooms())
-        .filter((room) => room.roomId !== here && room.clients > 0 && room.clients < room.maxClients)
+        .filter(
+          (room) =>
+            room.roomId !== here &&
+            room.clients > 0 &&
+            room.clients < room.maxClients,
+        )
         .sort((left, right) => right.clients - left.clients)[0];
     } catch {
       return; // An unreachable room list leaves the player where they are.
@@ -839,7 +1054,11 @@ export class MultiplayerClient<Game = unknown> {
    * A host's loop and lockstep frames keep their own time.
    */
   private pacesToServiceTick(): boolean {
-    return this.options.manifest.mode === "realtime" && !this.lockstep && !this.hostRules;
+    return (
+      this.options.manifest.mode === "realtime" &&
+      !this.lockstep &&
+      !this.hostRules
+    );
   }
   private startPinging(): void {
     if (this.pingTimer || !this.pacesToServiceTick()) return;
@@ -853,7 +1072,8 @@ export class MultiplayerClient<Game = unknown> {
       `/v1/games/${encodeURIComponent(gameId)}/rooms?deploymentId=${encodeURIComponent(deploymentId)}`,
     );
     const value: unknown = await response.json();
-    if (!Array.isArray(value)) throw new OhMyGameError("invalid_response", "Invalid public room list.");
+    if (!Array.isArray(value))
+      throw new OhMyGameError("invalid_response", "Invalid public room list.");
     return value.filter(
       (room): room is PublicMultiplayerRoom =>
         isRecord(room) &&
@@ -992,11 +1212,14 @@ export class MultiplayerClient<Game = unknown> {
         tickMsOf(rules.adapter),
         rules.playerView,
         (state, views) => {
-          if (this.room === room) room.send("host.state", { state, ...(views ? { views } : {}) });
+          if (this.room === room)
+            room.send("host.state", { state, ...(views ? { views } : {}) });
         },
         (state) => this.showHosted(room, state),
       );
-      this.hostLoop.start(value.state as unknown as MultiplayerSnapshot["state"]);
+      this.hostLoop.start(
+        value.state as unknown as MultiplayerSnapshot["state"],
+      );
     }
     if (active !== this.hostingRoom) {
       this.hostingRoom = active;
@@ -1016,32 +1239,66 @@ export class MultiplayerClient<Game = unknown> {
     if (!rules) return;
     room.onMessage("host", (value: unknown) => this.setHosting(room, value));
     room.onMessage("host.request", (value: unknown) => {
-      if (!this.hostingRoom || !isRecord(value) || typeof value.requestId !== "string" || !isRecord(value.state)) return;
-      const reply = runHostRequest(rules.adapter, value as unknown as HostRequest, rules.playerView);
+      if (
+        !this.hostingRoom ||
+        !isRecord(value) ||
+        typeof value.requestId !== "string" ||
+        !isRecord(value.state)
+      )
+        return;
+      const reply = runHostRequest(
+        rules.adapter,
+        value as unknown as HostRequest,
+        rules.playerView,
+      );
       // The realtime loop carries on from what the rules just decided.
       if (reply.state) this.hostLoop?.start(reply.state);
       room.send("host.reply", reply);
     });
     room.onMessage("host.sync", (value: unknown) => {
-      if (isRecord(value) && isRecord(value.state)) this.hostLoop?.sync(value.state as unknown as MultiplayerSnapshot["state"]);
+      if (isRecord(value) && isRecord(value.state))
+        this.hostLoop?.sync(
+          value.state as unknown as MultiplayerSnapshot["state"],
+        );
     });
     room.onMessage("host.input", (value: unknown) => {
-      if (!this.hostLoop || !isRecord(value) || typeof value.playerId !== "string" || !isRecord(value.input)) return;
+      if (
+        !this.hostLoop ||
+        !isRecord(value) ||
+        typeof value.playerId !== "string" ||
+        !isRecord(value.input)
+      )
+        return;
       try {
         rules.adapter.validateInput?.(value.input, value.playerId);
         this.hostLoop.input(value.playerId, value.input);
       } catch (cause) {
-        room.send("host.inputError", { playerId: value.playerId, message: cause instanceof Error ? cause.message : "The input is invalid." });
+        room.send("host.inputError", {
+          playerId: value.playerId,
+          message:
+            cause instanceof Error ? cause.message : "The input is invalid.",
+        });
       }
     });
     room.onMessage("host.action", (value: unknown) => {
-      if (!this.hostLoop || !isRecord(value) || typeof value.playerId !== "string" || !isRecord(value.action)) return;
+      if (
+        !this.hostLoop ||
+        !isRecord(value) ||
+        typeof value.playerId !== "string" ||
+        !isRecord(value.action)
+      )
+        return;
       try {
-        if (!rules.adapter.validateAction) throw new Error("This game takes no actions.");
+        if (!rules.adapter.validateAction)
+          throw new Error("This game takes no actions.");
         rules.adapter.validateAction(value.action, value.playerId);
         this.hostLoop.action(value.playerId, value.action);
       } catch (cause) {
-        room.send("host.inputError", { playerId: value.playerId, message: cause instanceof Error ? cause.message : "The action is invalid." });
+        room.send("host.inputError", {
+          playerId: value.playerId,
+          message:
+            cause instanceof Error ? cause.message : "The action is invalid.",
+        });
       }
     });
   }
@@ -1050,23 +1307,37 @@ export class MultiplayerClient<Game = unknown> {
     this.bindHost(room);
     // Each player gets their own snapshot, so rules can keep a hand or a role private.
     room.onMessage("snapshot", (value: unknown) => this.receiveSnapshot(value));
-    room.onMessage("snapshot.delta", (value: unknown) => this.receiveDelta(value));
-    room.onMessage("lockstep.sync", (value: unknown) => this.lockstep?.runner.sync(value));
-    room.onMessage("lockstep.frame", (value: unknown) => this.lockstep?.runner.receive(value));
+    room.onMessage("snapshot.delta", (value: unknown) =>
+      this.receiveDelta(value),
+    );
+    room.onMessage("lockstep.sync", (value: unknown) =>
+      this.lockstep?.runner.sync(value),
+    );
+    room.onMessage("lockstep.frame", (value: unknown) =>
+      this.lockstep?.runner.receive(value),
+    );
     room.onMessage("pong", (value: unknown) => {
       this.lockstep?.runner.pong(value);
       this.tickClock.pong(value);
     });
-    room.onMessage("lockstep.early", (value: unknown) => this.lockstep?.runner.receiveEarly(value));
+    room.onMessage("lockstep.early", (value: unknown) =>
+      this.lockstep?.runner.receiveEarly(value),
+    );
     room.onMessage("owner.sync", (value: unknown) => this.owner?.sync(value));
     room.onMessage("owner.frame", (value: unknown) => this.owner?.frame(value));
-    room.onMessage("owner.shared", (value: unknown) => this.owner?.sharedUpdate(value));
-    room.onMessage("owner.shared.result", (value: unknown) => this.owner?.sharedResult(value));
+    room.onMessage("owner.shared", (value: unknown) =>
+      this.owner?.sharedUpdate(value),
+    );
+    room.onMessage("owner.shared.result", (value: unknown) =>
+      this.owner?.sharedResult(value),
+    );
     room.onMessage("owner.message", (value: unknown) => {
-      if (isOwnerMessageEvent(value)) this.deliverMessage(value.from, value.id, value.message);
+      if (isOwnerMessageEvent(value))
+        this.deliverMessage(value.from, value.id, value.message);
     });
     room.onMessage("p2p.signal", (value: unknown) => {
-      if (isRecord(value) && typeof value.from === "string") void this.mesh?.receive(value.from, value.data);
+      if (isRecord(value) && typeof value.from === "string")
+        void this.mesh?.receive(value.from, value.data);
     });
     room.onMessage("ready", (value: unknown) => {
       if (!isRecord(value) || typeof value.playerId !== "string" || !this.saved)
@@ -1134,7 +1405,10 @@ export class MultiplayerClient<Game = unknown> {
     });
     room.onError((_code, message) =>
       this.error(
-        new OhMyGameError("request_failed", message ?? "The multiplayer room reported an error."),
+        new OhMyGameError(
+          "request_failed",
+          message ?? "The multiplayer room reported an error.",
+        ),
       ),
     );
     room.onLeave((code, reason) => {
@@ -1155,7 +1429,12 @@ export class MultiplayerClient<Game = unknown> {
       this.setStatus("closed");
       if (reason) this.error(new OhMyGameError("connection_closed", reason));
       else if (code === 4002)
-        this.error(new OhMyGameError("connection_closed", "The multiplayer service closed the connection. Join again to keep playing."));
+        this.error(
+          new OhMyGameError(
+            "connection_closed",
+            "The multiplayer service closed the connection. Join again to keep playing.",
+          ),
+        );
     });
   }
   private receiveSnapshot(value: unknown): void {
@@ -1183,7 +1462,12 @@ export class MultiplayerClient<Game = unknown> {
     if (value.sequence < (this.fromService?.sequence ?? -1)) return;
     this.awaitingSnapshot = false;
     // A realtime room the service runs sends its snapshots on its tick.
-    if (this.pacesToServiceTick() && !this.owner && value.state.phase === "playing") this.tickClock.arrived();
+    if (
+      this.pacesToServiceTick() &&
+      !this.owner &&
+      value.state.phase === "playing"
+    )
+      this.tickClock.arrived();
     this.fromService = value;
     this.updatePeers();
     const first = !this.current;
@@ -1191,7 +1475,14 @@ export class MultiplayerClient<Game = unknown> {
     // service sends back, about a round trip later, so the game keeps showing those. That
     // includes a round their rules just ended, which a late tick must not seem to reopen.
     const shown = this.current?.state.phase;
-    if (!first && value.state.phase === "playing" && this.hostingRoom && this.hostLoop?.phase === shown && (shown === "playing" || shown === "finished")) return;
+    if (
+      !first &&
+      value.state.phase === "playing" &&
+      this.hostingRoom &&
+      this.hostLoop?.phase === shown &&
+      (shown === "playing" || shown === "finished")
+    )
+      return;
     if (this.lockstep && value.state.phase === "playing") {
       // The room keeps no game while a lockstep round plays: this page's own run has it.
       const round = this.lockstep.runner.shown;
@@ -1227,11 +1518,18 @@ export class MultiplayerClient<Game = unknown> {
       }
       if (state) {
         const { acks: _acks, ...rest } = base;
-        this.receiveSnapshot({ ...rest, sequence: value.sequence, serverTime: value.serverTime, state, ...(value.acks ? { acks: value.acks } : {}) });
+        this.receiveSnapshot({
+          ...rest,
+          sequence: value.sequence,
+          serverTime: value.serverTime,
+          state,
+          ...(value.acks ? { acks: value.acks } : {}),
+        });
         return;
       }
     }
-    if (value.sequence <= (base?.sequence ?? -1) || this.awaitingSnapshot) return;
+    if (value.sequence <= (base?.sequence ?? -1) || this.awaitingSnapshot)
+      return;
     this.awaitingSnapshot = true;
     this.room.send("snapshot.request");
   }
@@ -1240,15 +1538,25 @@ export class MultiplayerClient<Game = unknown> {
     roomCode?: string;
   }): JoinRoomOptions {
     const { gameId, deploymentId } = this.options.manifest;
-    return { gameId, deploymentId, protocolVersion: MULTIPLAYER_PROTOCOL_VERSION, ...options };
+    return {
+      gameId,
+      deploymentId,
+      protocolVersion: MULTIPLAYER_PROTOCOL_VERSION,
+      ...options,
+    };
   }
   private async token(): Promise<string> {
     const policy = this.options.manifest.authPolicy;
     const account =
-      policy === "anonymous" ? undefined : await this.options.identity?.getToken();
+      policy === "anonymous"
+        ? undefined
+        : await this.options.identity?.getToken();
     if (account) return account;
     if (policy === "account-required")
-      throw new OhMyGameError("sign_in_required", "Sign in with your OhMyGame account before joining.");
+      throw new OhMyGameError(
+        "sign_in_required",
+        "Sign in with your OhMyGame account before joining.",
+      );
     return this.guest.getToken();
   }
   private async resolveRoom(roomCode: string): Promise<string> {
@@ -1297,10 +1605,18 @@ export class MultiplayerClient<Game = unknown> {
 }
 
 /** Errors from Colyseus or the browser keep their message under a stable code. */
-function toOhMyGameError(cause: unknown, code: OhMyGameErrorCode): OhMyGameError {
+function toOhMyGameError(
+  cause: unknown,
+  code: OhMyGameErrorCode,
+): OhMyGameError {
   if (isOhMyGameError(cause)) return cause;
-  if (isRecord(cause) && cause.code === MULTIPLAYER_PROTOCOL_UNSUPPORTED_CODE) code = "protocol_unsupported";
-  return new OhMyGameError(code, cause instanceof Error ? cause.message : String(cause), { cause });
+  if (isRecord(cause) && cause.code === MULTIPLAYER_PROTOCOL_UNSUPPORTED_CODE)
+    code = "protocol_unsupported";
+  return new OhMyGameError(
+    code,
+    cause instanceof Error ? cause.message : String(cause),
+    { cause },
+  );
 }
 
 /**
@@ -1318,8 +1634,14 @@ function toOhMyGameError(cause: unknown, code: OhMyGameErrorCode): OhMyGameError
 function preconnect(url: string): void {
   if (typeof document === "undefined" || !document.head) return;
   const origin = new URL(url).origin;
-  for (const link of document.head.querySelectorAll<HTMLLinkElement>('link[rel="preconnect"]'))
-    if (link.href.replace(/\/$/, "") === origin && link.crossOrigin === "anonymous") return;
+  for (const link of document.head.querySelectorAll<HTMLLinkElement>(
+    'link[rel="preconnect"]',
+  ))
+    if (
+      link.href.replace(/\/$/, "") === origin &&
+      link.crossOrigin === "anonymous"
+    )
+      return;
   const link = document.createElement("link");
   link.rel = "preconnect";
   link.href = origin;
@@ -1331,7 +1653,10 @@ function colyseusClient(serverUrl: string): ColyseusClient {
   client.http.options.credentials = "omit";
   return client;
 }
-export type MultiplayerOptions = Omit<MultiplayerClientOptions, "manifest" | "identity" | "allowLocalhost">;
+export type MultiplayerOptions = Omit<
+  MultiplayerClientOptions,
+  "manifest" | "identity" | "allowLocalhost"
+>;
 
 /**
  * A client for one player's room connection, from the game that init returned. Game is the
@@ -1344,9 +1669,17 @@ export function createMultiplayerClient<Game = unknown>(
   options: MultiplayerOptions & { rules?: Game } = {},
 ): MultiplayerClient<Game> {
   if (!game.multiplayer)
-    throw new OhMyGameError("not_configured", "This game has no multiplayer deployment in manifest.json.");
+    throw new OhMyGameError(
+      "not_configured",
+      "This game has no multiplayer deployment in manifest.json.",
+    );
   return new MultiplayerClient<Game>(
-    { ...options, manifest: game.multiplayer, identity: game.identity, allowLocalhost: game.allowLocalhost },
+    {
+      ...options,
+      manifest: game.multiplayer,
+      identity: game.identity,
+      allowLocalhost: game.allowLocalhost,
+    },
     callbacks,
   );
 }

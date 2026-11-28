@@ -57,7 +57,10 @@ export class OmgElement extends HTMLElement {
   constructor() {
     super();
     const type = /** @type {typeof OmgElement} */ (this.constructor);
-    const root = this.attachShadow({ mode: "open", delegatesFocus: type.delegatesFocus });
+    const root = this.attachShadow({
+      mode: "open",
+      delegatesFocus: type.delegatesFocus,
+    });
     root.adoptedStyleSheets = [BASE, ...type.styles];
     root.innerHTML = type.template;
   }
@@ -69,18 +72,29 @@ export class OmgElement extends HTMLElement {
 
   connectedCallback() {
     const type = /** @type {typeof OmgElement} */ (this.constructor);
-    if (type.deprecated) warnOnce(`<${this.localName}> is deprecated: ${type.deprecated}`);
-    for (const name of Object.keys(type.deprecatedAttributes)) if (this.hasAttribute(name)) this.#warnAttribute(name);
+    if (type.deprecated)
+      warnOnce(`<${this.localName}> is deprecated: ${type.deprecated}`);
+    for (const name of Object.keys(type.deprecatedAttributes))
+      if (this.hasAttribute(name)) this.#warnAttribute(name);
     this.update();
   }
 
   attributeChangedCallback(name, _previous, value) {
-    if (value !== null && Object.hasOwn(/** @type {typeof OmgElement} */ (this.constructor).deprecatedAttributes, name)) this.#warnAttribute(name);
+    if (
+      value !== null &&
+      Object.hasOwn(
+        /** @type {typeof OmgElement} */ (this.constructor)
+          .deprecatedAttributes,
+        name,
+      )
+    )
+      this.#warnAttribute(name);
     if (this.isConnected) this.update();
   }
 
   #warnAttribute(name) {
-    const reason = /** @type {typeof OmgElement} */ (this.constructor).deprecatedAttributes[name];
+    const reason = /** @type {typeof OmgElement} */ (this.constructor)
+      .deprecatedAttributes[name];
     warnOnce(`<${this.localName}>'s ${name} is deprecated: ${reason}`);
   }
 
@@ -98,7 +112,9 @@ export function text(element, value) {
 export function filled(slot) {
   return slot
     .assignedNodes({ flatten: true })
-    .some((node) => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim());
+    .some(
+      (node) => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim(),
+    );
 }
 
 /** Defines a component once, so a page may load the components twice. */

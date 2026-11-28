@@ -1,5 +1,12 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, writeFile, stat, realpath, rm } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  writeFile,
+  stat,
+  realpath,
+  rm,
+} from "node:fs/promises";
 import path from "node:path";
 import type {
   SessionManager,
@@ -25,7 +32,11 @@ import {
   type AgentAccountProfileStatus,
 } from "../../shared/agent-runtimes.js";
 import type { SkillCatalogItem } from "../agent.js";
-import type { EffectiveMcpConfig, McpGuard, PluginMcpHost } from "../plugin-mcp-host.js";
+import type {
+  EffectiveMcpConfig,
+  McpGuard,
+  PluginMcpHost,
+} from "../plugin-mcp-host.js";
 import {
   agentRuntimeDefinition,
   agentRuntimeIds,
@@ -47,16 +58,28 @@ import {
   runCli,
   type AuthProbe,
 } from "./discovery.js";
-import { agentEnvironment, loginShellPath, systemConfigDirectory } from "./environment.js";
+import {
+  agentEnvironment,
+  loginShellPath,
+  systemConfigDirectory,
+} from "./environment.js";
 import { AgentProcess, stopAgentProcesses } from "./process.js";
 import {
   recoverAgentProcesses,
   recoverAgentDirectories,
 } from "./process-recovery.js";
-import { NativeCodingSession, type NativeDriver, type NativeTurnSink } from "./native-session.js";
+import {
+  NativeCodingSession,
+  type NativeDriver,
+  type NativeTurnSink,
+} from "./native-session.js";
 import type { HostedToolHooks } from "../tool-hooks.js";
 import { ToolBridge } from "./tool-bridge.js";
-import type { DriverContext, HttpBridgeHandlers, SaveGeneratedImage } from "./driver-context.js";
+import type {
+  DriverContext,
+  HttpBridgeHandlers,
+  SaveGeneratedImage,
+} from "./driver-context.js";
 import { AgentRuntimeSettingsStore } from "./settings.js";
 import { ClaudeCodeDriver } from "./claude-code.js";
 import { CodexAppServer } from "./codex-app-server.js";
@@ -203,11 +226,20 @@ export class AgentRuntimeService {
         await readFile(path.join(this.#root, "limits.json"), "utf8"),
       ) as Record<string, unknown>;
       const current = stored.version === LIMITS_VERSION;
-      const reports = current && stored.limits && typeof stored.limits === "object" ? stored.limits as Record<string, unknown> : stored;
+      const reports =
+        current && stored.limits && typeof stored.limits === "object"
+          ? (stored.limits as Record<string, unknown>)
+          : stored;
       for (const [id, limits] of Object.entries(reports)) {
-        const known = isAgentRuntimeId(id) || ACCOUNT_RUNTIME_IDS.some((runtime) => id.startsWith(`${runtime}:`));
+        const known =
+          isAgentRuntimeId(id) ||
+          ACCOUNT_RUNTIME_IDS.some((runtime) => id.startsWith(`${runtime}:`));
         // Before version 2, System default reported for whichever folder OhMyGame was launched with.
-        if (known && Array.isArray(limits) && (current || !isAccountRuntimeId(id)))
+        if (
+          known &&
+          Array.isArray(limits) &&
+          (current || !isAccountRuntimeId(id))
+        )
           this.#limits.set(id, limits.filter(isUsageLimit));
       }
     } catch {
@@ -267,7 +299,11 @@ export class AgentRuntimeService {
 
   /** Media can use Codex's sign-in without enabling it as a conversation agent. */
   async codexImageConnection(recheck = false) {
-    const binary = await resolveBinary("codex-cli", this.settings.get("codex-cli").binaryPath, recheck);
+    const binary = await resolveBinary(
+      "codex-cli",
+      this.settings.get("codex-cli").binaryPath,
+      recheck,
+    );
     if (!binary) return undefined;
     const probe = await this.#probe("codex-cli", binary, recheck, "system");
     return {
@@ -283,14 +319,17 @@ export class AgentRuntimeService {
     recheck = false,
     profileId?: string,
   ): Promise<AgentRuntimeStatus> {
-    profileId = isAccountRuntimeId(id) ? this.#profileId(id, profileId) : undefined;
+    profileId = isAccountRuntimeId(id)
+      ? this.#profileId(id, profileId)
+      : undefined;
     const cacheKey = this.#key(id, profileId);
     if (recheck) this.#invalidate(id);
     const revision = this.#revisions.get(cacheKey);
     const definition = agentRuntimeDefinition(id);
     const settings = this.settings.get(id);
     const binary = await resolveBinary(id, settings.binaryPath, recheck);
-    if (this.#revisions.get(cacheKey) !== revision) return this.status(id, false, profileId);
+    if (this.#revisions.get(cacheKey) !== revision)
+      return this.status(id, false, profileId);
     const limits = this.#limits.get(cacheKey);
     const base = {
       id,
@@ -298,13 +337,27 @@ export class AgentRuntimeService {
       ...(definition.testedVersion
         ? { testedVersion: definition.testedVersion }
         : {}),
-      ...(definition.acp ? { plugin: definition.acp.plugin, launch: commandLine([settings.binaryPath ?? definition.binaries[0]!, ...definition.acp.args]) } : {}),
-      ...(definition.iconRevision ? { iconRevision: definition.iconRevision } : {}),
+      ...(definition.acp
+        ? {
+            plugin: definition.acp.plugin,
+            launch: commandLine([
+              settings.binaryPath ?? definition.binaries[0]!,
+              ...definition.acp.args,
+            ]),
+          }
+        : {}),
+      ...(definition.iconRevision
+        ? { iconRevision: definition.iconRevision }
+        : {}),
       enabled: settings.enabled,
       autoContinue: settings.autoContinue,
-      ...(id === "claude-code-cli" ? { identifyAsOhMyGame: settings.identifyAsOhMyGame } : {}),
+      ...(id === "claude-code-cli"
+        ? { identifyAsOhMyGame: settings.identifyAsOhMyGame }
+        : {}),
       permissionMode: settings.permissionMode,
-      ...(isAccountRuntimeId(id) ? { defaultProfileId: settings.defaultProfileId ?? "system" } : {}),
+      ...(isAccountRuntimeId(id)
+        ? { defaultProfileId: settings.defaultProfileId ?? "system" }
+        : {}),
       ...(settings.binaryPath
         ? { configuredBinaryPath: settings.binaryPath }
         : {}),
@@ -329,11 +382,13 @@ export class AgentRuntimeService {
       };
     }
     const probe = await this.#probe(id, binary, recheck, profileId);
-    if (this.#revisions.get(cacheKey) !== revision) return this.status(id, false, profileId);
+    if (this.#revisions.get(cacheKey) !== revision)
+      return this.status(id, false, profileId);
     // Enabling or rechecking a CLI checks the same protocol used by model
     // discovery. A timeout remains a probe/catalog failure, not incompatibility.
     if (settings.enabled) await this.#loadModels(id, profileId).catch(() => {});
-    if (this.#revisions.get(cacheKey) !== revision) return this.status(id, false, profileId);
+    if (this.#revisions.get(cacheKey) !== revision)
+      return this.status(id, false, profileId);
     return {
       ...base,
       installed: true,
@@ -383,13 +438,25 @@ export class AgentRuntimeService {
       );
     if (request.identifyAsOhMyGame !== undefined && id !== "claude-code-cli")
       throw new Error("This setting is only available for Claude Code");
-    if (request.defaultProfileId !== undefined && (!isAccountRuntimeId(id) || !this.settings.profiles(id).some((profile) => profile.id === request.defaultProfileId)))
+    if (
+      request.defaultProfileId !== undefined &&
+      (!isAccountRuntimeId(id) ||
+        !this.settings
+          .profiles(id)
+          .some((profile) => profile.id === request.defaultProfileId))
+    )
       throw new Error("Choose an existing account configuration");
     await this.settings.update(id, {
-      ...(request.defaultProfileId !== undefined ? { defaultProfileId: request.defaultProfileId } : {}),
+      ...(request.defaultProfileId !== undefined
+        ? { defaultProfileId: request.defaultProfileId }
+        : {}),
       ...(request.enabled !== undefined ? { enabled: request.enabled } : {}),
-      ...(request.autoContinue !== undefined ? { autoContinue: request.autoContinue } : {}),
-      ...(request.identifyAsOhMyGame !== undefined ? { identifyAsOhMyGame: request.identifyAsOhMyGame } : {}),
+      ...(request.autoContinue !== undefined
+        ? { autoContinue: request.autoContinue }
+        : {}),
+      ...(request.identifyAsOhMyGame !== undefined
+        ? { identifyAsOhMyGame: request.identifyAsOhMyGame }
+        : {}),
       ...(request.permissionMode !== undefined
         ? { permissionMode: request.permissionMode }
         : {}),
@@ -397,12 +464,20 @@ export class AgentRuntimeService {
         ? { binaryPath: request.binaryPath }
         : {}),
     });
-    if (request.enabled !== undefined || request.permissionMode !== undefined || request.binaryPath !== undefined) this.#invalidate(id);
+    if (
+      request.enabled !== undefined ||
+      request.permissionMode !== undefined ||
+      request.binaryPath !== undefined
+    )
+      this.#invalidate(id);
     return this.status(id, request.binaryPath !== undefined);
   }
 
   /** Lists enabled agents. Pickers can take a snapshot while their CLIs load in the background. */
-  async models(profileIds: AccountProfileIds = {}, { background = false } = {}): Promise<{ models: AgentModel[]; loading: AgentRuntimeId[] }> {
+  async models(
+    profileIds: AccountProfileIds = {},
+    { background = false } = {},
+  ): Promise<{ models: AgentModel[]; loading: AgentRuntimeId[] }> {
     const loading: AgentRuntimeId[] = [];
     const load = async (id: AgentRuntimeId) => {
       if (!this.settings.get(id).enabled) return [];
@@ -415,7 +490,9 @@ export class AgentRuntimeService {
         loading.push(id);
         return cached?.models ?? [];
       }
-      const result = await withinModelsWait(this.#loadModels(id, profileId).catch(() => [] as AgentModel[]));
+      const result = await withinModelsWait(
+        this.#loadModels(id, profileId).catch(() => [] as AgentModel[]),
+      );
       if (result) return result;
       loading.push(id);
       return [];
@@ -425,20 +502,31 @@ export class AgentRuntimeService {
     await this.#pluginAgents;
     const lists = await Promise.all([
       ...builtIn,
-      ...agentRuntimeIds().filter((id) => !isBuiltInAgentRuntimeId(id)).map(load),
+      ...agentRuntimeIds()
+        .filter((id) => !isBuiltInAgentRuntimeId(id))
+        .map(load),
     ]);
     return { models: lists.flat(), loading };
   }
 
   /** Supplies display metadata for a saved model without waiting for a CLI. */
-  cachedModel(id: AgentRuntimeId, modelId: string, profileId?: string): AgentModel | undefined {
+  cachedModel(
+    id: AgentRuntimeId,
+    modelId: string,
+    profileId?: string,
+  ): AgentModel | undefined {
     const settings = this.settings.get(id);
     if (!settings.enabled) return undefined;
     const selected = isAccountRuntimeId(id)
-      ? this.settings.resolveProfileId(id, profileId ?? settings.defaultProfileId ?? "system")
+      ? this.settings.resolveProfileId(
+          id,
+          profileId ?? settings.defaultProfileId ?? "system",
+        )
       : "system";
     if (this.#changing.has(`${id}:${selected}`)) return undefined;
-    return this.#models.get(this.#key(id, selected))?.models.find((model) => model.id === modelId);
+    return this.#models
+      .get(this.#key(id, selected))
+      ?.models.find((model) => model.id === modelId);
   }
 
   async model(
@@ -460,23 +548,32 @@ export class AgentRuntimeService {
     profileId?: string,
   ): Promise<AgentModel[] | undefined> {
     if (!this.settings.get(id).enabled) return undefined;
-    const models = await withinModelsWait(this.#loadModels(id, profileId).catch(() => undefined));
+    const models = await withinModelsWait(
+      this.#loadModels(id, profileId).catch(() => undefined),
+    );
     return models?.length ? models : undefined;
   }
 
   /** Starts the CLI's own sign-in. A browser page comes back when the CLI hands one out; otherwise the command to run. */
-  async login(id: AgentRuntimeId, profileId?: string): Promise<AgentRuntimeLoginResponse> {
+  async login(
+    id: AgentRuntimeId,
+    profileId?: string,
+  ): Promise<AgentRuntimeLoginResponse> {
     const definition = agentRuntimeDefinition(id);
     const binary = await resolveBinary(id, this.settings.get(id).binaryPath);
     if (!binary) throw new Error(`${definition.name} is not installed`);
-    const loginProfileId = isAccountRuntimeId(id) ? this.#profileId(id, profileId) : undefined;
+    const loginProfileId = isAccountRuntimeId(id)
+      ? this.#profileId(id, profileId)
+      : undefined;
     const env = await this.#environment(id, binary.path, loginProfileId);
     await mkdir(this.#root, { recursive: true, mode: 0o700 });
     const cacheKey = this.#key(id, loginProfileId);
     await this.#logins.get(cacheKey)?.();
-    if (this.#changing.has(`${id}:${loginProfileId}`)) throw new Error("Account configuration is being changed");
+    if (this.#changing.has(`${id}:${loginProfileId}`))
+      throw new Error("Account configuration is being changed");
     const forget = () => {
-      if (!this.#changing.has(`${id}:${loginProfileId}`)) this.#invalidate(id, loginProfileId);
+      if (!this.#changing.has(`${id}:${loginProfileId}`))
+        this.#invalidate(id, loginProfileId);
       this.#logins.delete(cacheKey);
     };
     const loginCommand = signInCommand(id, binary.path, env);
@@ -491,7 +588,10 @@ export class AgentRuntimeService {
       const stopLogin = () => server.stop();
       this.#logins.set(cacheKey, stopLogin);
       setTimeout(() => {
-        if (this.#logins.get(cacheKey) === stopLogin) { forget(); void server.stop(); }
+        if (this.#logins.get(cacheKey) === stopLogin) {
+          forget();
+          void server.stop();
+        }
       }, LOGIN_TIMEOUT_MS).unref();
       try {
         await server.initialize();
@@ -545,7 +645,12 @@ export class AgentRuntimeService {
   async createSession(
     request: NativeSessionRequest,
   ): Promise<NativeCodingSession> {
-    request = { ...request, profileId: isAccountRuntimeId(request.runtime) ? this.#profileId(request.runtime, request.profileId) : undefined };
+    request = {
+      ...request,
+      profileId: isAccountRuntimeId(request.runtime)
+        ? this.#profileId(request.runtime, request.profileId)
+        : undefined,
+    };
     if (!isBuiltInAgentRuntimeId(request.runtime)) await this.#pluginAgents;
     const settings = this.settings.get(request.runtime);
     const cacheKey = this.#key(request.runtime, request.profileId);
@@ -559,7 +664,12 @@ export class AgentRuntimeService {
       throw new Error(
         `${definition.name} is not installed. Install it, then check again in Settings → Agents.`,
       );
-    const probe = await this.#probe(request.runtime, binary, false, request.profileId);
+    const probe = await this.#probe(
+      request.runtime,
+      binary,
+      false,
+      request.profileId,
+    );
     if (probe?.requirementError) throw probe.requirementError;
     // Do not offer a catalog during setup then reject the same CLI only after
     // its first message. This uses the discovery cache and sends no model turn.
@@ -577,7 +687,8 @@ export class AgentRuntimeService {
       request.runtime,
     );
     let pluginTool:
-      { tool: ToolDefinition; close: () => Promise<void> } | undefined;
+      | { tool: ToolDefinition; close: () => Promise<void> }
+      | undefined;
     try {
       if (
         request.pluginMcp &&
@@ -594,11 +705,15 @@ export class AgentRuntimeService {
       // Plugin servers that cannot start leave the agent without them, as a failed MCP server does in Pi.
       pluginTool = undefined;
     }
-    const bridge = new ToolBridge([
-      ...request.tools,
-      ...(pluginTool ? [pluginTool.tool] : []),
-    ], request.toolHooks);
-    const env = await this.#environment(request.runtime, binary.path, request.profileId);
+    const bridge = new ToolBridge(
+      [...request.tools, ...(pluginTool ? [pluginTool.tool] : [])],
+      request.toolHooks,
+    );
+    const env = await this.#environment(
+      request.runtime,
+      binary.path,
+      request.profileId,
+    );
     if (request.runtime === "claude-code-cli" && settings.identifyAsOhMyGame)
       Object.assign(env, CLAUDE_CLIENT_ENV);
     // Codex conversations with the same executable, environment and Skills share one app server.
@@ -672,7 +787,9 @@ export class AgentRuntimeService {
     };
     return new NativeCodingSession({
       runtime: request.runtime,
-      ...(isAccountRuntimeId(request.runtime) ? { profileId: this.#profileId(request.runtime, request.profileId) } : {}),
+      ...(isAccountRuntimeId(request.runtime)
+        ? { profileId: this.#profileId(request.runtime, request.profileId) }
+        : {}),
       model: request.model,
       ...(request.reasoningLevel
         ? { nativeReasoningLevel: request.reasoningLevel }
@@ -794,64 +911,129 @@ export class AgentRuntimeService {
   }
 
   #profileId(runtime: AccountRuntimeId, profileId?: string): string {
-    const selected = profileId ?? this.settings.get(runtime).defaultProfileId ?? "system";
-    if (this.#changing.has(`${runtime}:${selected}`)) throw new Error("Account configuration is being changed");
-    if (!this.settings.profiles(runtime).some((profile) => profile.id === selected)) throw new Error("Account configuration not found");
+    const selected =
+      profileId ?? this.settings.get(runtime).defaultProfileId ?? "system";
+    if (this.#changing.has(`${runtime}:${selected}`))
+      throw new Error("Account configuration is being changed");
+    if (
+      !this.settings
+        .profiles(runtime)
+        .some((profile) => profile.id === selected)
+    )
+      throw new Error("Account configuration not found");
     return selected;
   }
 
   #key(id: AgentRuntimeId, profileId?: string): string {
-    const selected = isAccountRuntimeId(id) ? this.#profileId(id, profileId) : "system";
+    const selected = isAccountRuntimeId(id)
+      ? this.#profileId(id, profileId)
+      : "system";
     return selected === "system" ? id : `${id}:${selected}`;
   }
 
   /** Read the last quota report without starting a CLI or refreshing authentication. */
-  cachedLimits(runtime: AgentRuntimeId, profileId?: string): AgentUsageLimit[] | undefined {
+  cachedLimits(
+    runtime: AgentRuntimeId,
+    profileId?: string,
+  ): AgentUsageLimit[] | undefined {
     return this.#limits.get(this.#key(runtime, profileId));
   }
 
   accountDirectory(runtime: AccountRuntimeId, profileId: string): string {
-    return this.settings.profiles(runtime).find((profile) => profile.id === profileId)?.configDirectory ?? systemConfigDirectory(runtime);
+    return (
+      this.settings
+        .profiles(runtime)
+        .find((profile) => profile.id === profileId)?.configDirectory ??
+      systemConfigDirectory(runtime)
+    );
   }
 
-  async accountProfiles(runtime: AccountRuntimeId, recheck = false): Promise<AgentAccountProfileStatus[]> {
+  async accountProfiles(
+    runtime: AccountRuntimeId,
+    recheck = false,
+  ): Promise<AgentAccountProfileStatus[]> {
     if (recheck) this.#invalidate(runtime);
-    return Promise.all(this.settings.profiles(runtime).map(async (profile) => {
-      const status = await this.status(runtime, false, profile.id);
-      return { ...profile, directory: this.accountDirectory(runtime, profile.id), auth: status.auth, ...(status.limits ? { limits: status.limits } : {}) };
-    }));
+    return Promise.all(
+      this.settings.profiles(runtime).map(async (profile) => {
+        const status = await this.status(runtime, false, profile.id);
+        return {
+          ...profile,
+          directory: this.accountDirectory(runtime, profile.id),
+          auth: status.auth,
+          ...(status.limits ? { limits: status.limits } : {}),
+        };
+      }),
+    );
   }
 
-  async addAccountProfile(runtime: AccountRuntimeId, name: string, configDirectory?: string) {
-    if (!name.trim() || name.trim().length > 80) throw new Error("Choose an account configuration name (1–80 characters)");
-    let directory = configDirectory ?? path.join(this.#root, "account-profiles", runtime, randomBytes(12).toString("hex"));
-    if (!path.isAbsolute(directory)) throw new Error("The configuration directory must be absolute");
-    if (configDirectory) directory = await this.#connectableDirectory(runtime, directory);
+  async addAccountProfile(
+    runtime: AccountRuntimeId,
+    name: string,
+    configDirectory?: string,
+  ) {
+    if (!name.trim() || name.trim().length > 80)
+      throw new Error("Choose an account configuration name (1–80 characters)");
+    let directory =
+      configDirectory ??
+      path.join(
+        this.#root,
+        "account-profiles",
+        runtime,
+        randomBytes(12).toString("hex"),
+      );
+    if (!path.isAbsolute(directory))
+      throw new Error("The configuration directory must be absolute");
+    if (configDirectory)
+      directory = await this.#connectableDirectory(runtime, directory);
     try {
       if (!configDirectory) {
         await mkdir(directory, { recursive: true, mode: 0o700 });
         // A managed Codex home gets its own file-backed sign-in; do not edit imported configurations.
-        if (runtime === "codex-cli") await writeFile(path.join(directory, "config.toml"), 'cli_auth_credentials_store = "file"\n', { mode: 0o600, flag: "wx" });
+        if (runtime === "codex-cli")
+          await writeFile(
+            path.join(directory, "config.toml"),
+            'cli_auth_credentials_store = "file"\n',
+            { mode: 0o600, flag: "wx" },
+          );
       }
-      return await this.settings.addProfile(runtime, name, directory, !configDirectory);
+      return await this.settings.addProfile(
+        runtime,
+        name,
+        directory,
+        !configDirectory,
+      );
     } catch (cause) {
-      if (!configDirectory) await rm(directory, { recursive: true, force: true });
+      if (!configDirectory)
+        await rm(directory, { recursive: true, force: true });
       throw cause;
     }
   }
 
   /** A directory an account may connect to: it exists and belongs neither to the app nor to System default. */
-  async #connectableDirectory(runtime: AccountRuntimeId, configDirectory: string): Promise<string> {
+  async #connectableDirectory(
+    runtime: AccountRuntimeId,
+    configDirectory: string,
+  ): Promise<string> {
     const info = await stat(configDirectory).catch(() => undefined);
-    if (!info?.isDirectory()) throw new Error("Choose an existing configuration directory");
+    if (!info?.isDirectory())
+      throw new Error("Choose an existing configuration directory");
     const directory = await realpath(configDirectory);
-    const managedRoot = await realpath(path.join(this.#root, "account-profiles")).catch(() => path.join(this.#root, "account-profiles"));
-    if (directory === managedRoot || directory.startsWith(`${managedRoot}${path.sep}`))
+    const managedRoot = await realpath(
+      path.join(this.#root, "account-profiles"),
+    ).catch(() => path.join(this.#root, "account-profiles"));
+    if (
+      directory === managedRoot ||
+      directory.startsWith(`${managedRoot}${path.sep}`)
+    )
       throw new Error("Managed account directories cannot be imported");
     // Naming System default's directory explicitly gives Claude another Keychain entry and global config file.
     const system = systemConfigDirectory(runtime);
-    if (directory === await realpath(system).catch(() => path.resolve(system)))
-      throw new Error("System default already uses this configuration directory");
+    if (
+      directory === (await realpath(system).catch(() => path.resolve(system)))
+    )
+      throw new Error(
+        "System default already uses this configuration directory",
+      );
     return directory;
   }
 
@@ -866,36 +1048,73 @@ export class AgentRuntimeService {
     change: { name?: string; configDirectory?: string },
     releaseSessions: () => Promise<void>,
   ): Promise<AgentAccountProfile> {
-    if (profileId === "system") throw new Error("System default cannot be changed");
-    const profile = this.settings.profiles(runtime).find((profile) => profile.id === profileId);
+    if (profileId === "system")
+      throw new Error("System default cannot be changed");
+    const profile = this.settings
+      .profiles(runtime)
+      .find((profile) => profile.id === profileId);
     if (!profile) throw new Error("Account configuration not found");
     const name = change.name?.trim();
-    if (change.name !== undefined && (!name || name.length > 80)) throw new Error("Choose an account configuration name (1–80 characters)");
+    if (change.name !== undefined && (!name || name.length > 80))
+      throw new Error("Choose an account configuration name (1–80 characters)");
     const named = name !== undefined ? { name } : {};
     if (change.configDirectory !== undefined) {
-      if (profile.managed) throw new Error("A managed account's directory cannot be changed");
-      const configDirectory = await this.#connectableDirectory(runtime, change.configDirectory);
+      if (profile.managed)
+        throw new Error("A managed account's directory cannot be changed");
+      const configDirectory = await this.#connectableDirectory(
+        runtime,
+        change.configDirectory,
+      );
       if (configDirectory !== profile.configDirectory)
-        return this.#whileProfileStopped(runtime, profileId, releaseSessions, () =>
-          this.settings.updateProfile(runtime, profileId, { ...named, configDirectory }));
+        return this.#whileProfileStopped(
+          runtime,
+          profileId,
+          releaseSessions,
+          () =>
+            this.settings.updateProfile(runtime, profileId, {
+              ...named,
+              configDirectory,
+            }),
+        );
     }
     return this.settings.updateProfile(runtime, profileId, named);
   }
 
-  async removeAccountProfile(runtime: AccountRuntimeId, profileId: string, releaseSessions: () => Promise<void>): Promise<void> {
-    if (profileId === "system") throw new Error("System default cannot be deleted");
-    const profile = this.settings.profiles(runtime).find((profile) => profile.id === profileId);
+  async removeAccountProfile(
+    runtime: AccountRuntimeId,
+    profileId: string,
+    releaseSessions: () => Promise<void>,
+  ): Promise<void> {
+    if (profileId === "system")
+      throw new Error("System default cannot be deleted");
+    const profile = this.settings
+      .profiles(runtime)
+      .find((profile) => profile.id === profileId);
     if (!profile) throw new Error("Account configuration not found");
-    await this.#whileProfileStopped(runtime, profileId, releaseSessions, async () => {
-      if (profile.managed) {
-        const managedRoot = path.join(this.#root, "account-profiles", runtime);
-        if (!profile.configDirectory || path.dirname(profile.configDirectory) !== managedRoot)
-          throw new Error("Managed account directory is outside its reserved folder");
-        await this.#signOut(runtime, profile.configDirectory);
-        await rm(profile.configDirectory, { recursive: true, force: true });
-      }
-      await this.settings.removeProfile(runtime, profileId);
-    });
+    await this.#whileProfileStopped(
+      runtime,
+      profileId,
+      releaseSessions,
+      async () => {
+        if (profile.managed) {
+          const managedRoot = path.join(
+            this.#root,
+            "account-profiles",
+            runtime,
+          );
+          if (
+            !profile.configDirectory ||
+            path.dirname(profile.configDirectory) !== managedRoot
+          )
+            throw new Error(
+              "Managed account directory is outside its reserved folder",
+            );
+          await this.#signOut(runtime, profile.configDirectory);
+          await rm(profile.configDirectory, { recursive: true, force: true });
+        }
+        await this.settings.removeProfile(runtime, profileId);
+      },
+    );
   }
 
   /** Stops everything using an account's directory and drops what was read from it, then runs `work`. */
@@ -907,7 +1126,10 @@ export class AgentRuntimeService {
   ): Promise<T> {
     const cacheKey = this.#key(runtime, profileId);
     const changingKey = `${runtime}:${profileId}`;
-    const pending = [this.#probing.get(cacheKey), this.#modelLoads.get(cacheKey)];
+    const pending = [
+      this.#probing.get(cacheKey),
+      this.#modelLoads.get(cacheKey),
+    ];
     const stopLogin = this.#logins.get(cacheKey);
     this.#changing.add(changingKey);
     try {
@@ -927,9 +1149,14 @@ export class AgentRuntimeService {
   }
 
   #invalidate(id: AgentRuntimeId, profileId?: string): void {
-    const key = (profile: string) => profile === "system" ? id : `${id}:${profile}`;
-    const keys = profileId !== undefined ? [key(profileId)]
-      : isAccountRuntimeId(id) ? this.settings.profiles(id).map((profile) => key(profile.id)) : [id];
+    const key = (profile: string) =>
+      profile === "system" ? id : `${id}:${profile}`;
+    const keys =
+      profileId !== undefined
+        ? [key(profileId)]
+        : isAccountRuntimeId(id)
+          ? this.settings.profiles(id).map((profile) => key(profile.id))
+          : [id];
     for (const key of keys) {
       this.#revisions.set(key, (this.#revisions.get(key) ?? 0) + 1);
       this.#probes.delete(key);
@@ -946,7 +1173,10 @@ export class AgentRuntimeService {
   ): Promise<{ path: string; env: Record<string, string> } | undefined> {
     const binary = await resolveBinary(id, this.settings.get(id).binaryPath);
     return binary
-      ? { path: binary.path, env: await this.#environment(id, binary.path, "system") }
+      ? {
+          path: binary.path,
+          env: await this.#environment(id, binary.path, "system"),
+        }
       : undefined;
   }
 
@@ -956,7 +1186,10 @@ export class AgentRuntimeService {
     profileId?: string,
   ): Promise<Record<string, string>> {
     const configDirectory = isAccountRuntimeId(id)
-      ? this.settings.profiles(id).find((profile) => profile.id === this.#profileId(id, profileId))!.configDirectory
+      ? this.settings
+          .profiles(id)
+          .find((profile) => profile.id === this.#profileId(id, profileId))!
+          .configDirectory
       : undefined;
     return this.#profileEnvironment(id, binaryPath, configDirectory);
   }
@@ -989,10 +1222,22 @@ export class AgentRuntimeService {
    * sign-out does not keep the directory.
    */
   async #signOut(id: AccountRuntimeId, configDirectory: string): Promise<void> {
-    const binary = await resolveBinary(id, this.settings.get(id).binaryPath).catch(() => undefined);
+    const binary = await resolveBinary(
+      id,
+      this.settings.get(id).binaryPath,
+    ).catch(() => undefined);
     if (!binary) return;
-    const env = await this.#profileEnvironment(id, binary.path, configDirectory);
-    await runCli(binary.path, id === "claude-code-cli" ? ["auth", "logout"] : ["logout"], env, this.#root).catch(() => undefined);
+    const env = await this.#profileEnvironment(
+      id,
+      binary.path,
+      configDirectory,
+    );
+    await runCli(
+      binary.path,
+      id === "claude-code-cli" ? ["auth", "logout"] : ["logout"],
+      env,
+      this.#root,
+    ).catch(() => undefined);
   }
 
   async #probe(
@@ -1001,7 +1246,9 @@ export class AgentRuntimeService {
     recheck: boolean,
     profileId?: string,
   ): Promise<ProbeCache | undefined> {
-    profileId = isAccountRuntimeId(id) ? this.#profileId(id, profileId) : undefined;
+    profileId = isAccountRuntimeId(id)
+      ? this.#profileId(id, profileId)
+      : undefined;
     const cacheKey = this.#key(id, profileId);
     const cached = this.#probes.get(cacheKey);
     if (
@@ -1067,7 +1314,8 @@ export class AgentRuntimeService {
         checkedAt: Date.now(),
         ...(requirementError ? { requirementError } : {}),
       };
-      if (this.#revisions.get(cacheKey) === revision) this.#probes.set(cacheKey, result);
+      if (this.#revisions.get(cacheKey) === revision)
+        this.#probes.set(cacheKey, result);
       return result;
     })().finally(() => {
       if (this.#probing.get(cacheKey) === work) this.#probing.delete(cacheKey);
@@ -1077,7 +1325,9 @@ export class AgentRuntimeService {
   }
 
   #loadModels(id: AgentRuntimeId, profileId?: string): Promise<AgentModel[]> {
-    profileId = isAccountRuntimeId(id) ? this.#profileId(id, profileId) : undefined;
+    profileId = isAccountRuntimeId(id)
+      ? this.#profileId(id, profileId)
+      : undefined;
     const cacheKey = this.#key(id, profileId);
     const running = this.#modelLoads.get(cacheKey);
     if (running) return running;
@@ -1086,7 +1336,8 @@ export class AgentRuntimeService {
       const settings = this.settings.get(id);
       const binary = await resolveBinary(id, settings.binaryPath);
       if (!binary) {
-        if (this.#revisions.get(cacheKey) === revision) this.#models.set(cacheKey, { models: [], at: Date.now() });
+        if (this.#revisions.get(cacheKey) === revision)
+          this.#models.set(cacheKey, { models: [], at: Date.now() });
         return [];
       }
       const cached = this.#models.get(cacheKey);
@@ -1123,7 +1374,8 @@ export class AgentRuntimeService {
         const name = agentRuntimeDefinition(id).name;
         if (signedOut) {
           const probe = this.#probes.get(cacheKey);
-          if (probe) probe.auth = { status: "signed-out", billing: probe.auth.billing };
+          if (probe)
+            probe.auth = { status: "signed-out", billing: probe.auth.billing };
           this.#modelErrors.set(cacheKey, {
             signature: binary.signature,
             at: Date.now(),
@@ -1172,17 +1424,20 @@ export class AgentRuntimeService {
           console.warn("Could not remove the model probe folder", id, cause);
         });
       }
-    })().catch((cause: unknown) => {
-      // A failed or missing CLI settles a snapshot too. Keep the next picker
-      // poll from restarting the same discovery while its status is fresh.
-      if (this.#revisions.get(cacheKey) === revision) {
-        const at = this.#modelErrors.get(cacheKey)?.at ?? Date.now();
-        this.#models.set(cacheKey, { models: [], at });
-      }
-      throw cause;
-    }).finally(() => {
-      if (this.#modelLoads.get(cacheKey) === work) this.#modelLoads.delete(cacheKey);
-    });
+    })()
+      .catch((cause: unknown) => {
+        // A failed or missing CLI settles a snapshot too. Keep the next picker
+        // poll from restarting the same discovery while its status is fresh.
+        if (this.#revisions.get(cacheKey) === revision) {
+          const at = this.#modelErrors.get(cacheKey)?.at ?? Date.now();
+          this.#models.set(cacheKey, { models: [], at });
+        }
+        throw cause;
+      })
+      .finally(() => {
+        if (this.#modelLoads.get(cacheKey) === work)
+          this.#modelLoads.delete(cacheKey);
+      });
     this.#modelLoads.set(cacheKey, work);
     return work;
   }
@@ -1195,11 +1450,24 @@ export class AgentRuntimeService {
  */
 /** A command line for the person to read: a part that isn't plain is quoted, so spaces and line breaks show. */
 function commandLine(parts: readonly string[]): string {
-  return parts.map((part) => /^[\w@%+=:,./-]+$/.test(part) ? part : JSON.stringify(part)).join(" ");
+  return parts
+    .map((part) =>
+      /^[\w@%+=:,./-]+$/.test(part) ? part : JSON.stringify(part),
+    )
+    .join(" ");
 }
 
-function signInCommand(id: AgentRuntimeId, binaryPath: string, env: Record<string, string>): string {
-  const variable = id === "claude-code-cli" ? "CLAUDE_CONFIG_DIR" : id === "codex-cli" ? "CODEX_HOME" : undefined;
+function signInCommand(
+  id: AgentRuntimeId,
+  binaryPath: string,
+  env: Record<string, string>,
+): string {
+  const variable =
+    id === "claude-code-cli"
+      ? "CLAUDE_CONFIG_DIR"
+      : id === "codex-cli"
+        ? "CODEX_HOME"
+        : undefined;
   if (!variable) {
     const definition = agentRuntimeDefinition(id);
     // An agent that names no sign-in command signs in when it runs on its own.
@@ -1218,7 +1486,9 @@ function signInCommand(id: AgentRuntimeId, binaryPath: string, env: Record<strin
     return `$env:${variable} = ${directory ? `'${directory.replaceAll("'", "''")}'` : "$null"}; ${run}`;
   }
   const run = `'${binaryPath.replaceAll("'", "'\\''")}' ${args}`;
-  return directory ? `${variable}='${directory.replaceAll("'", "'\\''")}' ${run}` : `env -u ${variable} ${run}`;
+  return directory
+    ? `${variable}='${directory.replaceAll("'", "'\\''")}' ${run}`
+    : `env -u ${variable} ${run}`;
 }
 
 function isUsageLimit(value: unknown): value is AgentUsageLimit {

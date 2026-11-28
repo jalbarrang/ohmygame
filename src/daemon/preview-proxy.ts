@@ -84,7 +84,8 @@ export async function createPreviewProxy(
   /** Documents whose game listens for tuned values. */
   const tuningDocuments = new Set<number>();
   const tuningDocumentGone = (document: number) => {
-    if (tuningDocuments.delete(document) && !tuningDocuments.size) options.onTuningConnected?.(false);
+    if (tuningDocuments.delete(document) && !tuningDocuments.size)
+      options.onTuningConnected?.(false);
   };
   const closeReloadStream = (document: number) => {
     reloadStreams.get(document)?.end();
@@ -224,16 +225,23 @@ export async function createPreviewProxy(
                 if (message.type === "source" && message.source) {
                   context.source = message.source;
                   for (const diagnostic of failures.values()) {
-                    if (diagnostic.client === context.client) diagnostic.source = message.source;
+                    if (diagnostic.client === context.client)
+                      diagnostic.source = message.source;
                   }
                   publish();
                 }
                 // Only a pick the editor asked for: a page can't put text in the next message by itself.
                 if (message.type === "pick" && picking.delete(context.client))
                   options.onPick?.(context.client, message.pick ?? undefined);
-                if (message.type === "tuning" && !context.playtest && reloadStreams.has(document) && !tuningDocuments.has(document)) {
+                if (
+                  message.type === "tuning" &&
+                  !context.playtest &&
+                  reloadStreams.has(document) &&
+                  !tuningDocuments.has(document)
+                ) {
                   tuningDocuments.add(document);
-                  if (tuningDocuments.size === 1) options.onTuningConnected?.(true);
+                  if (tuningDocuments.size === 1)
+                    options.onTuningConnected?.(true);
                 }
                 if (message.type === "diagnostic") {
                   if (message.diagnostic === null) clearDiagnostics(document);
@@ -383,7 +391,9 @@ export async function createPreviewProxy(
             client,
             source,
             path: previewPagePath(incoming.url ?? "/"),
-            playtest: querySource === "playtest" || (previous?.client === client && previous.playtest),
+            playtest:
+              querySource === "playtest" ||
+              (previous?.client === client && previous.playtest),
           });
           clients.set(client, document);
           options.onActivity?.(String(document), true);
@@ -516,15 +526,20 @@ export async function createPreviewProxy(
       if (active) picking.add(client);
       else picking.delete(client);
       const document = clients.get(client);
-      const stream = document === undefined ? undefined : reloadStreams.get(document);
-      stream?.write(`data: ${JSON.stringify({ reload: reloadRevision, pick: active })}\n\n`);
+      const stream =
+        document === undefined ? undefined : reloadStreams.get(document);
+      stream?.write(
+        `data: ${JSON.stringify({ reload: reloadRevision, pick: active })}\n\n`,
+      );
     },
     setTuning: (values) => {
       if (JSON.stringify(values) === JSON.stringify(tuning)) return;
       tuning = values;
       for (const [document, stream] of reloadStreams)
         if (!documents.get(document)?.playtest)
-          stream.write(`data: ${JSON.stringify({ reload: reloadRevision, tuning })}\n\n`);
+          stream.write(
+            `data: ${JSON.stringify({ reload: reloadRevision, tuning })}\n\n`,
+          );
     },
     setInputMap: (map) => {
       const next = map ?? null;
@@ -532,7 +547,9 @@ export async function createPreviewProxy(
       inputMap = next;
       for (const [document, stream] of reloadStreams)
         if (!documents.get(document)?.playtest)
-          stream.write(`data: ${JSON.stringify({ reload: reloadRevision, inputMap })}\n\n`);
+          stream.write(
+            `data: ${JSON.stringify({ reload: reloadRevision, inputMap })}\n\n`,
+          );
     },
     reload: () => {
       reloadRevision += 1;
@@ -619,7 +636,15 @@ function compilationMessage(body: string, pathname: string): string {
 }
 
 type BridgeMessage = {
-  type: "heartbeat" | "resume" | "navigation" | "close" | "diagnostic" | "source" | "pick" | "tuning";
+  type:
+    | "heartbeat"
+    | "resume"
+    | "navigation"
+    | "close"
+    | "diagnostic"
+    | "source"
+    | "pick"
+    | "tuning";
   source?: "editor" | "player";
   path?: string;
   diagnostic?: PreviewDiagnostic | null;
@@ -639,14 +664,28 @@ async function receiveBridgeMessage(
   const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   if (
     !value ||
-    !["heartbeat", "resume", "navigation", "close", "diagnostic", "source", "pick", "tuning"].includes(
-      value.type,
-    )
+    ![
+      "heartbeat",
+      "resume",
+      "navigation",
+      "close",
+      "diagnostic",
+      "source",
+      "pick",
+      "tuning",
+    ].includes(value.type)
   )
     throw new Error("Invalid preview message");
-  const pick = value.type === "pick" ? previewPick(value.pick, value.path) : undefined;
-  if (value.type === "pick" && pick === undefined) throw new Error("Invalid preview pick");
-  if (value.type === "source" && value.source !== "editor" && value.source !== "player") throw new Error("Invalid preview source");
+  const pick =
+    value.type === "pick" ? previewPick(value.pick, value.path) : undefined;
+  if (value.type === "pick" && pick === undefined)
+    throw new Error("Invalid preview pick");
+  if (
+    value.type === "source" &&
+    value.source !== "editor" &&
+    value.source !== "player"
+  )
+    throw new Error("Invalid preview source");
   const diagnostic =
     value.diagnostic === null ? null : previewDiagnostic(value.diagnostic);
   if (value.diagnostic !== undefined && diagnostic === undefined)
@@ -662,22 +701,44 @@ async function receiveBridgeMessage(
 }
 
 /** A pick as the bridge sent it, bounded; null when picking was cancelled. */
-function previewPick(value: unknown, path: unknown): PreviewPick | null | undefined {
+function previewPick(
+  value: unknown,
+  path: unknown,
+): PreviewPick | null | undefined {
   if (value === null) return null;
   if (!value || typeof value !== "object") return undefined;
   const item = value as Record<string, unknown>;
   const box = item.box as Record<string, unknown> | undefined;
-  const number = (field: unknown) => typeof field === "number" && Number.isFinite(field) ? Math.round(field) : undefined;
-  const x = number(box?.x), y = number(box?.y), width = number(box?.width), height = number(box?.height);
-  if (typeof item.tag !== "string" || !/^[a-z][a-z0-9-]{0,40}$/.test(item.tag) || typeof item.selector !== "string" || !item.selector
-    || x === undefined || y === undefined || width === undefined || height === undefined) return undefined;
-  const text = typeof item.text === "string" ? item.text.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+  const number = (field: unknown) =>
+    typeof field === "number" && Number.isFinite(field)
+      ? Math.round(field)
+      : undefined;
+  const x = number(box?.x),
+    y = number(box?.y),
+    width = number(box?.width),
+    height = number(box?.height);
+  if (
+    typeof item.tag !== "string" ||
+    !/^[a-z][a-z0-9-]{0,40}$/.test(item.tag) ||
+    typeof item.selector !== "string" ||
+    !item.selector ||
+    x === undefined ||
+    y === undefined ||
+    width === undefined ||
+    height === undefined
+  )
+    return undefined;
+  const text =
+    typeof item.text === "string"
+      ? item.text.replace(/\s+/g, " ").trim().slice(0, 120)
+      : "";
   return {
     tag: item.tag,
     ...(text ? { text } : {}),
     selector: item.selector.slice(0, 500),
     box: { x, y, width, height },
-    path: typeof path === "string" ? previewPagePath(path.slice(0, 2_000)) : "/",
+    path:
+      typeof path === "string" ? previewPagePath(path.slice(0, 2_000)) : "/",
   };
 }
 

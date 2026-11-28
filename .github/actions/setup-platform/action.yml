@@ -4,7 +4,7 @@ description: Install Node, Bun and dependencies, then prepare the preinstalled p
 inputs:
   seed-windows-dependencies:
     description: Save a fresh Windows install for subsequent CI jobs.
-    default: 'false'
+    default: "false"
 
 runs:
   using: composite

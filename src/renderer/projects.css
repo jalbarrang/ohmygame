@@ -53,8 +53,12 @@
 }
 
 @keyframes projects-pulse {
-  from { opacity: 1; }
-  to { opacity: 0.55; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

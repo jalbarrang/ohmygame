@@ -6,7 +6,11 @@
  * the service has not read yet. Where the service read inputs differently, such as two
  * arriving in one tick, the next snapshot corrects the guess.
  */
-import type { MultiplayerGameState, MultiplayerSnapshot, RealtimeInput } from "./multiplayer-protocol.js";
+import type {
+  MultiplayerGameState,
+  MultiplayerSnapshot,
+  RealtimeInput,
+} from "./multiplayer-protocol.js";
 import type { GameAdapter } from "./rules.js";
 
 /** The most inputs replayed: about a second of ticks; older ones the service has long read. */
@@ -37,7 +41,8 @@ export class OwnPrediction {
   sent(inputId: number, input: RealtimeInput): void {
     this.pending.push({ inputId, input });
     const kept = Math.max(1, Math.ceil(PENDING_MAX_MS / this.hooks.tickMs()));
-    if (this.pending.length > kept) this.pending.splice(0, this.pending.length - kept);
+    if (this.pending.length > kept)
+      this.pending.splice(0, this.pending.length - kept);
     // One more step on the guess, rather than replaying everything.
     const base = this.guess ?? this.confirmed?.state;
     if (base) this.guess = this.step(base, input);
@@ -47,7 +52,10 @@ export class OwnPrediction {
   confirm(snapshot: MultiplayerSnapshot): void {
     this.confirmed = snapshot;
     const me = this.hooks.playerId();
-    const seat = me === undefined ? -1 : snapshot.state.players.findIndex((player) => player.playerId === me);
+    const seat =
+      me === undefined
+        ? -1
+        : snapshot.state.players.findIndex((player) => player.playerId === me);
     const ack = seat >= 0 ? snapshot.acks?.[seat] : undefined;
     if (ack !== undefined) this.ack = ack;
     this.pending = this.pending.filter((entry) => entry.inputId > this.ack);
@@ -67,12 +75,27 @@ export class OwnPrediction {
   }
 
   /** The rules' tick with only this page's input, as the service's tick would read it; undefined outside a round or when the rules fail. */
-  private step(state: MultiplayerGameState | undefined, input: RealtimeInput): MultiplayerGameState | undefined {
+  private step(
+    state: MultiplayerGameState | undefined,
+    input: RealtimeInput,
+  ): MultiplayerGameState | undefined {
     const me = this.hooks.playerId();
-    if (!state || state.phase !== "playing" || me === undefined || !this.adapter.step) return undefined;
+    if (
+      !state ||
+      state.phase !== "playing" ||
+      me === undefined ||
+      !this.adapter.step
+    )
+      return undefined;
     const now = Date.now();
     try {
-      const next = this.adapter.step(state, new Map([[me, { input, at: now }]]), now, this.hooks.tickMs() / 1000, []);
+      const next = this.adapter.step(
+        state,
+        new Map([[me, { input, at: now }]]),
+        now,
+        this.hooks.tickMs() / 1000,
+        [],
+      );
       // Only the service ends a round.
       return next.phase === "playing" ? next : state;
     } catch {

@@ -17,7 +17,13 @@ import {
   filterCommunityGames,
 } from "./community-filters.js";
 import { GameGrid, GameGridSkeleton } from "./community-game-card.js";
-import { cachedProfile, communityViewer, forgetCachedGame, keepProfile, updateCachedGame } from "./community-cache.js";
+import {
+  cachedProfile,
+  communityViewer,
+  forgetCachedGame,
+  keepProfile,
+  updateCachedGame,
+} from "./community-cache.js";
 import { CommunityGameActions } from "./community-game-actions.js";
 import type { CommunityGame } from "../shared/contracts.js";
 import { RefreshCw, Search } from "./icons.js";
@@ -114,7 +120,12 @@ export function CommunityProfilePage({
     updateCachedGame(viewer, gameId, change);
     setProfile((previous) =>
       previous?.author.id === authorId
-        ? { ...previous, games: previous.games.map((game) => game.id === gameId ? { ...game, ...change } : game) }
+        ? {
+            ...previous,
+            games: previous.games.map((game) =>
+              game.id === gameId ? { ...game, ...change } : game,
+            ),
+          }
         : previous,
     );
   }
@@ -125,7 +136,10 @@ export function CommunityProfilePage({
       previous?.author.id === authorId
         ? {
             ...previous,
-            totalLikes: previous.totalLikes - (previous.games.find((game) => game.id === gameId)?.stats?.likeCount ?? 0),
+            totalLikes:
+              previous.totalLikes -
+              (previous.games.find((game) => game.id === gameId)?.stats
+                ?.likeCount ?? 0),
             games: previous.games.filter((game) => game.id !== gameId),
           }
         : previous,
@@ -211,9 +225,7 @@ export function CommunityProfilePage({
         <CommunityState
           tone="error"
           action={
-            <Button onClick={() => void load()}>
-              {t("common.retry")}
-            </Button>
+            <Button onClick={() => void load()}>{t("common.retry")}</Button>
           }
         >
           {error}
@@ -242,7 +254,14 @@ export function CommunityProfilePage({
             <CommunityToolbar value={filters} onChange={setFilters} search />
           </div>
           {!loading && !visible.length ? (
-            <CommunityState icon={profile.games.length ? <Search size="md" /> : undefined} art={profile.games.length ? undefined : <GameIcon name="rocket" tone="neutral" size={40} />}>
+            <CommunityState
+              icon={profile.games.length ? <Search size="md" /> : undefined}
+              art={
+                profile.games.length ? undefined : (
+                  <GameIcon name="rocket" tone="neutral" size={40} />
+                )
+              }
+            >
               {profile.games.length
                 ? t("community.noMatches")
                 : t("community.none")}
@@ -255,15 +274,19 @@ export function CommunityProfilePage({
               accessToken={owner ? accessToken : undefined}
               onOpen={(game) => onOpenGame(game.id)}
               onStatsChange={owner ? undefined : updateStats}
-              owned={owner ? (game) => (
-                <CommunityGameActions
-                  key={`${game.id}:${generation}`}
-                  game={game}
-                  accessToken={accessToken}
-                  onChange={(change) => changeGame(game.id, change)}
-                  onUnpublished={() => removeGame(game.id)}
-                />
-              ) : undefined}
+              owned={
+                owner
+                  ? (game) => (
+                      <CommunityGameActions
+                        key={`${game.id}:${generation}`}
+                        game={game}
+                        accessToken={accessToken}
+                        onChange={(change) => changeGame(game.id, change)}
+                        onUnpublished={() => removeGame(game.id)}
+                      />
+                    )
+                  : undefined
+              }
             />
           ) : null}
         </section>

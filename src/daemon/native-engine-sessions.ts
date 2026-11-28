@@ -5,7 +5,10 @@ import { realpath } from "node:fs/promises";
 import path from "node:path";
 import { once } from "node:events";
 import type { NativeEngineStart } from "../shared/extension-host-protocol.js";
-import { registerProjectProcess, terminateProjectProcess } from "./process-lifecycle.js";
+import {
+  registerProjectProcess,
+  terminateProjectProcess,
+} from "./process-lifecycle.js";
 import { projectProcessEnvironment } from "./project-process.js";
 
 // Each host instance identifies one generation, even when a replacement uses the same scope.
@@ -32,20 +35,28 @@ export class NativeEngineSessions {
   #shuttingDown = false;
 
   async guardRemoval(folder: string): Promise<() => void> {
-    const root = await realpath(folder).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return path.resolve(folder);
-      throw error;
-    });
+    const root = await realpath(folder).catch(
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return path.resolve(folder);
+        throw error;
+      },
+    );
     // A builder workspace includes its draft's playground. Both disappear on removal.
     const contains = (project: string) => {
       const relative = path.relative(root, project);
-      return relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+      return (
+        relative !== ".." &&
+        !relative.startsWith(`..${path.sep}`) &&
+        !path.isAbsolute(relative)
+      );
     };
     for (const engine of this.#active) {
       if (contains(engine.project)) throw new OpenEditorError(engine.label);
     }
     this.#removals.add(contains);
-    return () => { this.#removals.delete(contains); };
+    return () => {
+      this.#removals.delete(contains);
+    };
   }
 
   prepareShutdown(): string | undefined {
@@ -58,8 +69,17 @@ export class NativeEngineSessions {
     this.#shuttingDown = false;
   }
 
-  async start(owner: Owner, project: string, plugin: string, id: number, options: NativeEngineStart) {
-    if (this.#shuttingDown || [...this.#removals].some((contains) => contains(project)))
+  async start(
+    owner: Owner,
+    project: string,
+    plugin: string,
+    id: number,
+    options: NativeEngineStart,
+  ) {
+    if (
+      this.#shuttingDown ||
+      [...this.#removals].some((contains) => contains(project))
+    )
       throw new Error("The project is closing");
     for (const engine of this.#active) {
       if (engine.project === project && engine.plugin === plugin)
@@ -75,7 +95,10 @@ export class NativeEngineSessions {
     const release = owner.hold();
     let stopping: Promise<void> | undefined;
     const engine: Engine = {
-      owner, project, plugin, id,
+      owner,
+      project,
+      plugin,
+      id,
       label: options.label || "A native engine",
       stop() {
         stopping ??= terminateProjectProcess(child).catch((error) => {

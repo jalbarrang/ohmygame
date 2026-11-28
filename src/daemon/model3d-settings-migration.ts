@@ -43,9 +43,11 @@ export async function migrateModel3DSettings(
   if (safeMode) return deferred("plugin-safe-mode");
   const checked = await checkModel3DMigrationPackage(directory, provider);
   if (checked.issue === "plugin-not-installed") {
-    const native = await lstat(path.join(directory, `${provider}.json`)).catch((cause: NodeJS.ErrnoException) => {
-      if (cause.code !== "ENOENT") throw cause;
-    });
+    const native = await lstat(path.join(directory, `${provider}.json`)).catch(
+      (cause: NodeJS.ErrnoException) => {
+        if (cause.code !== "ENOENT") throw cause;
+      },
+    );
     if (!native) return { status: "unchanged", reasons: [] };
   }
   if (!checked.manifest) return deferred(checked.issue);

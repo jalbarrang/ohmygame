@@ -1,5 +1,8 @@
 import type { AssetCanvasNode } from "../shared/contracts.js";
-import { isResizableCanvasNodeType, RESIZABLE_CANVAS_NODE_SIZES } from "../shared/canvas-node-layout.js";
+import {
+  isResizableCanvasNodeType,
+  RESIZABLE_CANVAS_NODE_SIZES,
+} from "../shared/canvas-node-layout.js";
 
 type Groupable = Pick<
   AssetCanvasNode,
@@ -21,7 +24,9 @@ export function canvasGroupExecutionPlan(
           ? [data.promptSource]
           : []),
         ...("source" in data && data.source ? [data.source] : []),
-        ...(node.type === "plugin" ? Object.values(node.data.inputs).flat() : []),
+        ...(node.type === "plugin"
+          ? Object.values(node.data.inputs).flat()
+          : []),
       ];
       return [
         node.id,
@@ -87,19 +92,41 @@ export function findCanvasFreeArea(
 ): { x: number; y: number } {
   const obstacles = nodes.map((node) => {
     const at = canvasAbsolutePosition(node, nodes);
-    const defaultSize = isResizableCanvasNodeType(node.type) ? RESIZABLE_CANVAS_NODE_SIZES[node.type] : undefined;
-    const width = node.width ?? node.measured?.width ?? defaultSize?.width ?? 440;
-    const height = node.height ?? node.measured?.height ?? defaultSize?.height ?? 320;
-    return { left: at.x, top: at.y, right: at.x + width, bottom: at.y + height };
+    const defaultSize = isResizableCanvasNodeType(node.type)
+      ? RESIZABLE_CANVAS_NODE_SIZES[node.type]
+      : undefined;
+    const width =
+      node.width ?? node.measured?.width ?? defaultSize?.width ?? 440;
+    const height =
+      node.height ?? node.measured?.height ?? defaultSize?.height ?? 320;
+    return {
+      left: at.x,
+      top: at.y,
+      right: at.x + width,
+      bottom: at.y + height,
+    };
   });
-  const free = (x: number, y: number) => obstacles.every((box) =>
-    x >= box.right + gap || x + size.width + gap <= box.left || y >= box.bottom + gap || y + size.height + gap <= box.top,
-  );
+  const free = (x: number, y: number) =>
+    obstacles.every(
+      (box) =>
+        x >= box.right + gap ||
+        x + size.width + gap <= box.left ||
+        y >= box.bottom + gap ||
+        y + size.height + gap <= box.top,
+    );
   // Candidate edges sit just past existing nodes; limit them to the nearest ones so large boards stay fast.
   const nearest = (values: number[], target: number) =>
-    [...new Set(values)].sort((a, b) => Math.abs(a - target) - Math.abs(b - target)).slice(0, 40);
-  const xs = nearest([preferred.x, ...obstacles.map((box) => box.right + gap)], preferred.x);
-  const ys = nearest([preferred.y, ...obstacles.flatMap((box) => [box.top, box.bottom + gap])], preferred.y);
+    [...new Set(values)]
+      .sort((a, b) => Math.abs(a - target) - Math.abs(b - target))
+      .slice(0, 40);
+  const xs = nearest(
+    [preferred.x, ...obstacles.map((box) => box.right + gap)],
+    preferred.x,
+  );
+  const ys = nearest(
+    [preferred.y, ...obstacles.flatMap((box) => [box.top, box.bottom + gap])],
+    preferred.y,
+  );
   let best: { x: number; y: number } | undefined;
   let bestDistance = Infinity;
   for (const x of xs) {
@@ -111,7 +138,12 @@ export function findCanvasFreeArea(
       }
     }
   }
-  return best ?? { x: Math.max(preferred.x, ...obstacles.map((box) => box.right + gap)), y: preferred.y };
+  return (
+    best ?? {
+      x: Math.max(preferred.x, ...obstacles.map((box) => box.right + gap)),
+      y: preferred.y,
+    }
+  );
 }
 
 /** Clamp only edges moving inward; existing overflow must not block expansion. */
@@ -136,27 +168,50 @@ export function clampCanvasGroupResize(
     children.push(node);
     byParent.set(node.parentId, children);
   }
-  const pending = (byParent.get(group.id) ?? []).map((node) => ({ node, x: at.x + node.position.x, y: at.y + node.position.y }));
+  const pending = (byParent.get(group.id) ?? []).map((node) => ({
+    node,
+    x: at.x + node.position.x,
+    y: at.y + node.position.y,
+  }));
   const seen = new Set([group.id]);
-  let childLeft = Infinity, childTop = Infinity, childRight = -Infinity, childBottom = -Infinity;
+  let childLeft = Infinity,
+    childTop = Infinity,
+    childRight = -Infinity,
+    childBottom = -Infinity;
   while (pending.length) {
     const { node, x, y } = pending.pop()!;
     if (seen.has(node.id)) continue;
     seen.add(node.id);
-    const defaultSize = isResizableCanvasNodeType(node.type) ? RESIZABLE_CANVAS_NODE_SIZES[node.type] : undefined;
-    const width = node.width ?? node.measured?.width ?? defaultSize?.width ?? 440;
-    const height = node.height ?? node.measured?.height ?? defaultSize?.height ?? 320;
+    const defaultSize = isResizableCanvasNodeType(node.type)
+      ? RESIZABLE_CANVAS_NODE_SIZES[node.type]
+      : undefined;
+    const width =
+      node.width ?? node.measured?.width ?? defaultSize?.width ?? 440;
+    const height =
+      node.height ?? node.measured?.height ?? defaultSize?.height ?? 320;
     childLeft = Math.min(childLeft, x);
     childTop = Math.min(childTop, y);
     childRight = Math.max(childRight, x + width);
     childBottom = Math.max(childBottom, y + height);
-    for (const child of byParent.get(node.id) ?? []) pending.push({ node: child, x: x + child.position.x, y: y + child.position.y });
+    for (const child of byParent.get(node.id) ?? [])
+      pending.push({
+        node: child,
+        x: x + child.position.x,
+        y: y + child.position.y,
+      });
   }
   if (left > at.x) left = Math.min(left, Math.max(at.x, childLeft));
   if (top > at.y) top = Math.min(top, Math.max(at.y, childTop));
-  if (right < currentRight) right = Math.max(right, Math.min(currentRight, childRight));
-  if (bottom < currentBottom) bottom = Math.max(bottom, Math.min(currentBottom, childBottom));
-  return { x: left - parentX, y: top - parentY, width: right - left, height: bottom - top };
+  if (right < currentRight)
+    right = Math.max(right, Math.min(currentRight, childRight));
+  if (bottom < currentBottom)
+    bottom = Math.max(bottom, Math.min(currentBottom, childBottom));
+  return {
+    x: left - parentX,
+    y: top - parentY,
+    width: right - left,
+    height: bottom - top,
+  };
 }
 
 export function canvasDescendantIds(
@@ -217,7 +272,9 @@ export function reparentCanvasNode<T extends Groupable>(
 const UNMEASURED_MEDIA_NODE_HEIGHT = 388;
 
 function unmeasuredHeight(node: Groupable): number {
-  return node.type === "image" || node.type === "video" ? UNMEASURED_MEDIA_NODE_HEIGHT : 320;
+  return node.type === "image" || node.type === "video"
+    ? UNMEASURED_MEDIA_NODE_HEIGHT
+    : 320;
 }
 
 export function expandCanvasGroups<T extends Groupable>(
@@ -243,7 +300,9 @@ export function expandCanvasGroups<T extends Groupable>(
       height,
       ...children.map(
         (node) =>
-          node.position.y + (node.height ?? node.measured?.height ?? unmeasuredHeight(node)) + 16,
+          node.position.y +
+          (node.height ?? node.measured?.height ?? unmeasuredHeight(node)) +
+          16,
       ),
     );
     const shiftX = right - left <= 4096 ? left : 0;

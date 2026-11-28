@@ -1,7 +1,12 @@
 import { followCanvasChanges } from "./canvas-sync.js";
 import { workspaceVersion } from "./workspace-version.js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AGENT_REASONING_LEVELS, type AgentModelRef, type AgentReasoningLevel, type AssetCanvasTextGenerationSource } from "../shared/contracts.js";
+import {
+  AGENT_REASONING_LEVELS,
+  type AgentModelRef,
+  type AgentReasoningLevel,
+  type AssetCanvasTextGenerationSource,
+} from "../shared/contracts.js";
 import type { CanvasWorkspaceDetail } from "../shared/canvas-workspace.js";
 import {
   canvasDocumentPath,
@@ -34,7 +39,11 @@ export interface DocumentGenerationState {
   proposalStatus?: "complete" | "incomplete";
 }
 
-const documentContent = ({ id, title, markdown }: CanvasMarkdownDocument): CanvasMarkdownDocument => ({ id, title, markdown });
+const documentContent = ({
+  id,
+  title,
+  markdown,
+}: CanvasMarkdownDocument): CanvasMarkdownDocument => ({ id, title, markdown });
 const equal = (a: CanvasMarkdownDocument, b: CanvasMarkdownDocument) =>
   a.id === b.id && a.title === b.title && a.markdown === b.markdown;
 /**
@@ -78,7 +87,10 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
         },
       };
       try {
-        localStorage.setItem(generationKey, JSON.stringify(generationStates.current));
+        localStorage.setItem(
+          generationKey,
+          JSON.stringify(generationStates.current),
+        );
       } catch {
         /* The in-memory candidate remains editable and can still be copied. */
       }
@@ -89,7 +101,9 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
   const publish = useCallback(
     (value: CanvasWorkspaceDetail) => {
       // Identical snapshots keep the workspace from re-rendering.
-      const unchanged = current.current !== undefined && JSON.stringify(current.current) === JSON.stringify(value);
+      const unchanged =
+        current.current !== undefined &&
+        JSON.stringify(current.current) === JSON.stringify(value);
       current.current = value;
       if (mounted.current && !unchanged) setWorkspace(value);
       const drafts = value.documents.flatMap((document) => {
@@ -107,98 +121,127 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
     },
     [recoveryKey],
   );
-  const readWorkspace = useCallback(async (conditional: boolean) => {
-    if (!mounted.current) return;
-    let next: CanvasWorkspaceDetail | undefined;
-    try {
-      const revision = conditional && current.current?.revision;
-      next = revision ? await getCanvasWorkspace(projectId, revision) : await getCanvasWorkspace(projectId);
-    }
-    catch (cause) {
-      if (mounted.current && !isDesktopClosing()) setLoadError(message(cause));
-      throw cause;
-    }
-    if (!mounted.current) return;
-    setLoadError(undefined);
-    if (!next) return;
-    let recovered: Array<{
-      base: CanvasDocumentDetail;
-      local: CanvasMarkdownDocument;
-    }> = [];
-    if (!current.current) {
+  const readWorkspace = useCallback(
+    async (conditional: boolean) => {
+      if (!mounted.current) return;
+      let next: CanvasWorkspaceDetail | undefined;
       try {
-        const stored = JSON.parse(localStorage.getItem(recoveryKey) ?? "[]");
-        if (Array.isArray(stored))
-          recovered = stored.filter(
-            (draft) =>
-              typeof draft?.base?.revision === "string" &&
-              isCanvasDocument(draft.base.document) &&
-              isCanvasDocument(draft.local),
+        const revision = conditional && current.current?.revision;
+        next = revision
+          ? await getCanvasWorkspace(projectId, revision)
+          : await getCanvasWorkspace(projectId);
+      } catch (cause) {
+        if (mounted.current && !isDesktopClosing())
+          setLoadError(message(cause));
+        throw cause;
+      }
+      if (!mounted.current) return;
+      setLoadError(undefined);
+      if (!next) return;
+      let recovered: Array<{
+        base: CanvasDocumentDetail;
+        local: CanvasMarkdownDocument;
+      }> = [];
+      if (!current.current) {
+        try {
+          const stored = JSON.parse(localStorage.getItem(recoveryKey) ?? "[]");
+          if (Array.isArray(stored))
+            recovered = stored.filter(
+              (draft) =>
+                typeof draft?.base?.revision === "string" &&
+                isCanvasDocument(draft.base.document) &&
+                isCanvasDocument(draft.local),
+            );
+        } catch {
+          /* Invalid recovery data is ignored. */
+        }
+      }
+      next.documents = next.documents.map((remote) => {
+        const remoteDetail: CanvasDocumentDetail = {
+          document: documentContent(remote),
+          revision: remote.revision,
+        };
+        const old = bases.current.get(remote.id),
+          local = current.current?.documents.find(
+            (doc) => doc.id === remote.id,
           );
-      } catch {
-        /* Invalid recovery data is ignored. */
-      }
-    }
-    next.documents = next.documents.map((remote) => {
-      const remoteDetail: CanvasDocumentDetail = {
-        document: documentContent(remote),
-        revision: remote.revision,
-      };
-      const old = bases.current.get(remote.id),
-        local = current.current?.documents.find((doc) => doc.id === remote.id);
-      const recovery = recovered.find((draft) => draft.local?.id === remote.id);
-      const before = old ?? recovery?.base;
-      const ours = local ? documentContent(local) : recovery?.local;
-      const existingConflict = conflictRef.current;
-      if (existingConflict?.local.id === remote.id) {
-        if (existingConflict.remote.revision !== remote.revision)
-          reportConflict({ ...existingConflict, remote: remoteDetail });
-        return local ?? { ...remote, ...existingConflict.local };
-      }
-      const merged =
-        before && ours
-          ? mergeCanvasDocumentContent(before.document, ours, remote)
-          : remote;
-      if (!merged) {
-        bases.current.set(remote.id, before!);
-        if (!conflictRef.current)
-          reportConflict({
-            local: ours!,
-            remote: remoteDetail,
-          });
-        setError(
-          t("canvasDocs.editedElsewhere"),
+        const recovery = recovered.find(
+          (draft) => draft.local?.id === remote.id,
         );
-        return local ?? { ...remote, ...ours };
+        const before = old ?? recovery?.base;
+        const ours = local ? documentContent(local) : recovery?.local;
+        const existingConflict = conflictRef.current;
+        if (existingConflict?.local.id === remote.id) {
+          if (existingConflict.remote.revision !== remote.revision)
+            reportConflict({ ...existingConflict, remote: remoteDetail });
+          return local ?? { ...remote, ...existingConflict.local };
+        }
+        const merged =
+          before && ours
+            ? mergeCanvasDocumentContent(before.document, ours, remote)
+            : remote;
+        if (!merged) {
+          bases.current.set(remote.id, before!);
+          if (!conflictRef.current)
+            reportConflict({
+              local: ours!,
+              remote: remoteDetail,
+            });
+          setError(t("canvasDocs.editedElsewhere"));
+          return local ?? { ...remote, ...ours };
+        }
+        bases.current.set(remote.id, remoteDetail);
+        return { ...remote, ...merged };
+      });
+      // Keep unsaved drafts when either their files or index entries disappear.
+      for (const local of [
+        ...(current.current?.documents ?? []),
+        ...recovered.map((draft) => draft.local),
+      ]) {
+        if (next.documents.some((doc) => doc.id === local.id)) continue;
+        const before =
+          bases.current.get(local.id) ??
+          recovered.find((draft) => draft.local.id === local.id)?.base;
+        if (!before || equal(before.document, local)) continue;
+        let issue = next.documentIssues?.find((issue) => issue.id === local.id);
+        if (!issue) {
+          issue = {
+            id: local.id,
+            title: local.title,
+            source: canvasDocumentPath(local.id),
+            message: t("canvasDocs.removed"),
+          };
+          (next.documentIssues ??= []).push(issue);
+        }
+        bases.current.set(local.id, before);
+        next.documents.push({
+          ...local,
+          revision: before.revision,
+          source: issue.source,
+          main: next.mainDocumentId === local.id,
+        });
       }
-      bases.current.set(remote.id, remoteDetail);
-      return { ...remote, ...merged };
-    });
-    // Keep unsaved drafts when either their files or index entries disappear.
-    for (const local of [...(current.current?.documents ?? []), ...recovered.map((draft) => draft.local)]) {
-      if (next.documents.some((doc) => doc.id === local.id)) continue;
-      const before = bases.current.get(local.id) ?? recovered.find((draft) => draft.local.id === local.id)?.base;
-      if (!before || equal(before.document, local)) continue;
-      let issue = next.documentIssues?.find((issue) => issue.id === local.id);
-      if (!issue) {
-        issue = { id: local.id, title: local.title, source: canvasDocumentPath(local.id), message: t("canvasDocs.removed") };
-        (next.documentIssues ??= []).push(issue);
-      }
-      bases.current.set(local.id, before);
-      next.documents.push({ ...local, revision: before.revision, source: issue.source, main: next.mainDocumentId === local.id });
-    }
-    publish(next);
-  }, [projectId, publish, recoveryKey, reportConflict]);
+      publish(next);
+    },
+    [projectId, publish, recoveryKey, reportConflict],
+  );
   // Reads and saves both advance the merge base. Apply them in order even when
   // an external change arrives halfway through saving a batch of documents.
-  const refresh = useCallback((conditional = false) => {
-    const operation = chain.current.catch(() => {}).then(() => readWorkspace(conditional));
-    chain.current = operation;
-    return operation;
-  }, [readWorkspace]);
+  const refresh = useCallback(
+    (conditional = false) => {
+      const operation = chain.current
+        .catch(() => {})
+        .then(() => readWorkspace(conditional));
+      chain.current = operation;
+      return operation;
+    },
+    [readWorkspace],
+  );
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   useEffect(() => {
     if (closing || !enabled) return;
@@ -236,16 +279,30 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
             if (conflictRef.current)
               throw new Error("Resolve the document conflict before saving.");
             const entries = current.current.documents.filter((doc) => {
-              if (current.current?.documentIssues?.some((issue) => issue.id === doc.id)) return false;
+              if (
+                current.current?.documentIssues?.some(
+                  (issue) => issue.id === doc.id,
+                )
+              )
+                return false;
               const base = bases.current.get(doc.id);
               return base && !equal(base.document, doc);
             });
             if (!entries.length) {
               const blocked = current.current.documents.find((doc) => {
                 const base = bases.current.get(doc.id);
-                return base && !equal(base.document, doc) && current.current?.documentIssues?.some((issue) => issue.id === doc.id);
+                return (
+                  base &&
+                  !equal(base.document, doc) &&
+                  current.current?.documentIssues?.some(
+                    (issue) => issue.id === doc.id,
+                  )
+                );
               });
-              if (blocked) throw new Error(t("canvasDocs.saveBlocked", { title: blocked.title }));
+              if (blocked)
+                throw new Error(
+                  t("canvasDocs.saveBlocked", { title: blocked.title }),
+                );
               break;
             }
             setSaving(true);
@@ -265,7 +322,10 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
                   );
                   break;
                 } catch (cause) {
-                  if ((cause as { status?: number }).status !== 409 || (cause as { code?: string }).code === "workspace_stale")
+                  if (
+                    (cause as { status?: number }).status !== 409 ||
+                    (cause as { code?: string }).code === "workspace_stale"
+                  )
                     throw cause;
                   const remote = await getCanvasDocument(projectId, entry.id);
                   if (!remote) throw cause;
@@ -279,18 +339,13 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
                       (doc) => doc.id === entry.id,
                     );
                     reportConflict({ local: latest ?? outgoing, remote });
-                    throw new Error(
-                      t("canvasDocs.editedElsewhere"),
-                    );
+                    throw new Error(t("canvasDocs.editedElsewhere"));
                   }
                   base = remote;
                   outgoing = merged;
                 }
               }
-              if (!saved)
-                throw new Error(
-                  t("canvasDocs.keepsChanging"),
-                );
+              if (!saved) throw new Error(t("canvasDocs.keepsChanging"));
               const now = current.current.documents.find(
                 (doc) => doc.id === entry.id,
               )!;
@@ -340,7 +395,11 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
     const schedule = () => {
       timer = window.setTimeout(() => {
         if (isDesktopClosing() || window.document.hidden) return schedule();
-        void flush().catch(() => {}).finally(() => { if (!stopped) schedule(); });
+        void flush()
+          .catch(() => {})
+          .finally(() => {
+            if (!stopped) schedule();
+          });
       }, 3000);
     };
     schedule();
@@ -351,7 +410,11 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
   }, [error, workspace, flush, conflict, closing, enabled]);
   const create = useCallback(async () => {
     await flush();
-    const detail = await createCanvasDocument(projectId, t("canvasDocs.untitled"), version);
+    const detail = await createCanvasDocument(
+      projectId,
+      t("canvasDocs.untitled"),
+      version,
+    );
     await refresh();
     return detail.document.id;
   }, [projectId, flush, refresh]);
@@ -373,16 +436,25 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
   );
   const applyGeneration = useCallback(
     async (id: string) => {
-      const state = generationStates.current[id], proposal = state?.proposal;
-      if (proposal === undefined || state?.generating || state?.applying) return;
+      const state = generationStates.current[id],
+        proposal = state?.proposal;
+      if (proposal === undefined || state?.generating || state?.applying)
+        return;
       changeGeneration(id, { applying: true });
       try {
         if (conflictRef.current) throw new Error(t("canvasDocs.resolveFirst"));
-        if (!current.current?.documents.some((doc) => doc.id === id) || current.current.documentIssues?.some((issue) => issue.id === id))
+        if (
+          !current.current?.documents.some((doc) => doc.id === id) ||
+          current.current.documentIssues?.some((issue) => issue.id === id)
+        )
           throw new Error(t("canvasDocs.restoreFirst"));
         update(id, { markdown: proposal });
         await flush();
-        changeGeneration(id, { proposal: undefined, proposalStatus: undefined, error: undefined });
+        changeGeneration(id, {
+          proposal: undefined,
+          proposalStatus: undefined,
+          error: undefined,
+        });
       } catch (cause) {
         changeGeneration(id, { error: message(cause) });
       } finally {
@@ -392,25 +464,40 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
     [update, flush, changeGeneration],
   );
   const generate = useCallback(
-    async (id: string, model: AgentModelRef, reasoningLevel?: AgentReasoningLevel, referenceSource?: AssetCanvasTextGenerationSource, prepare?: () => Promise<void>) => {
+    async (
+      id: string,
+      model: AgentModelRef,
+      reasoningLevel?: AgentReasoningLevel,
+      referenceSource?: AssetCanvasTextGenerationSource,
+      prepare?: () => Promise<void>,
+    ) => {
       const state = generationStates.current[id],
         instruction = state?.instruction.trim();
-      if (!instruction || state?.generating || state?.applying)
-        return;
+      if (!instruction || state?.generating || state?.applying) return;
       let autoApply = false;
-      changeGeneration(id, { generating: true, model, reasoningLevel, error: undefined });
+      changeGeneration(id, {
+        generating: true,
+        model,
+        reasoningLevel,
+        error: undefined,
+      });
       try {
         await prepare?.();
         await flush();
         const base = current.current?.documents.find((doc) => doc.id === id);
         if (!base) throw new Error(t("canvas.documentNotFound"));
-        const result = await generateCanvasDocument(projectId, id, {
-          instruction,
-          model,
-          reasoningLevel,
-          referenceSource,
-          revision: base.revision,
-        }, version);
+        const result = await generateCanvasDocument(
+          projectId,
+          id,
+          {
+            instruction,
+            model,
+            reasoningLevel,
+            referenceSource,
+            revision: base.revision,
+          },
+          version,
+        );
         if (result.status === "empty") {
           changeGeneration(id, { error: result.error });
           return;
@@ -422,7 +509,12 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
           error: result.status === "incomplete" ? result.error : undefined,
         });
         // Incomplete results and retries remain candidates until explicitly adopted.
-        if (!mounted.current || result.status !== "complete" || state?.proposal !== undefined) return;
+        if (
+          !mounted.current ||
+          result.status !== "complete" ||
+          state?.proposal !== undefined
+        )
+          return;
         // Refresh before applying so edits from another board, editor or agent are preserved.
         await refresh();
         const disk = await getCanvasDocument(projectId, id);
@@ -435,11 +527,11 @@ export function useCanvasDocuments(projectId: string, enabled = true) {
           now.markdown === base.markdown &&
           disk.document.markdown === base.markdown &&
           result.revision === base.revision
-        ) autoApply = true;
+        )
+          autoApply = true;
         else
           changeGeneration(id, {
-            error:
-              t("canvasDocs.changedDuringGeneration"),
+            error: t("canvasDocs.changedDuringGeneration"),
           });
       } catch (cause) {
         changeGeneration(id, { error: message(cause) });
@@ -491,24 +583,56 @@ function message(cause: unknown) {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-export function readDocumentGenerations(key: string): Record<string, DocumentGenerationState> {
+export function readDocumentGenerations(
+  key: string,
+): Record<string, DocumentGenerationState> {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
-    return Object.fromEntries(Object.entries(stored).flatMap(([id, value]) => {
-      if (!value || typeof value !== "object" || typeof value.instruction !== "string") return [];
-      const state = value as DocumentGenerationState;
-      return [[id, {
-        instruction: state.instruction,
-        model: typeof state.model?.provider === "string" && typeof state.model?.id === "string" ? { provider: state.model.provider, id: state.model.id } : undefined,
-        reasoningLevel: AGENT_REASONING_LEVELS.includes(state.reasoningLevel!) ? state.reasoningLevel : undefined,
-        proposal: typeof state.proposal === "string" ? state.proposal : undefined,
-        proposalStatus: state.proposalStatus === "complete" || state.proposalStatus === "incomplete" ? state.proposalStatus : undefined,
-        error: state.generating ? t("canvasDocs.generationInterrupted")
-          : state.applying ? t("canvasDocs.savingInterrupted")
-          : typeof state.error === "string" ? state.error : undefined,
-      }]];
-    }));
+    if (!stored || typeof stored !== "object" || Array.isArray(stored))
+      return {};
+    return Object.fromEntries(
+      Object.entries(stored).flatMap(([id, value]) => {
+        if (
+          !value ||
+          typeof value !== "object" ||
+          typeof value.instruction !== "string"
+        )
+          return [];
+        const state = value as DocumentGenerationState;
+        return [
+          [
+            id,
+            {
+              instruction: state.instruction,
+              model:
+                typeof state.model?.provider === "string" &&
+                typeof state.model?.id === "string"
+                  ? { provider: state.model.provider, id: state.model.id }
+                  : undefined,
+              reasoningLevel: AGENT_REASONING_LEVELS.includes(
+                state.reasoningLevel!,
+              )
+                ? state.reasoningLevel
+                : undefined,
+              proposal:
+                typeof state.proposal === "string" ? state.proposal : undefined,
+              proposalStatus:
+                state.proposalStatus === "complete" ||
+                state.proposalStatus === "incomplete"
+                  ? state.proposalStatus
+                  : undefined,
+              error: state.generating
+                ? t("canvasDocs.generationInterrupted")
+                : state.applying
+                  ? t("canvasDocs.savingInterrupted")
+                  : typeof state.error === "string"
+                    ? state.error
+                    : undefined,
+            },
+          ],
+        ];
+      }),
+    );
   } catch {
     return {};
   }

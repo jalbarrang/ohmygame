@@ -7,8 +7,14 @@ export interface DirectionInput {
 }
 
 export function validateDirection(input: RealtimeInput): void {
-  const axis = (value: unknown) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 1;
-  if (!isRecord(input) || Object.keys(input).length !== 2 || !axis(input.x) || !axis(input.y))
+  const axis = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 1;
+  if (
+    !isRecord(input) ||
+    Object.keys(input).length !== 2 ||
+    !axis(input.x) ||
+    !axis(input.y)
+  )
     throw new Error("Send a direction as { x, y }, each from -1 to 1.");
 }
 

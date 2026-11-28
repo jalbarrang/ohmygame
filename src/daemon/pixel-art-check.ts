@@ -35,7 +35,11 @@ export class PixelArtCheckError extends Error {
   }
 }
 
-interface Decoded { data: Buffer; width: number; height: number }
+interface Decoded {
+  data: Buffer;
+  width: number;
+  height: number;
+}
 
 async function decode(bytes: Buffer): Promise<Decoded> {
   const { data, info } = await sharp(bytes, {
@@ -47,7 +51,10 @@ async function decode(bytes: Buffer): Promise<Decoded> {
     .raw()
     .toBuffer({ resolveWithObject: true });
   if (info.width * info.height > MAX_INPUT_PIXELS)
-    throw new PixelArtCheckError("Pixel art check supports images up to 4 megapixels", 413);
+    throw new PixelArtCheckError(
+      "Pixel art check supports images up to 4 megapixels",
+      413,
+    );
   return { data, width: info.width, height: info.height };
 }
 
@@ -85,15 +92,38 @@ function opaqueBounds(
 }
 
 function sameColour(data: Buffer, first: number, second: number): boolean {
-  return data[first + 3] !== 0 && data[second + 3] !== 0 &&
-    data[first] === data[second] && data[first + 1] === data[second + 1] && data[first + 2] === data[second + 2];
+  return (
+    data[first + 3] !== 0 &&
+    data[second + 3] !== 0 &&
+    data[first] === data[second] &&
+    data[first + 1] === data[second + 1] &&
+    data[first + 2] === data[second + 2]
+  );
 }
 
-function isEdge(data: Buffer, width: number, height: number, x: number, y: number): boolean {
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+function isEdge(
+  data: Buffer,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+): boolean {
+  for (const [dx, dy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const) {
     const nx = x + dx;
     const ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= width || ny >= height || !data[(ny * width + nx) * 4 + 3]) return true;
+    if (
+      nx < 0 ||
+      ny < 0 ||
+      nx >= width ||
+      ny >= height ||
+      !data[(ny * width + nx) * 4 + 3]
+    )
+      return true;
   }
   return false;
 }
@@ -124,16 +154,25 @@ export async function checkPixelArtImages(
   const scale = decoded
     .map((image) => nativeScale(image, expected))
     .reduce((shared, next) => greatestCommonDivisor(shared, next));
-  const analyses = decoded.map((image) => analysePixelArt(image, scale, expected));
+  const analyses = decoded.map((image) =>
+    analysePixelArt(image, scale, expected),
+  );
   const reports = analyses.map((analysis) => analysis.report);
   if (analyses.length < 2) return { reports };
   const colours = new Set<number>();
-  for (const analysis of analyses) for (const colour of analysis.colours) colours.add(colour);
+  for (const analysis of analyses)
+    for (const colour of analysis.colours) colours.add(colour);
   return {
     reports,
     shared: {
-      sameSize: reports.every((report) => report.width === reports[0]!.width && report.height === reports[0]!.height),
-      sameBaseline: analyses.every((analysis) => analysis.bottom === analyses[0]!.bottom),
+      sameSize: reports.every(
+        (report) =>
+          report.width === reports[0]!.width &&
+          report.height === reports[0]!.height,
+      ),
+      sameBaseline: analyses.every(
+        (analysis) => analysis.bottom === analyses[0]!.bottom,
+      ),
       colors: colours.size,
     },
   };
@@ -152,7 +191,12 @@ function analysePixelArt(
   const data = Buffer.alloc(width * height * 4);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++)
-      decoded.data.copy(data, (y * width + x) * 4, (y * scale * decoded.width + x * scale) * 4, (y * scale * decoded.width + x * scale) * 4 + 4);
+      decoded.data.copy(
+        data,
+        (y * width + x) * 4,
+        (y * scale * decoded.width + x * scale) * 4,
+        (y * scale * decoded.width + x * scale) * 4 + 4,
+      );
   const logical = thresholdAlpha(data);
 
   const colours = new Set<number>();
@@ -160,17 +204,28 @@ function analysePixelArt(
   let isolated = 0;
   let edges = 0;
   let outlined = 0;
-  const outline = expected.outline ? parseHexColor(expected.outline) : undefined;
+  const outline = expected.outline
+    ? parseHexColor(expected.outline)
+    : undefined;
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
       const at = (y * width + x) * 4;
       if (!logical[at + 3]) continue;
       opaque++;
-      colours.add((logical[at]! << 16) | (logical[at + 1]! << 8) | logical[at + 2]!);
+      colours.add(
+        (logical[at]! << 16) | (logical[at + 1]! << 8) | logical[at + 2]!,
+      );
       let alone = true;
       for (let dy = -1; dy <= 1 && alone; dy++)
         for (let dx = -1; dx <= 1; dx++) {
-          if ((!dx && !dy) || x + dx < 0 || y + dy < 0 || x + dx >= width || y + dy >= height) continue;
+          if (
+            (!dx && !dy) ||
+            x + dx < 0 ||
+            y + dy < 0 ||
+            x + dx >= width ||
+            y + dy >= height
+          )
+            continue;
           if (sameColour(logical, at, ((y + dy) * width + x + dx) * 4)) {
             alone = false;
             break;
@@ -179,23 +234,44 @@ function analysePixelArt(
       if (alone) isolated++;
       if (!isEdge(logical, width, height, x, y)) continue;
       edges++;
-      if (outline
-        ? logical[at] === outline[0] && logical[at + 1] === outline[1] && logical[at + 2] === outline[2]
-        : logical[at]! + logical[at + 1]! + logical[at + 2]! < 150) outlined++;
+      if (
+        outline
+          ? logical[at] === outline[0] &&
+            logical[at + 1] === outline[1] &&
+            logical[at + 2] === outline[2]
+          : logical[at]! + logical[at + 1]! + logical[at + 2]! < 150
+      )
+        outlined++;
     }
   const bounds = opaqueBounds(logical, width, height);
   const percent = (value: number) => `${Math.round(value * 100)}%`;
   const items: PixelArtCheckItem[] = [
     {
       id: "size",
-      status: expected.width && expected.height ? (width === expected.width && height === expected.height ? "pass" : "fail") : "info",
+      status:
+        expected.width && expected.height
+          ? width === expected.width && height === expected.height
+            ? "pass"
+            : "fail"
+          : "info",
       value: `${width}×${height}`,
-      ...(expected.width && expected.height ? { expected: `${expected.width}×${expected.height}` } : {}),
+      ...(expected.width && expected.height
+        ? { expected: `${expected.width}×${expected.height}` }
+        : {}),
     },
-    { id: "alpha", status: semiTransparent ? "fail" : "pass", value: String(semiTransparent), expected: "0" },
+    {
+      id: "alpha",
+      status: semiTransparent ? "fail" : "pass",
+      value: String(semiTransparent),
+      expected: "0",
+    },
     {
       id: "colors",
-      status: expected.colors ? (colours.size <= expected.colors ? "pass" : "fail") : "info",
+      status: expected.colors
+        ? colours.size <= expected.colors
+          ? "pass"
+          : "fail"
+        : "info",
       value: String(colours.size),
       ...(expected.colors ? { expected: `≤ ${expected.colors}` } : {}),
     },
@@ -207,15 +283,26 @@ function analysePixelArt(
     },
     {
       id: "outline",
-      status: outline ? (outlined >= edges * OUTLINE_LIMIT ? "pass" : "fail") : "info",
+      status: outline
+        ? outlined >= edges * OUTLINE_LIMIT
+          ? "pass"
+          : "fail"
+        : "info",
       value: percent(outlined / Math.max(edges, 1)),
       ...(outline ? { expected: `≥ ${percent(OUTLINE_LIMIT)}` } : {}),
     },
     {
       id: "baseline",
-      status: expected.baseline === undefined || !bounds ? "info" : bounds.bottom - 1 === expected.baseline ? "pass" : "fail",
+      status:
+        expected.baseline === undefined || !bounds
+          ? "info"
+          : bounds.bottom - 1 === expected.baseline
+            ? "pass"
+            : "fail",
       value: bounds ? String(bounds.bottom - 1) : "—",
-      ...(expected.baseline === undefined ? {} : { expected: String(expected.baseline) }),
+      ...(expected.baseline === undefined
+        ? {}
+        : { expected: String(expected.baseline) }),
     },
     {
       id: "center",
@@ -225,7 +312,13 @@ function analysePixelArt(
     },
   ];
   return {
-    report: { width, height, scale, passed: items.every((item) => item.status !== "fail"), items },
+    report: {
+      width,
+      height,
+      scale,
+      passed: items.every((item) => item.status !== "fail"),
+      items,
+    },
     bottom: bounds ? bounds.bottom - 1 : undefined,
     colours,
   };
@@ -235,8 +328,16 @@ function analysePixelArt(
  * The enlargement that produced an image: the one implied by the expected
  * size when the image matches it, otherwise the largest uniform one.
  */
-function nativeScale({ data, width, height }: Decoded, expected: PixelArtCheckExpectations): number {
-  if (expected.width && expected.height && width % expected.width === 0 && width / expected.width === height / expected.height) {
+function nativeScale(
+  { data, width, height }: Decoded,
+  expected: PixelArtCheckExpectations,
+): number {
+  if (
+    expected.width &&
+    expected.height &&
+    width % expected.width === 0 &&
+    width / expected.width === height / expected.height
+  ) {
     const scale = width / expected.width;
     if (scale === 1 || isEnlargedBy(data, width, height, scale)) return scale;
   }
@@ -248,14 +349,25 @@ function nativeScale({ data, width, height }: Decoded, expected: PixelArtCheckEx
   return 1;
 }
 
-function isEnlargedBy(data: Buffer, width: number, height: number, scale: number): boolean {
+function isEnlargedBy(
+  data: Buffer,
+  width: number,
+  height: number,
+  scale: number,
+): boolean {
   for (let y = 0; y < height; y++) {
     const rowStart = (y - (y % scale)) * width;
     for (let x = 0; x < width; x++) {
       const at = (y * width + x) * 4;
       const origin = (rowStart + x - (x % scale)) * 4;
       if (data[at + 3] !== data[origin + 3]) return false;
-      if (data[at + 3] && (data[at] !== data[origin] || data[at + 1] !== data[origin + 1] || data[at + 2] !== data[origin + 2])) return false;
+      if (
+        data[at + 3] &&
+        (data[at] !== data[origin] ||
+          data[at + 1] !== data[origin + 1] ||
+          data[at + 2] !== data[origin + 2])
+      )
+        return false;
     }
   }
   return true;

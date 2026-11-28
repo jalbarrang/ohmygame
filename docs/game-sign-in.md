@@ -25,9 +25,9 @@ Public publishing writes the account service to the game's `manifest.json`:
 { "account": { "issuer": "https://api.ohmygame.example" } }
 ```
 
-| Field         | Meaning                                                                                       |
-| ------------- | --------------------------------------------------------------------------------------------- |
-| `issuer`      | The account service's HTTPS base URL. The endpoints below are relative to it.                 |
+| Field         | Meaning                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `issuer`      | The account service's HTTPS base URL. The endpoints below are relative to it.                  |
 | `hostOrigins` | Optional. Pages that may embed the game and hand it the player. Defaults to `issuer`'s origin. |
 
 The desktop app takes the issuer from `OHMYGAME_ACCOUNT_ISSUER`, or else the cloud API
@@ -54,14 +54,14 @@ entry with the real issuer, or removes it.
 
 A JSON Web Token signed with ES256:
 
-| Claim  | Value                                                         |
-| ------ | ------------------------------------------------------------- |
-| `iss`  | The issuer, exactly as configured, without a trailing slash   |
-| `aud`  | `ohmygame:game:<gameId>` (`gameTokenAudience(gameId)`)          |
-| `sub`  | The player's OhMyGame account ID                              |
-| `name` | The player's display name                                     |
-| `exp`  | At most 15 minutes after `iat`                                |
-| `iat`  | Issue time                                                    |
+| Claim  | Value                                                       |
+| ------ | ----------------------------------------------------------- |
+| `iss`  | The issuer, exactly as configured, without a trailing slash |
+| `aud`  | `ohmygame:game:<gameId>` (`gameTokenAudience(gameId)`)      |
+| `sub`  | The player's OhMyGame account ID                            |
+| `name` | The player's display name                                   |
+| `exp`  | At most 15 minutes after `iat`                              |
+| `iat`  | Issue time                                                  |
 
 The public keys are served as a JSON Web Key Set at `GET {issuer}/v1/game-auth/jwks.json`.
 Game services cache them and verify signature, `iss`, `aud`, `exp`, and the algorithm.
@@ -73,13 +73,13 @@ Game services cache them and verify signature, `iss`, `aud`, `exp`, and the algo
 The sign-in page, opened in a popup or, where popups are blocked, in place of the game's
 page. Query parameters:
 
-| Parameter               | Value                                                     |
-| ----------------------- | --------------------------------------------------------- |
-| `response_type`         | `code`                                                    |
+| Parameter               | Value                                                      |
+| ----------------------- | ---------------------------------------------------------- |
+| `response_type`         | `code`                                                     |
 | `redirect_uri`          | The game page's origin and path, without query or fragment |
-| `code_challenge`        | Base64url SHA-256 of the code verifier (PKCE)             |
-| `code_challenge_method` | `S256`                                                    |
-| `state`                 | Opaque; returned unchanged                                |
+| `code_challenge`        | Base64url SHA-256 of the code verifier (PKCE)              |
+| `code_challenge_method` | `S256`                                                     |
+| `state`                 | Opaque; returned unchanged                                 |
 
 The service rejects a `redirect_uri` that is not a published game's own page and never
 redirects to it. Otherwise it sends the player to the account dashboard's
@@ -159,7 +159,14 @@ session, so the player does not sign in again. The game posts
 `hostOrigins`. The host answers through the frame's `postMessage`:
 
 ```json
-{ "type": "ohmygame:account", "session": { "access_token": "…", "expires_in": 900, "player": { "id": "…", "name": "…" } } }
+{
+  "type": "ohmygame:account",
+  "session": {
+    "access_token": "…",
+    "expires_in": 900,
+    "player": { "id": "…", "name": "…" }
+  }
+}
 ```
 
 The session has the same shape as the token endpoint's answer; `refresh_token` is

@@ -5,33 +5,69 @@ import type { WebSearchToolMetadata } from "./web-search.js";
 import type { DiffHunk } from "./line-diff.js";
 import type { GameTuningState } from "./game-tuning.js";
 import type { MediaContentType } from "./media-files.js";
-import type { AccountProfileIds, AgentRuntimeAuthStatus, AgentRuntimeId, ApprovalRequestDetails, StoredApprovalDecision } from "./agent-runtimes.js";
+import type {
+  AccountProfileIds,
+  AgentRuntimeAuthStatus,
+  AgentRuntimeId,
+  ApprovalRequestDetails,
+  StoredApprovalDecision,
+} from "./agent-runtimes.js";
 
-export type PreviewStatus = "waiting" | "stopped" | "starting" | "ready" | "error";
+export type PreviewStatus =
+  | "waiting"
+  | "stopped"
+  | "starting"
+  | "ready"
+  | "error";
 export type AgentStatus = "idle" | "running" | "cancelling" | "error";
 /** The types a person makes projects of. */
-export const PROJECT_TYPE_IDS = ["general", "web-game", "asset-canvas", "godot-game"] as const;
+export const PROJECT_TYPE_IDS = [
+  "general",
+  "web-game",
+  "asset-canvas",
+  "godot-game",
+] as const;
 export type BuiltinProjectType = (typeof PROJECT_TYPE_IDS)[number];
 /** `plugin` is an AI plugin workspace's hidden project: it opens from the Plugins page, and no list of projects shows it. */
 export type ProjectType = BuiltinProjectType | "plugin";
 export const PROJECT_PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 export type ProjectPackageManager = (typeof PROJECT_PACKAGE_MANAGERS)[number];
-export const PREVIEW_VIEWPORTS = ["fit", "tablet", "mobile", "mobile-landscape"] as const;
+export const PREVIEW_VIEWPORTS = [
+  "fit",
+  "tablet",
+  "mobile",
+  "mobile-landscape",
+] as const;
 export type BuiltinPreviewViewport = (typeof PREVIEW_VIEWPORTS)[number];
 /** A built-in preset, or a plugin's preview device, `publisher/name:device`. */
-export type PreviewViewport = BuiltinPreviewViewport | `${string}/${string}:${string}`;
-export const PLUGIN_PREVIEW_DEVICE_PATTERN = "^[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$";
+export type PreviewViewport =
+  | BuiltinPreviewViewport
+  | `${string}/${string}:${string}`;
+export const PLUGIN_PREVIEW_DEVICE_PATTERN =
+  "^[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$";
 
-export function isBuiltinPreviewViewport(value: unknown): value is BuiltinPreviewViewport {
+export function isBuiltinPreviewViewport(
+  value: unknown,
+): value is BuiltinPreviewViewport {
   return PREVIEW_VIEWPORTS.some((viewport) => viewport === value);
 }
 
 /** Whether `value` names a preview device; a plugin's may no longer be installed. */
 export function isPreviewViewport(value: unknown): value is PreviewViewport {
-  return isBuiltinPreviewViewport(value) ||
-    (typeof value === "string" && value.length <= 200 && new RegExp(PLUGIN_PREVIEW_DEVICE_PATTERN).test(value));
+  return (
+    isBuiltinPreviewViewport(value) ||
+    (typeof value === "string" &&
+      value.length <= 200 &&
+      new RegExp(PLUGIN_PREVIEW_DEVICE_PATTERN).test(value))
+  );
 }
-export const PROJECT_FILE_OPEN_MODES = ["default", "reveal", "vscode", "zed", "text-editor"] as const;
+export const PROJECT_FILE_OPEN_MODES = [
+  "default",
+  "reveal",
+  "vscode",
+  "zed",
+  "text-editor",
+] as const;
 export type ProjectFileOpenMode = (typeof PROJECT_FILE_OPEN_MODES)[number];
 
 /** One quota window of a coding agent's account, such as its 5-hour or weekly limit. */
@@ -102,7 +138,15 @@ export interface AgentModelCatalog {
   defaultNativeReasoningLevel?: string;
 }
 
-export const AGENT_REASONING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+export const AGENT_REASONING_LEVELS = [
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
 export type AgentReasoningLevel = (typeof AGENT_REASONING_LEVELS)[number];
 
 export type ModelAuthMethod = "api_key" | "oauth";
@@ -116,10 +160,26 @@ export interface ModelProviderSummary {
   methods: Array<{ type: ModelAuthMethod; label: string }>;
 }
 
-export type ProviderStatus = "connected" | "not_configured" | "connecting" | "error";
-export type ProviderCapability = "language" | "image" | "3d" | "video" | "audio";
+export type ProviderStatus =
+  | "connected"
+  | "not_configured"
+  | "connecting"
+  | "error";
+export type ProviderCapability =
+  | "language"
+  | "image"
+  | "3d"
+  | "video"
+  | "audio";
 /** What a default model is for: a kind of media, with audio split by what it makes, since most audio models make one kind. */
-export const MEDIA_MODEL_USAGES = ["image", "video", "3d", "speech", "sound-effect", "music"] as const;
+export const MEDIA_MODEL_USAGES = [
+  "image",
+  "video",
+  "3d",
+  "speech",
+  "sound-effect",
+  "music",
+] as const;
 export type MediaModelUsage = (typeof MEDIA_MODEL_USAGES)[number];
 /** Missing entries inherit the global default for that kind of generation. */
 export type MediaModelDefaults = Partial<Record<MediaModelUsage, ModelRef>>;
@@ -168,7 +228,16 @@ export interface CustomProviderSettings {
   modelConfigurationVersion?: 2;
 }
 
-export type CustomProviderPreset = "gateway" | "ollama" | "lmstudio" | "google" | "openrouter" | "seedance" | "meshy" | "tripo" | "hyper3d";
+export type CustomProviderPreset =
+  | "gateway"
+  | "ollama"
+  | "lmstudio"
+  | "google"
+  | "openrouter"
+  | "seedance"
+  | "meshy"
+  | "tripo"
+  | "hyper3d";
 
 export interface CustomImageModelSettings {
   protocol: ImageProtocol;
@@ -185,7 +254,10 @@ export interface CustomImageModelSettings {
  * transparent background); `endpoint` leaves it out for relays that reject it.
  */
 export type ImageOutputFormat = "webp" | "endpoint";
-export const IMAGE_OUTPUT_FORMATS = ["webp", "endpoint"] as const satisfies readonly ImageOutputFormat[];
+export const IMAGE_OUTPUT_FORMATS = [
+  "webp",
+  "endpoint",
+] as const satisfies readonly ImageOutputFormat[];
 
 export type VideoProtocol = "openrouter-videos" | "seedance";
 export interface CustomVideoModelSettings {
@@ -200,14 +272,25 @@ export interface CustomVideoModelSettings {
 
 /** Broad request/store bound; a selected model enforces its own stricter range. */
 export const MODEL_3D_MIN_POLYCOUNT = 48;
-export type Model3DOperation = "image" | "text" | "retexture" | "remesh" | "animate";
+export type Model3DOperation =
+  | "image"
+  | "text"
+  | "retexture"
+  | "remesh"
+  | "animate";
 export type Model3DActionId = number | string;
 export interface Model3DOptions {
   pose?: "a-pose" | "t-pose";
   textureModel?: string;
   textureQuality?: "fast" | "standard" | "detailed" | "extreme";
   rigModel?: "v1.0-20240301" | "v2.5-20260210" | "v3.0-20260909";
-  rigType?: "biped" | "quadruped" | "hexapod" | "octopod" | "serpentine" | "aquatic";
+  rigType?:
+    | "biped"
+    | "quadruped"
+    | "hexapod"
+    | "octopod"
+    | "serpentine"
+    | "aquatic";
   animateInPlace?: boolean;
 }
 export interface Model3DMetadata {
@@ -219,7 +302,10 @@ export interface Model3DMetadata {
   provider?: string;
   operation?: Model3DOperation;
 }
-export interface Model3DBalance { balance: number; frozen?: number; }
+export interface Model3DBalance {
+  balance: number;
+  frozen?: number;
+}
 
 export interface CustomModel3DSettings {
   protocol: "meshy" | "tripo" | "hyper3d";
@@ -248,7 +334,10 @@ export interface CustomModelUsages {
   "3d"?: CustomModel3DSettings;
 }
 
-export interface SaveCustomProviderRequest extends Omit<CustomProviderSettings, "id"> {
+export interface SaveCustomProviderRequest extends Omit<
+  CustomProviderSettings,
+  "id"
+> {
   apiKey?: string;
   models?: CustomProviderModel[];
   hiddenModelIds?: string[];
@@ -259,7 +348,10 @@ export interface CustomProviderDetails extends CustomProviderSettings {
   hiddenModelIds: string[];
 }
 
-export type DiscoverProviderModelsRequest = Pick<SaveCustomProviderRequest, "baseUrl" | "api" | "authentication" | "apiKey" | "preset"> & { providerId?: string };
+export type DiscoverProviderModelsRequest = Pick<
+  SaveCustomProviderRequest,
+  "baseUrl" | "api" | "authentication" | "apiKey" | "preset"
+> & { providerId?: string };
 
 export interface DiscoveredProviderModel extends CustomProviderModel {
   /** Fields supplied by the endpoint itself. ID-only refreshes must preserve previous limits. */
@@ -300,20 +392,36 @@ export interface SaveOpenAIImageConnectionRequest {
   /** Omitted keeps `webp`. */
   outputFormat?: ImageOutputFormat;
 }
-export type DiscoverOpenAIImageModelsRequest = Pick<SaveOpenAIImageConnectionRequest, "mode" | "baseUrl" | "apiKey">;
+export type DiscoverOpenAIImageModelsRequest = Pick<
+  SaveOpenAIImageConnectionRequest,
+  "mode" | "baseUrl" | "apiKey"
+>;
 export interface DiscoveredOpenAIImageModels {
   models: OpenAIImageModelConfiguration[];
   warnings?: string[];
 }
 
 export const RESPONSES_TRANSPORT_MODES = ["auto", "sse", "websocket"] as const;
-export type ResponsesTransportMode = typeof RESPONSES_TRANSPORT_MODES[number];
-export interface ResponsesTransportSettings { mode: ResponsesTransportMode }
+export type ResponsesTransportMode = (typeof RESPONSES_TRANSPORT_MODES)[number];
+export interface ResponsesTransportSettings {
+  mode: ResponsesTransportMode;
+}
 
-export const CUSTOM_MODEL_APIS = ["openai-completions", "openai-responses", "anthropic-messages", "google-generative-ai", "google-vertex"] as const;
-export const CUSTOM_IMAGE_MODEL_APIS = ["openai-completions", "openai-responses"] as const;
+export const CUSTOM_MODEL_APIS = [
+  "openai-completions",
+  "openai-responses",
+  "anthropic-messages",
+  "google-generative-ai",
+  "google-vertex",
+] as const;
+export const CUSTOM_IMAGE_MODEL_APIS = [
+  "openai-completions",
+  "openai-responses",
+] as const;
 
-export type CustomThinkingLevelMap = Partial<Record<AgentReasoningLevel, string | null>>;
+export type CustomThinkingLevelMap = Partial<
+  Record<AgentReasoningLevel, string | null>
+>;
 export interface CustomReasoningCapabilities {
   source: "provider" | "catalog";
   thinkingLevelMap: CustomThinkingLevelMap;
@@ -321,8 +429,14 @@ export interface CustomReasoningCapabilities {
   catalogThinkingLevelMap?: CustomThinkingLevelMap;
 }
 
-export const DISCOVERED_LANGUAGE_FIELDS = ["contextWindow", "maxTokens", "reasoning", "supportsImages"] as const;
-export type DiscoveredLanguageField = typeof DISCOVERED_LANGUAGE_FIELDS[number];
+export const DISCOVERED_LANGUAGE_FIELDS = [
+  "contextWindow",
+  "maxTokens",
+  "reasoning",
+  "supportsImages",
+] as const;
+export type DiscoveredLanguageField =
+  (typeof DISCOVERED_LANGUAGE_FIELDS)[number];
 
 export interface CustomProviderModel {
   id: string;
@@ -351,8 +465,16 @@ export interface ProviderModelSettings {
   canRefreshCatalog?: boolean;
   refreshingCatalog?: boolean;
   catalogDocsUrl?: string;
-  models: Array<AgentModel & { visible: boolean; custom: boolean; capabilities?: ProviderCapability[];
-    source?: "preset" | "custom" | "cloud"; model3d?: Model3DDefinition; description?: string }>;
+  models: Array<
+    AgentModel & {
+      visible: boolean;
+      custom: boolean;
+      capabilities?: ProviderCapability[];
+      source?: "preset" | "custom" | "cloud";
+      model3d?: Model3DDefinition;
+      description?: string;
+    }
+  >;
   defaultApi: string;
   defaultBaseUrl?: string;
   canAddCustomModel: boolean;
@@ -361,13 +483,32 @@ export interface ProviderModelSettings {
 }
 
 export type ModelAuthPrompt =
-  | { type: "text" | "secret" | "manual_code"; message: string; placeholder?: string; optional?: boolean }
-  | { type: "select"; message: string; options: Array<{ id: string; label: string; description?: string }> };
+  | {
+      type: "text" | "secret" | "manual_code";
+      message: string;
+      placeholder?: string;
+      optional?: boolean;
+    }
+  | {
+      type: "select";
+      message: string;
+      options: Array<{ id: string; label: string; description?: string }>;
+    };
 
 export type ModelAuthNotification =
-  | { type: "info"; message: string; links?: Array<{ url: string; label?: string }> }
+  | {
+      type: "info";
+      message: string;
+      links?: Array<{ url: string; label?: string }>;
+    }
   | { type: "auth_url"; url: string; instructions?: string }
-  | { type: "device_code"; userCode: string; verificationUri: string; intervalSeconds?: number; expiresInSeconds?: number }
+  | {
+      type: "device_code";
+      userCode: string;
+      verificationUri: string;
+      intervalSeconds?: number;
+      expiresInSeconds?: number;
+    }
   | { type: "progress"; message: string };
 
 export type ModelAuthEvent = {
@@ -400,7 +541,9 @@ export interface MediaModelCatalog<Model> {
   defaultModel?: ModelRef;
 }
 
-export type ImageModelCatalog = MediaModelCatalog<ImageModel> & { backgroundRemovalModels?: BackgroundRemovalModel[] };
+export type ImageModelCatalog = MediaModelCatalog<ImageModel> & {
+  backgroundRemovalModels?: BackgroundRemovalModel[];
+};
 
 export type Model3DModelRef = ModelRef;
 
@@ -414,7 +557,12 @@ export interface Model3DModel extends Model3DModelRef {
   providerName: string;
   /** Distinct views of one object; the first is treated as the front. */
   maxReferenceImages: number;
-  polycount: { min: number; max: number; default: number; presets: readonly number[] };
+  polycount: {
+    min: number;
+    max: number;
+    default: number;
+    presets: readonly number[];
+  };
   supportsTexture?: boolean;
   supportsPbr?: boolean;
   defaults?: { texture: boolean; pbr: boolean };
@@ -462,7 +610,11 @@ export interface ImageModel extends ImageModelRef {
   supportsAspectRatio?: boolean;
 }
 
-export type ImageProtocol = "openai-images" | "gemini-generate-content" | "openrouter-images" | "volcengine-images";
+export type ImageProtocol =
+  | "openai-images"
+  | "gemini-generate-content"
+  | "openrouter-images"
+  | "volcengine-images";
 
 export interface PublicationState {
   gameId: string;
@@ -510,7 +662,11 @@ export interface PreviewRuntimeState {
   manager?: ProjectPackageManager;
   managerSource?: string;
   revision?: number;
-  pages?: { client: string; source: import("./preview-page.js").PreviewPageSource; path: string }[];
+  pages?: {
+    client: string;
+    source: import("./preview-page.js").PreviewPageSource;
+    path: string;
+  }[];
   stopReason?: "manual" | "idle" | "settings" | "recovery";
   /** What the waiting or failed preview is about, when the app knows: the folder holds no web project. */
   issue?: "no-web-project";
@@ -548,7 +704,11 @@ export interface ProjectState extends ProjectPreviewSettings {
    * A plugin project type, `publisher/name:type`, and how its game is
    * previewed, recorded for the app's screens. `ohmygame.json` decides what runs.
    */
-  pluginType?: { id: string; plugin: string; preview: "web" | "web-build" | "native" };
+  pluginType?: {
+    id: string;
+    plugin: string;
+    preview: "web" | "web-build" | "native";
+  };
   /** General Game's explicit Web preview opt-in; missing means disabled. */
   webPreviewEnabled?: boolean;
   /** Directory, relative to the workspace root, in which the Web Game preview starts. */
@@ -596,7 +756,19 @@ export interface ProjectActivitySnapshot {
   names: Pick<ProjectState, "id" | "name" | "nameSource">[];
 }
 
-export type AssetCanvasNodeType = "text" | "image" | "video" | "audio" | "model-3d" | "animate-3d" | "asset" | "document" | "table" | "file" | "group" | "plugin";
+export type AssetCanvasNodeType =
+  | "text"
+  | "image"
+  | "video"
+  | "audio"
+  | "model-3d"
+  | "animate-3d"
+  | "asset"
+  | "document"
+  | "table"
+  | "file"
+  | "group"
+  | "plugin";
 
 export interface AssetCanvasPosition {
   x: number;
@@ -644,115 +816,192 @@ export interface AssetCanvasTextGenerationResponse {
 }
 
 export type AssetCanvasNode = (
-  | { id: string; type: "group"; position: AssetCanvasPosition; data: { name: string; /** The density assigned by an earlier Home template. */ pixelStyle?: import("./canvas-pixel-style.js").PixelArtLevel } }
-  | { id: string; type: "table"; position: AssetCanvasPosition; data: { tableId: string } }
+  | {
+      id: string;
+      type: "group";
+      position: AssetCanvasPosition;
+      data: {
+        name: string;
+        /** The density assigned by an earlier Home template. */ pixelStyle?: import("./canvas-pixel-style.js").PixelArtLevel;
+      };
+    }
+  | {
+      id: string;
+      type: "table";
+      position: AssetCanvasPosition;
+      data: { tableId: string };
+    }
   /** Any other project file or folder, by project-relative path. */
-  | { id: string; type: "file"; position: AssetCanvasPosition; data: { path: string; directory?: true } }
-  | { id: string; type: "document"; position: AssetCanvasPosition; data: { documentId: string; references?: AssetCanvasTextReference[] } }
-  | { id: string; type: "asset"; position: AssetCanvasPosition; data: {
-    assetId: string;
-    mediaType: "image" | "video" | "audio" | "model";
-    examplePrompt?: string;
-  } }
-  | { id: string; type: "text"; position: AssetCanvasPosition; data: {
-    text: string;
-    instruction: string;
-    model?: AgentModelRef;
-    reasoningLevel?: AgentReasoningLevel;
-    references?: AssetCanvasTextReference[];
-  } }
-  | { id: string; type: "image"; position: AssetCanvasPosition; data: {
-    prompt: string;
-    /** Dedicated processing: use one source and a background-removal model. */
-    backgroundRemoval?: true;
-    presetId?: import("./canvas-image-presets.js").CanvasImagePreset;
-    promptExpanded?: boolean;
-    /** Palette expectation saved by earlier pixel presets. */
-    pixelStyle?: import("./canvas-pixel-style.js").PixelArtLevel;
-    /** Prompt parts managed by the Effect Library template. */
-    effectBasePrompt?: string;
-    effectColor?: "original" | "ice-blue" | "electric-purple" | "toxic-green" | "gold";
-    effectRhythm?: "sample" | "quick" | "extended";
-    /** User action substituted into an editable continuous-action template. */
-    actionDescription?: string;
-    materialStyle?: import("./canvas-image-presets.js").CanvasMaterialStyle;
-    sourceInput?: boolean;
-    sourceInputLabel?: string;
-    quickReskinMode?: "person-clothing";
-    // compat: since beta.5.3, remove from beta.7 and 2026-12-04. Read only by normalizeLegacyCharacterModes.
-    /** Legacy drafts only; new nodes store the expanded prompt. */
-    generationMode?: "character-asset" | "continuous-actions" | "all-actions";
-    promptSource?: AssetCanvasTextReference;
-    model?: ImageModelRef;
-    /** The model's own settings the person changed from their defaults. */
-    modelParams?: ImageModelParams;
-    resolution: ImageResolution;
-    aspectRatio: ImageAspectRatio;
-    images: AssetCanvasReference[];
-    assetId?: string;
-    /** Bundled example image id shown until the node has an asset. */
-    exampleImage?: string;
-  } }
-  | { id: string; type: "video"; position: AssetCanvasPosition; data: {
-    prompt: string;
-    promptSource?: AssetCanvasTextReference;
-    model?: VideoModelRef;
-    resolution: VideoResolution;
-    aspectRatio: VideoAspectRatio;
-    duration: number;
-    references: AssetCanvasReference[];
-    referenceMode?: VideoReferenceMode;
-    referenceMentions?: Record<string, AssetCanvasReference>;
-    assetId?: string;
-  } }
-  | { id: string; type: "audio"; position: AssetCanvasPosition; data: import("./audio.js").AudioSettings & {
-    /** Optional purpose; absent keeps existing free-form audio nodes unchanged. */
-    kind?: import("./audio.js").AudioKind;
-    /** The words a model that reads text speaks, or a description of the audio; a linked Text or Document node adds to it. */
-    prompt: string;
-    promptSource?: AssetCanvasTextReference;
-    model?: ModelRef;
-    durationSeconds?: number;
-    loop?: boolean;
-    instrumental?: boolean;
-    assetId?: string;
-  } }
-  | { id: string; type: "model-3d"; position: AssetCanvasPosition; data: {
-    operation?: Exclude<Model3DOperation, "animate">;
-    prompt?: string;
-    promptSource?: AssetCanvasTextReference;
-    source?: AssetCanvasReference;
-    options?: Model3DOptions;
-    model?: Model3DModelRef;
-    targetPolycount: number;
-    texture: boolean;
-    pbr: boolean;
-    images: AssetCanvasReference[];
-    assetId?: string;
-  } }
-  | { id: string; type: "animate-3d"; position: AssetCanvasPosition; data: {
-    model?: Model3DModelRef;
-    options?: Model3DOptions;
-    /** The source GLB: a 3D output node, a model Asset node, or a Library model. */
-    source?: AssetCanvasReference;
-    heightMeters: number;
-    /** Library actions in clip order. */
-    actionIds: Model3DActionId[];
-    assetId?: string;
-  } }
+  | {
+      id: string;
+      type: "file";
+      position: AssetCanvasPosition;
+      data: { path: string; directory?: true };
+    }
+  | {
+      id: string;
+      type: "document";
+      position: AssetCanvasPosition;
+      data: { documentId: string; references?: AssetCanvasTextReference[] };
+    }
+  | {
+      id: string;
+      type: "asset";
+      position: AssetCanvasPosition;
+      data: {
+        assetId: string;
+        mediaType: "image" | "video" | "audio" | "model";
+        examplePrompt?: string;
+      };
+    }
+  | {
+      id: string;
+      type: "text";
+      position: AssetCanvasPosition;
+      data: {
+        text: string;
+        instruction: string;
+        model?: AgentModelRef;
+        reasoningLevel?: AgentReasoningLevel;
+        references?: AssetCanvasTextReference[];
+      };
+    }
+  | {
+      id: string;
+      type: "image";
+      position: AssetCanvasPosition;
+      data: {
+        prompt: string;
+        /** Dedicated processing: use one source and a background-removal model. */
+        backgroundRemoval?: true;
+        presetId?: import("./canvas-image-presets.js").CanvasImagePreset;
+        promptExpanded?: boolean;
+        /** Palette expectation saved by earlier pixel presets. */
+        pixelStyle?: import("./canvas-pixel-style.js").PixelArtLevel;
+        /** Prompt parts managed by the Effect Library template. */
+        effectBasePrompt?: string;
+        effectColor?:
+          | "original"
+          | "ice-blue"
+          | "electric-purple"
+          | "toxic-green"
+          | "gold";
+        effectRhythm?: "sample" | "quick" | "extended";
+        /** User action substituted into an editable continuous-action template. */
+        actionDescription?: string;
+        materialStyle?: import("./canvas-image-presets.js").CanvasMaterialStyle;
+        sourceInput?: boolean;
+        sourceInputLabel?: string;
+        quickReskinMode?: "person-clothing";
+        // compat: since beta.5.3, remove from beta.7 and 2026-12-04. Read only by normalizeLegacyCharacterModes.
+        /** Legacy drafts only; new nodes store the expanded prompt. */
+        generationMode?:
+          | "character-asset"
+          | "continuous-actions"
+          | "all-actions";
+        promptSource?: AssetCanvasTextReference;
+        model?: ImageModelRef;
+        /** The model's own settings the person changed from their defaults. */
+        modelParams?: ImageModelParams;
+        resolution: ImageResolution;
+        aspectRatio: ImageAspectRatio;
+        images: AssetCanvasReference[];
+        assetId?: string;
+        /** Bundled example image id shown until the node has an asset. */
+        exampleImage?: string;
+      };
+    }
+  | {
+      id: string;
+      type: "video";
+      position: AssetCanvasPosition;
+      data: {
+        prompt: string;
+        promptSource?: AssetCanvasTextReference;
+        model?: VideoModelRef;
+        resolution: VideoResolution;
+        aspectRatio: VideoAspectRatio;
+        duration: number;
+        references: AssetCanvasReference[];
+        referenceMode?: VideoReferenceMode;
+        referenceMentions?: Record<string, AssetCanvasReference>;
+        assetId?: string;
+      };
+    }
+  | {
+      id: string;
+      type: "audio";
+      position: AssetCanvasPosition;
+      data: import("./audio.js").AudioSettings & {
+        /** Optional purpose; absent keeps existing free-form audio nodes unchanged. */
+        kind?: import("./audio.js").AudioKind;
+        /** The words a model that reads text speaks, or a description of the audio; a linked Text or Document node adds to it. */
+        prompt: string;
+        promptSource?: AssetCanvasTextReference;
+        model?: ModelRef;
+        durationSeconds?: number;
+        loop?: boolean;
+        instrumental?: boolean;
+        assetId?: string;
+      };
+    }
+  | {
+      id: string;
+      type: "model-3d";
+      position: AssetCanvasPosition;
+      data: {
+        operation?: Exclude<Model3DOperation, "animate">;
+        prompt?: string;
+        promptSource?: AssetCanvasTextReference;
+        source?: AssetCanvasReference;
+        options?: Model3DOptions;
+        model?: Model3DModelRef;
+        targetPolycount: number;
+        texture: boolean;
+        pbr: boolean;
+        images: AssetCanvasReference[];
+        assetId?: string;
+      };
+    }
+  | {
+      id: string;
+      type: "animate-3d";
+      position: AssetCanvasPosition;
+      data: {
+        model?: Model3DModelRef;
+        options?: Model3DOptions;
+        /** The source GLB: a 3D output node, a model Asset node, or a Library model. */
+        source?: AssetCanvasReference;
+        heightMeters: number;
+        /** Library actions in clip order. */
+        actionIds: Model3DActionId[];
+        assetId?: string;
+      };
+    }
   /** A node a plugin adds: its code makes the output from the inputs and settings. */
-  | { id: string; type: "plugin"; position: AssetCanvasPosition; data: {
-    /** `publisher/name:node`. */
-    node: string;
-    params: Record<string, string | number | boolean>;
-    /** Each input's sources, by the input's id. */
-    inputs: Record<string, AssetCanvasReference[]>;
-    /** The output, when the node makes media. */
-    assetId?: string;
-    /** The output, when the node makes text. */
-    text?: string;
-  } }
-) & { parentId?: string; title?: string; description?: string; width?: number; height?: number };
+  | {
+      id: string;
+      type: "plugin";
+      position: AssetCanvasPosition;
+      data: {
+        /** `publisher/name:node`. */
+        node: string;
+        params: Record<string, string | number | boolean>;
+        /** Each input's sources, by the input's id. */
+        inputs: Record<string, AssetCanvasReference[]>;
+        /** The output, when the node makes media. */
+        assetId?: string;
+        /** The output, when the node makes text. */
+        text?: string;
+      };
+    }
+) & {
+  parentId?: string;
+  title?: string;
+  description?: string;
+  width?: number;
+  height?: number;
+};
 
 export interface AssetCanvasEdge {
   id: string;
@@ -790,13 +1039,36 @@ export interface ConversationAgentState {
   error?: string;
 }
 
-export type ItemStatus = "preparing" | "inProgress" | "completed" | "cancelled" | "interrupted" | "failed";
-export type TurnStatus = Extract<ItemStatus, "inProgress" | "completed" | "cancelled" | "interrupted" | "failed">;
+export type ItemStatus =
+  | "preparing"
+  | "inProgress"
+  | "completed"
+  | "cancelled"
+  | "interrupted"
+  | "failed";
+export type TurnStatus = Extract<
+  ItemStatus,
+  "inProgress" | "completed" | "cancelled" | "interrupted" | "failed"
+>;
 
-export type ThreadItemErrorCode = "model_not_configured" | "authentication_failed" | "access_denied" |
-  "quota_exceeded" | "rate_limited" | "invalid_request" | "model_unavailable" | "provider_unavailable" |
-  "dns_error" | "connection_refused" | "connection_reset" | "timeout" | "tls_error" |
-  "stream_error" | "network_error" | "runtime_incompatible" | "runtime_probe_failed";
+export type ThreadItemErrorCode =
+  | "model_not_configured"
+  | "authentication_failed"
+  | "access_denied"
+  | "quota_exceeded"
+  | "rate_limited"
+  | "invalid_request"
+  | "model_unavailable"
+  | "provider_unavailable"
+  | "dns_error"
+  | "connection_refused"
+  | "connection_reset"
+  | "timeout"
+  | "tls_error"
+  | "stream_error"
+  | "network_error"
+  | "runtime_incompatible"
+  | "runtime_probe_failed";
 
 export interface AgentErrorCause {
   name?: string;
@@ -813,7 +1085,10 @@ export interface AgentErrorDiagnostics {
   requestId?: string;
   errorCode?: string;
   causes?: AgentErrorCause[];
-  network?: { source: "environment" | "system" | "manual" | "direct"; proxyUrl?: string };
+  network?: {
+    source: "environment" | "system" | "manual" | "direct";
+    proxyUrl?: string;
+  };
   retryAttempts?: number;
 }
 
@@ -847,7 +1122,11 @@ export interface PluginMention {
   marketplaceId: string;
 }
 
-export type PromptImageMediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+export type PromptImageMediaType =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "image/gif";
 
 export interface PromptImage {
   mediaType: PromptImageMediaType;
@@ -857,7 +1136,15 @@ export interface PromptImage {
   url?: string;
 }
 
-export type PromptAttachmentKind = "image" | "text" | "document" | "audio" | "video" | "model" | "archive" | "binary";
+export type PromptAttachmentKind =
+  | "image"
+  | "text"
+  | "document"
+  | "audio"
+  | "video"
+  | "model"
+  | "archive"
+  | "binary";
 
 /** A locally stored file made available to the agent for the current prompt. */
 export interface PromptAttachment {
@@ -920,12 +1207,38 @@ export interface PlanState {
 }
 
 /** Trusted daemon metadata, never parsed from message text. */
-export interface PromptSource { plugin: string }
+export interface PromptSource {
+  plugin: string;
+}
 
 export type ThreadItem = (
-  | { id: string; turnId: string; type: "userMessage"; text: string; source?: PromptSource; mentions?: PluginMention[]; images?: PromptImage[]; attachments?: ConversationAttachment[]; contexts?: PromptContextLabel[]; /** The workspace as it was before this message, when it can be restored. */ checkpointId?: string; /** What the turn of this message changed in the workspace, once the turn has ended. */ changes?: TurnChanges }
-  | { id: string; turnId: string; type: "imageRead"; count: number; status: "completed" }
-  | { id: string; turnId: string; type: "modelChange"; model: AgentModelRef; name?: string }
+  | {
+      id: string;
+      turnId: string;
+      type: "userMessage";
+      text: string;
+      source?: PromptSource;
+      mentions?: PluginMention[];
+      images?: PromptImage[];
+      attachments?: ConversationAttachment[];
+      contexts?: PromptContextLabel[];
+      /** The workspace as it was before this message, when it can be restored. */ checkpointId?: string;
+      /** What the turn of this message changed in the workspace, once the turn has ended. */ changes?: TurnChanges;
+    }
+  | {
+      id: string;
+      turnId: string;
+      type: "imageRead";
+      count: number;
+      status: "completed";
+    }
+  | {
+      id: string;
+      turnId: string;
+      type: "modelChange";
+      model: AgentModelRef;
+      name?: string;
+    }
   | {
       id: string;
       turnId: string;
@@ -933,7 +1246,10 @@ export type ThreadItem = (
       /** Persisted message at which a new independent chat can branch. */
       branchEntryId?: string;
       text: string;
-      status: Extract<ItemStatus, "inProgress" | "completed" | "cancelled" | "interrupted" | "failed">;
+      status: Extract<
+        ItemStatus,
+        "inProgress" | "completed" | "cancelled" | "interrupted" | "failed"
+      >;
       phase?: AgentMessagePhase;
       error?: ThreadItemError;
     }
@@ -963,7 +1279,10 @@ export type ThreadItem = (
       type: "dynamicToolCall";
       toolCallId: string;
       tool: string;
-      status: Extract<ItemStatus, "preparing" | "inProgress" | "completed" | "failed">;
+      status: Extract<
+        ItemStatus,
+        "preparing" | "inProgress" | "completed" | "failed"
+      >;
       arguments?: unknown;
       output?: string;
       truncated?: boolean;
@@ -982,7 +1301,10 @@ export type ThreadItem = (
       toolCallId: string;
       server?: string;
       tool: string;
-      status: Extract<ItemStatus, "preparing" | "inProgress" | "completed" | "failed">;
+      status: Extract<
+        ItemStatus,
+        "preparing" | "inProgress" | "completed" | "failed"
+      >;
       arguments?: unknown;
       output?: string;
       truncated?: boolean;
@@ -1003,7 +1325,10 @@ export type ThreadItem = (
       id: string;
       turnId: string;
       type: "contextCompaction";
-      status: Extract<ItemStatus, "inProgress" | "completed" | "cancelled" | "failed">;
+      status: Extract<
+        ItemStatus,
+        "inProgress" | "completed" | "cancelled" | "failed"
+      >;
       summary?: string;
       tokensBefore?: number;
       estimatedTokensAfter?: number;
@@ -1016,7 +1341,10 @@ export type ThreadItem = (
       type: "approvalRequest";
       requestId: string;
       request: ApprovalRequestDetails;
-      status: Extract<ItemStatus, "inProgress" | "completed" | "cancelled" | "failed">;
+      status: Extract<
+        ItemStatus,
+        "inProgress" | "completed" | "cancelled" | "failed"
+      >;
       decision?: StoredApprovalDecision;
     }
   | {
@@ -1028,7 +1356,10 @@ export type ThreadItem = (
       blocking?: boolean;
       autoAnswerAt?: number;
       autoAnswered?: boolean;
-      status: Extract<ItemStatus, "inProgress" | "completed" | "cancelled" | "failed">;
+      status: Extract<
+        ItemStatus,
+        "inProgress" | "completed" | "cancelled" | "failed"
+      >;
       answers?: QuestionnaireAnswer[];
       error?: ThreadItemError;
     }
@@ -1073,7 +1404,9 @@ export interface QuestionnaireQuestion {
 }
 
 export interface QuestionnaireInput {
-  questions: Array<Omit<QuestionnaireQuestion, "allowOther"> & { allowOther?: boolean }>;
+  questions: Array<
+    Omit<QuestionnaireQuestion, "allowOther"> & { allowOther?: boolean }
+  >;
   blocking?: boolean;
 }
 
@@ -1130,10 +1463,14 @@ export interface UpdateAgentDefaultsRequest {
   reasoningLevel?: AgentReasoningLevel;
   nativeReasoningLevel?: string;
 }
-export interface RenameConversationRequest { title: string }
+export interface RenameConversationRequest {
+  title: string;
+}
 export type SetConversationModelRequest = AgentModelRef;
 /** Validated against the selected model: Pi enum or native effort/variant. */
-export interface SetConversationReasoningRequest { level: string }
+export interface SetConversationReasoningRequest {
+  level: string;
+}
 export interface ConversationAgentSettings {
   accountProfiles?: AccountProfileIds;
   model?: AgentModelRef;
@@ -1150,8 +1487,13 @@ export interface PromptRequest {
   mode?: PromptMode;
 }
 
-export interface ReviseLastPromptRequest { prompt: string }
-export interface ScheduleMessageRequest { prompt: string; at: number }
+export interface ReviseLastPromptRequest {
+  prompt: string;
+}
+export interface ScheduleMessageRequest {
+  prompt: string;
+  at: number;
+}
 
 export interface PromptResponse {
   turnId: string;
@@ -1198,7 +1540,12 @@ export interface WorkspaceFile {
   purpose?: LibraryAssetPurpose;
 }
 
-export type LibraryAssetOrigin = "generated" | "uploaded" | "workspace" | "builtin" | "unknown";
+export type LibraryAssetOrigin =
+  | "generated"
+  | "uploaded"
+  | "workspace"
+  | "builtin"
+  | "unknown";
 export type LibraryAssetPurpose = "asset" | "reference";
 
 export interface LibraryAsset {
@@ -1412,7 +1759,18 @@ export type ImageSize = (typeof IMAGE_SIZES)[number];
 export const IMAGE_MAX_REFERENCE_IMAGES = 16;
 export const IMAGE_RESOLUTIONS = ["512", "1K", "2K", "4K"] as const;
 export type ImageResolution = (typeof IMAGE_RESOLUTIONS)[number];
-export const IMAGE_ASPECT_RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"] as const;
+export const IMAGE_ASPECT_RATIOS = [
+  "1:1",
+  "2:3",
+  "3:2",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "21:9",
+] as const;
 export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number];
 export const IMAGE_OUTPUT_COUNTS = [1, 2, 3, 4] as const;
 export type ImageOutputCount = (typeof IMAGE_OUTPUT_COUNTS)[number];
@@ -1422,7 +1780,18 @@ export interface ImageGenerationOption {
   aspectRatio: ImageAspectRatio;
 }
 
-export const VIDEO_ASPECT_RATIOS = ["adaptive", "21:9", "16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16", "9:21"] as const;
+export const VIDEO_ASPECT_RATIOS = [
+  "adaptive",
+  "21:9",
+  "16:9",
+  "4:3",
+  "3:2",
+  "1:1",
+  "2:3",
+  "3:4",
+  "9:16",
+  "9:21",
+] as const;
 export type VideoAspectRatio = (typeof VIDEO_ASPECT_RATIOS)[number];
 export type VideoModelRef = ModelRef;
 export const VIDEO_REFERENCE_MODES = ["frame", "reference"] as const;
@@ -1441,7 +1810,15 @@ export interface VideoModel extends VideoModelRef {
   imageAspectRatios?: readonly VideoAspectRatio[];
   frameAspectRatios?: readonly VideoAspectRatio[];
 }
-export const VIDEO_RESOLUTIONS = ["480p", "720p", "768p", "1080p", "1K", "2K", "4K"] as const;
+export const VIDEO_RESOLUTIONS = [
+  "480p",
+  "720p",
+  "768p",
+  "1080p",
+  "1K",
+  "2K",
+  "4K",
+] as const;
 export type VideoResolution = (typeof VIDEO_RESOLUTIONS)[number];
 
 export interface Model3DGenerationConfig {
@@ -1451,7 +1828,14 @@ export interface Model3DGenerationConfig {
   pbr: boolean;
 }
 
-export const TOOL_IDS = ["generate-image", "remove-image-background", "image-to-3d", "generate-video", "animate-3d", "generate-audio"] as const;
+export const TOOL_IDS = [
+  "generate-image",
+  "remove-image-background",
+  "image-to-3d",
+  "generate-video",
+  "animate-3d",
+  "generate-audio",
+] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
 interface RunSizedImageToolRequest {
@@ -1486,7 +1870,9 @@ interface RunConfiguredImageToolRequest {
   pluginChanges?: import("./plugin-hooks.js").ImageHookRecord[];
 }
 
-export type RunImageToolRequest = RunSizedImageToolRequest | RunConfiguredImageToolRequest;
+export type RunImageToolRequest =
+  | RunSizedImageToolRequest
+  | RunConfiguredImageToolRequest;
 
 export interface Run3DToolRequest {
   operation?: Exclude<Model3DOperation, "animate">;
@@ -1529,7 +1915,12 @@ export interface RunBackgroundRemovalRequest {
   model: ImageModelRef;
 }
 
-export type RunToolRequest = RunBackgroundRemovalRequest | RunImageToolRequest | Run3DToolRequest | RunVideoToolRequest | RunAnimate3DToolRequest
+export type RunToolRequest =
+  | RunBackgroundRemovalRequest
+  | RunImageToolRequest
+  | Run3DToolRequest
+  | RunVideoToolRequest
+  | RunAnimate3DToolRequest
   | import("./audio.js").AudioGenerationRequest;
 
 export interface ToolRunFile {
@@ -1575,14 +1966,20 @@ export interface ToolJob {
 }
 
 export type ToolArtifact =
-  | { type: "image"; path: string; mediaType: "image/png" | "image/jpeg" | "image/webp" }
+  | {
+      type: "image";
+      path: string;
+      mediaType: "image/png" | "image/jpeg" | "image/webp";
+    }
   | { type: "model"; path: string; mediaType: "model/gltf-binary" }
   | { type: "video"; path: string; mediaType: "video/mp4" | "video/webm" };
 
 export interface RuntimeEventData {
   "conversation.renamed": { conversation: ConversationSummary };
   "conversation.settings.changed": { settings: ConversationAgentSettings };
-  "conversation.model.changed": { item: Extract<ThreadItem, { type: "modelChange" }> };
+  "conversation.model.changed": {
+    item: Extract<ThreadItem, { type: "modelChange" }>;
+  };
   "project.renamed": { project: ProjectState };
   "project.updated": { project: ProjectState };
   /** What the project's plugins offer may have changed: read their panels and commands again. */
@@ -1590,21 +1987,36 @@ export interface RuntimeEventData {
   /** A plugin command the app runs needs the person to open an https link, such as a sign-in page. */
   "plugin.command.progress": { command: string; message: string; url?: string };
   /** A plugin's hook has something to tell the person. */
-  "plugin.notice": { plugin: string; message: string; tone: "default" | "danger" };
+  "plugin.notice": {
+    plugin: string;
+    message: string;
+    tone: "default" | "danger";
+  };
   /**
    * A Plugin Builder workspace's agent wants to see its draft's panel; the
    * workspace open in the desktop app answers with a capture. `revision` is
    * the draft its preview must show, and a request is stale after `expires`
    * (epoch milliseconds), as one replayed later is.
    */
-  "plugin.draft.capture": { setupId: string; request: string; panel?: string; revision: string; expires: number };
+  "plugin.draft.capture": {
+    setupId: string;
+    request: string;
+    panel?: string;
+    revision: string;
+    expires: number;
+  };
   /**
    * An agent wants to see a plugin panel of the project: a desktop window
    * claims it, shows the panel, captures it and answers at
    * `/projects/:id/plugin-panel-captures/:request`. Stale after `expires`
    * (epoch milliseconds), as one replayed later is.
    */
-  "plugin.panel.capture": { request: string; plugin: string; panel: string; expires: number };
+  "plugin.panel.capture": {
+    request: string;
+    plugin: string;
+    panel: string;
+    expires: number;
+  };
   /** The agent stopped waiting for a panel's screenshot; the window that took it stops. */
   "plugin.panel.capture.cancel": { request: string };
   /**
@@ -1612,11 +2024,24 @@ export interface RuntimeEventData {
    * its page the call and answers at `/projects/:id/plugin-page-tools/:request`.
    * Stale after `expires` (epoch milliseconds), as one replayed later is.
    */
-  "plugin.page.tool": { request: string; plugin: string; version: string; panel: string; tool: string; input: unknown; expires: number };
+  "plugin.page.tool": {
+    request: string;
+    plugin: string;
+    version: string;
+    panel: string;
+    tool: string;
+    input: unknown;
+    expires: number;
+  };
   /** The caller gave up on a page tool call; the page hears so. */
   "plugin.page.tool.cancel": { request: string };
   /** A plugin's native code shows one of its panels (`context.panels.open`), with the state its page hears. */
-  "plugin.panel.open": { plugin: string; panel: string; state?: unknown; expires: number };
+  "plugin.panel.open": {
+    plugin: string;
+    panel: string;
+    state?: unknown;
+    expires: number;
+  };
   /** Files in the project changed, from OhMyGame or outside it; watched only while a plugin in it wants to know. */
   "project.files.changed": { paths: string[]; truncated?: boolean };
   "preview.updated": { preview: PreviewRuntimeState };
@@ -1624,12 +2049,32 @@ export interface RuntimeEventData {
   "preview.picked": { client: string; pick?: PreviewPick };
   /** The project's tuned values, or who listens for them, changed. */
   "preview.tuning": GameTuningState;
-  "agent.started": { prompt: string; source?: PromptSource; mentions?: PluginMention[]; images?: PromptImage[]; attachments?: ConversationAttachment[]; contexts?: PromptContextLabel[]; revision?: "last-turn" };
+  "agent.started": {
+    prompt: string;
+    source?: PromptSource;
+    mentions?: PluginMention[];
+    images?: PromptImage[];
+    attachments?: ConversationAttachment[];
+    contexts?: PromptContextLabel[];
+    revision?: "last-turn";
+  };
   "checkpoint.created": { checkpointId: string };
-  "checkpoint.completed": { checkpointId: string } & Pick<TurnChanges, "files" | "items">;
-  "workspace.restored": { version: string; changed: string[]; recovery?: boolean; checkpointId?: string };
+  "checkpoint.completed": { checkpointId: string } & Pick<
+    TurnChanges,
+    "files" | "items"
+  >;
+  "workspace.restored": {
+    version: string;
+    changed: string[];
+    recovery?: boolean;
+    checkpointId?: string;
+  };
   "workspace.undone": { checkpointId: string; kept: number; undone?: boolean };
-  "workspace.reapplied": { checkpointId: string; undone: boolean; kept: number };
+  "workspace.reapplied": {
+    checkpointId: string;
+    undone: boolean;
+    kept: number;
+  };
   /** The user cleared the project's file history from before this time, in milliseconds since the epoch. */
   "history.cleared": { before: number };
   "item.started": { item: ThreadItem };
@@ -1639,9 +2084,25 @@ export interface RuntimeEventData {
   "item.reasoning.textDelta": { itemId: string; delta: string };
   "agent.completed": Record<string, never>;
   "agent.cancelled": Record<string, never>;
-  "agent.error": { error: string; code?: ThreadItemErrorCode; diagnostics?: AgentErrorDiagnostics };
-  "prompt.queued": { prompt: string; mentions?: PluginMention[]; references: PromptReference[]; images?: PromptImage[]; attachments?: ConversationAttachment[] };
-  "prompt.steered": { prompt: string; mentions?: PluginMention[]; references: PromptReference[]; images?: PromptImage[]; attachments?: ConversationAttachment[] };
+  "agent.error": {
+    error: string;
+    code?: ThreadItemErrorCode;
+    diagnostics?: AgentErrorDiagnostics;
+  };
+  "prompt.queued": {
+    prompt: string;
+    mentions?: PluginMention[];
+    references: PromptReference[];
+    images?: PromptImage[];
+    attachments?: ConversationAttachment[];
+  };
+  "prompt.steered": {
+    prompt: string;
+    mentions?: PluginMention[];
+    references: PromptReference[];
+    images?: PromptImage[];
+    attachments?: ConversationAttachment[];
+  };
   "prompt.removed": Record<string, never>;
   "scheduled.changed": { messages: ScheduledMessage[] };
   "publish.started": Record<string, never>;
@@ -1694,18 +2155,24 @@ export const RUNTIME_EVENT_TYPES = [
   "publish.error",
 ] as const satisfies readonly RuntimeEventType[];
 // Every event the daemon sends is one the app reads: one missing from the list is dropped (see parseRuntimeEvent).
-type UnlistedRuntimeEvent = Exclude<RuntimeEventType, (typeof RUNTIME_EVENT_TYPES)[number]>;
-const everyRuntimeEventListed: [UnlistedRuntimeEvent] extends [never] ? true : UnlistedRuntimeEvent = true;
+type UnlistedRuntimeEvent = Exclude<
+  RuntimeEventType,
+  (typeof RUNTIME_EVENT_TYPES)[number]
+>;
+const everyRuntimeEventListed: [UnlistedRuntimeEvent] extends [never]
+  ? true
+  : UnlistedRuntimeEvent = true;
 void everyRuntimeEventListed;
 
-export type RuntimeEvent<T extends RuntimeEventType = RuntimeEventType> = T extends RuntimeEventType
-  ? {
-      id: number;
-      projectId: string;
-      conversationId?: string;
-      turnId?: string;
-      type: T;
-      timestamp: string;
-      data: RuntimeEventData[T];
-    }
-  : never;
+export type RuntimeEvent<T extends RuntimeEventType = RuntimeEventType> =
+  T extends RuntimeEventType
+    ? {
+        id: number;
+        projectId: string;
+        conversationId?: string;
+        turnId?: string;
+        type: T;
+        timestamp: string;
+        data: RuntimeEventData[T];
+      }
+    : never;

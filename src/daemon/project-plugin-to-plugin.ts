@@ -15,7 +15,10 @@ const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect 
 const ICON_PATH = "assets/plugin-icon.svg";
 
 /** The first `personal/<name>` id that `taken` says is free: the plugin's name, then with a number. */
-export function personalPluginId(name: string, taken: (id: string) => boolean): string {
+export function personalPluginId(
+  name: string,
+  taken: (id: string) => boolean,
+): string {
   for (let index = 1; ; index += 1) {
     const id = `${PERSONAL_PUBLISHER}/${index === 1 ? name : `${name}-${index}`}`;
     if (!taken(id)) return id;
@@ -27,17 +30,30 @@ export function personalPluginId(name: string, taken: (id: string) => boolean): 
  * with the manifest's id changed and, as a project's plugin needs none, a
  * plain icon when it has none.
  */
-export async function writeProjectPluginCopy(root: string, source: string, id: string): Promise<void> {
+export async function writeProjectPluginCopy(
+  root: string,
+  source: string,
+  id: string,
+): Promise<void> {
   // Links are left behind, as a package can't hold one; one made since it was read would lead out of the workspace.
-  await cp(source, root, { recursive: true, filter: async (file) => !(await lstat(file)).isSymbolicLink() });
+  await cp(source, root, {
+    recursive: true,
+    filter: async (file) => !(await lstat(file)).isSymbolicLink(),
+  });
   const file = path.join(root, ...PLUGIN_MANIFEST_PATH.split("/"));
-  const manifest = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>;
+  const manifest = JSON.parse(await readFile(file, "utf8")) as Record<
+    string,
+    unknown
+  >;
   if (manifest.icon === undefined) {
     const icon = path.join(root, ...ICON_PATH.split("/"));
     await mkdir(path.dirname(icon), { recursive: true });
     await writeFile(icon, ICON);
   }
-  await writeFile(file, `${JSON.stringify({ ...manifest, id, ...(manifest.icon === undefined ? { icon: `./${ICON_PATH}` } : {}) }, null, 2)}\n`);
+  await writeFile(
+    file,
+    `${JSON.stringify({ ...manifest, id, ...(manifest.icon === undefined ? { icon: `./${ICON_PATH}` } : {}) }, null, 2)}\n`,
+  );
 }
 
 /** What the workspace's agent is asked to do with the plugin; in English, as all text sent to the agent. */

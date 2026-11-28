@@ -31,7 +31,8 @@ const game = await init();
 await game.storage.set("progress", { level: 3 });
 
 // Leaderboards need the game service.
-if (game.leaderboard.available) await game.leaderboard.submit("high-score", 1200);
+if (game.leaderboard.available)
+  await game.leaderboard.submit("high-score", 1200);
 
 // Sign-in is available in games published to OhMyGame.
 if (game.auth.available && !game.auth.player) await game.auth.signIn();
@@ -61,8 +62,8 @@ while messages may change.
 
 ## Entries
 
-| Import                           | Contents                                               |
-| -------------------------------- | ------------------------------------------------------ |
+| Import                                | Contents                                               |
+| ------------------------------------- | ------------------------------------------------------ |
 | `@ohmygame/game-sdk`                  | `init`, saves, leaderboards, sign-in, errors           |
 | `@ohmygame/game-sdk/multiplayer`      | `createMultiplayerClient`, the room client, `Smoother` |
 | `@ohmygame/game-sdk/game`             | `defineGame` and `defineRealtimeGame` for rules        |

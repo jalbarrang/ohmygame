@@ -26,7 +26,10 @@ export async function checkMediaMigrationPackage(
   directory: string,
   pluginId: string,
   pins: readonly ReviewedMediaPackage[],
-): Promise<{ manifest: PluginManifestV2; issue?: never } | { issue: string; manifest?: never }> {
+): Promise<
+  | { manifest: PluginManifestV2; issue?: never }
+  | { issue: string; manifest?: never }
+> {
   try {
     const index = await readRecord(directory, "plugin-store/index.json");
     if (!index) return { issue: "plugin-not-installed" };
@@ -61,9 +64,16 @@ export async function checkMediaMigrationPackage(
     const origins = await readRecord(directory, "plugin-store/origins.json");
     const origin = origins?.[`${pin.id}@${pin.version}`];
     // The pinned package from npm, or the market's release of it from OhMyGame's repositories.
-    const reviewed = record(origin) && (origin.type === "npm"
-      ? origin.package === pin.package && origin.version === pin.version && ["npmjs", "npmmirror"].includes(String(origin.registry))
-      : origin.type === "github" && typeof origin.release === "string" && typeof origin.repository === "string" && isOfficialRepository(origin.repository));
+    const reviewed =
+      record(origin) &&
+      (origin.type === "npm"
+        ? origin.package === pin.package &&
+          origin.version === pin.version &&
+          ["npmjs", "npmmirror"].includes(String(origin.registry))
+        : origin.type === "github" &&
+          typeof origin.release === "string" &&
+          typeof origin.repository === "string" &&
+          isOfficialRepository(origin.repository));
     if (!reviewed) return { issue: "plugin-source-not-reviewed" };
     const checked = await indexPluginPackage(root);
     if (
@@ -80,10 +90,15 @@ export async function checkMediaMigrationPackage(
     const expected = JSON.parse(
       JSON.stringify({ ...checked.entry, root: cached.root }),
     );
-    if (!isDeepStrictEqual(cached, expected)) return { issue: "plugin-index-mismatch" };
+    if (!isDeepStrictEqual(cached, expected))
+      return { issue: "plugin-index-mismatch" };
     const grants = await readRecord(directory, "plugin-store/grants.json");
     // Versions 2 and 3 keep plugins the same way; 3 only dropped `projects`.
-    if (!grants || (grants.schema !== 2 && grants.schema !== 3) || !record(grants.plugins))
+    if (
+      !grants ||
+      (grants.schema !== 2 && grants.schema !== 3) ||
+      !record(grants.plugins)
+    )
       return { issue: "plugin-grants-needs-refresh" };
     const grant = grants.plugins[pin.id];
     if (!record(grant) || grant.enabled !== true || grant.everyProject !== true)

@@ -12,7 +12,10 @@ export function useProjectShelfLayout() {
     const heading = section?.querySelector(".home-section-head");
     if (!section || !heading) return;
     const update = () => {
-      const count = Number.parseInt(getComputedStyle(heading).getPropertyValue("--project-shelf-columns"), 10);
+      const count = Number.parseInt(
+        getComputedStyle(heading).getPropertyValue("--project-shelf-columns"),
+        10,
+      );
       if (count >= 2 && count <= 4) setColumns(count);
     };
     update();
@@ -22,5 +25,9 @@ export function useProjectShelfLayout() {
     return () => observer.disconnect();
   }, []);
 
-  return { sectionRef, columns, recentProjectLimit: columns === 4 ? 4 : MAX_RECENT_PROJECTS };
+  return {
+    sectionRef,
+    columns,
+    recentProjectLimit: columns === 4 ? 4 : MAX_RECENT_PROJECTS,
+  };
 }

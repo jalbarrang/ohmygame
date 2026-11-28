@@ -146,7 +146,13 @@ class OmgDisclosure extends OmgElement {
     this.part("button").addEventListener("click", () => {
       if (this.disabled) return;
       this.open = !this.open;
-      this.dispatchEvent(new CustomEvent("omg-toggle", { bubbles: true, composed: true, detail: { open: this.open } }));
+      this.dispatchEvent(
+        new CustomEvent("omg-toggle", {
+          bubbles: true,
+          composed: true,
+          detail: { open: this.open },
+        }),
+      );
     });
   }
 
@@ -170,7 +176,8 @@ class OmgDisclosure extends OmgElement {
     const button = this.part("button");
     const body = this.part("body");
     const active = this.getRootNode().activeElement;
-    if (!this.open && !body.hidden && active !== this && this.contains(active)) button.focus();
+    if (!this.open && !body.hidden && active !== this && this.contains(active))
+      button.focus();
     text(this.part("heading"), this.getAttribute("heading"));
     button.disabled = this.disabled;
     button.setAttribute("aria-expanded", String(this.open));
@@ -210,7 +217,14 @@ const changed = () => changes.dispatchEvent(new Event("change"));
  * @part error - The failure.
  */
 class OmgCommandButton extends OmgButton {
-  static observedAttributes = [...OmgButton.observedAttributes, "command", "input", "concurrent", "quiet", "error"];
+  static observedAttributes = [
+    ...OmgButton.observedAttributes,
+    "command",
+    "input",
+    "concurrent",
+    "quiet",
+    "error",
+  ];
   static styles = [
     BUTTON,
     css(`
@@ -253,21 +267,40 @@ class OmgCommandButton extends OmgButton {
   }
 
   blocked() {
-    return !this.hasAttribute("concurrent") && !this.#running && [...running].some((button) => button !== this);
+    return (
+      !this.hasAttribute("concurrent") &&
+      !this.#running &&
+      [...running].some((button) => button !== this)
+    );
   }
 
   /** Runs the command, as a click does; resolves to its result, or undefined when it didn't run or failed. */
   async run() {
     const command = this.getAttribute("command");
-    if (!command || this.#running || this.disabled || this.busy || this.blocked()) return undefined;
+    if (
+      !command ||
+      this.#running ||
+      this.disabled ||
+      this.busy ||
+      this.blocked()
+    )
+      return undefined;
     let input;
     try {
       input = this.input;
     } catch {
-      this.#fail(command, new Error(`The input of command button "${command}" isn't JSON`));
+      this.#fail(
+        command,
+        new Error(`The input of command button "${command}" isn't JSON`),
+      );
       return undefined;
     }
-    const start = new CustomEvent("omg-command-start", { bubbles: true, composed: true, cancelable: true, detail: { command, input } });
+    const start = new CustomEvent("omg-command-start", {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      detail: { command, input },
+    });
     if (!this.dispatchEvent(start)) return undefined;
     // Taken before anything waits, so a second click can't start another run.
     this.#running = true;
@@ -278,13 +311,26 @@ class OmgCommandButton extends OmgButton {
     try {
       const host = await connection;
       this.#stopProgress = host.on("progress", (value) => {
-        if (value.command === command) text(this.part("progress"), value.message);
+        if (value.command === command)
+          text(this.part("progress"), value.message);
       });
-      const result = await host.request("command.run", input === undefined ? { command } : { command, input });
-      this.dispatchEvent(new CustomEvent("omg-command-result", { bubbles: true, composed: true, detail: { command, result } }));
+      const result = await host.request(
+        "command.run",
+        input === undefined ? { command } : { command, input },
+      );
+      this.dispatchEvent(
+        new CustomEvent("omg-command-result", {
+          bubbles: true,
+          composed: true,
+          detail: { command, result },
+        }),
+      );
       return result;
     } catch (error) {
-      this.#fail(command, error instanceof Error ? error : new Error(String(error)));
+      this.#fail(
+        command,
+        error instanceof Error ? error : new Error(String(error)),
+      );
       return undefined;
     } finally {
       this.#stopProgress?.();
@@ -304,8 +350,14 @@ class OmgCommandButton extends OmgButton {
 
   /** Reports a failure of the run of `command`, whatever the attribute says now. */
   #fail(command, error) {
-    const event = new CustomEvent("omg-command-error", { bubbles: true, composed: true, cancelable: true, detail: { command, error: error.message } });
-    if (this.dispatchEvent(event) && !this.hasAttribute("quiet")) this.setAttribute("error", error.message);
+    const event = new CustomEvent("omg-command-error", {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      detail: { command, error: error.message },
+    });
+    if (this.dispatchEvent(event) && !this.hasAttribute("quiet"))
+      this.setAttribute("error", error.message);
   }
 }
 

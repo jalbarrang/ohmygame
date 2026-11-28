@@ -1,7 +1,14 @@
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import type { CanvasWorkspaceDetail } from "../shared/canvas-workspace.js";
 import { CanvasNotice } from "./canvas-notice.js";
-import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type ReactNode,
+} from "react";
 import {
   canvasCell,
   importCanvasCsv,
@@ -95,7 +102,9 @@ export function CanvasTableNode({
             </p>
           ) : null}
           {table ? (
-            <div className={`design-document-node-body is-preview${selected ? " nowheel" : ""}`}>
+            <div
+              className={`design-document-node-body is-preview${selected ? " nowheel" : ""}`}
+            >
               <CanvasTablePreview table={table} />
             </div>
           ) : (
@@ -303,7 +312,8 @@ export function CanvasTablePreview({ table }: { table: CanvasTable }) {
       role="region"
       aria-label={t("tableNode.previewLabel")}
     >
-      <table aria-rowcount={table.rows.length + 1}
+      <table
+        aria-rowcount={table.rows.length + 1}
         style={{
           width:
             38 +
@@ -345,9 +355,7 @@ export function CanvasTablePreview({ table }: { table: CanvasTable }) {
         </TableRows>
       </table>
       {!table.rows.length ? (
-        <p className="canvas-table-empty">
-          {t("tableNode.noRows")}
-        </p>
+        <p className="canvas-table-empty">{t("tableNode.noRows")}</p>
       ) : null}
     </div>
   );
@@ -456,7 +464,9 @@ export function CanvasTableAI({
               }}
             >
               <Check size="sm" />
-              <span>{state.applying ? t("common.saving") : t("canvasDoc.useDraft")}</span>
+              <span>
+                {state.applying ? t("common.saving") : t("canvasDoc.useDraft")}
+              </span>
             </button>
           </footer>
         </section>
@@ -473,7 +483,11 @@ export function CanvasTableConflictNotice({
   storage: CanvasTableStorage;
 }) {
   return (
-    <CanvasNotice tone="warning" dismissible={false} message={t("tableNode.conflict", { title: conflict.local.title })}>
+    <CanvasNotice
+      tone="warning"
+      dismissible={false}
+      message={t("tableNode.conflict", { title: conflict.local.title })}
+    >
       <button
         type="button"
         onClick={() => storage.resolve(conflict.local.id, "remote")}
@@ -500,9 +514,18 @@ function CanvasTableEditor({
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const upload = useRef<HTMLInputElement>(null);
-  const drag = useRef<{ id: string; x: number; width: number; current: number; col: HTMLTableColElement; grid: HTMLTableElement; total: number }>(null);
+  const drag = useRef<{
+    id: string;
+    x: number;
+    width: number;
+    current: number;
+    col: HTMLTableColElement;
+    grid: HTMLTableElement;
+    total: number;
+  }>(null);
   const session = tables.storage.sessions.get(table.id);
-  const totalWidth = 38 + table.columns.reduce((sum, column) => sum + (column.width ?? 180), 0);
+  const totalWidth =
+    38 + table.columns.reduce((sum, column) => sum + (column.width ?? 180), 0);
   const clearDrag = () => {
     const state = drag.current;
     if (!state) return;
@@ -604,7 +627,9 @@ function CanvasTableEditor({
                   ...table.columns,
                   {
                     id: crypto.randomUUID(),
-                    title: t("tableNode.columnName", { number: table.columns.length + 1 }),
+                    title: t("tableNode.columnName", {
+                      number: table.columns.length + 1,
+                    }),
                     type: "text",
                   },
                 ],
@@ -709,7 +734,8 @@ function CanvasTableEditor({
         </p>
       ) : null}
       <div className="canvas-table-scroll">
-        <table aria-rowcount={table.rows.length + 1}
+        <table
+          aria-rowcount={table.rows.length + 1}
           style={{
             width: totalWidth,
           }}
@@ -750,12 +776,18 @@ function CanvasTableEditor({
                       }
                     >
                       <option value="text">{t("tableNode.type.text")}</option>
-                      <option value="number">{t("tableNode.type.number")}</option>
-                      <option value="boolean">{t("tableNode.type.boolean")}</option>
+                      <option value="number">
+                        {t("tableNode.type.number")}
+                      </option>
+                      <option value="boolean">
+                        {t("tableNode.type.boolean")}
+                      </option>
                     </select>
                     <button
                       type="button"
-                      aria-label={t("tableNode.deleteColumnNumber", { number: c + 1 })}
+                      aria-label={t("tableNode.deleteColumnNumber", {
+                        number: c + 1,
+                      })}
                       title={t("tableNode.deleteColumn")}
                       disabled={table.columns.length === 1}
                       onClick={() =>
@@ -792,7 +824,9 @@ function CanvasTableEditor({
                       const width = column.width ?? 180;
                       const grid = event.currentTarget.closest("table")!;
                       drag.current = {
-                        grid, col: grid.querySelectorAll("col")[c + 1]!, total: totalWidth,
+                        grid,
+                        col: grid.querySelectorAll("col")[c + 1]!,
+                        total: totalWidth,
                         id: column.id,
                         x: event.clientX,
                         width,
@@ -843,7 +877,9 @@ function CanvasTableEditor({
                   <span>{r + 1}</span>
                   <button
                     type="button"
-                    aria-label={t("tableNode.deleteRowNumber", { number: r + 1 })}
+                    aria-label={t("tableNode.deleteRowNumber", {
+                      number: r + 1,
+                    })}
                     title={t("tableNode.deleteRow")}
                     onClick={() =>
                       run(() =>
@@ -861,7 +897,12 @@ function CanvasTableEditor({
                   <td key={column.id}>
                     <TableCell
                       value={String(canvasCell(row, column.id) ?? "")}
-                      label={t("tableNode.cell", { row: r + 1, column: column.title || t("tableNode.columnLower", { number: c + 1 }) })}
+                      label={t("tableNode.cell", {
+                        row: r + 1,
+                        column:
+                          column.title ||
+                          t("tableNode.columnLower", { number: c + 1 }),
+                      })}
                       type={column.type}
                       onPaste={(event) => paste(event, r, c)}
                       onCommit={(value, history) => {
@@ -893,9 +934,7 @@ function CanvasTableEditor({
           </TableRows>
         </table>
       </div>
-      <p className="canvas-table-hint">
-        {t("tableNode.pasteHint")}
-      </p>
+      <p className="canvas-table-hint">{t("tableNode.pasteHint")}</p>
     </section>
   );
 }

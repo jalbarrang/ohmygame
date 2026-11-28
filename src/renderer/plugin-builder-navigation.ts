@@ -1,4 +1,10 @@
-import { createPluginSetup, listArchivedConversations, listConversations, listPluginSetups, waitForRuntime } from "./api.js";
+import {
+  createPluginSetup,
+  listArchivedConversations,
+  listConversations,
+  listPluginSetups,
+  waitForRuntime,
+} from "./api.js";
 import { pluginBuilderHash } from "./routes.js";
 import { NEW_PLUGIN_TITLE } from "../shared/plugin-setup.js";
 
@@ -7,7 +13,9 @@ let opening: Promise<void> | undefined;
 const pendingPrompts = new Map<string, string>();
 
 /** The prompt `openPluginBuilder` left for a workspace, once. */
-export function takePendingBuilderPrompt(sessionId: string): string | undefined {
+export function takePendingBuilderPrompt(
+  sessionId: string,
+): string | undefined {
   const prompt = pendingPrompts.get(sessionId);
   pendingPrompts.delete(sessionId);
   return prompt;
@@ -17,26 +25,50 @@ export function takePendingBuilderPrompt(sessionId: string): string | undefined 
  * Opens the AI workspace of the plugin `pluginId`, or of a new plugin. A
  * `prompt` waits in its composer for the person to send.
  */
-export function openPluginBuilder(pluginId?: string, options: { prompt?: string } = {}): Promise<void> {
+export function openPluginBuilder(
+  pluginId?: string,
+  options: { prompt?: string } = {},
+): Promise<void> {
   // A request to give its workspace waits for an open already on its way, rather than being lost to it.
-  if (opening && options.prompt) return opening.then(() => openPluginBuilder(pluginId, options));
-  return opening ??= (async () => {
+  if (opening && options.prompt)
+    return opening.then(() => openPluginBuilder(pluginId, options));
+  return (opening ??= (async () => {
     await waitForRuntime();
     const sessions = await listPluginSetups();
     // A plugin has one workspace, like a project, whichever way it began: its newest, as the list is newest first.
     // A new plugin picks up a workspace nothing was said in, rather than leaving another empty one behind;
     // one whose naming failed still says "New plugin", so its conversations, archived ones too, are checked.
-    const existing = pluginId ? sessions.find(session => session.pluginId === pluginId)
-      : await findAsync(sessions, async session => !session.pluginId && session.title === NEW_PLUGIN_TITLE && session.status === "idle"
-        && (await Promise.all([listConversations(session.projectId), listArchivedConversations(session.projectId)]))
-          .flat().every(conversation => conversation.messageCount === 0));
-    const session = existing ?? await createPluginSetup(pluginId, pluginId ? "edit" : "create");
+    const existing = pluginId
+      ? sessions.find((session) => session.pluginId === pluginId)
+      : await findAsync(
+          sessions,
+          async (session) =>
+            !session.pluginId &&
+            session.title === NEW_PLUGIN_TITLE &&
+            session.status === "idle" &&
+            (
+              await Promise.all([
+                listConversations(session.projectId),
+                listArchivedConversations(session.projectId),
+              ])
+            )
+              .flat()
+              .every((conversation) => conversation.messageCount === 0),
+        );
+    const session =
+      existing ??
+      (await createPluginSetup(pluginId, pluginId ? "edit" : "create"));
     if (options.prompt) pendingPrompts.set(session.id, options.prompt);
     window.location.hash = pluginBuilderHash(session.id);
-  })().finally(() => { opening = undefined; });
+  })().finally(() => {
+    opening = undefined;
+  }));
 }
 
-async function findAsync<T>(items: readonly T[], test: (item: T) => Promise<boolean>): Promise<T | undefined> {
+async function findAsync<T>(
+  items: readonly T[],
+  test: (item: T) => Promise<boolean>,
+): Promise<T | undefined> {
   for (const item of items) if (await test(item)) return item;
   return undefined;
 }

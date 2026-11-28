@@ -16,7 +16,13 @@ import type {
   ApprovalRequestDetails,
 } from "../../shared/agent-runtimes.js";
 import { CHECKPOINT_ENTRY, recordCheckpoint } from "../checkpoint-extension.js";
-import type { CodingSession, CodingSessionEvent, DeliverQuestionnaireAnswers, NativeRetryDetails, SkillCatalogItem } from "../agent.js";
+import type {
+  CodingSession,
+  CodingSessionEvent,
+  DeliverQuestionnaireAnswers,
+  NativeRetryDetails,
+  SkillCatalogItem,
+} from "../agent.js";
 import { handoffSummary } from "./handoff.js";
 import { invokedSkills } from "./skills.js";
 import { NATIVE_API } from "./replay.js";
@@ -91,7 +97,12 @@ export type NativeTurnOutcome =
    * next message without a history handoff.
    */
   | { status: "aborted"; resumable?: boolean }
-  | { status: "failed"; error: string; resumable?: boolean; inputAccepted?: false };
+  | {
+      status: "failed";
+      error: string;
+      resumable?: boolean;
+      inputAccepted?: false;
+    };
 
 export interface NativeUsage {
   input: number;
@@ -148,7 +159,12 @@ export interface NativeTurnSink {
   /** Asks the person; `callId` names the tool call the request is about, when the agent says. */
   requestUserInput(
     input: QuestionnaireInput,
-    options: { callId: string; signal: AbortSignal; allowAutomatic: boolean; deliver?: DeliverQuestionnaireAnswers },
+    options: {
+      callId: string;
+      signal: AbortSignal;
+      allowAutomatic: boolean;
+      deliver?: DeliverQuestionnaireAnswers;
+    },
   ): Promise<QuestionnaireResult>;
   requestApproval(
     details: ApprovalRequestDetails,
@@ -230,7 +246,9 @@ interface NativeRun {
 
 export class NativeCodingSession implements CodingSession {
   readonly runtime: AgentRuntimeId;
-  get profileId(): string | undefined { return this.options.profileId; }
+  get profileId(): string | undefined {
+    return this.options.profileId;
+  }
   readonly sessionManager: SessionManager;
   readonly emitsInitialUserMessage = true;
   readonly messages: unknown[] = [];
@@ -497,7 +515,10 @@ export class NativeCodingSession implements CodingSession {
     // Keep generated config/Skills until the process has actually stopped.
     return Promise.all([this.#idleStop, this.#driver.dispose()])
       .finally(() => this.options.dispose?.())
-      .then(() => {}, () => {});
+      .then(
+        () => {},
+        () => {},
+      );
   }
 
   /** Records the usage the agent reported for its context. */
@@ -532,7 +553,10 @@ export class NativeCodingSession implements CodingSession {
     } satisfies StoredNativeSession);
   }
 
-  askUserInput(input: QuestionnaireInput, options: Parameters<NativeTurnSink["requestUserInput"]>[1]): Promise<QuestionnaireResult> {
+  askUserInput(
+    input: QuestionnaireInput,
+    options: Parameters<NativeTurnSink["requestUserInput"]>[1],
+  ): Promise<QuestionnaireResult> {
     return this.options.requestUserInput(input, options);
   }
 
@@ -574,14 +598,31 @@ export class NativeCodingSession implements CodingSession {
     if (this.#interrupted) wire = `${INTERRUPTED_NOTICE}\n\n${wire}`;
     let wireImages = images;
     if (this.#pendingUserMessageId) {
-      const start = history.findIndex((entry) => entry.id === this.#pendingUserMessageId);
-      const pending = start < 0 ? [] : history.slice(start).flatMap((entry) =>
-        entry.type === "message" && entry.message.role === "user" ? [entry.message] : []);
+      const start = history.findIndex(
+        (entry) => entry.id === this.#pendingUserMessageId,
+      );
+      const pending =
+        start < 0
+          ? []
+          : history
+              .slice(start)
+              .flatMap((entry) =>
+                entry.type === "message" && entry.message.role === "user"
+                  ? [entry.message]
+                  : [],
+              );
       if (pending.length) {
         wire = `These earlier user requests could not be confirmed as received. Read them as conversation history; the current message takes precedence:\n\n${pending.map((message) => contentText(message.content)).join("\n\n")}\n\nCurrent message:\n${wire}`;
-        wireImages = [...pending.flatMap((message) => Array.isArray(message.content)
-          ? message.content.filter((part): part is PromptImage => part.type === "image")
-          : []), ...images];
+        wireImages = [
+          ...pending.flatMap((message) =>
+            Array.isArray(message.content)
+              ? message.content.filter(
+                  (part): part is PromptImage => part.type === "image",
+                )
+              : [],
+          ),
+          ...images,
+        ];
       }
     }
     const currentPrompt = wire;
@@ -590,7 +631,10 @@ export class NativeCodingSession implements CodingSession {
       if (summary) wire = `${summary}\n\n${wire}`;
       this.#handoff = false;
     }
-    const skills = invokedSkills(this.#pendingUserMessageId ? wire : text, this.getSkills().map((skill) => skill.name));
+    const skills = invokedSkills(
+      this.#pendingUserMessageId ? wire : text,
+      this.getSkills().map((skill) => skill.name),
+    );
     // A crash or interrupted write must never leave an earlier ready marker
     // claiming that this native context still matches the branch.
     this.#storeNativeState("active");
@@ -599,7 +643,12 @@ export class NativeCodingSession implements CodingSession {
     try {
       try {
         outcome = await this.#driver.runTurn(
-          { text: wire, images: wireImages, readOnly: this.#readOnly, ...(skills.length ? { skills } : {}) },
+          {
+            text: wire,
+            images: wireImages,
+            readOnly: this.#readOnly,
+            ...(skills.length ? { skills } : {}),
+          },
           turn.sink(),
           signal,
         );
@@ -631,9 +680,11 @@ export class NativeCodingSession implements CodingSession {
     if (signal.aborted && outcome.status === "completed")
       outcome = { status: "aborted" };
     turn.finish(outcome);
-    const unaccepted = outcome.status === "failed" && outcome.inputAccepted === false;
+    const unaccepted =
+      outcome.status === "failed" && outcome.inputAccepted === false;
     this.#pendingUserMessageId = unaccepted ? pendingUserMessageId : undefined;
-    this.#interrupted = outcome.status === "aborted" || (unaccepted && interrupted);
+    this.#interrupted =
+      outcome.status === "aborted" || (unaccepted && interrupted);
     if (outcome.status === "completed") this.#storeNativeState("ready");
     else if (this.#canContinueAfter(outcome)) {
       this.#storeNativeState("ready");
@@ -816,10 +867,19 @@ class TurnRecorder {
         this.#toolResult(callId, result, isError),
       proposedPlan: (callId, markdown) => {
         this.#toolCall(callId, PROPOSED_PLAN_TOOL, { plan: markdown });
-        this.#toolResult(callId, { content: [{ type: "text", text: "The plan is shown to the user." }] }, false);
+        this.#toolResult(
+          callId,
+          {
+            content: [{ type: "text", text: "The plan is shown to the user." }],
+          },
+          false,
+        );
       },
       spent: (usage, model) => {
-        if (usage.input + usage.output + usage.cacheRead + usage.cacheWrite <= 0)
+        if (
+          usage.input + usage.output + usage.cacheRead + usage.cacheWrite <=
+          0
+        )
           return;
         this.session.sessionManager.appendCustomEntry(NATIVE_USAGE_ENTRY, {
           version: 1,
@@ -883,7 +943,8 @@ class TurnRecorder {
         }
       },
       nativeSession: (sessionId) => this.session.recordNativeSession(sessionId),
-      requestUserInput: (input, options) => this.session.askUserInput(input, options),
+      requestUserInput: (input, options) =>
+        this.session.askUserInput(input, options),
       requestApproval: (details, options) =>
         this.session.approve(
           details,
@@ -924,10 +985,15 @@ class TurnRecorder {
     // The Codex turn's own figures, on the final message the turn leaves;
     // its requests' spans cannot be measured, so the message keeps these
     // instead. Other runtimes never set them.
-    if (this.session.runtime === "codex-cli" && this.#turnFigures !== undefined) {
+    if (
+      this.session.runtime === "codex-cli" &&
+      this.#turnFigures !== undefined
+    ) {
       const figures = this.#turnFigures;
-      if (figures.tokensPerSecond !== undefined) message.responseTokensPerSecond = figures.tokensPerSecond;
-      if (figures.cacheHitPercent !== undefined) message.cacheHitPercent = figures.cacheHitPercent;
+      if (figures.tokensPerSecond !== undefined)
+        message.responseTokensPerSecond = figures.tokensPerSecond;
+      if (figures.cacheHitPercent !== undefined)
+        message.cacheHitPercent = figures.cacheHitPercent;
     }
     if (errorMessage) message.errorMessage = errorMessage;
     this.session.storeMessage(message as unknown as Record<string, unknown>);
@@ -1219,7 +1285,8 @@ export function latestNativeSession(
       !data.sessionId
     )
       return undefined;
-    return data.runtime === runtime && (data.profileId ?? "system") === (profileId ?? "system")
+    return data.runtime === runtime &&
+      (data.profileId ?? "system") === (profileId ?? "system")
       ? {
           version: 2,
           runtime,

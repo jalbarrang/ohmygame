@@ -4,10 +4,18 @@
  * or a failed one. The daemon records them; the desktop app shows them as system
  * notifications. A notice never carries prompt or reply text.
  */
-export type AgentNoticeKind = "approval" | "question" | "plan" | "completed" | "failed";
+export type AgentNoticeKind =
+  | "approval"
+  | "question"
+  | "plan"
+  | "completed"
+  | "failed";
 
 /** The kinds that wait for the user until they act on them. */
-export type AgentWaitingKind = Extract<AgentNoticeKind, "approval" | "question">;
+export type AgentWaitingKind = Extract<
+  AgentNoticeKind,
+  "approval" | "question"
+>;
 
 export interface AgentNotice {
   /** Increases within one daemon process; see `AgentNoticesResponse.epoch`. */

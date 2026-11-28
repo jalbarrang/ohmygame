@@ -24,7 +24,15 @@ function sectionLabel(name: string): string {
 }
 
 /** Recorded Pi prompt and tool summaries, or coding-agent additions from current configuration. */
-export function ConversationInstructionsDialog({ projectId, conversationId, onClose }: { projectId: string; conversationId: string; onClose: () => void }) {
+export function ConversationInstructionsDialog({
+  projectId,
+  conversationId,
+  onClose,
+}: {
+  projectId: string;
+  conversationId: string;
+  onClose: () => void;
+}) {
   const [instructions, setInstructions] = useState<ConversationInstructions>();
   const [error, setError] = useState<string>();
 
@@ -33,14 +41,22 @@ export function ConversationInstructionsDialog({ projectId, conversationId, onCl
     setInstructions(undefined);
     setError(undefined);
     getConversationInstructions(projectId, conversationId)
-      .then((loaded) => { if (active) setInstructions(loaded); })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : String(cause)); });
-    return () => { active = false; };
+      .then((loaded) => {
+        if (active) setInstructions(loaded);
+      })
+      .catch((cause: unknown) => {
+        if (active)
+          setError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => {
+      active = false;
+    };
   }, [projectId, conversationId]);
 
-  const all = instructions?.kind === "ohmygame"
-    ? instructions.sections.map((section) => section.text).join("\n\n")
-    : instructions?.text ?? "";
+  const all =
+    instructions?.kind === "ohmygame"
+      ? instructions.sections.map((section) => section.text).join("\n\n")
+      : (instructions?.text ?? "");
 
   return (
     <Dialog
@@ -48,29 +64,84 @@ export function ConversationInstructionsDialog({ projectId, conversationId, onCl
       size="lg"
       onClose={onClose}
       title={t("conversationInstructions.title")}
-      description={instructions?.kind === "coding-agent" ? t("conversationInstructions.codingAgent") : t("conversationInstructions.description")}
-      footer={<>
-        {all ? <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(all).catch(() => undefined)}>{t("conversationInstructions.copyAll")}</Button> : null}
-        <Button onClick={onClose}>{t("common.close")}</Button>
-      </>}
+      description={
+        instructions?.kind === "coding-agent"
+          ? t("conversationInstructions.codingAgent")
+          : t("conversationInstructions.description")
+      }
+      footer={
+        <>
+          {all ? (
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void navigator.clipboard?.writeText(all).catch(() => undefined)
+              }
+            >
+              {t("conversationInstructions.copyAll")}
+            </Button>
+          ) : null}
+          <Button onClick={onClose}>{t("common.close")}</Button>
+        </>
+      }
     >
       <div className="conversation-instructions">
-        {error ? <p className="settings-error" role="alert">{error}</p> : null}
-        {!instructions && !error ? <div className="settings-loading-row"><Spinner size="md" />{t("common.loading")}</div> : null}
-        {instructions?.kind === "coding-agent" ? <CodeBlock title={t("conversationInstructions.section.addendum")} code={instructions.text} /> : null}
-        {instructions?.kind === "ohmygame" && !instructions.started ? <p className="settings-detail-hint">{t("conversationInstructions.notStarted")}</p> : null}
-        {instructions?.kind === "ohmygame" && instructions.started ? <>
-          {instructions.sections.map((section) => (
-            <Collapsible key={section.name} title={sectionLabel(section.name)} meta={t("conversationInstructions.characters", { count: section.text.length })} defaultOpen={section.name === "addendum"}>
-              <CodeBlock title={sectionLabel(section.name)} code={section.text} />
+        {error ? (
+          <p className="settings-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {!instructions && !error ? (
+          <div className="settings-loading-row">
+            <Spinner size="md" />
+            {t("common.loading")}
+          </div>
+        ) : null}
+        {instructions?.kind === "coding-agent" ? (
+          <CodeBlock
+            title={t("conversationInstructions.section.addendum")}
+            code={instructions.text}
+          />
+        ) : null}
+        {instructions?.kind === "ohmygame" && !instructions.started ? (
+          <p className="settings-detail-hint">
+            {t("conversationInstructions.notStarted")}
+          </p>
+        ) : null}
+        {instructions?.kind === "ohmygame" && instructions.started ? (
+          <>
+            {instructions.sections.map((section) => (
+              <Collapsible
+                key={section.name}
+                title={sectionLabel(section.name)}
+                meta={t("conversationInstructions.characters", {
+                  count: section.text.length,
+                })}
+                defaultOpen={section.name === "addendum"}
+              >
+                <CodeBlock
+                  title={sectionLabel(section.name)}
+                  code={section.text}
+                />
+              </Collapsible>
+            ))}
+            <Collapsible
+              title={t("conversationInstructions.tools")}
+              meta={t("conversationInstructions.toolCount", {
+                count: instructions.tools.length,
+              })}
+            >
+              <ul className="conversation-instructions-tools">
+                {instructions.tools.map((tool) => (
+                  <li key={tool.name}>
+                    <code>{tool.name}</code>
+                    <span>{tool.description}</span>
+                  </li>
+                ))}
+              </ul>
             </Collapsible>
-          ))}
-          <Collapsible title={t("conversationInstructions.tools")} meta={t("conversationInstructions.toolCount", { count: instructions.tools.length })}>
-            <ul className="conversation-instructions-tools">
-              {instructions.tools.map((tool) => <li key={tool.name}><code>{tool.name}</code><span>{tool.description}</span></li>)}
-            </ul>
-          </Collapsible>
-        </> : null}
+          </>
+        ) : null}
       </div>
     </Dialog>
   );

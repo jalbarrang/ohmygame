@@ -20,7 +20,10 @@ export class SeedanceSettingsStore {
   #settings: StoredSeedanceSettings = { version: 1 };
   #unreadable = false;
 
-  constructor(dataDirectory: string, private readonly writes = new SettingsWrites()) {
+  constructor(
+    dataDirectory: string,
+    private readonly writes = new SettingsWrites(),
+  ) {
     this.#filePath = path.join(dataDirectory, "seedance.json");
   }
 
@@ -31,9 +34,15 @@ export class SeedanceSettingsStore {
   async #load(): Promise<void> {
     this.#unreadable = true;
     try {
-      const parsed: unknown = JSON.parse(await readFile(this.#filePath, "utf8"));
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
-        (parsed as Record<string, unknown>).version !== 1)
+      const parsed: unknown = JSON.parse(
+        await readFile(this.#filePath, "utf8"),
+      );
+      if (
+        !parsed ||
+        typeof parsed !== "object" ||
+        Array.isArray(parsed) ||
+        (parsed as Record<string, unknown>).version !== 1
+      )
         throw new Error(`Invalid Seedance settings: ${this.#filePath}`);
       const stored = parsed as StoredSeedanceSettings;
       for (const field of Object.values(KEY_FIELDS))
@@ -56,9 +65,13 @@ export class SeedanceSettingsStore {
     return typeof value === "string" ? value : undefined;
   }
 
-  async update(providerId: SeedanceProviderId, value: string): Promise<{ configured: boolean }> {
+  async update(
+    providerId: SeedanceProviderId,
+    value: string,
+  ): Promise<{ configured: boolean }> {
     const normalized = value.trim();
-    if (!normalized || !/^[\x21-\x7E]+$/.test(normalized)) throw new Error("API key must contain only printable ASCII characters");
+    if (!normalized || !/^[\x21-\x7E]+$/.test(normalized))
+      throw new Error("API key must contain only printable ASCII characters");
     await this.#mutate(async () => {
       const next = { ...this.#settings, [KEY_FIELDS[providerId]]: normalized };
       await this.#persist(next);
@@ -82,7 +95,10 @@ export class SeedanceSettingsStore {
 
   async #mutate(operation: () => Promise<void>): Promise<void> {
     await this.writes.run(this, () => {
-      if (this.#unreadable) throw new Error("Seedance settings are unreadable; fix or update the file before changing settings");
+      if (this.#unreadable)
+        throw new Error(
+          "Seedance settings are unreadable; fix or update the file before changing settings",
+        );
       return operation();
     });
   }
@@ -91,7 +107,10 @@ export class SeedanceSettingsStore {
     await mkdir(path.dirname(this.#filePath), { recursive: true });
     const temporary = `${this.#filePath}.${process.pid}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporary, `${JSON.stringify(settings)}\n`, { encoding: "utf8", mode: 0o600 });
+      await writeFile(temporary, `${JSON.stringify(settings)}\n`, {
+        encoding: "utf8",
+        mode: 0o600,
+      });
       await rename(temporary, this.#filePath);
     } catch (error) {
       await rm(temporary, { force: true }).catch(() => undefined);

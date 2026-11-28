@@ -17,7 +17,12 @@ import path from "node:path";
 import ignore, { type Ignore } from "ignore";
 import type { ProjectState, TurnChanges } from "../shared/contracts.js";
 import { countLineChanges } from "../shared/line-diff.js";
-import { PROJECT_BUILD_DIRECTORY, PROJECT_DATA_DIRECTORY, PROJECT_IDENTITY_FILES, PROJECT_LOCAL_DIRECTORY } from "../shared/project-layout.js";
+import {
+  PROJECT_BUILD_DIRECTORY,
+  PROJECT_DATA_DIRECTORY,
+  PROJECT_IDENTITY_FILES,
+  PROJECT_LOCAL_DIRECTORY,
+} from "../shared/project-layout.js";
 import { changeText, MAX_CHANGE_BYTES } from "./file-line-changes.js";
 import {
   BUFFERED_BYTES,
@@ -347,13 +352,24 @@ export function checkpointCoverage(
     if (!rules) {
       rules = (async () => {
         const inherited = folder
-          ? await rulesIn(path.posix.dirname(folder) === "." ? "" : path.posix.dirname(folder))
+          ? await rulesIn(
+              path.posix.dirname(folder) === "."
+                ? ""
+                : path.posix.dirname(folder),
+            )
           : GitignoreRules.none;
-        const file = path.join(workspacePath, ...folder.split("/").filter(Boolean), GITIGNORE);
+        const file = path.join(
+          workspacePath,
+          ...folder.split("/").filter(Boolean),
+          GITIGNORE,
+        );
         // As in a snapshot, a linked ignore file holds no rules.
-        if (!(await lstat(file).catch(() => undefined))?.isFile()) return inherited;
+        if (!(await lstat(file).catch(() => undefined))?.isFile())
+          return inherited;
         const content = await readFile(file).catch(() => undefined);
-        return content ? inherited.within(folder, gitignoreRules(content)) : inherited;
+        return content
+          ? inherited.within(folder, gitignoreRules(content))
+          : inherited;
       })();
       cache.set(folder, rules);
     }
@@ -637,7 +653,14 @@ export class CheckpointStore {
     referenced?: () => Promise<Iterable<string>>,
   ): Promise<CheckpointUsage> {
     if (referenced)
-      return (await this.#sweep(project, referenced, {}, false, undefined, false)) as CheckpointUsage;
+      return (await this.#sweep(
+        project,
+        referenced,
+        {},
+        false,
+        undefined,
+        false,
+      )) as CheckpointUsage;
     // The size alone only reads the folder, so it does not wait for snapshots being taken, nor they for it.
     const gitdir = checkpointDirectory(project);
     if (!(await present(path.join(gitdir, "HEAD"))))
@@ -664,11 +687,7 @@ export class CheckpointStore {
     // under way, and so does a prune that also clears, which removes more than one that does not.
     const running = this.#prunes.get(gitdir);
     if (prune && cleared === undefined && running?.prune) return running.result;
-    for (
-      let pending = running;
-      pending;
-      pending = this.#prunes.get(gitdir)
-    )
+    for (let pending = running; pending; pending = this.#prunes.get(gitdir))
       await pending.result.catch(() => {});
     // A snapshot handed out from now on may be named before the removal although nothing named it before.
     const issued = new Set<string>();
@@ -676,10 +695,7 @@ export class CheckpointStore {
       // A project without checkpoints does not get a store from this.
       if (!(await present(path.join(gitdir, "HEAD"))))
         return { removed: 0, bytes: 0, held: 0 };
-      if (
-        prune &&
-        !(await due(gitdir, Date.now(), options.interval ?? 0))
-      )
+      if (prune && !(await due(gitdir, Date.now(), options.interval ?? 0)))
         return undefined;
       const kept = new Set<string>();
       if (referenced)
@@ -717,7 +733,9 @@ export class CheckpointStore {
           // newer version cannot be read: after restart there would be no
           // reliable boundary with which to mark the affected turns cleared.
           if (existing && known === undefined)
-            throw new Error("The checkpoint clear record is invalid or unsupported");
+            throw new Error(
+              "The checkpoint clear record is invalid or unsupported",
+            );
           await writeAtomically(
             gitdir,
             record,
@@ -732,7 +750,8 @@ export class CheckpointStore {
           result.held += object.size;
           if (kept.has(object.oid) || object.changedMs >= recent) continue;
           // A file another program holds open (on Windows, often a virus scanner) stays for the next pass.
-          if (remove && !(await removeObjectIfFree(gitdir, object.oid))) continue;
+          if (remove && !(await removeObjectIfFree(gitdir, object.oid)))
+            continue;
           result.removed += 1;
           result.bytes += object.size;
         }
@@ -772,7 +791,9 @@ export class CheckpointStore {
       version?: unknown;
       before?: unknown;
     };
-    return version === 1 && typeof before === "number" && Number.isFinite(before)
+    return version === 1 &&
+      typeof before === "number" &&
+      Number.isFinite(before)
       ? before
       : undefined;
   }
@@ -2003,13 +2024,17 @@ const HELD_FILE = new Set(["EBUSY", "EPERM", "EACCES"]);
  * holds it. False when it is still held, or cannot be removed: what the store
  * needs is not affected, and a later pass removes it.
  */
-async function removeObjectIfFree(gitdir: string, oid: string): Promise<boolean> {
+async function removeObjectIfFree(
+  gitdir: string,
+  oid: string,
+): Promise<boolean> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       await removeObject(gitdir, oid);
       return true;
     } catch (error) {
-      if (!HELD_FILE.has((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      if (!HELD_FILE.has((error as NodeJS.ErrnoException).code ?? ""))
+        throw error;
       if (attempt === 2) return false;
       await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
     }

@@ -1,4 +1,7 @@
-import { pluginAgentRuntimeId, type PluginAgentRuntimeId } from "../shared/agent-runtimes.js";
+import {
+  pluginAgentRuntimeId,
+  type PluginAgentRuntimeId,
+} from "../shared/agent-runtimes.js";
 import type { AgentRuntimeDefinition } from "./agent-runtimes/definitions.js";
 import { localizePluginString, type PluginIndexEntry } from "./plugin-index.js";
 
@@ -15,7 +18,8 @@ export function pluginAgentIconFile(
 ): { root: string; path: string } | undefined {
   for (const entry of entries)
     for (const agent of entry.manifest.contributes?.agents ?? [])
-      if (agent.icon && pluginAgentRuntimeId(entry.id, agent.id) === id) return { root: entry.root, path: agent.icon };
+      if (agent.icon && pluginAgentRuntimeId(entry.id, agent.id) === id)
+        return { root: entry.root, path: agent.icon };
   return undefined;
 }
 

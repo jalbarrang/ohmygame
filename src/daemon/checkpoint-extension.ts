@@ -159,7 +159,10 @@ export function turnRange(
  */
 export async function referencedSnapshots(
   sessionDirectory: string,
-  since?: { before: number; turns?: (taken: number, checkpointId: string) => void },
+  since?: {
+    before: number;
+    turns?: (taken: number, checkpointId: string) => void;
+  },
 ): Promise<Set<string>> {
   const found = new Set<string>();
   let files: string[];
@@ -175,8 +178,13 @@ export async function referencedSnapshots(
   }
   for (const file of files) {
     // When each turn began, by the entry of its checkpoint: a turn's end names that entry, which comes before it.
-    const beginnings = new Map<string, { taken: number; checkpointId: string }>();
-    const read = (line: string): { taken: number; checkpointId: string } | undefined => {
+    const beginnings = new Map<
+      string,
+      { taken: number; checkpointId: string }
+    >();
+    const read = (
+      line: string,
+    ): { taken: number; checkpointId: string } | undefined => {
       // Only an entry of OhMyGame's names snapshots. Lines of messages, which can hold whole images, are not parsed.
       if (!line.includes('"ohmygame-')) return;
       let entry: {
@@ -197,7 +205,10 @@ export async function referencedSnapshots(
         !entry.customType.startsWith("ohmygame-")
       )
         return;
-      const taken = typeof entry.timestamp === "string" ? Date.parse(entry.timestamp) : Number.NaN;
+      const taken =
+        typeof entry.timestamp === "string"
+          ? Date.parse(entry.timestamp)
+          : Number.NaN;
       // An entry that does not say when it was written keeps all it names.
       if (!since || !(taken < since.before)) collectCommits(entry.data, found);
       if (!since) return;
@@ -205,7 +216,9 @@ export async function referencedSnapshots(
         commit?: unknown;
         checkpoint?: unknown;
       } | null;
-      const began = (id: unknown): { taken: number; checkpointId: string } | undefined => {
+      const began = (
+        id: unknown,
+      ): { taken: number; checkpointId: string } | undefined => {
         const at = typeof id === "string" ? beginnings.get(id) : undefined;
         return at !== undefined && at.taken < since.before ? at : undefined;
       };
@@ -286,7 +299,11 @@ export function checkpointExtension(
   return (pi) => {
     pi.on("message_end", async (event) => {
       if (event.message.role !== "user") return;
-      await recordCheckpoint((data) => pi.appendEntry(CHECKPOINT_ENTRY, data), snapshot, onFailure);
+      await recordCheckpoint(
+        (data) => pi.appendEntry(CHECKPOINT_ENTRY, data),
+        snapshot,
+        onFailure,
+      );
     });
   };
 }

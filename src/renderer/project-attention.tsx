@@ -1,5 +1,17 @@
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import type { AgentNotice, AgentNoticesResponse } from "../shared/agent-notices.js";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import type {
+  AgentNotice,
+  AgentNoticesResponse,
+} from "../shared/agent-notices.js";
 import { request } from "./api.js";
 import { DangerCircle } from "./icons.js";
 import { t } from "./i18n.js";
@@ -24,13 +36,18 @@ class ProjectAttention {
   #conversations = new Map<string, Attention>();
   readonly #listeners = new Set<() => void>();
 
-  get after(): number { return this.#after; }
+  get after(): number {
+    return this.#after;
+  }
   epoch = () => this.#epoch;
   project = (projectId: string) => this.#projects.get(projectId);
-  conversation = (target: Target) => this.#conversations.get(conversationKey(target));
+  conversation = (target: Target) =>
+    this.#conversations.get(conversationKey(target));
   subscribe = (listener: () => void) => {
     this.#listeners.add(listener);
-    return () => { this.#listeners.delete(listener); };
+    return () => {
+      this.#listeners.delete(listener);
+    };
   };
 
   receive(page: AgentNoticesResponse): void {
@@ -40,12 +57,20 @@ class ProjectAttention {
       this.#unread.clear();
     } else {
       for (const notice of page.notices) {
-        if (notice.seq <= this.#after || (notice.kind !== "completed" && notice.kind !== "failed")) continue;
+        if (
+          notice.seq <= this.#after ||
+          (notice.kind !== "completed" && notice.kind !== "failed")
+        )
+          continue;
         const key = conversationKey(notice);
-        if (notice.resultEventId !== undefined && notice.resultEventId > (this.#seen.get(key) ?? 0)) {
+        if (
+          notice.resultEventId !== undefined &&
+          notice.resultEventId > (this.#seen.get(key) ?? 0)
+        ) {
           const currentEventId = this.#unread.get(key)?.resultEventId ?? 0;
           // A delayed planning result can arrive after a newer turn's result.
-          if (notice.resultEventId > currentEventId) this.#unread.set(key, notice);
+          if (notice.resultEventId > currentEventId)
+            this.#unread.set(key, notice);
         }
       }
     }
@@ -59,7 +84,9 @@ class ProjectAttention {
     const key = conversationKey(target);
     if (eventId <= (this.#seen.get(key) ?? 0)) return;
     this.#seen.set(key, eventId);
-    void window.ohMyGameDesktop?.notifications?.markResultRead({ ...target, epoch, eventId }).catch(() => undefined);
+    void window.ohMyGameDesktop?.notifications
+      ?.markResultRead({ ...target, epoch, eventId })
+      .catch(() => undefined);
     const unread = this.#unread.get(key)?.resultEventId;
     if (unread === undefined || unread > eventId) return;
     this.#unread.delete(key);
@@ -85,7 +112,11 @@ class ProjectAttention {
 
 const AttentionContext = createContext(new ProjectAttention());
 
-export function ProjectAttentionProvider({ children }: { children: ReactNode }) {
+export function ProjectAttentionProvider({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [attention] = useState(() => new ProjectAttention());
   const { status, generation } = useRuntimeConnection();
   useEffect(() => {
@@ -94,28 +125,58 @@ export function ProjectAttentionProvider({ children }: { children: ReactNode }) 
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function poll() {
       try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-        const page = await request<AgentNoticesResponse>(`/agent-notices?after=${attention.after}`, { signal });
+        const signal = AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(5_000),
+        ]);
+        const page = await request<AgentNoticesResponse>(
+          `/agent-notices?after=${attention.after}`,
+          { signal },
+        );
         if (!controller.signal.aborted) attention.receive(page);
       } catch {
         // Preserve the previous state while the daemon reconnects.
       }
-      if (!controller.signal.aborted) timer = setTimeout(() => void poll(), 2_000);
+      if (!controller.signal.aborted)
+        timer = setTimeout(() => void poll(), 2_000);
     }
     void poll();
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [attention, generation, status]);
-  return <AttentionContext.Provider value={attention}>{children}</AttentionContext.Provider>;
+  return (
+    <AttentionContext.Provider value={attention}>
+      {children}
+    </AttentionContext.Provider>
+  );
 }
 
 /** Record only a committed conversation cursor while the live timeline is in view. */
-export function useViewedProjectResult(projectId: string, conversationId: string | undefined, eventEpoch: string | undefined, eventId: number, visible: boolean, following: RefObject<boolean>): () => void {
+export function useViewedProjectResult(
+  projectId: string,
+  conversationId: string | undefined,
+  eventEpoch: string | undefined,
+  eventId: number,
+  visible: boolean,
+  following: RefObject<boolean>,
+): () => void {
   const attention = useContext(AttentionContext);
   const epoch = useSyncExternalStore(attention.subscribe, attention.epoch);
   const viewed = useCallback(() => {
     if (!visible || !conversationId || !following.current) return;
-    if (document.visibilityState === "visible" && document.hasFocus()) attention.viewed({ projectId, conversationId }, eventEpoch, eventId);
-  }, [attention, conversationId, eventEpoch, eventId, following, projectId, visible]);
+    if (document.visibilityState === "visible" && document.hasFocus())
+      attention.viewed({ projectId, conversationId }, eventEpoch, eventId);
+  }, [
+    attention,
+    conversationId,
+    eventEpoch,
+    eventId,
+    following,
+    projectId,
+    visible,
+  ]);
   useEffect(() => {
     viewed();
   }, [epoch, viewed]);
@@ -131,20 +192,36 @@ export function useViewedProjectResult(projectId: string, conversationId: string
   return viewed;
 }
 
-export function useProjectAttention(projectId: string, conversationId?: string): Attention | undefined {
+export function useProjectAttention(
+  projectId: string,
+  conversationId?: string,
+): Attention | undefined {
   const attention = useContext(AttentionContext);
-  return useSyncExternalStore(attention.subscribe, () => conversationId
-    ? attention.conversation({ projectId, conversationId }) : attention.project(projectId));
+  return useSyncExternalStore(attention.subscribe, () =>
+    conversationId
+      ? attention.conversation({ projectId, conversationId })
+      : attention.project(projectId),
+  );
 }
 
-export function attentionLabel(attention: Attention | undefined): string | undefined {
+export function attentionLabel(
+  attention: Attention | undefined,
+): string | undefined {
   return attention ? t(`projectAttention.${attention}`) : undefined;
 }
 
-export function ProjectAttentionMark({ attention }: { attention: Attention | undefined }) {
+export function ProjectAttentionMark({
+  attention,
+}: {
+  attention: Attention | undefined;
+}) {
   if (!attention) return null;
   return (
-    <span aria-hidden="true" title={attentionLabel(attention)} className={`project-attention-mark is-${attention}`}>
+    <span
+      aria-hidden="true"
+      title={attentionLabel(attention)}
+      className={`project-attention-mark is-${attention}`}
+    >
       {attention === "waiting" ? <DangerCircle size="xs" /> : null}
     </span>
   );

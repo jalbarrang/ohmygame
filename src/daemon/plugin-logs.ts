@@ -14,14 +14,24 @@ export class PluginLogs {
   readonly #added = new Map<string, number>();
 
   /** `secrets` gives a plugin's saved secrets as they are now. */
-  constructor(private readonly secrets: (plugin: string) => readonly string[] = () => []) {}
+  constructor(
+    private readonly secrets: (plugin: string) => readonly string[] = () => [],
+  ) {}
 
   add(plugin: string, entry: Omit<PluginLogEntry, "at">): void {
     // Redacted as it's kept, before it's cut, so a secret changed later, or cut in half, never shows.
     const redacted = redactCredentials(entry.text, this.secrets(plugin));
-    const text = redacted.length > PLUGIN_LOG_MAX_CHARS ? `${redacted.slice(0, PLUGIN_LOG_MAX_CHARS - 1)}…` : redacted;
+    const text =
+      redacted.length > PLUGIN_LOG_MAX_CHARS
+        ? `${redacted.slice(0, PLUGIN_LOG_MAX_CHARS - 1)}…`
+        : redacted;
     const entries = this.#entries.get(plugin) ?? [];
-    entries.push({ at: new Date().toISOString(), level: entry.level, source: entry.source, text });
+    entries.push({
+      at: new Date().toISOString(),
+      level: entry.level,
+      source: entry.source,
+      text,
+    });
     entries.splice(0, Math.max(0, entries.length - PLUGIN_LOG_MAX_ENTRIES));
     this.#entries.set(plugin, entries);
     this.#added.set(plugin, this.added(plugin) + 1);
@@ -41,7 +51,10 @@ export class PluginLogs {
   /** The plugin's entries, oldest first, redacted again with its secrets now, in case one was saved after a line was kept. */
   read(plugin: string): PluginLogEntry[] {
     const secrets = this.secrets(plugin);
-    return (this.#entries.get(plugin) ?? []).map((entry) => ({ ...entry, text: redactCredentials(entry.text, secrets) }));
+    return (this.#entries.get(plugin) ?? []).map((entry) => ({
+      ...entry,
+      text: redactCredentials(entry.text, secrets),
+    }));
   }
 
   forget(plugin: string): void {
@@ -57,17 +70,32 @@ const REDACTED = "[redacted]";
  * like a credential: a bearer token, `token=…`, a URL's password, and common
  * key formats. It can't know every format, so it is a safety net, not a promise.
  */
-export function redactCredentials(text: string, secrets: readonly string[] = []): string {
-  const result = withoutSecrets(text, secrets.filter((value) => value.length >= 4));
+export function redactCredentials(
+  text: string,
+  secrets: readonly string[] = [],
+): string {
+  const result = withoutSecrets(
+    text,
+    secrets.filter((value) => value.length >= 4),
+  );
   return result
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, `$1 ${REDACTED}`)
-    .replace(/\b((?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization)["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi, `$1${REDACTED}`)
+    .replace(
+      /\b((?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization)["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi,
+      `$1${REDACTED}`,
+    )
     .replace(/(\/\/[^/\s:@]+:)[^@\s/]+@/g, `$1${REDACTED}@`)
     .replace(/\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, REDACTED)
-    .replace(/\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\b/g, REDACTED)
+    .replace(
+      /\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}\b/g,
+      REDACTED,
+    )
     .replace(/\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g, REDACTED)
     .replace(/\bAKIA[0-9A-Z]{16}\b/g, REDACTED)
-    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, REDACTED);
+    .replace(
+      /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+      REDACTED,
+    );
 }
 
 /**
@@ -78,7 +106,12 @@ export function redactCredentials(text: string, secrets: readonly string[] = [])
 function withoutSecrets(text: string, secrets: readonly string[]): string {
   const ranges: Array<[number, number]> = [];
   for (const secret of secrets)
-    for (let at = text.indexOf(secret); at !== -1; at = text.indexOf(secret, at + 1)) ranges.push([at, at + secret.length]);
+    for (
+      let at = text.indexOf(secret);
+      at !== -1;
+      at = text.indexOf(secret, at + 1)
+    )
+      ranges.push([at, at + secret.length]);
   if (text.endsWith("…")) {
     const end = text.length - 1;
     const body = text.slice(0, end);
@@ -93,10 +126,15 @@ function withoutSecrets(text: string, secrets: readonly string[]): string {
   ranges.sort((a, b) => a[0] - b[0]);
   let result = "";
   let from = 0;
-  for (let index = 0; index < ranges.length; ) {
+  for (let index = 0; index < ranges.length;) {
     const start = ranges[index]![0];
     let stop = ranges[index]![1];
-    for (index += 1; index < ranges.length && ranges[index]![0] <= stop; index += 1) stop = Math.max(stop, ranges[index]![1]);
+    for (
+      index += 1;
+      index < ranges.length && ranges[index]![0] <= stop;
+      index += 1
+    )
+      stop = Math.max(stop, ranges[index]![1]);
     result += `${text.slice(from, start)}${REDACTED}`;
     from = stop;
   }

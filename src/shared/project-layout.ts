@@ -36,14 +36,20 @@ export const PROJECT_PLUGINS_DIRECTORY = ".ohmygame/plugins";
 
 /** Whether a workspace path is in OhMyGame's own folder, which is never a project asset. */
 export function isProjectDataPath(relativePath: string): boolean {
-  return relativePath === PROJECT_DATA_DIRECTORY || relativePath.startsWith(`${PROJECT_DATA_DIRECTORY}/`);
+  return (
+    relativePath === PROJECT_DATA_DIRECTORY ||
+    relativePath.startsWith(`${PROJECT_DATA_DIRECTORY}/`)
+  );
 }
 export function isConversationReferencePath(relativePath: string): boolean {
   return relativePath.startsWith(`${CONVERSATION_REFERENCES_DIRECTORY}/`);
 }
 /** Whether a path is in one of OhMyGame's folders the project's asset panel shows. */
 export function isProjectMediaPath(relativePath: string): boolean {
-  return isConversationReferencePath(relativePath) || relativePath.startsWith(`${PROJECT_MEDIA_DIRECTORY}/`);
+  return (
+    isConversationReferencePath(relativePath) ||
+    relativePath.startsWith(`${PROJECT_MEDIA_DIRECTORY}/`)
+  );
 }
 /** What the pages of each plugin the project carries failed with lately, for the agent to read; see `plugin-pages.ts`. */
 export const PROJECT_PLUGIN_ERRORS_DIRECTORY = ".ohmygame/local/plugin-errors";

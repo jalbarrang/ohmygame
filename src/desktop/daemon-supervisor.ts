@@ -96,10 +96,13 @@ export class DaemonSupervisor {
     try {
       await previous?.stop();
       // An inherited setting never decides the mode; the supervisor does.
-      const { OHMYGAME_SAFE_MODE: _inherited, ...environment } = this.options.environment ?? process.env;
+      const { OHMYGAME_SAFE_MODE: _inherited, ...environment } =
+        this.options.environment ?? process.env;
       const daemon = await startDaemon({
         ...this.options,
-        environment: this.#safeMode ? { ...environment, OHMYGAME_SAFE_MODE: "1" } : environment,
+        environment: this.#safeMode
+          ? { ...environment, OHMYGAME_SAFE_MODE: "1" }
+          : environment,
         onUnexpectedExit: (error) => {
           void this.#unexpectedExit(generation, error).catch(() => {});
         },

@@ -21,8 +21,13 @@ export class ModelEndpointSettingsStore {
 
   async load(): Promise<void> {
     try {
-      const parsed = JSON.parse(await readFile(this.#filePath, "utf8")) as unknown;
-      if (!this.#isStoredSettings(parsed)) throw new Error(`Invalid ${this.label} endpoint settings: ${this.#filePath}`);
+      const parsed = JSON.parse(
+        await readFile(this.#filePath, "utf8"),
+      ) as unknown;
+      if (!this.#isStoredSettings(parsed))
+        throw new Error(
+          `Invalid ${this.label} endpoint settings: ${this.#filePath}`,
+        );
       this.#baseUrl = parsed.baseUrl;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
@@ -47,7 +52,10 @@ export class ModelEndpointSettingsStore {
     const next: StoredEndpointSettings = { version: 1, baseUrl };
     await mkdir(path.dirname(this.#filePath), { recursive: true });
     const temporary = `${this.#filePath}.tmp`;
-    await writeFile(temporary, `${JSON.stringify(next, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+    await writeFile(temporary, `${JSON.stringify(next, null, 2)}\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+    });
     await rename(temporary, this.#filePath);
     this.#baseUrl = baseUrl;
     return this.get();
@@ -60,16 +68,24 @@ export class ModelEndpointSettingsStore {
     } catch {
       throw new Error(`${this.label} Base URL is not valid`);
     }
-    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash) {
+    if (
+      !/^https?:$/.test(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
       throw new Error(`${this.label} Base URL is not valid`);
     }
     return url.toString().replace(/\/$/, "");
   }
 
   #isStoredSettings(value: unknown): value is StoredEndpointSettings {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      return false;
     const settings = value as Record<string, unknown>;
-    if (settings.version !== 1 || typeof settings.baseUrl !== "string") return false;
+    if (settings.version !== 1 || typeof settings.baseUrl !== "string")
+      return false;
     try {
       return this.#normalizedBaseUrl(settings.baseUrl) !== this.defaultBaseUrl;
     } catch {

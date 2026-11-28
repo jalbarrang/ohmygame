@@ -22,21 +22,38 @@ export function projectPluginErrorLog(id: string): string {
 }
 
 /** Keeps the latest errors of a page of a plugin the project carries, where the project's agent reads them. */
-export async function recordProjectPluginError(workspacePath: string, id: string, text: string): Promise<void> {
-  if (!(await realFolders(workspacePath, PROJECT_PLUGIN_ERRORS_DIRECTORY))) return;
-  await mkdir(path.join(workspacePath, ...PROJECT_PLUGIN_ERRORS_DIRECTORY.split("/")), { recursive: true });
-  const file = path.join(workspacePath, ...projectPluginErrorLog(id).split("/"));
+export async function recordProjectPluginError(
+  workspacePath: string,
+  id: string,
+  text: string,
+): Promise<void> {
+  if (!(await realFolders(workspacePath, PROJECT_PLUGIN_ERRORS_DIRECTORY)))
+    return;
+  await mkdir(
+    path.join(workspacePath, ...PROJECT_PLUGIN_ERRORS_DIRECTORY.split("/")),
+    { recursive: true },
+  );
+  const file = path.join(
+    workspacePath,
+    ...projectPluginErrorLog(id).split("/"),
+  );
   const before = await readFile(file, "utf8").catch(() => "");
   const next = `${before}${new Date().toISOString()} ${text.slice(0, 4000)}\n`;
   // Only the latest errors are worth reading; the oldest lines go first.
-  const kept = next.length > ERROR_LOG_MAX_BYTES ? next.slice(next.indexOf("\n", next.length - ERROR_LOG_MAX_BYTES) + 1) : next;
+  const kept =
+    next.length > ERROR_LOG_MAX_BYTES
+      ? next.slice(next.indexOf("\n", next.length - ERROR_LOG_MAX_BYTES) + 1)
+      : next;
   const stats = await lstat(file).catch(() => undefined);
   if (stats && !stats.isFile()) return;
   await writeFile(file, kept);
 }
 
 export class PluginPageFetchError extends Error {
-  constructor(message: string, readonly statusCode = 400) {
+  constructor(
+    message: string,
+    readonly statusCode = 400,
+  ) {
     super(message);
   }
 }
@@ -49,42 +66,73 @@ export class PluginPageFetchError extends Error {
  */
 export async function pluginPageFetch(
   network: readonly string[],
-  request: { url: string; method?: string; headers?: Record<string, string>; body?: string },
+  request: {
+    url: string;
+    method?: string;
+    headers?: Record<string, string>;
+    body?: string;
+  },
   fetcher: typeof fetch = fetch,
 ): Promise<PluginUiFetchResponse> {
   const host = fetchHost(request.url);
-  if (!host) throw new PluginPageFetchError("net.fetch needs an https: address without a port or user name");
+  if (!host)
+    throw new PluginPageFetchError(
+      "net.fetch needs an https: address without a port or user name",
+    );
   if (!networkCovers(network, new URL(request.url)))
-    throw new PluginPageFetchError(`This page may not reach ${host}; add it to capabilities.network in the plugin's manifest`, 403);
+    throw new PluginPageFetchError(
+      `This page may not reach ${host}; add it to capabilities.network in the plugin's manifest`,
+      403,
+    );
   const method = request.method ?? "GET";
   let response: Response;
   try {
     response = await fetcher(request.url, {
       method,
       headers: request.headers ?? {},
-      ...(request.body !== undefined && method !== "GET" && method !== "HEAD" ? { body: request.body } : {}),
+      ...(request.body !== undefined && method !== "GET" && method !== "HEAD"
+        ? { body: request.body }
+        : {}),
       redirect: "manual",
       credentials: "omit",
       signal: AbortSignal.timeout(PLUGIN_UI_FETCH_TIMEOUT_MS),
     });
   } catch (cause) {
-    throw new PluginPageFetchError(`${host} could not be reached: ${cause instanceof Error ? cause.message : String(cause)}`, 502);
+    throw new PluginPageFetchError(
+      `${host} could not be reached: ${cause instanceof Error ? cause.message : String(cause)}`,
+      502,
+    );
   }
   const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES) throw new PluginPageFetchError("The answer is larger than 5 MB", 502);
+  if (length > PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES)
+    throw new PluginPageFetchError("The answer is larger than 5 MB", 502);
   const chunks: Uint8Array[] = [];
   let size = 0;
   if (response.body) {
     for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
       size += chunk.byteLength;
-      if (size > PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES) throw new PluginPageFetchError("The answer is larger than 5 MB", 502);
+      if (size > PLUGIN_UI_FETCH_RESPONSE_MAX_BYTES)
+        throw new PluginPageFetchError("The answer is larger than 5 MB", 502);
       chunks.push(chunk);
     }
   }
   const headers: Record<string, string> = {};
-  for (const name of ["content-type", "content-length", "etag", "last-modified", "location", "retry-after"]) {
+  for (const name of [
+    "content-type",
+    "content-length",
+    "etag",
+    "last-modified",
+    "location",
+    "retry-after",
+  ]) {
     const value = response.headers.get(name);
     if (value !== null) headers[name] = value;
   }
-  return { status: response.status, statusText: response.statusText, url: request.url, headers, body: Buffer.concat(chunks).toString("utf8") };
+  return {
+    status: response.status,
+    statusText: response.statusText,
+    url: request.url,
+    headers,
+    body: Buffer.concat(chunks).toString("utf8"),
+  };
 }

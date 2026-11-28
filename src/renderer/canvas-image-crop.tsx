@@ -58,8 +58,14 @@ export function CanvasImageCrop({
       const width = image.naturalWidth * scale;
       const height = image.naturalHeight * scale;
       setImageBounds({
-        left: (imageRect.left - stageRect.left) / zoom - element.clientLeft + (boxWidth - width) / 2,
-        top: (imageRect.top - stageRect.top) / zoom - element.clientTop + (boxHeight - height) / 2,
+        left:
+          (imageRect.left - stageRect.left) / zoom -
+          element.clientLeft +
+          (boxWidth - width) / 2,
+        top:
+          (imageRect.top - stageRect.top) / zoom -
+          element.clientTop +
+          (boxHeight - height) / 2,
         width,
         height,
       });
@@ -194,8 +200,12 @@ export function CanvasImageCrop({
   const integerCrop = {
     left: Math.round(crop.left),
     top: Math.round(crop.top),
-    width: Math.min(size.width, Math.round(crop.left + crop.width)) - Math.round(crop.left),
-    height: Math.min(size.height, Math.round(crop.top + crop.height)) - Math.round(crop.top),
+    width:
+      Math.min(size.width, Math.round(crop.left + crop.width)) -
+      Math.round(crop.left),
+    height:
+      Math.min(size.height, Math.round(crop.top + crop.height)) -
+      Math.round(crop.top),
   };
   return (
     <>
@@ -226,7 +236,11 @@ export function CanvasImageCrop({
                 drag.current = undefined;
               }}
             >
-              <rect width={size.width} height={size.height} fill="transparent" />
+              <rect
+                width={size.width}
+                height={size.height}
+                fill="transparent"
+              />
               <path
                 className="asset-inline-crop-shade"
                 pointerEvents="none"
@@ -268,7 +282,8 @@ export function CanvasImageCrop({
                         ? 0
                         : handle.includes("e")
                           ? 1
-                          : 0.5) - size.width / 80
+                          : 0.5) -
+                    size.width / 80
                   }
                   y={
                     crop.top +
@@ -277,7 +292,8 @@ export function CanvasImageCrop({
                         ? 0
                         : handle.includes("s")
                           ? 1
-                          : 0.5) - size.height / 80
+                          : 0.5) -
+                    size.height / 80
                   }
                   className={`asset-inline-crop-handle is-${handle}`}
                   data-handle={handle}
@@ -336,11 +352,7 @@ export function CanvasImageCrop({
             disabled={busy || integerCrop.width < 1 || integerCrop.height < 1}
             onClick={() => onSubmit(integerCrop)}
           >
-            {busy ? (
-              <Spinner size="md" />
-            ) : (
-              <Check size="md" />
-            )}
+            {busy ? <Spinner size="md" /> : <Check size="md" />}
             {t("assetCanvas.mediaTools.cropConfirm")}
           </button>
         </div>

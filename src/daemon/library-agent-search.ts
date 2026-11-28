@@ -190,7 +190,9 @@ export class LibraryAgentSearch {
       (candidate) => candidate.id === input.source,
     );
     if (!source) throw new Error(`No Library source ${input.source} is on.`);
-    const item = this.#seen.get(seenKey(target.conversation, source.id, input.item));
+    const item = this.#seen.get(
+      seenKey(target.conversation, source.id, input.item),
+    );
     if (!item)
       throw new Error(
         `Search ${source.title} with library_search first, then use an item it returned.`,
@@ -256,7 +258,9 @@ export class LibraryAgentSearch {
     const credit = asset.sourcedFrom;
     const credited =
       credit && (credit.author || credit.license)
-        ? await this.#credit(target.workspacePath, () => addCredit(target.workspacePath, copied, asset.name, credit))
+        ? await this.#credit(target.workspacePath, () =>
+            addCredit(target.workspacePath, copied, asset.name, credit),
+          )
         : false;
     return [
       `${asset.name} is at ${copied}. Like a generated file, it is part of the game once the game's own source uses it.`,
@@ -269,11 +273,15 @@ export class LibraryAgentSearch {
   }
 
   #credit<T>(workspacePath: string, write: () => Promise<T>): Promise<T> {
-    const done = (this.#credits.get(workspacePath) ?? Promise.resolve()).then(write, write);
+    const done = (this.#credits.get(workspacePath) ?? Promise.resolve()).then(
+      write,
+      write,
+    );
     const settled = done.catch(() => undefined);
     this.#credits.set(workspacePath, settled);
     void settled.then(() => {
-      if (this.#credits.get(workspacePath) === settled) this.#credits.delete(workspacePath);
+      if (this.#credits.get(workspacePath) === settled)
+        this.#credits.delete(workspacePath);
     });
     return done;
   }
@@ -316,7 +324,8 @@ export class LibraryAgentSearch {
   }
 }
 
-const seenKey = (conversation: string, source: string, item: string) => `${conversation}\n${source}\n${item}`;
+const seenKey = (conversation: string, source: string, item: string) =>
+  `${conversation}\n${source}\n${item}`;
 
 /** Adds a line for the copy to CREDITS.md, made when missing; false when it is already there. */
 async function addCredit(

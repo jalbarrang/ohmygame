@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { AgentNotice, AgentNoticeKind, AgentNoticesResponse, AgentWaiting } from "../shared/agent-notices.js";
+import type {
+  AgentNotice,
+  AgentNoticeKind,
+  AgentNoticesResponse,
+  AgentWaiting,
+} from "../shared/agent-notices.js";
 import type { RuntimeEvent, ThreadItem } from "../shared/contracts.js";
 
 /**
@@ -55,12 +60,19 @@ export class AgentNoticeLog {
         return;
       case "agent.completed":
         this.#clearRequests(key);
-        this.#add(this.#proposedPlans.delete(key) ? "plan" : "completed", event.projectId, conversationId, { resultEventId: event.id });
+        this.#add(
+          this.#proposedPlans.delete(key) ? "plan" : "completed",
+          event.projectId,
+          conversationId,
+          { resultEventId: event.id },
+        );
         return;
       case "agent.error":
         this.#clearRequests(key);
         this.#proposedPlans.delete(key);
-        this.#add("failed", event.projectId, conversationId, { resultEventId: event.id });
+        this.#add("failed", event.projectId, conversationId, {
+          resultEventId: event.id,
+        });
         return;
       case "agent.cancelled":
         this.#clearRequests(key);
@@ -76,7 +88,8 @@ export class AgentNoticeLog {
       this.#proposedPlans.add(conversationKey(projectId, conversationId));
       return;
     }
-    if (item.type !== "approvalRequest" && item.type !== "userInputRequest") return;
+    if (item.type !== "approvalRequest" && item.type !== "userInputRequest")
+      return;
     const id = `${conversationKey(projectId, conversationId)}:${item.id}`;
     if (item.status !== "inProgress") {
       this.#waiting.delete(id);
@@ -84,7 +97,10 @@ export class AgentNoticeLog {
     }
     if (this.#waiting.has(id)) return;
     // Claude Code asks its questions through a tool that waits for approval.
-    const kind = item.type === "approvalRequest" && item.request.tool !== "AskUserQuestion" ? "approval" : "question";
+    const kind =
+      item.type === "approvalRequest" && item.request.tool !== "AskUserQuestion"
+        ? "approval"
+        : "question";
     this.#waiting.set(id, { id, kind, projectId, conversationId });
     this.#add(kind, projectId, conversationId, { waitingId: id });
   }
@@ -92,11 +108,17 @@ export class AgentNoticeLog {
   /** A turn that ended no longer waits on its approvals or questions. */
   #clearRequests(key: string): void {
     for (const [id, waiting] of this.#waiting) {
-      if (conversationKey(waiting.projectId, waiting.conversationId) === key) this.#waiting.delete(id);
+      if (conversationKey(waiting.projectId, waiting.conversationId) === key)
+        this.#waiting.delete(id);
     }
   }
 
-  #add(kind: AgentNoticeKind, projectId: string, conversationId: string, detail: Pick<AgentNotice, "waitingId" | "resultEventId"> = {}): void {
+  #add(
+    kind: AgentNoticeKind,
+    projectId: string,
+    conversationId: string,
+    detail: Pick<AgentNotice, "waitingId" | "resultEventId"> = {},
+  ): void {
     this.#notices.push({
       seq: ++this.#latestSeq,
       kind,
@@ -107,7 +129,8 @@ export class AgentNoticeLog {
       at: (this.options.now ?? Date.now)(),
     });
     const capacity = this.options.capacity ?? 200;
-    if (this.#notices.length > capacity) this.#notices.splice(0, this.#notices.length - capacity);
+    if (this.#notices.length > capacity)
+      this.#notices.splice(0, this.#notices.length - capacity);
   }
 }
 

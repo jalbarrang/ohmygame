@@ -9,8 +9,16 @@ export const PRODUCTION_GAME_SERVICE_URL = "https://games.ohmygame.ai";
  * production cloud uses the production game service, and any other cloud, such as a local or
  * test one, gets none rather than production's.
  */
-export function gameServiceUrlFor(environment: NodeJS.ProcessEnv, cloudApiUrl: string | undefined): string | undefined {
-  const configured = (environment.OHMYGAME_GAME_SERVICE_URL ?? environment.MULTIPLAYER_PUBLISH_SERVER_URL)?.trim();
+export function gameServiceUrlFor(
+  environment: NodeJS.ProcessEnv,
+  cloudApiUrl: string | undefined,
+): string | undefined {
+  const configured = (
+    environment.OHMYGAME_GAME_SERVICE_URL ??
+    environment.MULTIPLAYER_PUBLISH_SERVER_URL
+  )?.trim();
   if (configured) return configured;
-  return cloudApiUrl?.trim().replace(/\/+$/, "") === PRODUCTION_CLOUD_API_URL ? PRODUCTION_GAME_SERVICE_URL : undefined;
+  return cloudApiUrl?.trim().replace(/\/+$/, "") === PRODUCTION_CLOUD_API_URL
+    ? PRODUCTION_GAME_SERVICE_URL
+    : undefined;
 }

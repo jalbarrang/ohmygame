@@ -34,17 +34,20 @@ export function ApprovalCard({
   const title = details.pluginAccess
     ? t("pluginAccess.approveTitle", { label: details.pluginAccess.label })
     : library
-      ? t("approval.libraryAddTitle", { name: library.name, source: library.source })
+      ? t("approval.libraryAddTitle", {
+          name: library.name,
+          source: library.source,
+        })
       : details.kind === "command"
-      ? t("approval.commandTitle", { agent })
-      : details.kind === "file"
-        ? t("approval.fileTitle", { agent })
-        : details.kind === "tool"
-          ? t("approval.toolTitle", {
-              agent,
-              tool: details.title ?? details.tool,
-            })
-          : t("approval.otherTitle", { agent });
+        ? t("approval.commandTitle", { agent })
+        : details.kind === "file"
+          ? t("approval.fileTitle", { agent })
+          : details.kind === "tool"
+            ? t("approval.toolTitle", {
+                agent,
+                tool: details.title ?? details.tool,
+              })
+            : t("approval.otherTitle", { agent });
   async function decide(decision: ApprovalDecision) {
     if (answering.current) return;
     answering.current = true;
@@ -77,19 +80,39 @@ export function ApprovalCard({
           <code>{details.command}</code>
         </pre>
       ) : null}
-      {library ? <>
-        <p className="approval-card-reason">{t("approval.libraryAddDetail", { source: library.source })}</p>
-        {library.author || library.license ? (
-          <p className="approval-card-reason">{[
-            library.author ? t("approval.libraryAddAuthor", { author: library.author }) : undefined,
-            library.license ? t("approval.libraryAddLicense", { license: library.license }) : undefined,
-          ].filter(Boolean).join(" · ")}</p>
-        ) : null}
-        {library.url ? <p className="approval-card-path"><code>{library.url}</code></p> : null}
-      </> : null}
+      {library ? (
+        <>
+          <p className="approval-card-reason">
+            {t("approval.libraryAddDetail", { source: library.source })}
+          </p>
+          {library.author || library.license ? (
+            <p className="approval-card-reason">
+              {[
+                library.author
+                  ? t("approval.libraryAddAuthor", { author: library.author })
+                  : undefined,
+                library.license
+                  ? t("approval.libraryAddLicense", {
+                      license: library.license,
+                    })
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : null}
+          {library.url ? (
+            <p className="approval-card-path">
+              <code>{library.url}</code>
+            </p>
+          ) : null}
+        </>
+      ) : null}
       {/* What the window words itself, it shows instead of the English request. */}
       {details.input !== undefined && !library ? (
-        <pre className="approval-card-detail"><code>{details.input}</code></pre>
+        <pre className="approval-card-detail">
+          <code>{details.input}</code>
+        </pre>
       ) : null}
       {details.path ? (
         <p className="approval-card-path">
@@ -116,7 +139,13 @@ export function ApprovalCard({
         </ul>
       ) : null}
       {details.network ? <p>{t("approval.networkAccess")}</p> : null}
-      {details.pluginAccess ? <p className="approval-card-reason">{t("pluginAccess.approveDetail", { plugin: details.pluginAccess.plugin })}</p> : null}
+      {details.pluginAccess ? (
+        <p className="approval-card-reason">
+          {t("pluginAccess.approveDetail", {
+            plugin: details.pluginAccess.plugin,
+          })}
+        </p>
+      ) : null}
       {!details.pluginAccess && details.always?.rules.length ? (
         <p className="approval-card-reason">
           {t("approval.alwaysCovers", {
@@ -129,11 +158,25 @@ export function ApprovalCard({
           size="sm"
           variant="primary"
           disabled={submitting}
-          onClick={() => void decide(details.pluginAccess ? "allow-always" : "allow")}
+          onClick={() =>
+            void decide(details.pluginAccess ? "allow-always" : "allow")
+          }
         >
-          {t(details.pluginAccess ? "pluginAccess.allowRemember" : "approval.allow")}
+          {t(
+            details.pluginAccess
+              ? "pluginAccess.allowRemember"
+              : "approval.allow",
+          )}
         </Button>
-        {details.pluginAccess ? <Button size="sm" disabled={submitting} onClick={() => void decide("allow")}>{t("pluginAccess.allowOnce")}</Button> : details.always ? (
+        {details.pluginAccess ? (
+          <Button
+            size="sm"
+            disabled={submitting}
+            onClick={() => void decide("allow")}
+          >
+            {t("pluginAccess.allowOnce")}
+          </Button>
+        ) : details.always ? (
           <Button
             size="sm"
             disabled={submitting}

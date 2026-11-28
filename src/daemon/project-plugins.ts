@@ -20,7 +20,10 @@ import {
   type ProjectFile,
   type ProjectFileResult,
 } from "../shared/project-file.js";
-import { PROJECT_SETTINGS_FILE, PROJECT_SETTINGS_VERSION } from "../shared/project-layout.js";
+import {
+  PROJECT_SETTINGS_FILE,
+  PROJECT_SETTINGS_VERSION,
+} from "../shared/project-layout.js";
 import type { AssetLibrary } from "./asset-library.js";
 import { realFolders } from "./project-layout.js";
 import { localizeStoryAssets } from "./legacy-story-assets.js";
@@ -84,8 +87,14 @@ export async function readProjectFile(
     return { ok: false, issues: [`${PROJECT_FILE_NAME} is not JSON`] };
   }
   // compat: since beta.5.12, keep for project archives until a major version.
-  if (acceptLegacyStory && (value as { type?: unknown } | null)?.type === "interactive-story") {
-    const checked = validateProjectFile({ ...(value as Record<string, unknown>), type: "general" });
+  if (
+    acceptLegacyStory &&
+    (value as { type?: unknown } | null)?.type === "interactive-story"
+  ) {
+    const checked = validateProjectFile({
+      ...(value as Record<string, unknown>),
+      type: "general",
+    });
     return { ...checked, legacyStory: true };
   }
   return validateProjectFile(value);
@@ -94,12 +103,17 @@ export async function readProjectFile(
 /** compat: since beta.5.12, remove local Story migration from beta.7 and 2026-12-27.
  * Archives opt in independently. Only opening a local project may copy its Library assets.
  */
-export async function migrateStoryProjectFile(folder: string, library?: AssetLibrary): Promise<void> {
+export async function migrateStoryProjectFile(
+  folder: string,
+  library?: AssetLibrary,
+): Promise<void> {
   const key = await projectFolderKey(folder);
   await withProjectFileWrite(key, async () => {
     const current = await readProjectFile(key, true);
-    if (!current?.ok || current.file.type !== "general") throw new Error("The project file changed during Story migration");
-    if (current.legacyStory) await migrateStoryFolder(key, current.file, library);
+    if (!current?.ok || current.file.type !== "general")
+      throw new Error("The project file changed during Story migration");
+    if (current.legacyStory)
+      await migrateStoryFolder(key, current.file, library);
   });
 }
 
@@ -110,21 +124,45 @@ export async function migrateStoryProjectFile(folder: string, library?: AssetLib
  * say it is a web game. The guides OhMyGame wrote stop describing the Story
  * editor, and outstanding Library references become project files.
  */
-async function migrateStoryFolder(folder: string, file: ProjectFile, library?: AssetLibrary): Promise<void> {
+async function migrateStoryFolder(
+  folder: string,
+  file: ProjectFile,
+  library?: AssetLibrary,
+): Promise<void> {
   const settingsFile = path.join(folder, ...PROJECT_SETTINGS_FILE.split("/"));
   let settings: Record<string, unknown> | undefined;
   try {
     const value: unknown = JSON.parse(await readFile(settingsFile, "utf8"));
-    if (value && typeof value === "object" && !Array.isArray(value) && (value as { version?: unknown }).version === PROJECT_SETTINGS_VERSION) settings = value as Record<string, unknown>;
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      (value as { version?: unknown }).version === PROJECT_SETTINGS_VERSION
+    )
+      settings = value as Record<string, unknown>;
   } catch (cause) {
-    if ((cause as NodeJS.ErrnoException).code === "ENOENT") settings = { version: PROJECT_SETTINGS_VERSION, name: path.basename(folder) };
+    if ((cause as NodeJS.ErrnoException).code === "ENOENT")
+      settings = {
+        version: PROJECT_SETTINGS_VERSION,
+        name: path.basename(folder),
+      };
   }
   await localizeStoryAssets(folder, library);
   await refreshStoryGuides(folder);
-  if (settings && settings.kind === undefined && await realFolders(folder, path.dirname(PROJECT_SETTINGS_FILE))) {
-    await writeAtomic(settingsFile, `${JSON.stringify({ ...settings, kind: "web-game" }, null, 2)}\n`);
+  if (
+    settings &&
+    settings.kind === undefined &&
+    (await realFolders(folder, path.dirname(PROJECT_SETTINGS_FILE)))
+  ) {
+    await writeAtomic(
+      settingsFile,
+      `${JSON.stringify({ ...settings, kind: "web-game" }, null, 2)}\n`,
+    );
   }
-  await writeAtomic(path.join(folder, PROJECT_FILE_NAME), `${JSON.stringify(file, null, 2)}\n`);
+  await writeAtomic(
+    path.join(folder, PROJECT_FILE_NAME),
+    `${JSON.stringify(file, null, 2)}\n`,
+  );
 }
 
 const projectWrites = new Map<string, Promise<unknown>>();
@@ -148,10 +186,15 @@ function writeProjectFileAt(
   update: (file: ProjectFile) => ProjectFile,
   initial?: ProjectFile,
 ): Promise<ProjectFile> {
-  return withProjectFileWrite(folder, () => updateProjectFile(folder, update, initial));
+  return withProjectFileWrite(folder, () =>
+    updateProjectFile(folder, update, initial),
+  );
 }
 
-function withProjectFileWrite<T>(folder: string, action: () => Promise<T>): Promise<T> {
+function withProjectFileWrite<T>(
+  folder: string,
+  action: () => Promise<T>,
+): Promise<T> {
   const run = (projectWrites.get(folder) ?? Promise.resolve()).then(action);
   const settled = run.catch(() => {});
   projectWrites.set(folder, settled);
@@ -244,7 +287,10 @@ export function missingGrants(
  * for the person to update them.
  */
 export function updatesWithoutAsking(
-  manifest: Pick<PluginManifestV2, "capabilities" | "entrypoints" | "contributes">,
+  manifest: Pick<
+    PluginManifestV2,
+    "capabilities" | "entrypoints" | "contributes"
+  >,
   allowed: readonly string[],
   previous?: Pick<PluginManifestV2, "contributes">,
 ): boolean {
@@ -263,10 +309,20 @@ export function updatesWithoutAsking(
  * native code: what the agent is told and what answers it. An update that
  * changes them asks first, as the person never saw what the new ones do.
  */
-function agentTools(manifest: Pick<PluginManifestV2, "contributes"> | undefined): string {
-  return JSON.stringify((manifest?.contributes?.tools ?? [])
-    .map((tool) => [tool.name, tool.description, tool.input, tool.output ?? null, tool.panel ?? null])
-    .sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+function agentTools(
+  manifest: Pick<PluginManifestV2, "contributes"> | undefined,
+): string {
+  return JSON.stringify(
+    (manifest?.contributes?.tools ?? [])
+      .map((tool) => [
+        tool.name,
+        tool.description,
+        tool.input,
+        tool.output ?? null,
+        tool.panel ?? null,
+      ])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  );
 }
 
 /**
@@ -274,11 +330,20 @@ function agentTools(manifest: Pick<PluginManifestV2, "contributes"> | undefined)
  * the parts of a provider that no capability covers. Models, titles and
  * media, which network grants cover, can change.
  */
-function chatEndpoints(manifest: Pick<PluginManifestV2, "contributes"> | undefined): string {
-  return JSON.stringify((manifest?.contributes?.providers ?? [])
-    .filter((provider) => provider.baseUrl !== undefined)
-    .map((provider) => [provider.id, provider.api ?? null, provider.baseUrl, provider.apiKey ?? null])
-    .sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+function chatEndpoints(
+  manifest: Pick<PluginManifestV2, "contributes"> | undefined,
+): string {
+  return JSON.stringify(
+    (manifest?.contributes?.providers ?? [])
+      .filter((provider) => provider.baseUrl !== undefined)
+      .map((provider) => [
+        provider.id,
+        provider.api ?? null,
+        provider.baseUrl,
+        provider.apiKey ?? null,
+      ])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+  );
 }
 
 // --- What the person allowed -----------------------------------------------
@@ -318,7 +383,10 @@ export class PluginGrants {
   readonly #safeMode: boolean;
 
   /** In safe mode every plugin reads as off; what is saved doesn't change. */
-  constructor(private readonly file: string, options: { safeMode?: boolean } = {}) {
+  constructor(
+    private readonly file: string,
+    options: { safeMode?: boolean } = {},
+  ) {
     this.#safeMode = options.safeMode ?? false;
   }
 
@@ -350,7 +418,12 @@ export class PluginGrants {
       // What a newer app keeps here is written back as it was.
       ...value,
       // A file from before versions were kept is version 1; a new one is current.
-      schema: typeof value?.schema === "number" ? value.schema : text === undefined ? GRANTS_SCHEMA : 1,
+      schema:
+        typeof value?.schema === "number"
+          ? value.schema
+          : text === undefined
+            ? GRANTS_SCHEMA
+            : 1,
       plugins: value?.plugins ?? {},
     };
   }
@@ -367,12 +440,28 @@ export class PluginGrants {
       // compat: since beta.5.6, remove from beta.7 and 2027-01-12. Version 1 grants: separate consent, and plugins stopped everywhere.
       if (data.schema < 2) {
         // Stopped everywhere becomes off everywhere, and allowed nothing new, so a project that turns it on asks.
-        const stopped = new Set(Object.entries(data.plugins).flatMap(([id, grant]) => grant.enabled === false ? [id] : []));
-        for (const id of stopped) Object.assign(data.plugins[id]!, { enabled: true, everyProject: false });
+        const stopped = new Set(
+          Object.entries(data.plugins).flatMap(([id, grant]) =>
+            grant.enabled === false ? [id] : [],
+          ),
+        );
+        for (const id of stopped)
+          Object.assign(data.plugins[id]!, {
+            enabled: true,
+            everyProject: false,
+          });
         for (const [id, asks] of installed) {
           if (stopped.has(id)) continue;
           const current = data.plugins[id] ?? { enabled: true, allowed: [] };
-          data.plugins[id] = { ...current, allowed: [...new Set([...current.allowed, ...asks.filter((ask) => ask !== "sessions")])].sort() };
+          data.plugins[id] = {
+            ...current,
+            allowed: [
+              ...new Set([
+                ...current.allowed,
+                ...asks.filter((ask) => ask !== "sessions"),
+              ]),
+            ].sort(),
+          };
         }
       }
       // compat: since beta.5.11, remove from beta.7 and 2026-12-30. Version 2's per-folder approvals are gone.
@@ -383,7 +472,9 @@ export class PluginGrants {
 
   plugin(id: string): PluginGrant | undefined {
     const grant = this.#data.plugins[id];
-    return this.#safeMode ? { ...grant, allowed: grant?.allowed ?? [], enabled: false } : grant;
+    return this.#safeMode
+      ? { ...grant, allowed: grant?.allowed ?? [], enabled: false }
+      : grant;
   }
 
   /** Records consent for a plugin's capabilities; a new plugin starts on. */
@@ -401,7 +492,10 @@ export class PluginGrants {
   /** Turns a plugin on or off for every project it suits. */
   setEveryProject(id: string, on: boolean): Promise<void> {
     return this.#change((data) => {
-      data.plugins[id] = { ...(data.plugins[id] ?? { enabled: true, allowed: [] }), everyProject: on };
+      data.plugins[id] = {
+        ...(data.plugins[id] ?? { enabled: true, allowed: [] }),
+        everyProject: on,
+      };
     });
   }
 
@@ -487,7 +581,10 @@ export type ProjectPlugins =
   | { ok: false; issues: string[] };
 
 /** What a project is, for matching `appliesTo`: its kind in the app and, for a plugin type, that type. */
-export type ProjectKind = { type: string; pluginType?: { id: string } | undefined };
+export type ProjectKind = {
+  type: string;
+  pluginType?: { id: string } | undefined;
+};
 
 /** What deciding which plugins are on needs: the installed plugins and the person's decisions. */
 export interface PluginScope {
@@ -496,7 +593,9 @@ export interface PluginScope {
   /** Plugins that ask for nothing yet start off in every project, such as bundled ones in beta. */
   startsOff?: ReadonlySet<string>;
   /** What the project in a folder (its real path) is; unknown, the type its `ohmygame.json` says. */
-  kind?: (folder: string) => ProjectKind | undefined | Promise<ProjectKind | undefined>;
+  kind?: (
+    folder: string,
+  ) => ProjectKind | undefined | Promise<ProjectKind | undefined>;
   /** Whether a folder (its real path) has any of a plugin's `activation.files`. */
   folderHas?: (folder: string, files: readonly string[]) => Promise<boolean>;
   /** The plugins the project in a folder (its real path) carries, once it may run them. */
@@ -508,33 +607,57 @@ export interface PluginScope {
  * else on when its newest version asks for nothing (only adds Skills) and it
  * doesn't start off.
  */
-export function onInEveryProject(scope: Pick<PluginScope, "index" | "grants" | "startsOff">, id: string): boolean {
+export function onInEveryProject(
+  scope: Pick<PluginScope, "index" | "grants" | "startsOff">,
+  id: string,
+): boolean {
   const decided = scope.grants.plugin(id)?.everyProject;
   if (decided !== undefined) return decided;
   const newest = scope.index.get(id);
   // A plugin that says where it's on is on per project until the person decides.
-  return Boolean(newest && !newest.manifest.activation && isAppWidePlugin(newest.manifest) && !scope.startsOff?.has(id));
+  return Boolean(
+    newest &&
+    !newest.manifest.activation &&
+    isAppWidePlugin(newest.manifest) &&
+    !scope.startsOff?.has(id),
+  );
 }
 
 /** Whether a plugin suits a project: the type's own plugin always does. */
-function suits(entry: PluginIndexEntry, kind: ProjectKind, owner: string | undefined): boolean {
-  return entry.id === owner || appWidePluginSuits(entry.manifest.appliesTo, kind);
+function suits(
+  entry: PluginIndexEntry,
+  kind: ProjectKind,
+  owner: string | undefined,
+): boolean {
+  return (
+    entry.id === owner || appWidePluginSuits(entry.manifest.appliesTo, kind)
+  );
 }
 
 /** The project's kind, from the app when it knows the folder, else from its file. */
-async function kindOf(scope: PluginScope, key: string, file: ProjectFile | undefined): Promise<ProjectKind> {
+async function kindOf(
+  scope: PluginScope,
+  key: string,
+  file: ProjectFile | undefined,
+): Promise<ProjectKind> {
   const known = await scope.kind?.(key);
   if (known) return known;
   const type = file?.type ?? "general";
-  return projectTypePlugin(type) ? { type, pluginType: { id: type } } : { type };
+  return projectTypePlugin(type)
+    ? { type, pluginType: { id: type } }
+    : { type };
 }
 
 /**
  * The installed version a project holds on to: the one it runs or, while it
  * carries its own copy, the one its file pins, which it goes back to without the copy.
  */
-export function installedVersionUsed(resolved: ProjectPlugins & { ok: true }, state: ProjectPluginState): string | undefined {
-  if (state.entry?.source !== "project" && state.status !== "invalid") return state.version;
+export function installedVersionUsed(
+  resolved: ProjectPlugins & { ok: true },
+  state: ProjectPluginState,
+): string | undefined {
+  if (state.entry?.source !== "project" && state.status !== "invalid")
+    return state.version;
   const pinned = resolved.file?.plugins?.[state.id];
   return typeof pinned === "string" ? pinned : undefined;
 }
@@ -552,31 +675,59 @@ export async function resolveProjectPlugins({
   const owner = file ? projectTypePlugin(file.type) : undefined;
   const { index, grants } = scope;
   const named = Object.entries(file?.plugins ?? {});
-  const off = new Set(named.flatMap(([id, value]) => value === false ? [id] : []));
+  const off = new Set(
+    named.flatMap(([id, value]) => (value === false ? [id] : [])),
+  );
   // A plugin the project carries replaces the installed one with its id, whole:
   // on unless the file turns it off, at its own version, with nothing to allow.
-  const copies = await scope.copies?.(key) ?? { entries: [], problems: [] };
-  const carried = new Set([...copies.entries, ...copies.problems].map((item) => item.id));
+  const copies = (await scope.copies?.(key)) ?? { entries: [], problems: [] };
+  const carried = new Set(
+    [...copies.entries, ...copies.problems].map((item) => item.id),
+  );
   const own = [
     ...copies.entries.map((entry): ProjectPluginState => {
-      const base = { id: entry.id, version: entry.version, providesType: entry.id === owner, everyProject: false, entry };
+      const base = {
+        id: entry.id,
+        version: entry.version,
+        providesType: entry.id === owner,
+        everyProject: false,
+        entry,
+      };
       if (off.has(entry.id)) return { ...base, status: "off" };
-      if (grants.plugin(entry.id)?.enabled === false) return { ...base, status: "disabled" };
-      if (pluginApiIssue(entry.manifest)) return { ...base, status: "incompatible" };
-      if (!suits(entry, kind, owner)) return { ...base, status: "not-applicable" };
+      if (grants.plugin(entry.id)?.enabled === false)
+        return { ...base, status: "disabled" };
+      if (pluginApiIssue(entry.manifest))
+        return { ...base, status: "incompatible" };
+      if (!suits(entry, kind, owner))
+        return { ...base, status: "not-applicable" };
       return { ...base, status: "active" };
     }),
     ...copies.problems.map(({ id, issues }): ProjectPluginState => ({
-      id, version: "", providesType: id === owner, everyProject: false, status: "invalid",
-      issues: issues.map((issue) => issue.path ? `${issue.path}: ${issue.message}` : issue.message),
+      id,
+      version: "",
+      providesType: id === owner,
+      everyProject: false,
+      status: "invalid",
+      issues: issues.map((issue) =>
+        issue.path ? `${issue.path}: ${issue.message}` : issue.message,
+      ),
     })),
   ];
-  const asked = named.flatMap(([id, value]) => value === false || carried.has(id) ? [] : [[id, value] as const]);
+  const asked = named.flatMap(([id, value]) =>
+    value === false || carried.has(id) ? [] : [[id, value] as const],
+  );
   const askedIds = new Set([...asked.map(([id]) => id), ...carried]);
 
   const listed = asked.map(([id, value]): ProjectPluginState => {
-    const base = { id, version: typeof value === "string" ? value : index.get(id)?.version ?? "", providesType: id === owner, everyProject: false };
-    const entry = typeof value === "string" ? index.get(id, value) : index.get(id);
+    const base = {
+      id,
+      version:
+        typeof value === "string" ? value : (index.get(id)?.version ?? ""),
+      providesType: id === owner,
+      everyProject: false,
+    };
+    const entry =
+      typeof value === "string" ? index.get(id, value) : index.get(id);
     if (!entry) {
       const installed = index.versions(id).map((item) => item.version);
       return installed.length
@@ -588,9 +739,11 @@ export async function resolveProjectPlugins({
     if (!suits(entry, kind, owner))
       return { ...base, status: "not-applicable", entry };
     const plugin = grants.plugin(id);
-    if (plugin?.enabled === false) return { ...base, status: "disabled", entry };
+    if (plugin?.enabled === false)
+      return { ...base, status: "disabled", entry };
     // One that only adds Skills can't run anything, so it has nothing to allow.
-    if (isAppWidePlugin(entry.manifest)) return { ...base, status: "active", entry };
+    if (isAppWidePlugin(entry.manifest))
+      return { ...base, status: "active", entry };
     const requested = capabilityGrants(entry.manifest);
     const unconsented = missingGrants(requested, plugin?.allowed ?? []);
     // Consent was given once, when adding it; a project's file turning it on asks for nothing more.
@@ -599,31 +752,88 @@ export async function resolveProjectPlugins({
     return { ...base, status: "active", entry };
   });
 
-  const everywhere = [...new Set(index.entries().map((entry) => entry.id))].flatMap((id): ProjectPluginState[] => {
-    if (askedIds.has(id) || off.has(id) || !onInEveryProject(scope, id)) return [];
+  const everywhere = [
+    ...new Set(index.entries().map((entry) => entry.id)),
+  ].flatMap((id): ProjectPluginState[] => {
+    if (askedIds.has(id) || off.has(id) || !onInEveryProject(scope, id))
+      return [];
     const entry = index.get(id);
     const plugin = grants.plugin(id);
-    if (!entry || pluginApiIssue(entry.manifest) || plugin?.enabled === false || !suits(entry, kind, owner)) return [];
-    const base = { id, version: entry.version, providesType: id === owner, everyProject: true, entry };
-    const unconsented = missingGrants(capabilityGrants(entry.manifest), plugin?.allowed ?? []);
-    return [unconsented.length ? { ...base, status: "needs-consent", missing: unconsented } : { ...base, status: "active" }];
+    if (
+      !entry ||
+      pluginApiIssue(entry.manifest) ||
+      plugin?.enabled === false ||
+      !suits(entry, kind, owner)
+    )
+      return [];
+    const base = {
+      id,
+      version: entry.version,
+      providesType: id === owner,
+      everyProject: true,
+      entry,
+    };
+    const unconsented = missingGrants(
+      capabilityGrants(entry.manifest),
+      plugin?.allowed ?? [],
+    );
+    return [
+      unconsented.length
+        ? { ...base, status: "needs-consent", missing: unconsented }
+        : { ...base, status: "active" },
+    ];
   });
 
   // On by itself where the folder looks like its kind of project, until the person turns it off there.
-  const shown = new Set([...askedIds, ...everywhere.map((plugin) => plugin.id)]);
-  const detected = (await Promise.all([...new Set(index.entries().map((entry) => entry.id))].map(async (id): Promise<ProjectPluginState | undefined> => {
-    const entry = index.get(id);
-    const activation = entry?.manifest.activation;
-    if (!entry || shown.has(id) || off.has(id) || typeof activation !== "object" || grants.plugin(id)?.everyProject !== undefined) return undefined;
-    if (pluginApiIssue(entry.manifest) || grants.plugin(id)?.enabled === false || !suits(entry, kind, owner)) return undefined;
-    if (!(await scope.folderHas?.(key, activation.files))) return undefined;
-    const base = { id, version: entry.version, providesType: id === owner, everyProject: false, detected: true as const, entry };
-    const requested = capabilityGrants(entry.manifest);
-    // Asking for nothing, as Skills and prompt commands don't, it has nothing to allow.
-    if (isAppWidePlugin(entry.manifest) || !requested.length) return { ...base, status: "active" };
-    const unconsented = missingGrants(requested, grants.plugin(id)?.allowed ?? []);
-    return unconsented.length ? { ...base, status: "needs-consent", missing: unconsented } : { ...base, status: "active" };
-  }))).filter((plugin) => plugin !== undefined);
+  const shown = new Set([
+    ...askedIds,
+    ...everywhere.map((plugin) => plugin.id),
+  ]);
+  const detected = (
+    await Promise.all(
+      [...new Set(index.entries().map((entry) => entry.id))].map(
+        async (id): Promise<ProjectPluginState | undefined> => {
+          const entry = index.get(id);
+          const activation = entry?.manifest.activation;
+          if (
+            !entry ||
+            shown.has(id) ||
+            off.has(id) ||
+            typeof activation !== "object" ||
+            grants.plugin(id)?.everyProject !== undefined
+          )
+            return undefined;
+          if (
+            pluginApiIssue(entry.manifest) ||
+            grants.plugin(id)?.enabled === false ||
+            !suits(entry, kind, owner)
+          )
+            return undefined;
+          if (!(await scope.folderHas?.(key, activation.files)))
+            return undefined;
+          const base = {
+            id,
+            version: entry.version,
+            providesType: id === owner,
+            everyProject: false,
+            detected: true as const,
+            entry,
+          };
+          const requested = capabilityGrants(entry.manifest);
+          // Asking for nothing, as Skills and prompt commands don't, it has nothing to allow.
+          if (isAppWidePlugin(entry.manifest) || !requested.length)
+            return { ...base, status: "active" };
+          const unconsented = missingGrants(
+            requested,
+            grants.plugin(id)?.allowed ?? [],
+          );
+          return unconsented.length
+            ? { ...base, status: "needs-consent", missing: unconsented }
+            : { ...base, status: "active" };
+        },
+      ),
+    )
+  ).filter((plugin) => plugin !== undefined);
 
   const plugins = [...own, ...listed, ...everywhere, ...detected].sort((a, b) =>
     a.id === owner ? -1 : b.id === owner ? 1 : a.id.localeCompare(b.id),
@@ -685,7 +895,10 @@ export async function createProjectPlugins({
   );
   // Choosing a plugin is turning it on, which allows what it asks for.
   for (const [id, version] of Object.entries(plugins)) {
-    await grants.consent(id, capabilityGrants(index.get(id, version)!.manifest));
+    await grants.consent(
+      id,
+      capabilityGrants(index.get(id, version)!.manifest),
+    );
   }
   return file;
 }
@@ -719,28 +932,51 @@ export async function setProjectPlugin({
   const initial = initialType ? { type: initialType } : undefined;
   // A plugin the project carries is on unless its file says `false`, and it allows nothing.
   const copies = await scope.copies?.(key);
-  if ([...copies?.entries ?? [], ...copies?.problems ?? []].some((item) => item.id === id)) {
-    return writeProjectFileAt(key, (current) => {
-      if (!on && projectTypePlugin(current.type) === id)
-        throw new Error(`${id} provides the project's type and can't be turned off`);
-      const { [id]: _previous, ...rest } = current.plugins ?? {};
-      return { ...current, plugins: on ? rest : { ...rest, [id]: false } };
-    }, initial);
+  if (
+    [...(copies?.entries ?? []), ...(copies?.problems ?? [])].some(
+      (item) => item.id === id,
+    )
+  ) {
+    return writeProjectFileAt(
+      key,
+      (current) => {
+        if (!on && projectTypePlugin(current.type) === id)
+          throw new Error(
+            `${id} provides the project's type and can't be turned off`,
+          );
+        const { [id]: _previous, ...rest } = current.plugins ?? {};
+        return { ...current, plugins: on ? rest : { ...rest, [id]: false } };
+      },
+      initial,
+    );
   }
   // On by itself here, as `resolveProjectPlugins` detects it, until the file says `false`.
   const current = scope.index.get(id);
   const activation = current?.manifest.activation;
-  const detected = !everywhere && typeof activation === "object" && scope.grants.plugin(id)?.everyProject === undefined
-    && !pluginApiIssue(current!.manifest) && scope.grants.plugin(id)?.enabled !== false
-    && Boolean(await scope.folderHas?.(key, activation.files));
+  const detected =
+    !everywhere &&
+    typeof activation === "object" &&
+    scope.grants.plugin(id)?.everyProject === undefined &&
+    !pluginApiIssue(current!.manifest) &&
+    scope.grants.plugin(id)?.enabled !== false &&
+    Boolean(await scope.folderHas?.(key, activation.files));
   if (!on) {
     if (!everywhere && !detected && !exists) return undefined;
-    const file = await writeProjectFileAt(key, (current) => {
-      if (projectTypePlugin(current.type) === id)
-        throw new Error(`${id} provides the project's type and can't be turned off`);
-      const { [id]: _removed, ...rest } = current.plugins ?? {};
-      return { ...current, plugins: everywhere || detected ? { ...rest, [id]: false } : rest };
-    }, initial);
+    const file = await writeProjectFileAt(
+      key,
+      (current) => {
+        if (projectTypePlugin(current.type) === id)
+          throw new Error(
+            `${id} provides the project's type and can't be turned off`,
+          );
+        const { [id]: _removed, ...rest } = current.plugins ?? {};
+        return {
+          ...current,
+          plugins: everywhere || detected ? { ...rest, [id]: false } : rest,
+        };
+      },
+      initial,
+    );
     return file;
   }
   const newest = scope.index.get(id);
@@ -748,21 +984,46 @@ export async function setProjectPlugin({
   const kind = await kindOf(scope, key, read?.ok ? read.file : undefined);
   const owner = read?.ok ? projectTypePlugin(read.file.type) : undefined;
   // An older version can be the newest that works here, when a later one dropped the project's kind.
-  const entry = version ? scope.index.get(id, version)
-    : scope.index.versions(id).find((item) => !pluginApiIssue(item.manifest) && suits(item, kind, owner)) ?? newest;
-  if (!entry) throw new Error(`${id}${version ? `@${version}` : ""} is not installed`);
+  const entry = version
+    ? scope.index.get(id, version)
+    : (scope.index
+        .versions(id)
+        .find(
+          (item) => !pluginApiIssue(item.manifest) && suits(item, kind, owner),
+        ) ?? newest);
+  if (!entry)
+    throw new Error(`${id}${version ? `@${version}` : ""} is not installed`);
   if (!suits(entry, kind, owner))
-    throw new Error(`${id} doesn't work in ${kind.pluginType?.id ?? kind.type} projects`);
+    throw new Error(
+      `${id} doesn't work in ${kind.pluginType?.id ?? kind.type} projects`,
+    );
   // Turning it on allows what it asks for.
   await scope.grants.consent(id, capabilityGrants(entry.manifest));
   // On everywhere, or detected here, at its newest: the project follows that and names nothing.
   const follows = (everywhere || detected) && entry === newest && owner !== id;
   if (follows && !exists) return undefined;
   // Detected and named nowhere in the file: there's nothing to write, so a folder that can't be written doesn't stop it.
-  if (follows && detected && read?.ok && !Object.hasOwn(read.file.plugins ?? {}, id)) return read.file;
-  const value = follows ? undefined : entry === newest && !version && isAppWidePlugin(entry.manifest) ? true : entry.version;
-  return writeProjectFileAt(key, (current) => {
-    const { [id]: _previous, ...rest } = current.plugins ?? {};
-    return { ...current, plugins: value === undefined ? rest : { ...rest, [id]: value } };
-  }, initial);
+  if (
+    follows &&
+    detected &&
+    read?.ok &&
+    !Object.hasOwn(read.file.plugins ?? {}, id)
+  )
+    return read.file;
+  const value = follows
+    ? undefined
+    : entry === newest && !version && isAppWidePlugin(entry.manifest)
+      ? true
+      : entry.version;
+  return writeProjectFileAt(
+    key,
+    (current) => {
+      const { [id]: _previous, ...rest } = current.plugins ?? {};
+      return {
+        ...current,
+        plugins: value === undefined ? rest : { ...rest, [id]: value },
+      };
+    },
+    initial,
+  );
 }

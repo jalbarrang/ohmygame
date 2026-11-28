@@ -72,7 +72,8 @@ const rehearsals = {
   doubao: rehearseDoubaoMigration,
   meshy: (directory: string) => rehearseModel3DMigration(directory, "meshy"),
   tripo: (directory: string) => rehearseModel3DMigration(directory, "tripo"),
-  hyper3d: (directory: string) => rehearseModel3DMigration(directory, "hyper3d"),
+  hyper3d: (directory: string) =>
+    rehearseModel3DMigration(directory, "hyper3d"),
 };
 type Rehearsal = Awaited<ReturnType<(typeof rehearsals)[Provider]>>;
 
@@ -132,7 +133,8 @@ export async function inspectMediaMigrations(
     }
   }
   let minimaxWorkspaces:
-    Awaited<ReturnType<typeof inspectMinimaxWorkspaces>> | undefined;
+    | Awaited<ReturnType<typeof inspectMinimaxWorkspaces>>
+    | undefined;
   if (workspaces.length) {
     try {
       minimaxWorkspaces = await inspectMinimaxWorkspaces(

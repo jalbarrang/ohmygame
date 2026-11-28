@@ -55,11 +55,15 @@ export function replayNativeMessages<Message>(
       for (const block of blocks(record.content)) {
         if (block.type === "text" && typeof block.text === "string") {
           if (block.text.trim()) open.lines.push(block.text.trim());
-        } else if (block.type === "toolCall" && block.name === PROPOSED_PLAN_TOOL) {
+        } else if (
+          block.type === "toolCall" &&
+          block.name === PROPOSED_PLAN_TOOL
+        ) {
           // The plan is what the next agent carries out, so it goes over whole; its result says nothing.
           if (typeof block.id === "string") proposedPlans.add(block.id);
           const plan = asRecord(block.arguments)?.plan;
-          if (typeof plan === "string" && plan.trim()) open.lines.push(`[${agent} proposed this plan]\n${plan.trim()}`);
+          if (typeof plan === "string" && plan.trim())
+            open.lines.push(`[${agent} proposed this plan]\n${plan.trim()}`);
         } else if (block.type === "toolCall") {
           if (typeof block.id === "string") nativeCalls.add(block.id);
           open.lines.push(
@@ -70,7 +74,12 @@ export function replayNativeMessages<Message>(
       }
       continue;
     }
-    if (record.role === "toolResult" && typeof record.toolCallId === "string" && proposedPlans.has(record.toolCallId)) continue;
+    if (
+      record.role === "toolResult" &&
+      typeof record.toolCallId === "string" &&
+      proposedPlans.has(record.toolCallId)
+    )
+      continue;
     if (
       record.role === "toolResult" &&
       typeof record.toolCallId === "string" &&

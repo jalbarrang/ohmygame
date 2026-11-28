@@ -5,7 +5,11 @@ export const LOCAL_DEBUG_USER = {
   email: "creator@localhost",
 };
 
-export function isLocalDebugEnabled(development: boolean, supabaseUrl?: string, supabaseKey?: string): boolean {
+export function isLocalDebugEnabled(
+  development: boolean,
+  supabaseUrl?: string,
+  supabaseKey?: string,
+): boolean {
   return development && !(supabaseUrl?.trim() && supabaseKey?.trim());
 }
 

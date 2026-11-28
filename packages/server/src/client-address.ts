@@ -23,9 +23,17 @@ export interface ClientAddressOptions {
 const FORWARDING_HEADERS = ["x-real-ip", "x-forwarded-for", "x-client-ip"];
 
 export function checkClientAddressOptions(options: ClientAddressOptions): void {
-  if (options.clientIpHeader !== undefined && !/^[a-z0-9-]{1,64}$/i.test(options.clientIpHeader))
+  if (
+    options.clientIpHeader !== undefined &&
+    !/^[a-z0-9-]{1,64}$/i.test(options.clientIpHeader)
+  )
     throw new Error("clientIpHeader must be a header name.");
-  if (options.trustProxyHops !== undefined && (!Number.isInteger(options.trustProxyHops) || options.trustProxyHops < 0 || options.trustProxyHops > 5))
+  if (
+    options.trustProxyHops !== undefined &&
+    (!Number.isInteger(options.trustProxyHops) ||
+      options.trustProxyHops < 0 ||
+      options.trustProxyHops > 5)
+  )
     throw new Error("trustProxyHops must be a whole number from 0 to 5.");
   if (options.clientIpHeader && options.trustProxyHops)
     throw new Error("Set clientIpHeader or trustProxyHops, not both.");
@@ -39,13 +47,19 @@ export function clientAddress(
 ): string {
   const read = (name: string) => {
     const value = headers[name.toLowerCase()];
-    return (Array.isArray(value) ? value.join(",") : value)?.trim() || undefined;
+    return (
+      (Array.isArray(value) ? value.join(",") : value)?.trim() || undefined
+    );
   };
   if (options.clientIpHeader) {
     const value = read(options.clientIpHeader)?.split(",")[0]?.trim();
     if (value) return value.slice(0, 64);
   } else if (options.trustProxyHops) {
-    const hops = read("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean) ?? [];
+    const hops =
+      read("x-forwarded-for")
+        ?.split(",")
+        .map((part) => part.trim())
+        .filter(Boolean) ?? [];
     // Each trusted proxy appends the address it saw; untrusted entries come before them.
     const client = hops[hops.length - options.trustProxyHops];
     if (client) return client.slice(0, 64);
@@ -58,9 +72,16 @@ export function clientAddress(
  * whom to trust. Before it does, this rewrites them on every upgrade to the address the
  * service trusts, so limits keyed by context.ip cannot be dodged with a forged header.
  */
-export function trustForwardingHeaders(server: Server, options: ClientAddressOptions): void {
+export function trustForwardingHeaders(
+  server: Server,
+  options: ClientAddressOptions,
+): void {
   server.prependListener("upgrade", (request: IncomingMessage) => {
-    const address = clientAddress(request.headers, request.socket.remoteAddress, options);
+    const address = clientAddress(
+      request.headers,
+      request.socket.remoteAddress,
+      options,
+    );
     for (const name of FORWARDING_HEADERS) delete request.headers[name];
     request.headers["x-real-ip"] = address;
   });

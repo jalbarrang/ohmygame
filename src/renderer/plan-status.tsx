@@ -10,24 +10,47 @@ export function PlanStatus({ plan }: PlanStatusProps) {
   if (!plan?.steps.length) return null;
   const currentIndex = currentStepIndex(plan);
   const current = plan.steps[currentIndex];
-  const completed = plan.steps.filter((step) => step.status === "completed").length;
+  const completed = plan.steps.filter(
+    (step) => step.status === "completed",
+  ).length;
   const summary = current
-    ? t("planStatus.step", { current: currentIndex + 1, total: plan.steps.length, step: current.step })
+    ? t("planStatus.step", {
+        current: currentIndex + 1,
+        total: plan.steps.length,
+        step: current.step,
+      })
     : t("planStatus.completed", { completed, total: plan.steps.length });
 
   return (
     <div className="plan-status">
       <div className="plan-status-summary" tabIndex={0}>
-        {completed === plan.steps.length ? <Check size="sm" aria-hidden="true" /> : <CircleDot size="sm" aria-hidden="true" />}
+        {completed === plan.steps.length ? (
+          <Check size="sm" aria-hidden="true" />
+        ) : (
+          <CircleDot size="sm" aria-hidden="true" />
+        )}
         <span>{summary}</span>
-        <ChevronDown className="plan-status-chevron" size="sm" aria-hidden="true" />
+        <ChevronDown
+          className="plan-status-chevron"
+          size="sm"
+          aria-hidden="true"
+        />
       </div>
       <div className="plan-status-details">
         {plan.explanation ? <p>{plan.explanation}</p> : null}
         <ol>
           {plan.steps.map((step, index) => (
-            <li className={`plan-status-step plan-${step.status}`} key={`${index}:${step.step}`}>
-              {step.status === "completed" ? <Check size="sm" /> : step.status === "in_progress" ? <CircleDot size="sm" /> : <Circle size="sm" />}
+            <li
+              className={`plan-status-step plan-${step.status}`}
+              key={`${index}:${step.step}`}
+            >
+              {step.status === "completed" ? (
+                <Check size="sm" />
+              ) : step.status === "in_progress" ? (
+                <CircleDot size="sm" />
+              ) : (
+                <Circle size="sm" />
+              )}
               <span>{step.step}</span>
             </li>
           ))}
@@ -38,6 +61,10 @@ export function PlanStatus({ plan }: PlanStatusProps) {
 }
 
 function currentStepIndex(plan: PlanState): number {
-  const inProgress = plan.steps.findIndex((step) => step.status === "in_progress");
-  return inProgress >= 0 ? inProgress : plan.steps.findIndex((step) => step.status === "pending");
+  const inProgress = plan.steps.findIndex(
+    (step) => step.status === "in_progress",
+  );
+  return inProgress >= 0
+    ? inProgress
+    : plan.steps.findIndex((step) => step.status === "pending");
 }

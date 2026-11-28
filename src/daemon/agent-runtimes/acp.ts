@@ -1,11 +1,18 @@
 import path from "node:path";
-import type { ApprovalDecision, ApprovalRequestDetails } from "../../shared/agent-runtimes.js";
+import type {
+  ApprovalDecision,
+  ApprovalRequestDetails,
+} from "../../shared/agent-runtimes.js";
 import {
   PLANNING_DENIAL,
   record,
   type DriverContext,
 } from "./driver-context.js";
-import { JsonRpcProcess, rpcErrorCode, type JsonRpcHandlers } from "./json-rpc-process.js";
+import {
+  JsonRpcProcess,
+  rpcErrorCode,
+  type JsonRpcHandlers,
+} from "./json-rpc-process.js";
 import {
   NativeSessionExpiredError,
   type NativeDriver,
@@ -119,7 +126,8 @@ export function acpChoices(session: Record<string, unknown>): AcpChoices {
           ? [
               {
                 value: model.modelId,
-                name: typeof model.name === "string" ? model.name : model.modelId,
+                name:
+                  typeof model.name === "string" ? model.name : model.modelId,
               },
             ]
           : [];
@@ -169,9 +177,10 @@ function selectValues(raw: unknown): Choice["values"] {
 
 /** A mode that only reads, for planning turns. */
 function planningMode(mode: Choice | undefined): string | undefined {
-  return mode?.values.find((value) =>
-    /^(?:plan|read-?only)$/i.test(value.value) ||
-    /^(?:plan|read-?only)$/i.test(value.name),
+  return mode?.values.find(
+    (value) =>
+      /^(?:plan|read-?only)$/i.test(value.value) ||
+      /^(?:plan|read-?only)$/i.test(value.name),
   )?.value;
 }
 
@@ -376,7 +385,8 @@ export class AcpDriver implements NativeDriver {
   }
 
   #ready(): Promise<AcpState> {
-    if (this.#state?.connection.process.running) return Promise.resolve(this.#state);
+    if (this.#state?.connection.process.running)
+      return Promise.resolve(this.#state);
     return (this.#starting ??= this.#start().finally(() => {
       this.#starting = undefined;
     }));
@@ -484,7 +494,13 @@ export class AcpDriver implements NativeDriver {
           ? { workingMode: workingMode(choices.mode) }
           : {}),
       };
-      await this.#choose(state, "model", context.model, "session/set_model", "modelId");
+      await this.#choose(
+        state,
+        "model",
+        context.model,
+        "session/set_model",
+        "modelId",
+      );
       if (context.reasoningLevel)
         await this.#choose(state, "thought", context.reasoningLevel);
       this.#sessionId = sessionId;
@@ -539,15 +555,16 @@ export class AcpDriver implements NativeDriver {
     const plan = planningMode(state.choices.mode);
     const target = readOnly ? plan : state.workingMode;
     if (!target) return;
-    await this.#choose(state, "mode", target, "session/set_mode", "modeId").catch(
-      () => {},
-    );
+    await this.#choose(
+      state,
+      "mode",
+      target,
+      "session/set_mode",
+      "modeId",
+    ).catch(() => {});
   }
 
-  async #prompt(
-    state: AcpState,
-    input: NativeTurnInput,
-  ): Promise<unknown[]> {
+  async #prompt(state: AcpState, input: NativeTurnInput): Promise<unknown[]> {
     const prompt: unknown[] = [];
     const root = path.join(this.context.privateDirectory, "skills");
     const skills = await (this.#skills ??= this.context.skillDirectories.length
@@ -578,12 +595,20 @@ export class AcpDriver implements NativeDriver {
       });
     // An agent with a plan mode plans in it; one without hears that it is planning.
     if (input.readOnly && !planningMode(state.choices.mode))
-      prompt.push({ type: "text", text: `${PLANNING_DENIAL} Propose a plan in your reply; the user carries it out in a later turn.` });
+      prompt.push({
+        type: "text",
+        text: `${PLANNING_DENIAL} Propose a plan in your reply; the user carries it out in a later turn.`,
+      });
     prompt.push({ type: "text", text: input.text });
-    const images = record(state.capabilities.promptCapabilities)?.image === true;
+    const images =
+      record(state.capabilities.promptCapabilities)?.image === true;
     if (images)
       for (const image of input.images)
-        prompt.push({ type: "image", data: image.data, mimeType: image.mimeType });
+        prompt.push({
+          type: "image",
+          data: image.data,
+          mimeType: image.mimeType,
+        });
     else if (input.images.length)
       prompt.push({
         type: "text",
@@ -613,7 +638,8 @@ export class AcpDriver implements NativeDriver {
       case "agent_message_chunk":
       case "agent_thought_chunk": {
         const content = record(update.content);
-        if (content?.type !== "text" || typeof content.text !== "string") return;
+        if (content?.type !== "text" || typeof content.text !== "string")
+          return;
         const thinking = update.sessionUpdate === "agent_thought_chunk";
         const key = `${thinking ? "thought" : "text"}-${turn.segment}`;
         turn.open.add(key);
@@ -670,7 +696,9 @@ export class AcpDriver implements NativeDriver {
     if (Array.isArray(update.locations))
       call.locations = update.locations.flatMap((raw) => {
         const location = record(raw);
-        return typeof location?.path === "string" ? [{ path: location.path }] : [];
+        return typeof location?.path === "string"
+          ? [{ path: location.path }]
+          : [];
       });
     if (Array.isArray(update.content)) call.content = update.content;
     if (!call.bridged && bridgedToolName(call.title, this.context.bridge.names))
@@ -741,20 +769,20 @@ export class AcpDriver implements NativeDriver {
       params.sessionId !== this.#state?.sessionId
     )
       return cancelled;
-    const options = (Array.isArray(params.options) ? params.options : []).flatMap(
-      (raw) => {
-        const option = record(raw);
-        return typeof option?.optionId === "string"
-          ? [
-              {
-                optionId: option.optionId,
-                name: typeof option.name === "string" ? option.name : "",
-                kind: typeof option.kind === "string" ? option.kind : "",
-              },
-            ]
-          : [];
-      },
-    );
+    const options = (
+      Array.isArray(params.options) ? params.options : []
+    ).flatMap((raw) => {
+      const option = record(raw);
+      return typeof option?.optionId === "string"
+        ? [
+            {
+              optionId: option.optionId,
+              name: typeof option.name === "string" ? option.name : "",
+              kind: typeof option.kind === "string" ? option.kind : "",
+            },
+          ]
+        : [];
+    });
     const pick = (...kinds: string[]) =>
       kinds
         .map((kind) => options.find((option) => option.kind === kind))
@@ -775,10 +803,13 @@ export class AcpDriver implements NativeDriver {
     const always = pick("allow_always");
     let decision: ApprovalDecision;
     try {
-      decision = await turn.sink.requestApproval(approvalDetails(call, always), {
-        ...(call?.announced ? { callId: call.id } : {}),
-        signal: turn.signal,
-      });
+      decision = await turn.sink.requestApproval(
+        approvalDetails(call, always),
+        {
+          ...(call?.announced ? { callId: call.id } : {}),
+          signal: turn.signal,
+        },
+      );
     } catch {
       decision = "deny";
     }
@@ -795,13 +826,21 @@ export function bridgedToolName(
 ): string | undefined {
   const text = title.trim();
   const server = BRIDGE_SERVER_NAME;
-  return names.find((name) =>
-    [`mcp__${server}__${name}`, `${server}__${name}`, `${server}_${name}`, `${server}.${name}`, `${server}/${name}`, `${server}:${name}`].some(
-      (prefixed) =>
-        text === prefixed ||
-        text.startsWith(`${prefixed} `) ||
-        text.startsWith(`${prefixed}(`),
-    ) || text.startsWith(`${name} (${server}`),
+  return names.find(
+    (name) =>
+      [
+        `mcp__${server}__${name}`,
+        `${server}__${name}`,
+        `${server}_${name}`,
+        `${server}.${name}`,
+        `${server}/${name}`,
+        `${server}:${name}`,
+      ].some(
+        (prefixed) =>
+          text === prefixed ||
+          text.startsWith(`${prefixed} `) ||
+          text.startsWith(`${prefixed}(`),
+      ) || text.startsWith(`${name} (${server}`),
   );
 }
 
@@ -846,11 +885,15 @@ function shownTool(call: AcpCall): {
       return { name: "bash", args: { command, description: title } };
     }
     case "read":
-      return file ? { name: "read", args: { path: file } } : { name: title, args: input };
+      return file
+        ? { name: "read", args: { path: file } }
+        : { name: title, args: input };
     case "edit":
     case "delete":
     case "move":
-      return file ? { name: "edit", args: { path: file } } : { name: title, args: input };
+      return file
+        ? { name: "edit", args: { path: file } }
+        : { name: title, args: input };
     default:
       return { name: title, args: input };
   }
@@ -869,7 +912,11 @@ function toolResult(call: AcpCall): NativeToolResult {
         typeof block.data === "string" &&
         typeof block.mimeType === "string"
       )
-        content.push({ type: "image", data: block.data, mimeType: block.mimeType });
+        content.push({
+          type: "image",
+          data: block.data,
+          mimeType: block.mimeType,
+        });
     } else if (item?.type === "diff" && typeof item.path === "string")
       content.push({
         type: "text",
@@ -910,7 +957,9 @@ function approvalDetails(
     ...(command ? { command } : {}),
     ...(file ? { path: file } : {}),
     // The agent's own "always" option, saved in its own settings.
-    ...(always ? { always: { scope: "saved" as const, rules: [always.name] } } : {}),
+    ...(always
+      ? { always: { scope: "saved" as const, rules: [always.name] } }
+      : {}),
   };
 }
 

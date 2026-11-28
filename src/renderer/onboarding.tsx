@@ -68,7 +68,10 @@ export function Onboarding({
 }: {
   step: OnboardingStep;
   onStepChange: (step: OnboardingStep) => Promise<void>;
-  onFinish: (status: Exclude<OnboardingStatus, "pending">, start?: OnboardingStart) => Promise<void>;
+  onFinish: (
+    status: Exclude<OnboardingStatus, "pending">,
+    start?: OnboardingStart,
+  ) => Promise<void>;
 }) {
   const generation = useReadyRuntimeGeneration();
   const [providers, setProviders] = useState<ProviderSummary[]>([]);
@@ -181,7 +184,11 @@ export function Onboarding({
           setCatalog(loadedCatalog);
           setPhase("ready");
           setLoadError(undefined);
-          if ((loadedCatalog.loadingRuntimes?.length || loadedCatalog.loadingProviders?.length) && attempts++ < 6)
+          if (
+            (loadedCatalog.loadingRuntimes?.length ||
+              loadedCatalog.loadingProviders?.length) &&
+            attempts++ < 6
+          )
             retry = setTimeout(load, 3_000);
         })
         .catch((cause) => {
@@ -433,7 +440,10 @@ export function Onboarding({
               busy={busy}
               onChoose={(start) =>
                 void run(() =>
-                  onFinish(catalog.models.length ? "completed" : "skipped", start),
+                  onFinish(
+                    catalog.models.length ? "completed" : "skipped",
+                    start,
+                  ),
                 )
               }
             />
@@ -443,9 +453,7 @@ export function Onboarding({
         )}
         {error ||
         loadError ||
-        (step === "connect" &&
-          activeAgent === "pi" &&
-          providerError) ? (
+        (step === "connect" && activeAgent === "pi" && providerError) ? (
           <div className="onboarding-feedback">
             <p className="onboarding-error" role="alert">
               {error ?? loadError ?? providerError}
@@ -546,21 +554,56 @@ export function Onboarding({
 }
 
 /** The last step: each choice finishes setup and lands where it says. */
-function StartChoices({ busy, onChoose }: {
+function StartChoices({
+  busy,
+  onChoose,
+}: {
   busy: boolean;
   onChoose: (start: OnboardingStart) => void;
 }) {
   const canImport = Boolean(window.ohMyGameDesktop?.selectProjectDirectory);
-  const choices: { id: OnboardingStart; icon: IconComponent; title: string; hint: string }[] = [
-    { id: "prompt", icon: Sparkles, title: t("onboarding.startPrompt"), hint: t("onboarding.startPromptHint") },
-    { id: "blank", icon: FilePlus, title: t("home.startBlank"), hint: t("onboarding.startBlankHint") },
-    ...(canImport ? [{ id: "import" as const, icon: Import, title: t("home.importFolder"), hint: t("onboarding.startImportHint") }] : []),
+  const choices: {
+    id: OnboardingStart;
+    icon: IconComponent;
+    title: string;
+    hint: string;
+  }[] = [
+    {
+      id: "prompt",
+      icon: Sparkles,
+      title: t("onboarding.startPrompt"),
+      hint: t("onboarding.startPromptHint"),
+    },
+    {
+      id: "blank",
+      icon: FilePlus,
+      title: t("home.startBlank"),
+      hint: t("onboarding.startBlankHint"),
+    },
+    ...(canImport
+      ? [
+          {
+            id: "import" as const,
+            icon: Import,
+            title: t("home.importFolder"),
+            hint: t("onboarding.startImportHint"),
+          },
+        ]
+      : []),
   ];
   return (
     <div className="onboarding-start-choices">
       {choices.map(({ id, icon: Icon, title, hint }) => (
-        <button key={id} type="button" className="onboarding-start-choice" disabled={busy} onClick={() => onChoose(id)}>
-          <span className="onboarding-start-icon"><Icon size={20} /></span>
+        <button
+          key={id}
+          type="button"
+          className="onboarding-start-choice"
+          disabled={busy}
+          onClick={() => onChoose(id)}
+        >
+          <span className="onboarding-start-icon">
+            <Icon size={20} />
+          </span>
           <strong>{title}</strong>
           <small>{hint}</small>
         </button>
@@ -705,7 +748,13 @@ function ProviderPicker({
                 key={method.type}
                 size="sm"
                 variant="ghost"
-                icon={method.type === "oauth" ? <LogIn size="sm" /> : <Key size="sm" />}
+                icon={
+                  method.type === "oauth" ? (
+                    <LogIn size="sm" />
+                  ) : (
+                    <Key size="sm" />
+                  )
+                }
                 disabled={busy}
                 onClick={() => onChoose(provider, method.type)}
               >

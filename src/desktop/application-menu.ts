@@ -11,17 +11,28 @@ type MenuRole = NonNullable<MenuItemConstructorOptions["role"]>;
 export function installZoomShortcuts(contents: WebContents): void {
   if (process.platform === "darwin") return;
   contents.on("before-input-event", (event, input) => {
-    if (input.type !== "keyDown" || !input.control || input.meta || input.alt) return;
-    const step = input.key === "=" || input.key === "+" ? 0.5 : input.key === "-" || input.key === "_" ? -0.5 : undefined;
+    if (input.type !== "keyDown" || !input.control || input.meta || input.alt)
+      return;
+    const step =
+      input.key === "=" || input.key === "+"
+        ? 0.5
+        : input.key === "-" || input.key === "_"
+          ? -0.5
+          : undefined;
     if (step === undefined || contents.isDestroyed()) return;
     event.preventDefault();
     contents.zoomLevel += step;
   });
 }
 
-export function isApplicationMenuLabels(value: unknown): value is Record<string, string> {
-  return typeof value === "object" && value !== null &&
-    Object.values(value).every((label) => typeof label === "string");
+export function isApplicationMenuLabels(
+  value: unknown,
+): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((label) => typeof label === "string")
+  );
 }
 
 /**
@@ -34,25 +45,29 @@ export function applicationMenuTemplate(
   platform: NodeJS.Platform,
 ): MenuItemConstructorOptions[] {
   const mac = platform === "darwin";
-  const item = (role: MenuRole, key: string = role.toLowerCase()): MenuItemConstructorOptions =>
-    ({ role, label: labels[key] });
+  const item = (
+    role: MenuRole,
+    key: string = role.toLowerCase(),
+  ): MenuItemConstructorOptions => ({ role, label: labels[key] });
   const separator: MenuItemConstructorOptions = { type: "separator" };
   return [
     ...(mac
-      ? [{
-          role: "appMenu",
-          submenu: [
-            item("about"),
-            separator,
-            item("services"),
-            separator,
-            item("hide"),
-            item("hideOthers"),
-            item("unhide"),
-            separator,
-            item("quit", "quitMac"),
-          ],
-        } satisfies MenuItemConstructorOptions]
+      ? [
+          {
+            role: "appMenu",
+            submenu: [
+              item("about"),
+              separator,
+              item("services"),
+              separator,
+              item("hide"),
+              item("hideOthers"),
+              item("unhide"),
+              separator,
+              item("quit", "quitMac"),
+            ],
+          } satisfies MenuItemConstructorOptions,
+        ]
       : []),
     {
       role: "fileMenu",
@@ -125,7 +140,12 @@ export type WindowContextMenuParams = {
   linkURL: string;
   isEditable: boolean;
   selectionText: string;
-  editFlags: { canCut: boolean; canCopy: boolean; canPaste: boolean; canSelectAll: boolean };
+  editFlags: {
+    canCut: boolean;
+    canCopy: boolean;
+    canPaste: boolean;
+    canSelectAll: boolean;
+  };
 };
 
 /**
@@ -141,17 +161,31 @@ export function windowContextMenuTemplate(
   const items: MenuItemConstructorOptions[] = [];
   if (params.linkURL && isExternalLink(params.linkURL)) {
     items.push(
-      { label: labels.openLink ?? "Open Link", click: () => actions.openLink(params.linkURL) },
-      { label: labels.copyLink ?? "Copy Link", click: () => actions.copy(params.linkURL) },
+      {
+        label: labels.openLink ?? "Open Link",
+        click: () => actions.openLink(params.linkURL),
+      },
+      {
+        label: labels.copyLink ?? "Copy Link",
+        click: () => actions.copy(params.linkURL),
+      },
     );
   }
   const edit: MenuItemConstructorOptions[] = params.isEditable
     ? [
         { role: "cut", label: labels.cut, enabled: params.editFlags.canCut },
         { role: "copy", label: labels.copy, enabled: params.editFlags.canCopy },
-        { role: "paste", label: labels.paste, enabled: params.editFlags.canPaste },
+        {
+          role: "paste",
+          label: labels.paste,
+          enabled: params.editFlags.canPaste,
+        },
         { type: "separator" },
-        { role: "selectAll", label: labels.selectall, enabled: params.editFlags.canSelectAll },
+        {
+          role: "selectAll",
+          label: labels.selectall,
+          enabled: params.editFlags.canSelectAll,
+        },
       ]
     : params.selectionText.trim()
       ? [{ role: "copy", label: labels.copy }]
@@ -163,7 +197,9 @@ export function windowContextMenuTemplate(
 function isExternalLink(value: string): boolean {
   try {
     const protocol = new URL(value).protocol;
-    return protocol === "http:" || protocol === "https:" || protocol === "mailto:";
+    return (
+      protocol === "http:" || protocol === "https:" || protocol === "mailto:"
+    );
   } catch {
     return false;
   }

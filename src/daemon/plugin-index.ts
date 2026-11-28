@@ -1,6 +1,9 @@
 import { isPluginSettingsCommand } from "../shared/plugin-settings.js";
 import { createHash, randomUUID } from "node:crypto";
-import { CANVAS_PRESET_MAX_BYTES, canvasPresetIssue } from "../shared/canvas-plugin-nodes.js";
+import {
+  CANVAS_PRESET_MAX_BYTES,
+  canvasPresetIssue,
+} from "../shared/canvas-plugin-nodes.js";
 import { constants } from "node:fs";
 import {
   mkdir,
@@ -82,7 +85,11 @@ export interface PluginIndexEntry {
 /** `ignored`: what the manifest says that this app leaves out; see `validatePluginManifest`. */
 export type PluginPackageResult =
   | { ok: true; entry: PluginIndexEntry; ignored?: PluginManifestIssue[] }
-  | { ok: false; issues: PluginManifestIssue[]; ignored?: PluginManifestIssue[] };
+  | {
+      ok: false;
+      issues: PluginManifestIssue[];
+      ignored?: PluginManifestIssue[];
+    };
 
 class PluginPackageError extends Error {
   constructor(
@@ -201,7 +208,10 @@ function localizedKeys(manifest: PluginManifestV2): Set<string> {
     ]),
     ...(contributes.panels ?? []).map((panel) => panel.title),
     ...(contributes.previewDevices ?? []).map((device) => device.title),
-    ...(contributes.previewFilters ?? []).flatMap((filter) => [filter.title, filter.source]),
+    ...(contributes.previewFilters ?? []).flatMap((filter) => [
+      filter.title,
+      filter.source,
+    ]),
     ...(contributes.inputMaps ?? []).map((map) => map.title),
     ...(contributes.browserShortcuts ?? []).map((shortcut) => shortcut.title),
   ];
@@ -256,7 +266,10 @@ function checkPackage(
     };
   const validated = validatePluginManifest(raw, { project });
   const apiIssue = pluginApiIssue(raw);
-  const apiDiagnostic = apiIssue && { path: "/engines/ohmygame-api", ...apiIssue };
+  const apiDiagnostic = apiIssue && {
+    path: "/engines/ohmygame-api",
+    ...apiIssue,
+  };
   if (!validated.ok) {
     // A newer API may define values this host's manifest schema rejects.
     if (apiDiagnostic?.fix === "update-app")
@@ -281,41 +294,71 @@ function checkPackage(
   };
   file("/icon", manifest.icon);
   manifest.screenshots?.forEach((screenshot, index) => {
-    const at = `/screenshots/${index}/path`, bytes = files.get(screenshot.path);
+    const at = `/screenshots/${index}/path`,
+      bytes = files.get(screenshot.path);
     if (!bytes) issue(at, `${screenshot.path} is not in the package`);
-    else if (bytes.length > PLUGIN_SCREENSHOT_MAX_BYTES) issue(at, `${screenshot.path} is larger than ${PLUGIN_SCREENSHOT_MAX_BYTES / 1024 / 1024} MB`);
+    else if (bytes.length > PLUGIN_SCREENSHOT_MAX_BYTES)
+      issue(
+        at,
+        `${screenshot.path} is larger than ${PLUGIN_SCREENSHOT_MAX_BYTES / 1024 / 1024} MB`,
+      );
   });
   file("/entrypoints/native", manifest.entrypoints?.native);
   contributes.projectTypes?.forEach((type, index) => {
     file(`/contributes/projectTypes/${index}/icon`, type.icon);
     const cover = type.cover ? files.get(type.cover) : undefined;
-    if (type.cover && !cover) issue(`/contributes/projectTypes/${index}/cover`, `${type.cover} is not in the package`);
-    else if (cover && cover.length > PLUGIN_SCREENSHOT_MAX_BYTES) issue(`/contributes/projectTypes/${index}/cover`, `${type.cover} is larger than ${PLUGIN_SCREENSHOT_MAX_BYTES / 1024 / 1024} MB`);
+    if (type.cover && !cover)
+      issue(
+        `/contributes/projectTypes/${index}/cover`,
+        `${type.cover} is not in the package`,
+      );
+    else if (cover && cover.length > PLUGIN_SCREENSHOT_MAX_BYTES)
+      issue(
+        `/contributes/projectTypes/${index}/cover`,
+        `${type.cover} is larger than ${PLUGIN_SCREENSHOT_MAX_BYTES / 1024 / 1024} MB`,
+      );
     folder(`/contributes/projectTypes/${index}/template`, type.template);
   });
-  contributes.templates?.forEach((template, index) => folder(`/contributes/templates/${index}/folder`, template.folder));
+  contributes.templates?.forEach((template, index) =>
+    folder(`/contributes/templates/${index}/folder`, template.folder),
+  );
   contributes.commands?.forEach((command, index) =>
     file(`/contributes/commands/${index}/icon`, command.icon),
   );
   contributes.providers?.forEach((provider, index) => {
     file(`/contributes/providers/${index}/icon`, provider.icon);
-    const adapter = provider.media?.adapter, at = `/contributes/providers/${index}/media/adapter`;
+    const adapter = provider.media?.adapter,
+      at = `/contributes/providers/${index}/media/adapter`;
     const bytes = adapter ? files.get(adapter) : undefined;
     if (adapter && !bytes) issue(at, `${adapter} is not in the package`);
-    else if (bytes && bytes.length > PLUGIN_MEDIA_ADAPTER_MAX_BYTES) issue(at, `${adapter} is larger than ${PLUGIN_MEDIA_ADAPTER_MAX_BYTES / 1024} KB`);
+    else if (bytes && bytes.length > PLUGIN_MEDIA_ADAPTER_MAX_BYTES)
+      issue(
+        at,
+        `${adapter} is larger than ${PLUGIN_MEDIA_ADAPTER_MAX_BYTES / 1024} KB`,
+      );
   });
   contributes.canvasPresets?.forEach((preset, index) => {
-    const at = `/contributes/canvasPresets/${index}/board`, bytes = files.get(preset.board);
+    const at = `/contributes/canvasPresets/${index}/board`,
+      bytes = files.get(preset.board);
     if (!bytes) return issue(at, `${preset.board} is not in the package`);
-    if (bytes.length > CANVAS_PRESET_MAX_BYTES) return issue(at, `${preset.board} is larger than ${CANVAS_PRESET_MAX_BYTES / 1024} KB`);
+    if (bytes.length > CANVAS_PRESET_MAX_BYTES)
+      return issue(
+        at,
+        `${preset.board} is larger than ${CANVAS_PRESET_MAX_BYTES / 1024} KB`,
+      );
     const problem = canvasPresetIssue(parseJson(bytes));
     if (problem) issue(at, `${preset.board} ${problem}`);
   });
   contributes.canvasPresets?.forEach((preset, index) => {
     if (!preset.preview) return;
-    const at = `/contributes/canvasPresets/${index}/preview`, bytes = files.get(preset.preview);
+    const at = `/contributes/canvasPresets/${index}/preview`,
+      bytes = files.get(preset.preview);
     if (!bytes) issue(at, `${preset.preview} is not in the package`);
-    else if (bytes.length > PLUGIN_SCREENSHOT_MAX_BYTES) issue(at, `${preset.preview} is larger than ${PLUGIN_SCREENSHOT_MAX_BYTES / 1024 / 1024} MB`);
+    else if (bytes.length > PLUGIN_SCREENSHOT_MAX_BYTES)
+      issue(
+        at,
+        `${preset.preview} is larger than ${PLUGIN_SCREENSHOT_MAX_BYTES / 1024 / 1024} MB`,
+      );
   });
   contributes.panels?.forEach((panel, index) => {
     file(`/contributes/panels/${index}/entry`, panel.entry);
@@ -324,7 +367,10 @@ function checkPackage(
   const toolSchemas: Record<string, Record<string, unknown>> = {};
   const schemas = [
     ...(contributes.tools ?? []).flatMap((tool, index) =>
-      (["input", "output"] as const).map((key) => ({ at: `/contributes/tools/${index}/${key}`, schema: tool[key] })),
+      (["input", "output"] as const).map((key) => ({
+        at: `/contributes/tools/${index}/${key}`,
+        schema: tool[key],
+      })),
     ),
     ...(contributes.commands ?? []).map((command, index) => ({
       at: `/contributes/commands/${index}/run/input`,
@@ -427,7 +473,8 @@ function checkPackage(
     else strings[locale] = value as Record<string, string>;
   }
   for (const key of localizedKeys(manifest))
-    if (!localeText(strings.en, key)) issue("./locales/en.json", `missing %${key}%`);
+    if (!localeText(strings.en, key))
+      issue("./locales/en.json", `missing %${key}%`);
 
   if (issues.length) return { ok: false, issues, ...notes };
   return {
@@ -448,28 +495,55 @@ function checkPackage(
 }
 
 /** What a package adds, by title; tools and skills are counted. */
-export function pluginAdds(entry: Pick<PluginIndexEntry, "manifest" | "skills">, text: (value: string) => string): StorePlugin["adds"] {
+export function pluginAdds(
+  entry: Pick<PluginIndexEntry, "manifest" | "skills">,
+  text: (value: string) => string,
+): StorePlugin["adds"] {
   const contributes = entry.manifest.contributes ?? {};
   const hooks = manifestHooks(entry.manifest);
   return {
-    projectTypes: (contributes.projectTypes ?? []).map((type) => text(type.title)),
-    ...(contributes.templates ? { templates: contributes.templates.map((template) => text(template.title)) } : {}),
+    projectTypes: (contributes.projectTypes ?? []).map((type) =>
+      text(type.title),
+    ),
+    ...(contributes.templates
+      ? {
+          templates: contributes.templates.map((template) =>
+            text(template.title),
+          ),
+        }
+      : {}),
     panels: (contributes.panels ?? []).map((panel) => text(panel.title)),
-    commands: (contributes.commands ?? []).filter((command) => !isPluginSettingsCommand(entry.manifest, command.id)).map((command) => text(command.title)),
-    mcpServers: (contributes.mcpServers ?? []).map((server) => text(server.title)),
-    modelProviders: (contributes.providers ?? []).map((provider) => text(provider.title)),
+    commands: (contributes.commands ?? [])
+      .filter((command) => !isPluginSettingsCommand(entry.manifest, command.id))
+      .map((command) => text(command.title)),
+    mcpServers: (contributes.mcpServers ?? []).map((server) =>
+      text(server.title),
+    ),
+    modelProviders: (contributes.providers ?? []).map((provider) =>
+      text(provider.title),
+    ),
     agents: (contributes.agents ?? []).map((agent) => text(agent.title)),
     tools: contributes.tools?.length ?? 0,
     skills: entry.skills.length,
     ...(hooks.length ? { hooks: [...hooks] } : {}),
-    ...(contributes.instructions ? { instructions: contributes.instructions } : {}),
+    ...(contributes.instructions
+      ? { instructions: contributes.instructions }
+      : {}),
   };
 }
 
 /** Whether a plugin adds only what joins the app itself, model providers, agents and project templates, so projects' switches don't reach it. */
-export function pluginAppOnly(manifest: Pick<PluginManifestV2, "contributes">): boolean {
+export function pluginAppOnly(
+  manifest: Pick<PluginManifestV2, "contributes">,
+): boolean {
   const kinds = Object.keys(manifest.contributes ?? {});
-  return kinds.length > 0 && kinds.every((kind) => kind === "providers" || kind === "agents" || kind === "templates");
+  return (
+    kinds.length > 0 &&
+    kinds.every(
+      (kind) =>
+        kind === "providers" || kind === "agents" || kind === "templates",
+    )
+  );
 }
 
 /** Resolves a manifest string for display: `%key%` in the locale, then `en`. */
@@ -480,11 +554,18 @@ export function localizePluginString(
 ): string {
   const key = /^%([A-Za-z0-9_.-]+)%$/.exec(value)?.[1];
   if (!key) return value;
-  return localeText(entry.strings[locale], key) ?? localeText(entry.strings.en, key) ?? value;
+  return (
+    localeText(entry.strings[locale], key) ??
+    localeText(entry.strings.en, key) ??
+    value
+  );
 }
 
 /** A locale file's own string for a key: `%toString%` names nothing. */
-function localeText(table: Record<string, string> | undefined, key: string): string | undefined {
+function localeText(
+  table: Record<string, string> | undefined,
+  key: string,
+): string | undefined {
   return table && Object.hasOwn(table, key) ? table[key] : undefined;
 }
 
@@ -542,7 +623,10 @@ export class PluginIndex {
       ) as IndexFile | undefined;
       this.#entries.clear();
       if (!data || !Array.isArray(data.entries)) return;
-      if (data.schema === PLUGIN_INDEX_SCHEMA_VERSION && data.api === PLUGIN_HOST_API_VERSION) {
+      if (
+        data.schema === PLUGIN_INDEX_SCHEMA_VERSION &&
+        data.api === PLUGIN_HOST_API_VERSION
+      ) {
         for (const entry of data.entries)
           this.#entries.set(key(entry.id, entry.version), entry);
         return;

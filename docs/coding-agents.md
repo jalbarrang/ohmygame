@@ -156,10 +156,10 @@ next message, as they do for a permission change.
 
 Both CLIs support a separate configuration/state directory for each sign-in:
 
-| Agent | Official environment setting | What stays separate |
-| --- | --- | --- |
-| Claude Code | `CLAUDE_CONFIG_DIR` | CLI configuration, sign-in and native history |
-| Codex | `CODEX_HOME` | CLI configuration, credential store, sessions and state |
+| Agent       | Official environment setting | What stays separate                                     |
+| ----------- | ---------------------------- | ------------------------------------------------------- |
+| Claude Code | `CLAUDE_CONFIG_DIR`          | CLI configuration, sign-in and native history           |
+| Codex       | `CODEX_HOME`                 | CLI configuration, credential store, sessions and state |
 
 In **Settings → Agents → Claude Code/Codex → Accounts**, click **+**, enter a
 name and click **Add** to create a private configuration and start the official
@@ -364,11 +364,11 @@ conversation manager or event database is needed.
 
 ## How each agent is driven
 
-| Agent       | Transport                                                        | OhMyGame tools                                          | Approvals                                            |
-| ----------- | ---------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
-| Claude Code | `claude -p` with stream-json in and out; one process per session | In-process MCP server answered over the same pipe       | `can_use_tool` control requests                      |
-| Codex       | `codex app-server` JSON-RPC; one thread per conversation         | The thread's dynamic tools, answered over the same pipe | App server approval requests                         |
-| OpenCode    | `opencode serve` on loopback with its own password               | Remote MCP on the daemon with a turn token              | `permission.asked` events, answered on the server    |
+| Agent       | Transport                                                        | OhMyGame tools                                          | Approvals                                         |
+| ----------- | ---------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------- |
+| Claude Code | `claude -p` with stream-json in and out; one process per session | In-process MCP server answered over the same pipe       | `can_use_tool` control requests                   |
+| Codex       | `codex app-server` JSON-RPC; one thread per conversation         | The thread's dynamic tools, answered over the same pipe | App server approval requests                      |
+| OpenCode    | `opencode serve` on loopback with its own password               | Remote MCP on the daemon with a turn token              | `permission.asked` events, answered on the server |
 
 Each stdin stays open for the session. A CLI that no message has used for ten minutes is stopped; the next message starts a new process that resumes the same native session. Codex conversations with the same executable, environment and staged Skills share one app server, routed by thread; it stops with its last conversation. OpenCode keeps a server per conversation because its MCP servers, and so OhMyGame's tools, are registered for the whole instance. After **Stop**, once Claude Code or Codex has reported that the turn ended, the next message continues the same session and tells it the turn was stopped. A forced stop still requires a history handoff, as does every OpenCode stop. Native queue prioritization means
 **Next**: after the current turn, before ordinary follow-ups. Mid-turn native
@@ -628,24 +628,24 @@ back to the defaults. Credentials remain in the CLI's own store.
 The person's own [agent instructions](runtime.md#agent-instructions) reach a
 coding agent with OhMyGame's, after them.
 
-| Route                                                     | Purpose                                                                |
-| --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `GET /agent-runtimes`                                     | Status of every agent; `?recheck=1` probes again                       |
-| `PATCH /agent-runtimes/:id`                               | `enabled`, `autoContinue`, `identifyAsOhMyGame` (Claude Code), `permissionMode`, `binaryPath` |
-| `POST /agent-runtimes/:id/recheck`                        | Probe one agent again                                                  |
-| `GET /agent-runtimes/:id/profiles`, `POST /agent-runtimes/:id/profiles` | List or add Claude Code/Codex account configurations |
-| `PATCH /agent-runtimes/:id/profiles/:profileId` | Rename an account, or point an imported one at another directory |
-| `POST /agent-runtimes/:id/profiles/:profileId/move` | Move an account up or down; System default stays first |
-| `GET /agent-runtimes/:id/profiles/:profileId/directory` | The directory the desktop app opens for an account |
-| `DELETE /agent-runtimes/:id/profiles/:profileId` | Remove an account; managed files are deleted, imported files kept |
-| `PUT /projects/:p/conversations/:c/account-profile` | Select an account for the conversation |
-| `POST /agent-runtimes/:id/login`                          | Start the CLI's sign-in; returns a browser URL or a command            |
-| `PUT /projects/:p/conversations/:c/reasoning`             | Select a native effort/variant string                                  |
-| `PUT /models/default`, `POST /projects/:p/conversations`  | Take `nativeReasoningLevel` for a native model, never `reasoningLevel` |
-| `GET /settings/questions`, `PUT /settings/questions` | Automatic recommendation delay: `delaySeconds` is 0, 60, 180 or 300 |
-| `POST /projects/:p/conversations/:c/questionnaire` | Answer or skip questions; multi-select answers carry explicit `values` |
-| `POST /projects/:p/conversations/:c/questionnaire/:requestId/hold` | Cancel a question's automatic deadline on manual interaction |
-| `POST /projects/:p/conversations/:c/approvals/:requestId` | Answer an approval request: `allow`, `allow-always` or `deny`          |
+| Route                                                                   | Purpose                                                                                       |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `GET /agent-runtimes`                                                   | Status of every agent; `?recheck=1` probes again                                              |
+| `PATCH /agent-runtimes/:id`                                             | `enabled`, `autoContinue`, `identifyAsOhMyGame` (Claude Code), `permissionMode`, `binaryPath` |
+| `POST /agent-runtimes/:id/recheck`                                      | Probe one agent again                                                                         |
+| `GET /agent-runtimes/:id/profiles`, `POST /agent-runtimes/:id/profiles` | List or add Claude Code/Codex account configurations                                          |
+| `PATCH /agent-runtimes/:id/profiles/:profileId`                         | Rename an account, or point an imported one at another directory                              |
+| `POST /agent-runtimes/:id/profiles/:profileId/move`                     | Move an account up or down; System default stays first                                        |
+| `GET /agent-runtimes/:id/profiles/:profileId/directory`                 | The directory the desktop app opens for an account                                            |
+| `DELETE /agent-runtimes/:id/profiles/:profileId`                        | Remove an account; managed files are deleted, imported files kept                             |
+| `PUT /projects/:p/conversations/:c/account-profile`                     | Select an account for the conversation                                                        |
+| `POST /agent-runtimes/:id/login`                                        | Start the CLI's sign-in; returns a browser URL or a command                                   |
+| `PUT /projects/:p/conversations/:c/reasoning`                           | Select a native effort/variant string                                                         |
+| `PUT /models/default`, `POST /projects/:p/conversations`                | Take `nativeReasoningLevel` for a native model, never `reasoningLevel`                        |
+| `GET /settings/questions`, `PUT /settings/questions`                    | Automatic recommendation delay: `delaySeconds` is 0, 60, 180 or 300                           |
+| `POST /projects/:p/conversations/:c/questionnaire`                      | Answer or skip questions; multi-select answers carry explicit `values`                        |
+| `POST /projects/:p/conversations/:c/questionnaire/:requestId/hold`      | Cancel a question's automatic deadline on manual interaction                                  |
+| `POST /projects/:p/conversations/:c/approvals/:requestId`               | Answer an approval request: `allow`, `allow-always` or `deny`                                 |
 
 Status and models are probed only when asked for and cached by executable
 signature. Conversation model discovery does not start disabled CLIs; the

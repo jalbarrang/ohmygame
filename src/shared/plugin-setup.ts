@@ -29,7 +29,12 @@ export function draftPlugin(setupId: string): string {
 /** The workspace a draft's plugin id names, or undefined for any other plugin. */
 export function draftSetupId(plugin: string): string | undefined {
   const [publisher, id, ...rest] = plugin.split("/");
-  return publisher === DRAFT_PLUGIN_PUBLISHER && id && !rest.length && SETUP_ID.test(id) ? id : undefined;
+  return publisher === DRAFT_PLUGIN_PUBLISHER &&
+    id &&
+    !rest.length &&
+    SETUP_ID.test(id)
+    ? id
+    : undefined;
 }
 
 export interface PluginSetupSummary {

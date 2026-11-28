@@ -1,4 +1,8 @@
-import { PERSONAL_PUBLISHER, PLUGIN_HOST_API_VERSION, PLUGIN_MANIFEST_SCHEMA_URL } from "./plugin-manifest.js";
+import {
+  PERSONAL_PUBLISHER,
+  PLUGIN_HOST_API_VERSION,
+  PLUGIN_MANIFEST_SCHEMA_URL,
+} from "./plugin-manifest.js";
 
 // The files of a new plugin package, for `npm create ohmygame-plugin` and the
 // package the Plugin Builder exports: the manifest, a package.json whose
@@ -6,7 +10,13 @@ import { PERSONAL_PUBLISHER, PLUGIN_HOST_API_VERSION, PLUGIN_MANIFEST_SCHEMA_URL
 // that attaches the package to a GitHub release, plus a small working example
 // of each part.
 
-export const PLUGIN_TEMPLATE_PARTS = ["skills", "panel", "native", "mcp", "projectType"] as const;
+export const PLUGIN_TEMPLATE_PARTS = [
+  "skills",
+  "panel",
+  "native",
+  "mcp",
+  "projectType",
+] as const;
 export type PluginTemplatePart = (typeof PLUGIN_TEMPLATE_PARTS)[number];
 
 export interface PluginTemplateOptions {
@@ -22,10 +32,15 @@ export interface PluginTemplateOptions {
 const ID_PART = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Why the publisher or name can't be used, or undefined. */
-export function pluginTemplateIssue(options: Pick<PluginTemplateOptions, "publisher" | "name">): string | undefined {
-  if (!ID_PART.test(options.publisher)) return `${options.publisher} isn't a publisher: use lowercase letters, digits and hyphens, as in your GitHub name, lowercased`;
-  if (options.publisher === PERSONAL_PUBLISHER) return `The publisher ${options.publisher} is kept for OhMyGame; use your GitHub name, lowercased`;
-  if (!ID_PART.test(options.name)) return `${options.name} isn't a plugin name: use lowercase letters, digits and hyphens`;
+export function pluginTemplateIssue(
+  options: Pick<PluginTemplateOptions, "publisher" | "name">,
+): string | undefined {
+  if (!ID_PART.test(options.publisher))
+    return `${options.publisher} isn't a publisher: use lowercase letters, digits and hyphens, as in your GitHub name, lowercased`;
+  if (options.publisher === PERSONAL_PUBLISHER)
+    return `The publisher ${options.publisher} is kept for OhMyGame; use your GitHub name, lowercased`;
+  if (!ID_PART.test(options.name))
+    return `${options.name} isn't a plugin name: use lowercase letters, digits and hyphens`;
   return undefined;
 }
 
@@ -33,12 +48,16 @@ const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#5b6cff"/><path d="M8 12h8M12 8v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>\n`;
 
 /** The new package's files by path, `/`-separated. */
-export function pluginTemplate(options: PluginTemplateOptions): Record<string, string> {
+export function pluginTemplate(
+  options: PluginTemplateOptions,
+): Record<string, string> {
   const issue = pluginTemplateIssue(options);
   if (issue) throw new Error(issue);
   const files = pluginPackageFiles(options);
   // npm publishes the plugin's own folders.
-  const published = [...new Set(Object.keys(files).map((file) => file.split("/")[0]))];
+  const published = [
+    ...new Set(Object.keys(files).map((file) => file.split("/")[0])),
+  ];
   return { ...files, ...pluginPublishingFiles(options, "0.1.0", published) };
 }
 
@@ -46,11 +65,16 @@ export function pluginTemplate(options: PluginTemplateOptions): Record<string, s
  * The plugin's own files, without what npm needs to publish it. The
  * plugin-creator Skill shows them as examples, with any publisher.
  */
-export function pluginPackageFiles(options: PluginTemplateOptions): Record<string, string> {
+export function pluginPackageFiles(
+  options: PluginTemplateOptions,
+): Record<string, string> {
   const parts = new Set(options.parts);
   const id = `${options.publisher}/${options.name}`;
   const files: Record<string, string> = {};
-  const strings: Record<string, string> = { "plugin.name": options.displayName, "plugin.description": options.description };
+  const strings: Record<string, string> = {
+    "plugin.name": options.displayName,
+    "plugin.description": options.description,
+  };
   const capabilities: Record<string, unknown> = {};
   const contributes: Record<string, unknown> = {};
   const commands: unknown[] = [];
@@ -70,10 +94,23 @@ long details in files beside this one and say when to read them.
   }
 
   if (parts.has("panel")) {
-    contributes.panels = [{ id: "main", title: "%panel.title%", icon: "./assets/icon.svg", area: "right", entry: "./panel/index.html" }];
+    contributes.panels = [
+      {
+        id: "main",
+        title: "%panel.title%",
+        icon: "./assets/icon.svg",
+        area: "right",
+        entry: "./panel/index.html",
+      },
+    ];
     strings["panel.title"] = options.displayName;
     strings["command.open"] = `Open ${options.displayName}`;
-    commands.push({ id: "open", title: "%command.open%", run: { openPanel: "main" }, slots: [{ slot: "project.menu" }] });
+    commands.push({
+      id: "open",
+      title: "%command.open%",
+      run: { openPanel: "main" },
+      slots: [{ slot: "project.menu" }],
+    });
     files["panel/index.html"] = `<!doctype html>
 <html lang="en">
   <head>
@@ -93,7 +130,8 @@ ${parts.has("native") ? `        <omg-command-button command="hello" variant="pr
   </body>
 </html>
 `;
-    files["panel/main.js"] = `// The page's own behaviour. The components connect themselves; this asks the
+    files["panel/main.js"] =
+      `// The page's own behaviour. The components connect themselves; this asks the
 // app about the project. Pages can't load scripts from other sites.
 import { connect } from "/_ohmygame/plugin-ui.js";
 
@@ -105,11 +143,26 @@ document.getElementById("project").textContent = \`\${project.name} (\${project.
 
   if (parts.has("native")) {
     capabilities.native = true;
-    contributes.tools = [{ name: "hello", description: `Says hello from ${options.displayName}. Replace it with what the plugin does.`, input: "./tools/hello.input.json" }];
+    contributes.tools = [
+      {
+        name: "hello",
+        description: `Says hello from ${options.displayName}. Replace it with what the plugin does.`,
+        input: "./tools/hello.input.json",
+      },
+    ];
     strings["command.hello"] = "Say hello";
-    commands.push({ id: "hello", title: "%command.hello%", run: { native: "hello", changesFiles: false } });
-    files["tools/hello.input.json"] = json({ type: "object", properties: { name: { type: "string", description: "Who to greet" } }, additionalProperties: false });
-    files["native/index.mjs"] = `// Runs in OhMyGame's extension host, a Node process for each project. Only
+    commands.push({
+      id: "hello",
+      title: "%command.hello%",
+      run: { native: "hello", changesFiles: false },
+    });
+    files["tools/hello.input.json"] = json({
+      type: "object",
+      properties: { name: { type: "string", description: "Who to greet" } },
+      additionalProperties: false,
+    });
+    files["native/index.mjs"] =
+      `// Runs in OhMyGame's extension host, a Node process for each project. Only
 // the tools and commands the manifest declares can be registered.
 export function activate(context) {
   context.registerTool("hello", async (input, options) => {
@@ -123,13 +176,30 @@ export function activate(context) {
 
   if (parts.has("mcp")) {
     capabilities.processes = ["node"];
-    contributes.mcpServers = [{ id: "server", title: "%mcp.title%", command: "node", args: ["./mcp/server.mjs"], tools: ["echo"] }];
+    contributes.mcpServers = [
+      {
+        id: "server",
+        title: "%mcp.title%",
+        command: "node",
+        args: ["./mcp/server.mjs"],
+        tools: ["echo"],
+      },
+    ];
     strings["mcp.title"] = options.displayName;
     files["mcp/server.mjs"] = MCP_SERVER;
   }
 
   if (parts.has("projectType")) {
-    contributes.projectTypes = [{ id: "game", title: "%type.title%", description: "%type.description%", icon: "./assets/icon.svg", template: "./template", preview: "web" }];
+    contributes.projectTypes = [
+      {
+        id: "game",
+        title: "%type.title%",
+        description: "%type.description%",
+        icon: "./assets/icon.svg",
+        template: "./template",
+        preview: "web",
+      },
+    ];
     strings["type.title"] = options.displayName;
     strings["type.description"] = options.description;
     files["template/index.html"] = `<!doctype html>
@@ -164,7 +234,9 @@ context.fillRect(0, 0, canvas.width, canvas.height);
     description: "%plugin.description%",
     icon: "./assets/icon.svg",
     ...(parts.has("panel") ? { ui: { major: 1 } } : {}),
-    ...(capabilities.native ? { entrypoints: { native: "./native/index.mjs" } } : {}),
+    ...(capabilities.native
+      ? { entrypoints: { native: "./native/index.mjs" } }
+      : {}),
     ...(Object.keys(capabilities).length ? { capabilities } : {}),
     contributes,
   });
@@ -176,7 +248,11 @@ context.fillRect(0, 0, canvas.width, canvas.height);
 }
 
 /** What a package needs to be released beside the plugin: package.json, a README, a workflow and .gitignore. */
-export function pluginPublishingFiles(options: Omit<PluginTemplateOptions, "parts">, version: string, published: readonly string[]): Record<string, string> {
+export function pluginPublishingFiles(
+  options: Omit<PluginTemplateOptions, "parts">,
+  version: string,
+  published: readonly string[],
+): Record<string, string> {
   return {
     "package.json": pluginPackageJson(options, version, published),
     "README.md": pluginReadme(options),
@@ -186,7 +262,11 @@ export function pluginPublishingFiles(options: Omit<PluginTemplateOptions, "part
 }
 
 /** The plugin's package.json: its name is the plugin id under the publisher's scope, its `files` what a release holds. */
-export function pluginPackageJson(options: Pick<PluginTemplateOptions, "publisher" | "name" | "description">, version: string, files: readonly string[]): string {
+export function pluginPackageJson(
+  options: Pick<PluginTemplateOptions, "publisher" | "name" | "description">,
+  version: string,
+  files: readonly string[],
+): string {
   return json({
     name: `@${options.publisher}/${options.name}`,
     version,
@@ -198,7 +278,12 @@ export function pluginPackageJson(options: Pick<PluginTemplateOptions, "publishe
   });
 }
 
-export function pluginReadme(options: Pick<PluginTemplateOptions, "publisher" | "name" | "displayName" | "description">): string {
+export function pluginReadme(
+  options: Pick<
+    PluginTemplateOptions,
+    "publisher" | "name" | "displayName" | "description"
+  >,
+): string {
   const id = `${options.publisher}/${options.name}`;
   return `# ${options.displayName}
 
@@ -312,5 +397,9 @@ for await (const line of createInterface({ input: process.stdin })) {
 `;
 
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]!);
+  return text.replace(
+    /[&<>"]/g,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]!,
+  );
 }

@@ -50,7 +50,8 @@ export class PluginDevelopment {
       const folders = await this.sources.developmentFolders();
       for (const [id, watched] of this.#watched)
         if (folders.get(id) !== watched.folder) this.#stop(id);
-      for (const [id] of this.#errors) if (!folders.has(id)) this.#errors.delete(id);
+      for (const [id] of this.#errors)
+        if (!folders.has(id)) this.#errors.delete(id);
       for (const [id, folder] of folders) {
         if (!this.#watched.has(id)) this.#watch(id, folder);
         if (refresh) this.#schedule(id, 0);
@@ -81,18 +82,28 @@ export class PluginDevelopment {
     const watched: Watched = { folder };
     this.#watched.set(id, watched);
     try {
-      const watcher = watch(folder, { recursive: true, persistent: false }, (_event, name) => {
-        if (name !== null && IGNORED.test(String(name))) return;
-        this.#schedule(id);
-      });
+      const watcher = watch(
+        folder,
+        { recursive: true, persistent: false },
+        (_event, name) => {
+          if (name !== null && IGNORED.test(String(name))) return;
+          this.#schedule(id);
+        },
+      );
       watcher.on("error", () => {
         watcher.close();
         if (watched.watcher === watcher) watched.watcher = undefined;
-        void this.#fail(id, `OhMyGame stopped seeing changes in ${folder}. Add the folder again to keep developing it.`);
+        void this.#fail(
+          id,
+          `OhMyGame stopped seeing changes in ${folder}. Add the folder again to keep developing it.`,
+        );
       });
       watched.watcher = watcher;
     } catch {
-      void this.#fail(id, `There is no folder at ${folder} to develop from. The last copy added stays.`);
+      void this.#fail(
+        id,
+        `There is no folder at ${folder} to develop from. The last copy added stays.`,
+      );
     }
   }
 
@@ -133,7 +144,10 @@ export class PluginDevelopment {
       // Adding notified everyone already; a cleared error needs saying too.
       else if (hadError) await this.services.changed();
     } catch (cause) {
-      await this.#fail(id, cause instanceof Error ? cause.message : String(cause));
+      await this.#fail(
+        id,
+        cause instanceof Error ? cause.message : String(cause),
+      );
     }
   }
 

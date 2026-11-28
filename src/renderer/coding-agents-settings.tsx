@@ -32,8 +32,22 @@ import {
 import { PROVIDER_ICONS } from "./provider-icons.js";
 import { CommandText } from "./command-text.js";
 import { ExternalLinkFallback, useExternalLink } from "./external-link.js";
-import { Badge, Button, Dialog, Field, IconButton, Input, RadioGroup, Switch } from "./ui/index.js";
-import { SettingsDetailHead, SettingsGroup, SettingsNote, SettingsRow } from "./settings-parts.js";
+import {
+  Badge,
+  Button,
+  Dialog,
+  Field,
+  IconButton,
+  Input,
+  RadioGroup,
+  Switch,
+} from "./ui/index.js";
+import {
+  SettingsDetailHead,
+  SettingsGroup,
+  SettingsNote,
+  SettingsRow,
+} from "./settings-parts.js";
 import { AgentUsageDetails, AgentUsageInline } from "./agent-usage.js";
 import { t } from "./i18n.js";
 import { AgentAccountProfiles } from "./agent-account-profiles.js";
@@ -71,7 +85,9 @@ const PERMISSION_MODE_KEYS: Record<
 };
 
 /** Agents from plugins ask as their own rules say, or are allowed everything. */
-const PLUGIN_PERMISSION_MODE_KEYS: Partial<Record<AgentPermissionMode, PermissionModeKey>> = {
+const PLUGIN_PERMISSION_MODE_KEYS: Partial<
+  Record<AgentPermissionMode, PermissionModeKey>
+> = {
   default: "pluginRules",
   allow: "pluginAllow",
 };
@@ -85,7 +101,9 @@ function permissionOptions(
   return agentPermissionModes(agent.id).map((value) => ({
     value,
     label: t(`codingAgents.permissionMode.${keys[value]!}`),
-    description: t(`codingAgents.permissionModeHint.${keys[value]!}`, { name: agent.name }),
+    description: t(`codingAgents.permissionModeHint.${keys[value]!}`, {
+      name: agent.name,
+    }),
   }));
 }
 
@@ -174,7 +192,16 @@ export function CodingAgentsGroup({
           {t("codingAgents.checking")}
         </div>
       ) : null}
-      {turningOn ? <PluginAgentTurnOn agent={turningOn} onClose={() => setTurningOn(undefined)} onConfirm={() => { setTurningOn(undefined); void toggle(turningOn, true); }} /> : null}
+      {turningOn ? (
+        <PluginAgentTurnOn
+          agent={turningOn}
+          onClose={() => setTurningOn(undefined)}
+          onConfirm={() => {
+            setTurningOn(undefined);
+            void toggle(turningOn, true);
+          }}
+        />
+      ) : null}
       {(agents ?? []).map((agent) => {
         const action = agent.installed
           ? t("codingAgents.manage", { name: agent.name })
@@ -191,8 +218,14 @@ export function CodingAgentsGroup({
                   <Badge tone="outline">{t("agents.default")}</Badge>
                 ) : null}
                 {agent.installed && olderThanTested(agent) ? (
-                  <span title={t("codingAgents.updateAvailableHint", { version: agent.testedVersion })}>
-                    <Badge tone="outline">{t("codingAgents.updateAvailable")}</Badge>
+                  <span
+                    title={t("codingAgents.updateAvailableHint", {
+                      version: agent.testedVersion,
+                    })}
+                  >
+                    <Badge tone="outline">
+                      {t("codingAgents.updateAvailable")}
+                    </Badge>
                   </span>
                 ) : null}
               </>
@@ -214,11 +247,19 @@ export function CodingAgentsGroup({
                 }}
               />
             ) : (
-              <Button size="sm" icon={<ExternalLink size="sm" />} onClick={() => onOpen(agent.id)}>
+              <Button
+                size="sm"
+                icon={<ExternalLink size="sm" />}
+                onClick={() => onOpen(agent.id)}
+              >
                 {t("codingAgents.installGuide")}
               </Button>
             )}
-            <IconButton size="sm" label={action} onClick={() => onOpen(agent.id)}>
+            <IconButton
+              size="sm"
+              label={action}
+              onClick={() => onOpen(agent.id)}
+            >
               <ChevronRight size="md" />
             </IconButton>
           </SettingsRow>
@@ -231,7 +272,12 @@ export function CodingAgentsGroup({
           title={t("codingAgents.more")}
           description={t("codingAgents.moreHint")}
         >
-          <Button size="sm" onClick={() => { window.location.hash = pluginsTabHash("discover"); }}>
+          <Button
+            size="sm"
+            onClick={() => {
+              window.location.hash = pluginsTabHash("discover");
+            }}
+          >
             {t("codingAgents.browsePlugins")}
           </Button>
         </SettingsRow>
@@ -318,7 +364,12 @@ export function CodingAgentDetail({
   if (!agent) {
     return (
       <>
-        <SettingsDetailHead mark={<AgentMark id={id} />} title={t("settings.nav.agents")} onBack={onBack} backLabel={back} />
+        <SettingsDetailHead
+          mark={<AgentMark id={id} />}
+          title={t("settings.nav.agents")}
+          onBack={onBack}
+          backLabel={back}
+        />
         {error ? (
           <SettingsNote tone="danger">{error}</SettingsNote>
         ) : (
@@ -333,7 +384,16 @@ export function CodingAgentDetail({
   const problems = agent.diagnostics;
   return (
     <div className="settings-form coding-agent-detail">
-      {turningOn ? <PluginAgentTurnOn agent={agent} onClose={() => setTurningOn(false)} onConfirm={() => { setTurningOn(false); void update({ enabled: true }); }} /> : null}
+      {turningOn ? (
+        <PluginAgentTurnOn
+          agent={agent}
+          onClose={() => setTurningOn(false)}
+          onConfirm={() => {
+            setTurningOn(false);
+            void update({ enabled: true });
+          }}
+        />
+      ) : null}
       <SettingsDetailHead
         mark={<AgentMark id={agent.id} iconRevision={agent.iconRevision} />}
         title={agent.name}
@@ -356,7 +416,11 @@ export function CodingAgentDetail({
       <SettingsGroup title={t("codingAgents.status")}>
         <SettingsRow
           title={t("settings.agents.version")}
-          description={agent.version ? `v${agent.version}` : t("codingAgents.versionUnknown")}
+          description={
+            agent.version
+              ? `v${agent.version}`
+              : t("codingAgents.versionUnknown")
+          }
         >
           <IconButton
             size="sm"
@@ -364,35 +428,80 @@ export function CodingAgentDetail({
             disabled={busy !== undefined}
             onClick={() => void recheck()}
           >
-            <RefreshCw size="sm" className={busy === "recheck" ? "spin" : undefined} />
+            <RefreshCw
+              size="sm"
+              className={busy === "recheck" ? "spin" : undefined}
+            />
           </IconButton>
         </SettingsRow>
         {agent.installed && agent.id === "opencode-cli" ? (
-          <SettingsRow title={t("codingAgents.account")} description={t("codingAgents.openCodeAccounts")} />
+          <SettingsRow
+            title={t("codingAgents.account")}
+            description={t("codingAgents.openCodeAccounts")}
+          />
         ) : null}
         {agent.plugin ? (
-          <SettingsRow title={t("codingAgents.plugin")} description={t("codingAgents.pluginHint", { name: agent.name })}>
-            <Button size="sm" onClick={() => { window.location.hash = pluginHash(agent.plugin); }}>
+          <SettingsRow
+            title={t("codingAgents.plugin")}
+            description={t("codingAgents.pluginHint", { name: agent.name })}
+          >
+            <Button
+              size="sm"
+              onClick={() => {
+                window.location.hash = pluginHash(agent.plugin);
+              }}
+            >
               {t("providers.plugin.open")}
             </Button>
           </SettingsRow>
         ) : null}
         {agent.launch ? (
-          <SettingsRow title={t("codingAgents.launch")} description={<code className="coding-agent-launch">{agent.launch}</code>} />
+          <SettingsRow
+            title={t("codingAgents.launch")}
+            description={
+              <code className="coding-agent-launch">{agent.launch}</code>
+            }
+          />
         ) : null}
         {problems.length ? (
-          <div className="settings-pad settings-form" aria-label={t("codingAgents.diagnostics")} role="group">
+          <div
+            className="settings-pad settings-form"
+            aria-label={t("codingAgents.diagnostics")}
+            role="group"
+          >
             {problems.map((diagnostic) => (
-              <Diagnostic key={diagnostic.code} agent={agent} diagnostic={diagnostic} />
+              <Diagnostic
+                key={diagnostic.code}
+                agent={agent}
+                diagnostic={diagnostic}
+              />
             ))}
           </div>
         ) : null}
       </SettingsGroup>
-      {isAccountRuntimeId(agent.id) ? <AgentAccountProfiles key={agent.id} runtime={agent.id} defaultProfileId={agent.defaultProfileId ?? "system"} onDefault={(defaultProfileId) => update({ defaultProfileId })} onLogin={signIn} onChanged={async () => {
-        setAgent((await listAgentRuntimes()).find((item) => item.id === id));
-        notifyAgentModelsChanged();
-      }} disabled={busy !== undefined} /> : null}
-      {login ? <LoginHint login={login} onOpen={link.open} failed={link.failedUrl === login.url} /> : null}
+      {isAccountRuntimeId(agent.id) ? (
+        <AgentAccountProfiles
+          key={agent.id}
+          runtime={agent.id}
+          defaultProfileId={agent.defaultProfileId ?? "system"}
+          onDefault={(defaultProfileId) => update({ defaultProfileId })}
+          onLogin={signIn}
+          onChanged={async () => {
+            setAgent(
+              (await listAgentRuntimes()).find((item) => item.id === id),
+            );
+            notifyAgentModelsChanged();
+          }}
+          disabled={busy !== undefined}
+        />
+      ) : null}
+      {login ? (
+        <LoginHint
+          login={login}
+          onOpen={link.open}
+          failed={link.failedUrl === login.url}
+        />
+      ) : null}
       <ExternalLinkFallback url={link.failedUrl} />
       {agent.installed && agent.id !== "opencode-cli" && !agent.plugin ? (
         // OpenCode bills each model provider; its account has no quota of its own.
@@ -401,12 +510,21 @@ export function CodingAgentDetail({
             {agent.limits?.length ? (
               <AgentUsageDetails limits={agent.limits} />
             ) : (
-              <p className="settings-muted">{t("agentUsage.empty", { name: agent.name })}</p>
+              <p className="settings-muted">
+                {t("agentUsage.empty", { name: agent.name })}
+              </p>
             )}
           </div>
         </SettingsGroup>
       ) : null}
-      <SettingsGroup title={t("codingAgents.configuration")} description={agent.installed ? t("codingAgents.cliConfigHint", { name: agent.name }) : undefined}>
+      <SettingsGroup
+        title={t("codingAgents.configuration")}
+        description={
+          agent.installed
+            ? t("codingAgents.cliConfigHint", { name: agent.name })
+            : undefined
+        }
+      >
         {agent.installed ? (
           <div className="settings-pad settings-form">
             <RadioGroup
@@ -416,20 +534,42 @@ export function CodingAgentDetail({
               options={permissionOptions(agent)}
             />
             {agent.permissionMode === fullAccessPermissionMode(agent.id) ? (
-              <SettingsNote role="status">{t("settings.agents.permissionFullNote")}</SettingsNote>
+              <SettingsNote role="status">
+                {t("settings.agents.permissionFullNote")}
+              </SettingsNote>
             ) : null}
-            <p className="settings-muted">{t("codingAgents.permissionModesHint", { name: agent.name })}</p>
+            <p className="settings-muted">
+              {t("codingAgents.permissionModesHint", { name: agent.name })}
+            </p>
           </div>
         ) : null}
         {agent.installed && !agent.plugin ? (
           // Agents from plugins report no usage limits to wait for.
-          <SettingsRow title={t("codingAgents.autoContinue")} description={t("codingAgents.autoContinueHint", { name: agent.name })}>
-            <Switch label={t("codingAgents.autoContinue")} checked={agent.autoContinue} onChange={(autoContinue) => void update({ autoContinue })} />
+          <SettingsRow
+            title={t("codingAgents.autoContinue")}
+            description={t("codingAgents.autoContinueHint", {
+              name: agent.name,
+            })}
+          >
+            <Switch
+              label={t("codingAgents.autoContinue")}
+              checked={agent.autoContinue}
+              onChange={(autoContinue) => void update({ autoContinue })}
+            />
           </SettingsRow>
         ) : null}
         {agent.installed && agent.identifyAsOhMyGame !== undefined ? (
-          <SettingsRow title={t("codingAgents.identifyAsOhMyGame")} description={t("codingAgents.identifyAsOhMyGameHint")}>
-            <Switch label={t("codingAgents.identifyAsOhMyGame")} checked={agent.identifyAsOhMyGame} onChange={(identifyAsOhMyGame) => void update({ identifyAsOhMyGame })} />
+          <SettingsRow
+            title={t("codingAgents.identifyAsOhMyGame")}
+            description={t("codingAgents.identifyAsOhMyGameHint")}
+          >
+            <Switch
+              label={t("codingAgents.identifyAsOhMyGame")}
+              checked={agent.identifyAsOhMyGame}
+              onChange={(identifyAsOhMyGame) =>
+                void update({ identifyAsOhMyGame })
+              }
+            />
           </SettingsRow>
         ) : null}
         <form className="settings-pad" onSubmit={savePath}>
@@ -461,7 +601,10 @@ export function CodingAgentDetail({
                 />
                 <Button
                   type="submit"
-                  disabled={busy !== undefined || binaryPath.trim() === (agent.configuredBinaryPath ?? "")}
+                  disabled={
+                    busy !== undefined ||
+                    binaryPath.trim() === (agent.configuredBinaryPath ?? "")
+                  }
                 >
                   {t("common.save")}
                 </Button>
@@ -476,25 +619,47 @@ export function CodingAgentDetail({
 }
 
 /** Turning on a plugin's agent starts what the plugin wrote, so the person reads it first. */
-function PluginAgentTurnOn({ agent, onClose, onConfirm }: { agent: AgentRuntimeStatus; onClose: () => void; onConfirm: () => void }) {
+function PluginAgentTurnOn({
+  agent,
+  onClose,
+  onConfirm,
+}: {
+  agent: AgentRuntimeStatus;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
   return (
     <Dialog
       open
       size="sm"
       onClose={onClose}
       title={t("codingAgents.turnOnTitle", { name: agent.name })}
-      description={t("codingAgents.turnOnDescription", { plugin: agent.plugin ?? "" })}
-      footer={<>
-        <Button onClick={onClose}>{t("common.cancel")}</Button>
-        <Button variant="primary" onClick={onConfirm}>{t("codingAgents.turnOn")}</Button>
-      </>}
+      description={t("codingAgents.turnOnDescription", {
+        plugin: agent.plugin ?? "",
+      })}
+      footer={
+        <>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
+          <Button variant="primary" onClick={onConfirm}>
+            {t("codingAgents.turnOn")}
+          </Button>
+        </>
+      }
     >
       <code className="coding-agent-launch">{agent.launch}</code>
     </Dialog>
   );
 }
 
-function LoginHint({ login, onOpen, failed }: { login: { url?: string; command?: string }; onOpen: (url: string) => Promise<void>; failed: boolean }) {
+function LoginHint({
+  login,
+  onOpen,
+  failed,
+}: {
+  login: { url?: string; command?: string };
+  onOpen: (url: string) => Promise<void>;
+  failed: boolean;
+}) {
   // A sign-in page that could not open is offered to copy instead.
   if (login.url && failed) return null;
   if (login.url) {
@@ -566,13 +731,28 @@ function Diagnostic({
 }
 
 /** An agent's logo: built in, the plugin's own, or a terminal. `iconRevision` is set when its plugin brings one. */
-export function AgentMark({ id, iconRevision }: { id: AgentRuntimeId; iconRevision?: string }) {
+export function AgentMark({
+  id,
+  iconRevision,
+}: {
+  id: AgentRuntimeId;
+  iconRevision?: string;
+}) {
   const pluginIcon = usePluginIcon(iconRevision ? id : undefined, iconRevision);
-  const icon = PROVIDER_ICONS[id] ?? (pluginIcon ? { src: pluginIcon, tone: "color" as const } : undefined);
+  const icon =
+    PROVIDER_ICONS[id] ??
+    (pluginIcon ? { src: pluginIcon, tone: "color" as const } : undefined);
   return (
-    <span className={`settings-mark${icon ? ` is-${icon.tone}` : ""}`} aria-hidden="true">
+    <span
+      className={`settings-mark${icon ? ` is-${icon.tone}` : ""}`}
+      aria-hidden="true"
+    >
       {/* A plugin's icon loading keeps the space empty, rather than flashing the terminal. */}
-      {icon ? <img src={icon.src} alt="" /> : pluginIcon === undefined ? null : <Terminal size="md" />}
+      {icon ? (
+        <img src={icon.src} alt="" />
+      ) : pluginIcon === undefined ? null : (
+        <Terminal size="md" />
+      )}
     </span>
   );
 }
@@ -580,12 +760,16 @@ export function AgentMark({ id, iconRevision }: { id: AgentRuntimeId; iconRevisi
 /** An installed CLI older than the version OhMyGame was tested with can be updated. */
 function olderThanTested(agent: AgentRuntimeStatus): boolean {
   if (!agent.version || !agent.testedVersion) return false;
-  const parse = (version: string) => (/^v?(\d+)\.(\d+)\.(\d+)/.exec(version.trim()) ?? []).slice(1, 4).map(Number);
+  const parse = (version: string) =>
+    (/^v?(\d+)\.(\d+)\.(\d+)/.exec(version.trim()) ?? [])
+      .slice(1, 4)
+      .map(Number);
   const installed = parse(agent.version);
   const tested = parse(agent.testedVersion);
   if (installed.length < 3 || tested.length < 3) return false;
   for (let index = 0; index < 3; index += 1) {
-    if (installed[index]! !== tested[index]!) return installed[index]! < tested[index]!;
+    if (installed[index]! !== tested[index]!)
+      return installed[index]! < tested[index]!;
   }
   return false;
 }

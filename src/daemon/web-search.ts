@@ -365,9 +365,13 @@ export function parseMcpSearchResponse(body: string): string | undefined {
 function parseMcpResult(body: string): Record<string, unknown> | undefined {
   const direct = parseMcpPayload(body.trim());
   if (direct) return direct;
-  const events = body.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n\n");
+  const events = body
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n\n");
   for (const event of events) {
-    const payload = event.split("\n")
+    const payload = event
+      .split("\n")
       .filter((line) => line.startsWith("data:"))
       .map((line) => line.slice(5).replace(/^ /, ""))
       .join("\n");

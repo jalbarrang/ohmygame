@@ -90,7 +90,9 @@ export class ActivityLog {
             ...this.#duration(event),
             error: truncate(event.data.error),
             ...(event.data.code ? { code: event.data.code } : {}),
-            ...(event.data.diagnostics ? { diagnostics: event.data.diagnostics } : {}),
+            ...(event.data.diagnostics
+              ? { diagnostics: event.data.diagnostics }
+              : {}),
           },
           "Agent turn failed",
         );

@@ -1,4 +1,11 @@
-import { lstat, mkdir, readdir, rename, rmdir, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  readdir,
+  rename,
+  rmdir,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import {
   AGENT_ATTACHMENTS_DIRECTORY,
@@ -28,26 +35,45 @@ const LEGACY_MOVES: ReadonlyArray<readonly [string, string]> = [
  * is. Nothing is overwritten, and nothing is followed through a symbolic link.
  * Safe to run on every load.
  */
-export async function migrateProjectLayout(workspacePath: string): Promise<void> {
+export async function migrateProjectLayout(
+  workspacePath: string,
+): Promise<void> {
   const dataDirectory = path.join(workspacePath, PROJECT_DATA_DIRECTORY);
-  const legacy = await exists(path.join(workspacePath, LEGACY_DATA_DIRECTORY))
-    || await exists(path.join(dataDirectory, "thumbnails"))
-    || await exists(path.join(dataDirectory, "story-runtime"));
+  const legacy =
+    (await exists(path.join(workspacePath, LEGACY_DATA_DIRECTORY))) ||
+    (await exists(path.join(dataDirectory, "thumbnails"))) ||
+    (await exists(path.join(dataDirectory, "story-runtime")));
   if (legacy) {
-    if (!(await ensureRealDirectory(dataDirectory)) || !(await ensureRealDirectory(path.join(workspacePath, PROJECT_LOCAL_DIRECTORY)))) return;
+    if (
+      !(await ensureRealDirectory(dataDirectory)) ||
+      !(await ensureRealDirectory(
+        path.join(workspacePath, PROJECT_LOCAL_DIRECTORY),
+      ))
+    )
+      return;
     // `.data/` behind a symbolic link is someone else's folder: nothing in it is moved.
     const legacyData = await realFolders(workspacePath, LEGACY_DATA_DIRECTORY);
     for (const [from, to] of LEGACY_MOVES) {
-      if (legacyData || !from.startsWith(`${LEGACY_DATA_DIRECTORY}/`)) await moveDirectory(path.join(workspacePath, from), path.join(workspacePath, to));
+      if (legacyData || !from.startsWith(`${LEGACY_DATA_DIRECTORY}/`))
+        await moveDirectory(
+          path.join(workspacePath, from),
+          path.join(workspacePath, to),
+        );
     }
     if (legacyData) {
       await migrateLegacyAssetMetadata(workspacePath);
-      await rmdir(path.join(workspacePath, LEGACY_DATA_DIRECTORY)).catch(() => {});
+      await rmdir(path.join(workspacePath, LEGACY_DATA_DIRECTORY)).catch(
+        () => {},
+      );
     }
   }
   const data = await lstat(dataDirectory).catch(() => undefined);
   if (!data?.isDirectory()) return;
-  await writeFile(path.join(dataDirectory, ".gitignore"), PROJECT_DATA_GITIGNORE, { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
+  await writeFile(
+    path.join(dataDirectory, ".gitignore"),
+    PROJECT_DATA_GITIGNORE,
+    { flag: "wx" },
+  ).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "EEXIST") throw error;
   });
 }
@@ -57,7 +83,10 @@ export async function migrateProjectLayout(workspacePath: string): Promise<void>
  * there is a folder of its own rather than a symbolic link, so removing or
  * reading what is below it stays in the workspace.
  */
-export async function realFolders(workspacePath: string, relative: string): Promise<boolean> {
+export async function realFolders(
+  workspacePath: string,
+  relative: string,
+): Promise<boolean> {
   let folder = workspacePath;
   for (const segment of relative.split("/")) {
     folder = path.join(folder, segment);
@@ -95,5 +124,8 @@ async function ensureRealDirectory(directory: string): Promise<boolean> {
 }
 
 async function exists(target: string): Promise<boolean> {
-  return lstat(target).then(() => true, () => false);
+  return lstat(target).then(
+    () => true,
+    () => false,
+  );
 }

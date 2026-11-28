@@ -4,7 +4,10 @@ import { rename, rm } from "node:fs/promises";
 // Shared by the scripts that prepare pinned third-party content under .runtime/.
 
 /** Swaps a freshly prepared directory into place, restoring the old one on failure. */
-export async function replaceDirectory(source: string, destination: string): Promise<void> {
+export async function replaceDirectory(
+  source: string,
+  destination: string,
+): Promise<void> {
   const backup = `${destination}.previous`;
   await rm(backup, { recursive: true, force: true });
   let hasBackup = false;
@@ -30,9 +33,17 @@ export function git(args: string[]): Promise<string> {
     let stderr = "";
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => { stdout += chunk; });
-    child.stderr.on("data", (chunk: string) => { stderr += chunk; });
+    child.stdout.on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
     child.once("error", reject);
-    child.once("close", (code) => code === 0 ? resolve(stdout) : reject(new Error(stderr.trim() || `git exited with ${code}`)));
+    child.once("close", (code) =>
+      code === 0
+        ? resolve(stdout)
+        : reject(new Error(stderr.trim() || `git exited with ${code}`)),
+    );
   });
 }

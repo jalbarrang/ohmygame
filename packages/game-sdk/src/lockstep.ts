@@ -103,7 +103,9 @@ export class LockstepRunner {
   /** The measured round trip in milliseconds, once there is one. */
   get roundTrip(): number | undefined {
     if (!this.trips.length) return undefined;
-    return [...this.trips].sort((a, b) => a - b)[Math.floor(this.trips.length / 2)];
+    return [...this.trips].sort((a, b) => a - b)[
+      Math.floor(this.trips.length / 2)
+    ];
   }
 
   /** Starts or catches up with a round. */
@@ -125,36 +127,63 @@ export class LockstepRunner {
       this.state = structuredClone(value.checkpoint.state);
       this.frame = value.checkpoint.frame;
     } else {
-      const finished = start.previous ? { ...start.state, game: start.previous } : undefined;
-      this.state = this.adapter.onRoundStart(structuredClone(start.state), start.startedAt, finished);
+      const finished = start.previous
+        ? { ...start.state, game: start.previous }
+        : undefined;
+      this.state = this.adapter.onRoundStart(
+        structuredClone(start.state),
+        start.startedAt,
+        finished,
+      );
       this.frame = 0;
     }
     this.finished = this.state.phase !== "playing";
-    for (const frame of value.frames as LockstepSync["frames"]) if (frame.frame > this.frame) this.apply(frame, false);
+    for (const frame of value.frames as LockstepSync["frames"])
+      if (frame.frame > this.frame) this.apply(frame, false);
     this.startClock();
     this.show(true);
   }
 
   /** Applies the round's next frame. */
   receive(value: unknown): void {
-    if (!isLockstepFrame(value) || !this.state || value.round !== this.round || value.frame <= this.frame) return;
+    if (
+      !isLockstepFrame(value) ||
+      !this.state ||
+      value.round !== this.round ||
+      value.frame <= this.frame
+    )
+      return;
     if (value.frame !== this.frame + 1) {
       this.hooks.resync();
       return;
     }
     const now = this.clock();
     this.arrivals.push({ at: now, base: now - value.frame * this.tickMs });
-    while (this.arrivals.length > 1 && this.arrivals[0]!.at < now - CLOCK_WINDOW_MS) this.arrivals.shift();
+    while (
+      this.arrivals.length > 1 &&
+      this.arrivals[0]!.at < now - CLOCK_WINDOW_MS
+    )
+      this.arrivals.shift();
     this.apply(value, true);
     this.show(true);
   }
 
   /** Another player's input, passed on before the frame it counts in. */
   receiveEarly(value: unknown): void {
-    if (!isLockstepEarlyInput(value) || !this.state || value.round !== this.round || value.frame <= this.frame) return;
+    if (
+      !isLockstepEarlyInput(value) ||
+      !this.state ||
+      value.round !== this.round ||
+      value.frame <= this.frame
+    )
+      return;
     if (value.playerId === this.hooks.playerId()) return;
     const waiting = this.early.get(value.playerId) ?? [];
-    waiting.push({ inputId: value.inputId, frame: value.frame, input: value.input });
+    waiting.push({
+      inputId: value.inputId,
+      frame: value.frame,
+      input: value.input,
+    });
     this.early.set(value.playerId, waiting);
     this.show(true);
   }
@@ -173,7 +202,10 @@ export class LockstepRunner {
    * so it appears at the page's next tick and counts in the same frame on the service.
    */
   input(inputId: number, input: RealtimeInput): LockstepInput {
-    const frame = this.state?.phase === "playing" ? Math.max(this.frame + 1, this.aheadFrame(this.clock()) + 1) : this.frame + 1;
+    const frame =
+      this.state?.phase === "playing"
+        ? Math.max(this.frame + 1, this.aheadFrame(this.clock()) + 1)
+        : this.frame + 1;
     this.sent.push({ inputId, frame, input });
     return { inputId, frame, input };
   }
@@ -184,7 +216,10 @@ export class LockstepRunner {
    */
   action(action: RealtimeAction): void {
     if (this.state?.phase !== "playing") return;
-    this.actions.push({ frame: Math.max(this.frame + 1, this.aheadFrame(this.clock()) + 1), action });
+    this.actions.push({
+      frame: Math.max(this.frame + 1, this.aheadFrame(this.clock()) + 1),
+      action,
+    });
     this.show(true);
   }
 
@@ -208,14 +243,20 @@ export class LockstepRunner {
     let pinged = -Infinity;
     // Advances the guess between frames, checking a few times a frame so it moves on close
     // to when the frame starts, and keeps the round trip measured.
-    const stopTicks = this.hooks.every(Math.max(10, Math.round(this.tickMs / 4)), () => {
-      const now = this.clock();
-      if (now - pinged >= LOCKSTEP_PING_MS && this.state?.phase === "playing") {
-        pinged = now;
-        this.hooks.ping(now);
-      }
-      this.show(false);
-    });
+    const stopTicks = this.hooks.every(
+      Math.max(10, Math.round(this.tickMs / 4)),
+      () => {
+        const now = this.clock();
+        if (
+          now - pinged >= LOCKSTEP_PING_MS &&
+          this.state?.phase === "playing"
+        ) {
+          pinged = now;
+          this.hooks.ping(now);
+        }
+        this.show(false);
+      },
+    );
     this.stopClock = stopTicks;
   }
 
@@ -243,14 +284,18 @@ export class LockstepRunner {
     const base = Math.min(...this.arrivals.map((arrival) => arrival.base));
     // base is when frame 0 would have arrived, which is half a trip after the service sent it.
     const frame = Math.ceil((now - base + trip) / this.tickMs);
-    return Math.min(Math.max(frame, this.frame), this.frame + Math.floor(LOCKSTEP_MAX_AHEAD_MS / this.tickMs));
+    return Math.min(
+      Math.max(frame, this.frame),
+      this.frame + Math.floor(LOCKSTEP_MAX_AHEAD_MS / this.tickMs),
+    );
   }
 
   /** The newest frame's state stepped ahead to the frame an input sent now would count in. */
   private predict(now: number): MultiplayerGameState {
     const state = this.state!;
     const me = this.hooks.playerId();
-    if (state.phase !== "playing" || me === undefined || !this.adapter.step) return state;
+    if (state.phase !== "playing" || me === undefined || !this.adapter.step)
+      return state;
     const target = this.aheadFrame(now);
     const lifetime = Math.ceil(Math.max(250, 5 * this.tickMs) / this.tickMs);
     let guess = state;
@@ -259,18 +304,31 @@ export class LockstepRunner {
       const inputs = new Map<string, { input: RealtimeInput; at: number }>();
       // Everyone else: the newest input the service passed on that counts by this frame,
       // else their last one, until it would run out on the service too.
-      for (const playerId of new Set([...this.held.keys(), ...this.early.keys()])) {
+      for (const playerId of new Set([
+        ...this.held.keys(),
+        ...this.early.keys(),
+      ])) {
         if (playerId === me) continue;
-        const known = this.latest(this.early.get(playerId), frame) ?? this.held.get(playerId);
-        if (known && frame - known.frame <= lifetime) inputs.set(playerId, { input: known.input, at });
+        const known =
+          this.latest(this.early.get(playerId), frame) ??
+          this.held.get(playerId);
+        if (known && frame - known.frame <= lifetime)
+          inputs.set(playerId, { input: known.input, at });
       }
       const mine = this.mine(frame);
-      if (mine && frame - mine.frame <= lifetime) inputs.set(me, { input: mine.input, at });
+      if (mine && frame - mine.frame <= lifetime)
+        inputs.set(me, { input: mine.input, at });
       // This page's own actions, in the frame they were sent for, or the next one if it passed.
       const actions = this.actions
         .filter((entry) => Math.max(entry.frame, this.frame + 1) === frame)
         .map((entry) => ({ playerId: me, action: entry.action }));
-      const next = this.adapter.step(guess, inputs, at, this.tickMs / 1000, actions);
+      const next = this.adapter.step(
+        guess,
+        inputs,
+        at,
+        this.tickMs / 1000,
+        actions,
+      );
       // Only a frame from the service ends a round.
       if (next.phase !== "playing") break;
       guess = next;
@@ -279,7 +337,9 @@ export class LockstepRunner {
   }
 
   /** This page's input at a frame ahead of the newest: its newest due by then, else the one the service holds. */
-  private mine(frame: number): { input: RealtimeInput; frame: number } | undefined {
+  private mine(
+    frame: number,
+  ): { input: RealtimeInput; frame: number } | undefined {
     const latest = this.latest(this.sent, frame);
     if (latest) return latest;
     const me = this.hooks.playerId();
@@ -290,11 +350,15 @@ export class LockstepRunner {
    * As the service picks: of the inputs due by frame, the newest counts, from the frame it
    * became due. One that missed its frame counts from the frame after the newest.
    */
-  private latest(entries: SentInput[] | undefined, frame: number): { input: RealtimeInput; frame: number } | undefined {
+  private latest(
+    entries: SentInput[] | undefined,
+    frame: number,
+  ): { input: RealtimeInput; frame: number } | undefined {
     let latest: SentInput | undefined;
     for (const entry of entries ?? []) {
       const due = Math.max(entry.frame, this.frame + 1);
-      if (due <= frame && (!latest || entry.inputId > latest.inputId)) latest = { ...entry, frame: due };
+      if (due <= frame && (!latest || entry.inputId > latest.inputId))
+        latest = { ...entry, frame: due };
     }
     return latest;
   }
@@ -305,30 +369,52 @@ export class LockstepRunner {
     const now = this.startedAt + frame.frame * this.tickMs;
     let state = this.state;
     if (state.phase === "playing") {
-      for (const event of frame.events ?? []) state = this.seat(state, event, now);
+      for (const event of frame.events ?? [])
+        state = this.seat(state, event, now);
       const inputs = new Map<string, { input: RealtimeInput; at: number }>();
-      for (const [playerId, input] of Object.entries(frame.inputs)) inputs.set(playerId, { input, at: now });
-      state = this.adapter.step!(state, inputs, now, this.tickMs / 1000, frame.actions ?? []);
+      for (const [playerId, input] of Object.entries(frame.inputs))
+        inputs.set(playerId, { input, at: now });
+      state = this.adapter.step!(
+        state,
+        inputs,
+        now,
+        this.tickMs / 1000,
+        frame.actions ?? [],
+      );
     }
     // What each player holds after this frame, and since when, for guessing ahead of it.
-    for (const playerId of [...this.held.keys()]) if (!Object.hasOwn(frame.inputs, playerId)) this.held.delete(playerId);
+    for (const playerId of [...this.held.keys()])
+      if (!Object.hasOwn(frame.inputs, playerId)) this.held.delete(playerId);
     for (const [playerId, input] of Object.entries(frame.inputs)) {
-      const counted = frame.acks?.[playerId] !== undefined || !this.held.has(playerId);
-      this.held.set(playerId, { input, frame: counted ? frame.frame : this.held.get(playerId)!.frame });
+      const counted =
+        frame.acks?.[playerId] !== undefined || !this.held.has(playerId);
+      this.held.set(playerId, {
+        input,
+        frame: counted ? frame.frame : this.held.get(playerId)!.frame,
+      });
     }
     const me = this.hooks.playerId();
     const acked = me === undefined ? undefined : frame.acks?.[me];
-    if (acked !== undefined) this.sent = this.sent.filter((entry) => entry.inputId > acked);
+    if (acked !== undefined)
+      this.sent = this.sent.filter((entry) => entry.inputId > acked);
     // The service keeps each player's actions in the order they arrived: the frame carries
     // this page's oldest. One no frame carried within the furthest a page runs ahead was
     // refused, and is no longer guessed.
-    const carried = (frame.actions ?? []).filter((entry) => entry.playerId === me).length;
+    const carried = (frame.actions ?? []).filter(
+      (entry) => entry.playerId === me,
+    ).length;
     const stale = frame.frame - Math.ceil(LOCKSTEP_MAX_AHEAD_MS / this.tickMs);
-    this.actions = this.actions.slice(carried).filter((entry) => entry.frame > stale);
+    this.actions = this.actions
+      .slice(carried)
+      .filter((entry) => entry.frame > stale);
     // Inputs passed on early are in the frames now, or were replaced by newer ones there.
     for (const [playerId, waiting] of this.early) {
       const ack = frame.acks?.[playerId];
-      const left = waiting.filter((entry) => entry.frame > frame.frame && (ack === undefined || entry.inputId > ack));
+      const left = waiting.filter(
+        (entry) =>
+          entry.frame > frame.frame &&
+          (ack === undefined || entry.inputId > ack),
+      );
       if (left.length) this.early.set(playerId, left);
       else this.early.delete(playerId);
     }
@@ -339,26 +425,57 @@ export class LockstepRunner {
     if (state.phase !== "playing") {
       if (!this.finished) this.hooks.finish(report);
       this.finished = true;
-    } else if (this.frame % Math.max(1, Math.round(LOCKSTEP_CHECKPOINT_MS / this.tickMs)) === 0 && this.hooks.reporter()) {
+    } else if (
+      this.frame %
+        Math.max(1, Math.round(LOCKSTEP_CHECKPOINT_MS / this.tickMs)) ===
+        0 &&
+      this.hooks.reporter()
+    ) {
       this.hooks.checkpoint(report);
     }
   }
 
   /** A seat change, applied as the service applies it, before the frame's tick. */
-  private seat(state: MultiplayerGameState, event: LockstepEvent, now: number): MultiplayerGameState {
+  private seat(
+    state: MultiplayerGameState,
+    event: LockstepEvent,
+    now: number,
+  ): MultiplayerGameState {
     if (event.type === "join") {
-      if (state.players.some((player) => player.playerId === event.player.playerId)) return state;
-      const joined = { ...state, players: [...state.players, structuredClone(event.player)] };
-      return this.adapter.onPlayerJoin ? this.adapter.onPlayerJoin(joined, event.player.playerId, now) : joined;
+      if (
+        state.players.some(
+          (player) => player.playerId === event.player.playerId,
+        )
+      )
+        return state;
+      const joined = {
+        ...state,
+        players: [...state.players, structuredClone(event.player)],
+      };
+      return this.adapter.onPlayerJoin
+        ? this.adapter.onPlayerJoin(joined, event.player.playerId, now)
+        : joined;
     }
     if (event.type === "leave") {
-      if (!state.players.some((player) => player.playerId === event.playerId)) return state;
-      const left = { ...state, players: state.players.filter((player) => player.playerId !== event.playerId) };
-      return this.adapter.onPlayerLeave ? this.adapter.onPlayerLeave(left, event.playerId, now) : left;
+      if (!state.players.some((player) => player.playerId === event.playerId))
+        return state;
+      const left = {
+        ...state,
+        players: state.players.filter(
+          (player) => player.playerId !== event.playerId,
+        ),
+      };
+      return this.adapter.onPlayerLeave
+        ? this.adapter.onPlayerLeave(left, event.playerId, now)
+        : left;
     }
     return {
       ...state,
-      players: state.players.map((player) => player.playerId === event.playerId ? { ...player, connected: event.connected } : player),
+      players: state.players.map((player) =>
+        player.playerId === event.playerId
+          ? { ...player, connected: event.connected }
+          : player,
+      ),
     };
   }
 }

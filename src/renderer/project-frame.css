@@ -109,7 +109,8 @@
 }
 
 /* A thin line between the open panel's tools and the project's actions. */
-.dock-tabs:has(> .dock-toolbar:not([hidden]) :is(button, a, input, select)) .project-title-end::before {
+.dock-tabs:has(> .dock-toolbar:not([hidden]) :is(button, a, input, select))
+  .project-title-end::before {
   content: "";
   flex: none;
   width: 1px;
@@ -121,11 +122,17 @@
 /* Everything on the title bar's row is the tabs' height, so the row lines up
    with itself and with the macOS window controls at its middle. Menus that
    open from it keep their own sizes. */
-:is(.project-top, .dock-tabs.is-titlebar) :is(.ui-button, .ui-icon-button, .icon-button, .project-name):not(:is([role="menu"], [role="dialog"], [role="listbox"]) *) {
+:is(.project-top, .dock-tabs.is-titlebar)
+  :is(.ui-button, .ui-icon-button, .icon-button, .project-name):not(
+    :is([role="menu"], [role="dialog"], [role="listbox"]) *
+  ) {
   height: 26px;
 }
 
-:is(.project-top, .dock-tabs.is-titlebar) :is(.ui-icon-button, .icon-button):not(:is([role="menu"], [role="dialog"], [role="listbox"]) *) {
+:is(.project-top, .dock-tabs.is-titlebar)
+  :is(.ui-icon-button, .icon-button):not(
+    :is([role="menu"], [role="dialog"], [role="listbox"]) *
+  ) {
   width: 26px;
 }
 
@@ -319,12 +326,24 @@
 }
 
 /* macOS: the title bar drags the window, except where it can be pressed. */
-.desktop-macos :is(.project-top, .project-rail .sidebar-titlebar, .dock-tabs.is-titlebar) {
+.desktop-macos
+  :is(.project-top, .project-rail .sidebar-titlebar, .dock-tabs.is-titlebar) {
   app-region: drag;
   -webkit-app-region: drag;
 }
 
-.desktop-macos :is(.project-top, .dock-tabs.is-titlebar) :is(button, a, input, select, textarea, label, [role="tab"], [draggable="true"]) {
+.desktop-macos
+  :is(.project-top, .dock-tabs.is-titlebar)
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    label,
+    [role="tab"],
+    [draggable="true"]
+  ) {
   app-region: no-drag;
   -webkit-app-region: no-drag;
 }

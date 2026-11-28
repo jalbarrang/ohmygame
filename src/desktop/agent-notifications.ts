@@ -1,5 +1,15 @@
-import type { AgentNotice, AgentNoticeKind, AgentNoticesResponse } from "../shared/agent-notices.js";
-import { DEFAULT_AGENT_NOTIFICATION_PREFERENCES, type AgentNotificationPermission, type AgentNotificationPreferences, type AgentNotificationTarget, type AgentResultRead } from "../shared/agent-notifications.js";
+import type {
+  AgentNotice,
+  AgentNoticeKind,
+  AgentNoticesResponse,
+} from "../shared/agent-notices.js";
+import {
+  DEFAULT_AGENT_NOTIFICATION_PREFERENCES,
+  type AgentNotificationPermission,
+  type AgentNotificationPreferences,
+  type AgentNotificationTarget,
+  type AgentResultRead,
+} from "../shared/agent-notifications.js";
 
 const POLL_MS = 2_000;
 
@@ -10,7 +20,10 @@ export interface AgentNotificationHost {
   focused(): boolean;
   /** The system permission, read before showing new notices. */
   permission(): Promise<AgentNotificationPermission>;
-  show(notification: { title: string; body: string }, onClick: () => void): { close(): void } | undefined;
+  show(
+    notification: { title: string; body: string },
+    onClick: () => void,
+  ): { close(): void } | undefined;
   /**
    * How many conversations wait for the user, as the Dock badge on macOS or a
    * taskbar overlay on Windows; `description` names it for screen readers.
@@ -45,7 +58,8 @@ interface Shown {
 export class AgentNotifications {
   #cursor: { epoch: string | null; after: number } = { epoch: null, after: 0 };
   #view: AgentNotificationTarget | null = null;
-  #preferences: AgentNotificationPreferences = DEFAULT_AGENT_NOTIFICATION_PREFERENCES;
+  #preferences: AgentNotificationPreferences =
+    DEFAULT_AGENT_NOTIFICATION_PREFERENCES;
   /** One notification per conversation: a newer notice replaces the older one. */
   readonly #shown = new Map<string, Shown>();
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -57,14 +71,18 @@ export class AgentNotifications {
   /** The renderer can observe a result or a new daemon epoch before the desktop poll does. */
   readonly #seen = new Map<string, Map<string, number>>();
 
-  constructor(private readonly host: AgentNotificationHost, private readonly pollMs = POLL_MS) {}
+  constructor(
+    private readonly host: AgentNotificationHost,
+    private readonly pollMs = POLL_MS,
+  ) {}
 
   start(): void {
     if (this.#running) return;
     this.#running = true;
     const tick = async () => {
       await this.poll();
-      if (this.#running) this.#timer = setTimeout(() => void tick(), this.pollMs);
+      if (this.#running)
+        this.#timer = setTimeout(() => void tick(), this.pollMs);
     };
     void tick();
   }
@@ -92,12 +110,22 @@ export class AgentNotifications {
       }
       if (!first) this.#closeAll();
     } else {
-      const fresh = page.notices.filter((notice) => notice.seq > this.#cursor.after);
-      this.#cursor = { epoch: page.epoch, after: Math.max(this.#cursor.after, page.latestSeq) };
+      const fresh = page.notices.filter(
+        (notice) => notice.seq > this.#cursor.after,
+      );
+      this.#cursor = {
+        epoch: page.epoch,
+        after: Math.max(this.#cursor.after, page.latestSeq),
+      };
       const waiting = new Set(page.waiting.map((item) => item.id));
       // A request answered or cancelled since the last poll is no longer news.
-      const news = fresh.filter((notice) => !notice.waitingId || waiting.has(notice.waitingId));
-      const permission = news.length && this.#preferences.enabled ? await this.#permission() : undefined;
+      const news = fresh.filter(
+        (notice) => !notice.waitingId || waiting.has(notice.waitingId),
+      );
+      const permission =
+        news.length && this.#preferences.enabled
+          ? await this.#permission()
+          : undefined;
       for (const notice of news) this.#announce(notice, page.epoch, permission);
     }
     this.#sync(page.waiting);
@@ -111,14 +139,15 @@ export class AgentNotifications {
 
   /** Called when the main window gains or loses focus. */
   focusChanged(): void {
-    if (this.#view && this.host.focused()) this.#close(conversationKey(this.#view));
+    if (this.#view && this.host.focused())
+      this.#close(conversationKey(this.#view));
   }
 
   markResultRead(result: AgentResultRead): void {
     const { epoch, eventId } = result;
     const key = conversationKey(result);
     let seen = this.#seen.get(epoch);
-    if (!seen) this.#seen.set(epoch, seen = new Map());
+    if (!seen) this.#seen.set(epoch, (seen = new Map()));
     if (eventId <= (seen.get(key) ?? 0)) return;
     seen.set(key, eventId);
     if (epoch !== this.#cursor.epoch) return;
@@ -144,7 +173,11 @@ export class AgentNotifications {
     }
   }
 
-  #announce(notice: AgentNotice, epoch: string, permission: AgentNotificationPermission | undefined): void {
+  #announce(
+    notice: AgentNotice,
+    epoch: string,
+    permission: AgentNotificationPermission | undefined,
+  ): void {
     const label = `Agent notice ${notice.seq} (${notice.kind}, project ${notice.projectId})`;
     if (!this.#preferences.enabled) {
       this.host.log?.(`${label} not shown: notifications are off`);
@@ -156,12 +189,16 @@ export class AgentNotifications {
     }
     const focused = this.host.focused();
     const waits = isWaiting(notice.kind);
-    const target = { projectId: notice.projectId, conversationId: notice.conversationId };
+    const target = {
+      projectId: notice.projectId,
+      conversationId: notice.conversationId,
+    };
     const key = conversationKey(target);
     if (!waits && notice.resultEventId !== undefined) {
       const seen = this.#seen.get(epoch)?.get(key) ?? 0;
       // A read can precede this poll; a delayed result can follow a newer one.
-      if (notice.resultEventId <= Math.max(seen, this.#unread.get(key) ?? 0)) return;
+      if (notice.resultEventId <= Math.max(seen, this.#unread.get(key) ?? 0))
+        return;
       if (!focused) {
         this.#unread.set(key, notice.resultEventId);
         this.#setUnread(this.#unread.size);
@@ -174,19 +211,26 @@ export class AgentNotifications {
     }
     this.#close(key);
     const text = this.#preferences.text;
-    const notification = this.host.show({
-      title: notice.projectName ?? text.fallbackTitle,
-      body: text[notice.kind],
-    }, () => {
-      this.#shown.delete(key);
-      this.host.open(target);
-    });
+    const notification = this.host.show(
+      {
+        title: notice.projectName ?? text.fallbackTitle,
+        body: text[notice.kind],
+      },
+      () => {
+        this.#shown.delete(key);
+        this.host.open(target);
+      },
+    );
     if (!notification) {
       this.host.log?.(`${label} not shown: notifications are not supported`);
       return;
     }
     this.host.log?.(`${label} sent to the system`);
-    this.#shown.set(key, { notification, target, ...(notice.waitingId ? { waitingId: notice.waitingId } : {}) });
+    this.#shown.set(key, {
+      notification,
+      target,
+      ...(notice.waitingId ? { waitingId: notice.waitingId } : {}),
+    });
     if (waits && !focused) this.host.requestAttention();
   }
 
@@ -196,11 +240,18 @@ export class AgentNotifications {
     for (const [key, shown] of this.#shown) {
       if (shown.waitingId && !ids.has(shown.waitingId)) this.#close(key);
     }
-    this.#setBadge(this.#preferences.enabled ? new Set(waiting.map(conversationKey)).size : 0);
+    this.#setBadge(
+      this.#preferences.enabled
+        ? new Set(waiting.map(conversationKey)).size
+        : 0,
+    );
   }
 
   #viewing(notice: AgentNotice): boolean {
-    return this.#view?.projectId === notice.projectId && this.#view.conversationId === notice.conversationId;
+    return (
+      this.#view?.projectId === notice.projectId &&
+      this.#view.conversationId === notice.conversationId
+    );
   }
 
   #setBadge(count: number): void {
@@ -237,10 +288,21 @@ export class AgentNotifications {
 export function waitingDotBitmap(size = 16): Buffer {
   const pixels = Buffer.alloc(size * size * 4);
   const center = size / 2;
-  for (let y = Math.max(0, Math.floor(center - 3)); y <= Math.min(size - 1, Math.ceil(center + 3)); y += 1) {
-    for (let x = Math.max(0, Math.floor(center - 3)); x <= Math.min(size - 1, Math.ceil(center + 3)); x += 1) {
+  for (
+    let y = Math.max(0, Math.floor(center - 3));
+    y <= Math.min(size - 1, Math.ceil(center + 3));
+    y += 1
+  ) {
+    for (
+      let x = Math.max(0, Math.floor(center - 3));
+      x <= Math.min(size - 1, Math.ceil(center + 3));
+      x += 1
+    ) {
       // One pixel of soft edge keeps the circle from looking jagged.
-      const coverage = Math.min(1, Math.max(0, 3 - Math.hypot(x + 0.5 - center, y + 0.5 - center)));
+      const coverage = Math.min(
+        1,
+        Math.max(0, 3 - Math.hypot(x + 0.5 - center, y + 0.5 - center)),
+      );
       if (!coverage) continue;
       const offset = (y * size + x) * 4;
       pixels[offset] = Math.round(0x4d * coverage);
@@ -256,13 +318,25 @@ export function waitingDotBitmap(size = 16): Buffer {
  * A small accent dot over the original icon. Tray icons are too small for a
  * readable number, so the exact count is included in the tray tooltip.
  */
-export function trayBadgeBitmap(base: Buffer, { width, height }: { width: number; height: number }): Buffer {
+export function trayBadgeBitmap(
+  base: Buffer,
+  { width, height }: { width: number; height: number },
+): Buffer {
   const pixels = Buffer.from(base);
-  if (pixels.length !== width * height * 4) throw new Error("Invalid tray icon bitmap");
+  if (pixels.length !== width * height * 4)
+    throw new Error("Invalid tray icon bitmap");
   const centerX = width - 4;
   const centerY = 4;
-  for (let y = Math.max(0, centerY - 3); y <= Math.min(height - 1, centerY + 3); y += 1) {
-    for (let x = Math.max(0, centerX - 3); x <= Math.min(width - 1, centerX + 3); x += 1) {
+  for (
+    let y = Math.max(0, centerY - 3);
+    y <= Math.min(height - 1, centerY + 3);
+    y += 1
+  ) {
+    for (
+      let x = Math.max(0, centerX - 3);
+      x <= Math.min(width - 1, centerX + 3);
+      x += 1
+    ) {
       if (Math.hypot(x + 0.5 - centerX, y + 0.5 - centerY) > 3) continue;
       const at = (y * width + x) * 4;
       pixels[at] = 0x4d;

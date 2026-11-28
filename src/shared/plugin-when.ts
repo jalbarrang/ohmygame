@@ -56,8 +56,10 @@ function tokenize(text: string): Token[] {
     const match = TOKEN.exec(text);
     if (!match) throw new Error(`unexpected text at ${at + 1}`);
     if (match[1]) tokens.push({ kind: "op", value: match[1] });
-    else if (match[2] !== undefined) tokens.push({ kind: "string", value: match[2] });
-    else if (match[3] !== undefined) tokens.push({ kind: "string", value: match[3] });
+    else if (match[2] !== undefined)
+      tokens.push({ kind: "string", value: match[2] });
+    else if (match[3] !== undefined)
+      tokens.push({ kind: "string", value: match[3] });
     else if (match[4]) tokens.push({ kind: "number", value: Number(match[4]) });
     else tokens.push({ kind: "name", value: match[5]! });
   }
@@ -140,7 +142,8 @@ export function compileWhen(text: string): CompiledWhen {
       if (token.value === "project.plugin") {
         expect("(");
         const id = peek();
-        if (id?.kind !== "string") throw new Error("project.plugin takes a plugin id");
+        if (id?.kind !== "string")
+          throw new Error("project.plugin takes a plugin id");
         index++;
         expect(")");
         return (context) => context.plugins?.has(id.value) ?? false;
@@ -154,12 +157,18 @@ export function compileWhen(text: string): CompiledWhen {
     if (index < tokens.length) throw new Error("has extra text at the end");
     return { ok: true, evaluate: (context) => Boolean(root(context)) };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 
 /** Evaluates an entry's `when`; an entry without one always shows, and one that doesn't compile never does. */
-export function matchesWhen(when: string | undefined, context: WhenContext): boolean {
+export function matchesWhen(
+  when: string | undefined,
+  context: WhenContext,
+): boolean {
   if (when === undefined) return true;
   const compiled = compileWhen(when);
   return compiled.ok && compiled.evaluate(context);

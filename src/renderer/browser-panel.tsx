@@ -47,7 +47,14 @@ import {
   Search,
   X,
 } from "./icons.js";
-import { Button, Checkbox, Dialog, IconButton, Input, Select } from "./ui/index.js";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  IconButton,
+  Input,
+  Select,
+} from "./ui/index.js";
 import { t } from "./i18n.js";
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
 import "./browser-panel.css";
@@ -74,13 +81,30 @@ function hostOf(url: string): string {
   }
 }
 
-type FailureKind = "offline" | "notFound" | "refused" | "timeout" | "insecure" | "other";
+type FailureKind =
+  | "offline"
+  | "notFound"
+  | "refused"
+  | "timeout"
+  | "insecure"
+  | "other";
 
 /** What kind of failure a page's load error is, from Chromium's error name. */
 export function failureKind(error: string): FailureKind {
-  if (/ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED/.test(error)) return "offline";
-  if (/ERR_NAME_NOT_RESOLVED|ERR_ADDRESS_UNREACHABLE|ERR_NAME_RESOLUTION_FAILED/.test(error)) return "notFound";
-  if (/ERR_CONNECTION_(REFUSED|RESET|CLOSED|FAILED)|ERR_EMPTY_RESPONSE/.test(error)) return "refused";
+  if (/ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED/.test(error))
+    return "offline";
+  if (
+    /ERR_NAME_NOT_RESOLVED|ERR_ADDRESS_UNREACHABLE|ERR_NAME_RESOLUTION_FAILED/.test(
+      error,
+    )
+  )
+    return "notFound";
+  if (
+    /ERR_CONNECTION_(REFUSED|RESET|CLOSED|FAILED)|ERR_EMPTY_RESPONSE/.test(
+      error,
+    )
+  )
+    return "refused";
   if (/TIMED_OUT/.test(error)) return "timeout";
   if (/ERR_CERT_|ERR_SSL_/.test(error)) return "insecure";
   return "other";
@@ -90,7 +114,13 @@ export function failureKind(error: string): FailureKind {
 function TabIcon({ favicon }: { favicon?: string }) {
   const [failed, setFailed] = useState<string>();
   return favicon && failed !== favicon ? (
-    <img src={favicon} alt="" width={14} height={14} onError={() => setFailed(favicon)} />
+    <img
+      src={favicon}
+      alt=""
+      width={14}
+      height={14}
+      onError={() => setFailed(favicon)}
+    />
   ) : (
     <Globe2 size="sm" />
   );
@@ -150,7 +180,10 @@ export function BrowserPanel({
   >([]);
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<string>();
-  const [clearOptions, setClearOptions] = useState<{ siteData: boolean; visits: boolean }>();
+  const [clearOptions, setClearOptions] = useState<{
+    siteData: boolean;
+    visits: boolean;
+  }>();
   const [clearing, setClearing] = useState(false);
   const [clearDone, setClearDone] = useState(false);
   const active = state?.tabs.find((tab) => tab.id === state.active);
@@ -316,7 +349,12 @@ export function BrowserPanel({
           setVisits((current) => {
             const known = current.find((visit) => visit.url === url);
             return [
-              { url, title: title || known?.title || "", count: (known?.count ?? 0) + 1, last },
+              {
+                url,
+                title: title || known?.title || "",
+                count: (known?.count ?? 0) + 1,
+                last,
+              },
               ...current.filter((visit) => visit.url !== url),
             ];
           });
@@ -422,7 +460,9 @@ export function BrowserPanel({
     visitWrites.current = visitWrites.current
       .then(async () => {
         await forgetBrowserVisit(projectId, visit.url);
-        setVisits((current) => current.filter((entry) => entry.url !== visit.url));
+        setVisits((current) =>
+          current.filter((entry) => entry.url !== visit.url),
+        );
         setError(undefined);
       })
       .catch((cause: unknown) => {
@@ -438,7 +478,12 @@ export function BrowserPanel({
   }
 
   async function clearBrowserData(): Promise<void> {
-    if (!clearOptions || clearing || (!clearOptions.siteData && !clearOptions.visits)) return;
+    if (
+      !clearOptions ||
+      clearing ||
+      (!clearOptions.siteData && !clearOptions.visits)
+    )
+      return;
     setClearOptions(undefined);
     setClearing(true);
     setError(undefined);
@@ -454,7 +499,12 @@ export function BrowserPanel({
     if (clearOptions.siteData) tasks.push(bridge.clearData());
     const results = await Promise.allSettled(tasks);
     const failure = results.find((result) => result.status === "rejected");
-    if (failure) setError(failure.reason instanceof Error ? failure.reason.message : String(failure.reason));
+    if (failure)
+      setError(
+        failure.reason instanceof Error
+          ? failure.reason.message
+          : String(failure.reason),
+      );
     else setClearDone(true);
     setClearing(false);
   }
@@ -503,7 +553,11 @@ export function BrowserPanel({
                       call(() => bridge.close(projectId, tab.id));
                   }}
                 >
-                  {tab.loading ? <Spinner size="sm" /> : <TabIcon favicon={tab.favicon} />}
+                  {tab.loading ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <TabIcon favicon={tab.favicon} />
+                  )}
                   <span>{title}</span>
                 </button>
                 <button
@@ -591,14 +645,20 @@ export function BrowserPanel({
         >
           <ExternalLink size="sm" />
         </IconButton>
-        {active?.loading ? <span className="browser-progress" aria-hidden="true" /> : null}
+        {active?.loading ? (
+          <span className="browser-progress" aria-hidden="true" />
+        ) : null}
       </form>
       {error ? (
         <p className="browser-note" role="alert">
           {error}
         </p>
       ) : null}
-      {clearDone ? <p className="browser-note" role="status">{t("browser.clearDataDone")}</p> : null}
+      {clearDone ? (
+        <p className="browser-note" role="status">
+          {t("browser.clearDataDone")}
+        </p>
+      ) : null}
       <Dialog
         open={!!clearOptions && visible}
         onClose={() => setClearOptions(undefined)}
@@ -606,7 +666,9 @@ export function BrowserPanel({
         size="sm"
         footer={
           <>
-            <Button onClick={() => setClearOptions(undefined)}>{t("common.cancel")}</Button>
+            <Button onClick={() => setClearOptions(undefined)}>
+              {t("common.cancel")}
+            </Button>
             <Button
               variant="primary"
               disabled={!clearOptions?.siteData && !clearOptions?.visits}
@@ -621,13 +683,17 @@ export function BrowserPanel({
           <div className="browser-clear-options">
             <Checkbox
               checked={clearOptions.siteData}
-              onChange={(siteData) => setClearOptions({ ...clearOptions, siteData })}
+              onChange={(siteData) =>
+                setClearOptions({ ...clearOptions, siteData })
+              }
               label={t("browser.clearSiteData")}
               description={t("browser.clearSiteDataHint")}
             />
             <Checkbox
               checked={clearOptions.visits}
-              onChange={(visits) => setClearOptions({ ...clearOptions, visits })}
+              onChange={(visits) =>
+                setClearOptions({ ...clearOptions, visits })
+              }
               label={t("browser.clearVisits")}
             />
           </div>
@@ -740,7 +806,8 @@ function NewTabPage({
   }));
   const hidden = pluginEntries.filter(({ key }) => hiddenKeys.has(key));
   const visible = pluginEntries.filter(({ key }) => !hiddenKeys.has(key));
-  const canHidePluginShortcut = hiddenKeys.size < BROWSER_MAX_HIDDEN_PLUGIN_SHORTCUTS;
+  const canHidePluginShortcut =
+    hiddenKeys.size < BROWSER_MAX_HIDDEN_PLUGIN_SHORTCUTS;
   const pluginSection = useRef<HTMLElement>(null);
   const shortcutFocus = useRef<number | "summary">(undefined);
 
@@ -748,7 +815,8 @@ function NewTabPage({
     const focus = shortcutFocus.current;
     if (focus === undefined) return;
     shortcutFocus.current = undefined;
-    const selector = focus === "summary" ? "summary" : `[data-plugin-shortcut="${focus}"]`;
+    const selector =
+      focus === "summary" ? "summary" : `[data-plugin-shortcut="${focus}"]`;
     pluginSection.current?.querySelector<HTMLElement>(selector)?.focus();
   }, [settings.hiddenPluginShortcuts]);
 
@@ -760,7 +828,9 @@ function NewTabPage({
     const action = item?.querySelector<HTMLButtonElement>(
       `[data-direction="${moved.direction}"]:not(:disabled)`,
     );
-    (action ?? item?.querySelector<HTMLButtonElement>(".browser-shortcut"))?.focus();
+    (
+      action ?? item?.querySelector<HTMLButtonElement>(".browser-shortcut")
+    )?.focus();
   }, [settings.shortcuts]);
 
   function moveShortcut(index: number, offset: -1 | 1): void {
@@ -770,10 +840,16 @@ function NewTabPage({
     const [shortcut] = shortcuts.splice(index, 1);
     if (!shortcut) return;
     shortcuts.splice(target, 0, shortcut);
-    movedShortcut.current = { index: target, direction: offset < 0 ? "left" : "right" };
+    movedShortcut.current = {
+      index: target,
+      direction: offset < 0 ? "left" : "right",
+    };
     onSettings({ ...settings, shortcuts });
   }
-  function renderPluginShortcuts(entries: typeof pluginEntries, restoring = false) {
+  function renderPluginShortcuts(
+    entries: typeof pluginEntries,
+    restoring = false,
+  ) {
     return (
       <ul className="browser-shortcuts">
         {entries.map(({ shortcut, key, index }) => {
@@ -787,15 +863,29 @@ function NewTabPage({
                 className="browser-shortcut"
                 data-plugin-shortcut={restoring ? undefined : index}
                 aria-label={restoring ? label : undefined}
-                title={restoring ? label : `${shortcut.url} · ${shortcut.pluginTitle}`}
+                title={
+                  restoring
+                    ? label
+                    : `${shortcut.url} · ${shortcut.pluginTitle}`
+                }
                 onClick={() => {
                   if (!restoring) return onOpen(shortcut.url);
                   shortcutFocus.current = index;
-                  onSettings({ ...settings, hiddenPluginShortcuts: settings.hiddenPluginShortcuts.filter((item) => item !== key) });
+                  onSettings({
+                    ...settings,
+                    hiddenPluginShortcuts:
+                      settings.hiddenPluginShortcuts.filter(
+                        (item) => item !== key,
+                      ),
+                  });
                 }}
               >
                 <span className="browser-shortcut-mark" aria-hidden="true">
-                  {restoring ? <Eye size="md" /> : shortcut.title.slice(0, 1).toUpperCase()}
+                  {restoring ? (
+                    <Eye size="md" />
+                  ) : (
+                    shortcut.title.slice(0, 1).toUpperCase()
+                  )}
                 </span>
                 <span className="browser-shortcut-title">{shortcut.title}</span>
               </button>
@@ -805,12 +895,19 @@ function NewTabPage({
                   className="browser-shortcut-remove"
                   label={label}
                   disabled={!canHidePluginShortcut}
-                  title={canHidePluginShortcut ? label : t("browser.hiddenShortcutsLimit", {
-                    count: BROWSER_MAX_HIDDEN_PLUGIN_SHORTCUTS,
-                  })}
+                  title={
+                    canHidePluginShortcut
+                      ? label
+                      : t("browser.hiddenShortcutsLimit", {
+                          count: BROWSER_MAX_HIDDEN_PLUGIN_SHORTCUTS,
+                        })
+                  }
                   onClick={() => {
                     shortcutFocus.current = "summary";
-                    onSettings({ ...settings, hiddenPluginShortcuts: [...hiddenKeys, key] });
+                    onSettings({
+                      ...settings,
+                      hiddenPluginShortcuts: [...hiddenKeys, key],
+                    });
                   }}
                 >
                   <X size="xs" />
@@ -886,7 +983,9 @@ function NewTabPage({
                   <div className="browser-shortcut-order">
                     <IconButton
                       size="sm"
-                      label={t("browser.moveShortcutLeft", { title: shortcut.title })}
+                      label={t("browser.moveShortcutLeft", {
+                        title: shortcut.title,
+                      })}
                       data-direction="left"
                       disabled={index === 0}
                       onClick={() => moveShortcut(index, -1)}
@@ -895,7 +994,9 @@ function NewTabPage({
                     </IconButton>
                     <IconButton
                       size="sm"
-                      label={t("browser.moveShortcutRight", { title: shortcut.title })}
+                      label={t("browser.moveShortcutRight", {
+                        title: shortcut.title,
+                      })}
                       data-direction="right"
                       disabled={index === settings.shortcuts.length - 1}
                       onClick={() => moveShortcut(index, 1)}
@@ -909,7 +1010,9 @@ function NewTabPage({
                     aria-label={t("browser.removeShortcut", {
                       title: shortcut.title,
                     })}
-                    title={t("browser.removeShortcut", { title: shortcut.title })}
+                    title={t("browser.removeShortcut", {
+                      title: shortcut.title,
+                    })}
                     onClick={() =>
                       onSettings({
                         ...settings,
@@ -990,7 +1093,9 @@ function NewTabPage({
           {visible.length ? renderPluginShortcuts(visible) : null}
           {hidden.length ? (
             <details className="browser-hidden-shortcuts">
-              <summary>{t("browser.showHiddenShortcuts", { count: hidden.length })}</summary>
+              <summary>
+                {t("browser.showHiddenShortcuts", { count: hidden.length })}
+              </summary>
               {renderPluginShortcuts(hidden, true)}
             </details>
           ) : null}
@@ -1014,7 +1119,9 @@ function NewTabPage({
                 </button>
                 <IconButton
                   size="sm"
-                  label={t("browser.removeVisit", { title: visit.title || hostOf(visit.url) })}
+                  label={t("browser.removeVisit", {
+                    title: visit.title || hostOf(visit.url),
+                  })}
                   onClick={() => onForgetVisit(visit)}
                 >
                   <X size="sm" />
@@ -1036,7 +1143,12 @@ function NewTabPage({
           }))}
           onChange={(searchEngine) => onSettings({ ...settings, searchEngine })}
         />
-        <Button size="sm" variant="ghost" onClick={onClearData} disabled={clearing}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={onClearData}
+          disabled={clearing}
+        >
           {t("browser.clearData")}
         </Button>
       </footer>
