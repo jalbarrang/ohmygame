@@ -6,6 +6,7 @@ import {
   MODEL3D_RETIRED_PROVIDER,
 } from "../shared/media-migration-errors.js";
 import { randomUUID } from "node:crypto";
+import { Effect } from "effect";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { FastifyInstance } from "fastify";
 import {
@@ -384,7 +385,8 @@ export function registerProviderSettingsRoutes(
           else if (doubaoSpeech) await doubaoVoiceSettings.clear();
           else await runtime.logout(providerId);
           await syncOpenAIEndpoint(runtime);
-          if (providerId === "openai") await openAIImages.clear(false);
+          if (providerId === "openai")
+            await Effect.runPromise(openAIImages.clear(false));
         },
       );
     } catch (cause) {

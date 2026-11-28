@@ -3095,11 +3095,9 @@ export function createApp(options: AppOptions = {}) {
 
   // Damaged or newer image settings fall back to the default connection instead of blocking startup.
   const loadOpenAIImages = () =>
-    openAIImages
-      .load()
-      .catch((err) =>
-        app.log.warn({ err }, "Could not load OpenAI image settings"),
-      );
+    Effect.runPromise(openAIImages.load()).catch((err) =>
+      app.log.warn({ err }, "Could not load OpenAI image settings"),
+    );
   app.addHook("onReady", async () => {
     await Effect.runPromise(questionnaireSettings.get());
     await Effect.runPromise(networkSettings.load());

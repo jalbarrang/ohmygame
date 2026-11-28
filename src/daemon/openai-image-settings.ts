@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { Cause, Effect, Exit, Semaphore } from "effect";
 import {
   IMAGE_OUTPUT_FORMATS,
   type ImageModel,
@@ -29,22 +30,31 @@ interface StoredSettings {
 export class OpenAIImageSettingsStore {
   readonly #filePath: string;
   #settings?: StoredSettings;
-  #pending: Promise<unknown> = Promise.resolve();
+  /** Image settings writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
 
   constructor(dataDirectory: string) {
     this.#filePath = path.join(dataDirectory, "openai-images.json");
   }
 
-  async load(): Promise<void> {
-    try {
-      const stored = JSON.parse(await readFile(this.#filePath, "utf8"));
-      if (stored.version !== 1)
-        throw new Error("Invalid OpenAI image settings");
-      this.#settings = this.#normalize(stored);
-    } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code !== "ENOENT") throw cause;
-      this.#settings = undefined;
-    }
+  load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      const exit = yield* Effect.exit(
+        Effect.gen({ self: this }, function* () {
+          const stored = JSON.parse(
+            yield* Effect.promise(() => readFile(this.#filePath, "utf8")),
+          );
+          if (stored.version !== 1)
+            throw new Error("Invalid OpenAI image settings");
+          this.#settings = this.#normalize(stored);
+        }),
+      );
+      if (Exit.isFailure(exit)) {
+        const cause = Cause.squash(exit.cause) as NodeJS.ErrnoException;
+        if (cause?.code !== "ENOENT") yield* Effect.failCause(exit.cause);
+        this.#settings = undefined;
+      }
+    });
   }
 
   get() {
@@ -84,36 +94,40 @@ export class OpenAIImageSettingsStore {
       .map(openAIConfiguredImageModel);
   }
 
-  update(value: unknown): Promise<void> {
-    return this.#enqueue(async () => {
-      const next = this.#normalize(value);
-      if (next.mode === "separate")
-        next.apiKey = this.source(next.baseUrl, next.apiKey).apiKey;
-      // Keep a saved separate credential when switching modes, so it can be selected again.
-      else if (!next.apiKey && next.baseUrl === this.#settings?.baseUrl)
-        next.apiKey = this.#settings.apiKey;
-      await this.#write(next);
-      this.#settings = next;
-    });
+  update(value: unknown): Effect.Effect<void> {
+    return this.#writes.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        const next = this.#normalize(value);
+        if (next.mode === "separate")
+          next.apiKey = this.source(next.baseUrl, next.apiKey).apiKey;
+        // Keep a saved separate credential when switching modes, so it can be selected again.
+        else if (!next.apiKey && next.baseUrl === this.#settings?.baseUrl)
+          next.apiKey = this.#settings.apiKey;
+        yield* this.#write(next);
+        this.#settings = next;
+      }),
+    );
   }
 
   /** Removing the image connection explicitly disables it instead of falling back to chat. */
-  clear(disable = true): Promise<void> {
-    return this.#enqueue(async () => {
-      if (disable) {
-        const next: StoredSettings = {
-          version: 1,
-          mode: "disabled",
-          baseUrl: OPENAI_IMAGE_BASE_URL,
-          models: [],
-        };
-        await this.#write(next);
-        this.#settings = next;
-      } else {
-        await rm(this.#filePath, { force: true });
-        this.#settings = undefined;
-      }
-    });
+  clear(disable = true): Effect.Effect<void> {
+    return this.#writes.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        if (disable) {
+          const next: StoredSettings = {
+            version: 1,
+            mode: "disabled",
+            baseUrl: OPENAI_IMAGE_BASE_URL,
+            models: [],
+          };
+          yield* this.#write(next);
+          this.#settings = next;
+        } else {
+          yield* Effect.promise(() => rm(this.#filePath, { force: true }));
+          this.#settings = undefined;
+        }
+      }),
+    );
   }
 
   #normalize(value: unknown): StoredSettings {
@@ -150,24 +164,30 @@ export class OpenAIImageSettingsStore {
     };
   }
 
-  async #write(value: StoredSettings): Promise<void> {
-    await mkdir(path.dirname(this.#filePath), { recursive: true });
-    const temporary = `${this.#filePath}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, {
-        encoding: "utf8",
-        mode: 0o600,
-      });
-      await rename(temporary, this.#filePath);
-    } finally {
-      await rm(temporary, { force: true });
-    }
-  }
-
-  #enqueue(operation: () => Promise<void>): Promise<void> {
-    const pending = this.#pending.then(operation);
-    this.#pending = pending.catch(() => {});
-    return pending;
+  #write(value: StoredSettings): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      yield* Effect.promise(() =>
+        mkdir(path.dirname(this.#filePath), { recursive: true }),
+      );
+      const temporary = `${this.#filePath}.${randomUUID()}.tmp`;
+      // The temporary file is removed whether the write or the rename fails,
+      // without masking the original failure.
+      yield* Effect.scoped(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.acquireRelease(
+            Effect.promise(() =>
+              writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, {
+                encoding: "utf8",
+                mode: 0o600,
+                flag: "wx",
+              }),
+            ),
+            () => Effect.promise(() => rm(temporary, { force: true })),
+          );
+          yield* Effect.promise(() => rename(temporary, this.#filePath));
+        }),
+      );
+    });
   }
 }
 

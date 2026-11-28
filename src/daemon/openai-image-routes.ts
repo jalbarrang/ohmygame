@@ -1,5 +1,6 @@
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { FastifyInstance } from "fastify";
+import { Effect } from "effect";
 import type {
   DiscoverOpenAIImageModelsRequest,
   DiscoveredOpenAIImageModels,
@@ -101,14 +102,14 @@ export function registerOpenAIImageRoutes(
         throw new Error(
           "Connect OpenAI chat with an API key, or choose a separate image connection",
         );
-      await store.update(request.body);
+      await Effect.runPromise(store.update(request.body));
       return connection.get();
     } catch (cause) {
       return reply.code(400).send({ error: errorMessage(cause) });
     }
   });
   app.delete(endpoint, async () => {
-    await store.clear();
+    await Effect.runPromise(store.clear());
     return connection.get();
   });
   app.post<{ Body: DiscoverOpenAIImageModelsRequest }>(
