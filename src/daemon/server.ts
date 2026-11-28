@@ -83,8 +83,8 @@ const main = Effect.scoped(
       initialSystemProxy: process.env.OHMYGAME_SYSTEM_PROXY,
       resolveSystemProxy: process.connected ? requestSystemProxy : undefined,
     });
-    yield* Effect.promise(() => networkSettings.load());
-    activateNetworkProxy(networkSettings.runtime());
+    yield* networkSettings.load();
+    activateNetworkProxy(yield* networkSettings.runtime());
     const piEnvironment = yield* Effect.exit(
       Effect.promise(() => ensureOhMyGamePiEnvironment(piAgentDirectory)),
     );
@@ -170,7 +170,7 @@ const boot = Effect.runFork(main);
 // An interrupt-only exit is the graceful shutdown path (exit 0); anything else
 // failed to boot or to close cleanly.
 boot.addObserver((exit) => {
-  if (Exit.isFailure(exit) && Exit.hasDies(exit)) {
+  if (Exit.isFailure(exit) && (Exit.hasDies(exit) || Exit.hasFails(exit))) {
     const error = Cause.squash(exit.cause);
     if (app) app.log.error(error);
     else console.error(error);

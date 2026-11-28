@@ -1,4 +1,5 @@
 import type { Session } from "electron";
+import { Effect } from "effect";
 import { isIP } from "node:net";
 import {
   SYSTEM_PROXY_TARGET,
@@ -61,7 +62,7 @@ export async function prepareDesktopNetwork(options: {
   resolveProxy: (url: string) => Promise<string>;
 }): Promise<{ environment: NodeJS.ProcessEnv; active: EffectiveNetworkProxy }> {
   const store = new NetworkSettingsStore(options.dataDirectory);
-  await store.load();
+  await Effect.runPromise(store.load());
   const settings = store.get();
   let systemProxy = "DIRECT";
   if (

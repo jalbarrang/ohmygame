@@ -1,3 +1,4 @@
+import { Effect, Exit } from "effect";
 import { isBrowserUrl } from "../shared/browser.js";
 import { QuestionnaireSettingsStore } from "./questionnaire-settings.js";
 import {
@@ -275,7 +276,10 @@ import {
   openAIImageConnection,
   registerOpenAIImageRoutes,
 } from "./openai-image-routes.js";
-import { NetworkSettingsService } from "./network-settings.js";
+import {
+  NetworkSettingsService,
+  networkSettingsErrorMessage,
+} from "./network-settings.js";
 import type { NetworkSettings } from "../shared/network-settings.js";
 import { migrateAzureProviderId } from "./azure-provider-migration.js";
 import { ProviderModelSettingsStore } from "./provider-model-settings.js";
@@ -2468,7 +2472,7 @@ export function createApp(options: AppOptions = {}) {
         });
     },
     errorDiagnostics: () => {
-      const route = networkSettings.get().active;
+      const route = Effect.runSync(networkSettings.get()).active;
       return {
         network: {
           source: route.source,
@@ -3096,7 +3100,7 @@ export function createApp(options: AppOptions = {}) {
       );
   app.addHook("onReady", async () => {
     await questionnaireSettings.get();
-    await networkSettings.load();
+    await Effect.runPromise(networkSettings.load());
     // Runs before any model lookup so saved Azure sign-ins resolve under Pi's current provider ID.
     await migrateAzureProviderId(piAgentDirectory, dataDirectory).catch((err) =>
       app.log.warn({ err }, "Could not migrate Azure provider settings"),
@@ -6782,47 +6786,52 @@ export function createApp(options: AppOptions = {}) {
       }
     },
   );
-  app.get("/settings/network", async () => networkSettings.get());
+  app.get("/settings/network", async () =>
+    Effect.runPromise(networkSettings.get()),
+  );
   app.put<{ Body: NetworkSettings }>(
     "/settings/network",
     { schema: networkSettingsSchema },
     async (request, reply) => {
-      try {
-        return await networkSettings.update(request.body);
-      } catch (cause) {
-        return reply
-          .code(400)
-          .send({
-            error: cause instanceof Error ? cause.message : String(cause),
-          });
-      }
+      const exit = await Effect.runPromiseExit(
+        networkSettings.update(request.body),
+      );
+      return Exit.match(exit, {
+        onSuccess: (state) => state,
+        onFailure: (cause) =>
+          reply
+            .code(400)
+            .send({ error: networkSettingsErrorMessage(cause) }),
+      });
     },
   );
   app.post("/settings/network/detect", async (_request, reply) => {
-    try {
-      return await networkSettings.detect();
-    } catch {
-      return reply
-        .code(502)
-        .send({
-          error:
-            "Could not detect the system proxy. Check your system network settings.",
-        });
-    }
+    const exit = await Effect.runPromiseExit(networkSettings.detect());
+    return Exit.match(exit, {
+      onSuccess: (state) => state,
+      onFailure: () =>
+        reply
+          .code(502)
+          .send({
+            error:
+              "Could not detect the system proxy. Check your system network settings.",
+          }),
+    });
   });
   app.post<{ Body: NetworkSettings }>(
     "/settings/network/test",
     { schema: networkSettingsSchema },
     async (request, reply) => {
-      try {
-        return await networkSettings.test(request.body);
-      } catch (cause) {
-        return reply
-          .code(400)
-          .send({
-            error: cause instanceof Error ? cause.message : String(cause),
-          });
-      }
+      const exit = await Effect.runPromiseExit(
+        networkSettings.test(request.body),
+      );
+      return Exit.match(exit, {
+        onSuccess: (result) => result,
+        onFailure: (cause) =>
+          reply
+            .code(400)
+            .send({ error: networkSettingsErrorMessage(cause) }),
+      });
     },
   );
 
