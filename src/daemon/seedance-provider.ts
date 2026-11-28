@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { Effect } from "effect";
 import { videoReferenceAspectRatios } from "../shared/video-references.js";
 import type { VideoModel } from "../shared/contracts.js";
 import {
@@ -109,46 +110,72 @@ export class SeedanceProvider {
         `${this.definition.name} returned no video task ID`,
       );
 
-    const deadline = Date.now() + this.maxWaitMs;
     const taskUrl = `${this.definition.baseUrl}/contents/generations/tasks/${encodeURIComponent(requestId)}`;
-    while (Date.now() < deadline) {
-      signal?.throwIfAborted();
-      const task = await this.#json(
-        taskUrl,
-        { headers: this.#headers(key), signal },
-        "video status request failed",
-      );
-      const state = string(task.status)?.toLowerCase();
-      if (state === "succeeded") {
-        const videoUrl = httpUrl(record(task.content).video_url);
-        if (!videoUrl)
-          throw new VideoGenerationError(
-            `${this.definition.name} completed without a video URL`,
-          );
-        const response = await this.request(videoUrl, { signal });
-        if (!response.ok)
-          throw new VideoGenerationError(
-            `${this.definition.name} video download failed (${response.status})`,
-            response.status,
-          );
-        return {
-          bytes: Buffer.from(await response.arrayBuffer()),
-          mediaType: "video/mp4",
-          requestId,
-        };
-      }
-      if (state === "failed" || state === "expired") {
-        throw new VideoGenerationError(
-          errorMessage(task.error) ??
-            `${this.definition.name} video generation ${state}`,
-          400,
+    return Effect.runPromise(
+      this.#awaitTask(taskUrl, requestId, key, signal),
+    );
+  }
+
+  /** Polls the vendor task until it finishes, fails, is cancelled or the wait runs out. */
+  #awaitTask(
+    taskUrl: string,
+    requestId: string,
+    key: string,
+    signal?: AbortSignal,
+  ): Effect.Effect<GeneratedVideo, VideoGenerationError> {
+    return Effect.gen({ self: this }, function* () {
+      while (true) {
+        signal?.throwIfAborted();
+        const task = yield* Effect.promise(() =>
+          this.#json(
+            taskUrl,
+            { headers: this.#headers(key), signal },
+            "video status request failed",
+          ),
         );
+        const state = string(task.status)?.toLowerCase();
+        if (state === "succeeded") {
+          const videoUrl = httpUrl(record(task.content).video_url);
+          if (!videoUrl)
+            throw new VideoGenerationError(
+              `${this.definition.name} completed without a video URL`,
+            );
+          const response = yield* Effect.promise(() =>
+            this.request(videoUrl, { signal }),
+          );
+          if (!response.ok)
+            throw new VideoGenerationError(
+              `${this.definition.name} video download failed (${response.status})`,
+              response.status,
+            );
+          return {
+            bytes: Buffer.from(
+              yield* Effect.promise(() => response.arrayBuffer()),
+            ),
+            mediaType: "video/mp4" as const,
+            requestId,
+          };
+        }
+        if (state === "failed" || state === "expired") {
+          throw new VideoGenerationError(
+            errorMessage(task.error) ??
+              `${this.definition.name} video generation ${state}`,
+            400,
+          );
+        }
+        yield* Effect.sleep(this.pollIntervalMs);
       }
-      await delay(this.pollIntervalMs, signal);
-    }
-    throw new VideoGenerationError(
-      `${this.definition.name} video generation timed out`,
-      504,
+    }).pipe(
+      // The whole wait, the successful poll's download included, gives up after maxWaitMs.
+      Effect.timeout(this.maxWaitMs),
+      Effect.catchTag("TimeoutError", () =>
+        Effect.fail(
+          new VideoGenerationError(
+            `${this.definition.name} video generation timed out`,
+            504,
+          ),
+        ),
+      ),
     );
   }
 
@@ -281,19 +308,3 @@ function string(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
-function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
-  if (milliseconds === 0) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    let timer: ReturnType<typeof setTimeout>;
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason ?? new Error("Video generation cancelled"));
-    };
-    timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, milliseconds);
-    if (signal?.aborted) onAbort();
-    else signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
