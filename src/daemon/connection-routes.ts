@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { Cause, Effect, Exit } from "effect";
 import type {
   CreateConnectionRequest,
   UpdateConnectionRequest,
@@ -45,6 +46,13 @@ export function registerConnectionRoutes(
     throw cause;
   };
 
+  /** Async service methods surface their failure as a cause; sync ones throw. */
+  const failedCause = (
+    reply: FastifyReply,
+    id: string | undefined,
+    cause: Cause.Cause<never>,
+  ) => failed(reply, id, Cause.squash(cause));
+
   app.get("/connections", () => connections.list());
 
   app.post<{ Body: CreateConnectionRequest }>(
@@ -67,13 +75,16 @@ export function registerConnectionRoutes(
       },
     },
     async (request, reply) => {
-      try {
-        const connection = await connections.create(request.body);
-        invalidate();
-        return reply.code(201).send(connection);
-      } catch (cause) {
-        return failed(reply, undefined, cause);
-      }
+      const exit = await Effect.runPromiseExit(
+        connections.create(request.body),
+      );
+      return Exit.match(exit, {
+        onSuccess: (connection) => {
+          invalidate();
+          return reply.code(201).send(connection);
+        },
+        onFailure: (cause) => failedCause(reply, undefined, cause),
+      });
     },
   );
 
@@ -100,29 +111,32 @@ export function registerConnectionRoutes(
       },
     },
     async (request, reply) => {
-      try {
-        const connection = await connections.update(
-          request.params.id,
-          request.body,
-        );
-        invalidate();
-        return connection;
-      } catch (cause) {
-        return failed(reply, request.params.id, cause);
-      }
+      const exit = await Effect.runPromiseExit(
+        connections.update(request.params.id, request.body),
+      );
+      return Exit.match(exit, {
+        onSuccess: (connection) => {
+          invalidate();
+          return connection;
+        },
+        onFailure: (cause) => failedCause(reply, request.params.id, cause),
+      });
     },
   );
 
   app.delete<{ Params: { id: string } }>(
     "/connections/:id",
     async (request, reply) => {
-      try {
-        await connections.remove(request.params.id);
-        invalidate();
-        return reply.code(204).send();
-      } catch (cause) {
-        return failed(reply, undefined, cause);
-      }
+      const exit = await Effect.runPromiseExit(
+        connections.remove(request.params.id),
+      );
+      return Exit.match(exit, {
+        onSuccess: () => {
+          invalidate();
+          return reply.code(204).send();
+        },
+        onFailure: (cause) => failedCause(reply, undefined, cause),
+      });
     },
   );
 
@@ -157,16 +171,16 @@ export function registerConnectionRoutes(
       },
     },
     async (request, reply) => {
-      try {
-        const connection = await connections.setDefinition(
-          request.params.id,
-          request.body.definition,
-        );
-        invalidate();
-        return connection;
-      } catch (cause) {
-        return failed(reply, request.params.id, cause);
-      }
+      const exit = await Effect.runPromiseExit(
+        connections.setDefinition(request.params.id, request.body.definition),
+      );
+      return Exit.match(exit, {
+        onSuccess: (connection) => {
+          invalidate();
+          return connection;
+        },
+        onFailure: (cause) => failedCause(reply, request.params.id, cause),
+      });
     },
   );
 
@@ -197,16 +211,16 @@ export function registerConnectionRoutes(
       },
     },
     async (request, reply) => {
-      try {
-        const view = await connections.saveConfiguration(
-          request.params.id,
-          request.body.values,
-        );
-        invalidate();
-        return view;
-      } catch (cause) {
-        return failed(reply, request.params.id, cause);
-      }
+      const exit = await Effect.runPromiseExit(
+        connections.saveConfiguration(request.params.id, request.body.values),
+      );
+      return Exit.match(exit, {
+        onSuccess: (view) => {
+          invalidate();
+          return view;
+        },
+        onFailure: (cause) => failedCause(reply, request.params.id, cause),
+      });
     },
   );
 
@@ -223,26 +237,28 @@ export function registerConnectionRoutes(
         },
       },
       async (request, reply) => {
-        try {
-          const result = await connections.test(
-            request.params.id,
-            action,
-            request.body?.input,
-          );
-          if (action === "auth-complete") invalidate();
-          return result;
-        } catch (cause) {
-          if (cause instanceof ConnectionError)
-            return failed(reply, request.params.id, cause);
-          return reply
-            .code(400)
-            .send({
-              error: connections.redact(
-                request.params.id,
-                cause instanceof Error ? cause.message : String(cause),
-              ),
-            });
-        }
+        const exit = await Effect.runPromiseExit(
+          connections.test(request.params.id, action, request.body?.input),
+        );
+        return Exit.match(exit, {
+          onSuccess: (result) => {
+            if (action === "auth-complete") invalidate();
+            return result;
+          },
+          onFailure: (cause) => {
+            const error = Cause.squash(cause);
+            if (error instanceof ConnectionError)
+              return failed(reply, request.params.id, error);
+            return reply
+              .code(400)
+              .send({
+                error: connections.redact(
+                  request.params.id,
+                  error instanceof Error ? error.message : String(error),
+                ),
+              });
+          },
+        });
       },
     );
   }

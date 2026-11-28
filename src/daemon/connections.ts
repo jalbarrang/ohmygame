@@ -7,6 +7,7 @@ import { Check } from "typebox/value";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Cause, Effect, Exit, Semaphore } from "effect";
 import type { ProjectType } from "../shared/contracts.js";
 import type {
   ConnectionSummary,
@@ -59,9 +60,10 @@ interface ConnectionsFile {
 
 export class ConnectionService {
   #state: ConnectionsFile = { version: 1, connections: {} };
-  #writes: Promise<unknown> = Promise.resolve();
+  /** Connection file mutations run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
   /** Creating and removing a connection pick ids and write two stores; one at a time. */
-  #changes: Promise<unknown> = Promise.resolve();
+  readonly #changes = Semaphore.makeUnsafe(1);
 
   constructor(
     private readonly dataDirectory: string,
@@ -74,21 +76,27 @@ export class ConnectionService {
     return path.join(this.dataDirectory, "connections.json");
   }
 
-  async load(): Promise<void> {
-    try {
-      const value = JSON.parse(
-        await readFile(this.#filePath, "utf8"),
-      ) as ConnectionsFile;
-      if (
-        value.version !== 1 ||
-        !value.connections ||
-        typeof value.connections !== "object"
-      )
-        throw new Error(`Invalid connections file: ${this.#filePath}`);
-      this.#state = value;
-    } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code !== "ENOENT") throw cause;
-    }
+  load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      const exit = yield* Effect.exit(
+        Effect.gen({ self: this }, function* () {
+          const value = JSON.parse(
+            yield* Effect.promise(() => readFile(this.#filePath, "utf8")),
+          ) as ConnectionsFile;
+          if (
+            value.version !== 1 ||
+            !value.connections ||
+            typeof value.connections !== "object"
+          )
+            throw new Error(`Invalid connections file: ${this.#filePath}`);
+          this.#state = value;
+        }),
+      );
+      if (Exit.isFailure(exit)) {
+        const cause = Cause.squash(exit.cause) as NodeJS.ErrnoException;
+        if (cause?.code !== "ENOENT") yield* Effect.failCause(exit.cause);
+      }
+    });
   }
 
   list(): ConnectionSummary[] {
@@ -124,86 +132,100 @@ export class ConnectionService {
     return { mcpServers };
   }
 
-  async create(input: CreateConnectionRequest): Promise<ConnectionSummary> {
-    const displayName =
-      typeof input?.displayName === "string" ? input.displayName.trim() : "";
-    if (!displayName || displayName.length > 100)
-      throw new ConnectionError("Name the connection");
-    if (!isMcpServerDefinition(input.definition))
-      throw new ConnectionError("Invalid MCP server definition");
-    if (!isConfigurationFields(input.configuration))
-      throw new ConnectionError("Invalid connection configuration");
-    return this.#exclusive(() => this.#create(displayName, input));
+  create(input: CreateConnectionRequest): Effect.Effect<ConnectionSummary> {
+    return Effect.suspend(() => {
+      const displayName =
+        typeof input?.displayName === "string" ? input.displayName.trim() : "";
+      if (!displayName || displayName.length > 100)
+        throw new ConnectionError("Name the connection");
+      if (!isMcpServerDefinition(input.definition))
+        throw new ConnectionError("Invalid MCP server definition");
+      if (!isConfigurationFields(input.configuration))
+        throw new ConnectionError("Invalid connection configuration");
+      return this.#changes.withPermits(1)(
+        this.#create(displayName, input),
+      );
+    });
   }
 
-  async #create(
+  #create(
     displayName: string,
     input: CreateConnectionRequest,
-  ): Promise<ConnectionSummary> {
-    const fields = structuredClone(input.configuration ?? {});
-    const values: PluginConfigurationValues = {};
-    const { disabled: _disabled, ...template } = structuredClone(
-      input.definition,
-    );
-    const definition = protectDefinitions(
-      { [SERVER]: template },
-      fields,
-      values,
-    )[SERVER]!;
-    const id = this.#freeId(slug(displayName));
-    const record: ConnectionRecord = {
-      id,
-      displayName,
-      enabled: input.definition.disabled !== true,
-    };
-    const owner = ownerOf(record);
-    await this.configuration.setOverride({
-      plugin: owner,
-      serverId: SERVER,
-      definition,
-      fields,
-      values,
-      definitions: { [SERVER]: definition },
+  ): Effect.Effect<ConnectionSummary> {
+    return Effect.gen({ self: this }, function* () {
+      const fields = structuredClone(input.configuration ?? {});
+      const values: PluginConfigurationValues = {};
+      const { disabled: _disabled, ...template } = structuredClone(
+        input.definition,
+      );
+      const definition = protectDefinitions(
+        { [SERVER]: template },
+        fields,
+        values,
+      )[SERVER]!;
+      const id = this.#freeId(slug(displayName));
+      const record: ConnectionRecord = {
+        id,
+        displayName,
+        enabled: input.definition.disabled !== true,
+      };
+      const owner = ownerOf(record);
+      yield* Effect.promise(() =>
+        this.configuration.setOverride({
+          plugin: owner,
+          serverId: SERVER,
+          definition,
+          fields,
+          values,
+          definitions: { [SERVER]: definition },
+        }),
+      );
+      yield* this.#mutate((next) => {
+        next.connections[id] = record;
+      });
+      return this.#summary(record);
     });
-    await this.#mutate((next) => {
-      next.connections[id] = record;
-    });
-    return this.#summary(record);
   }
 
-  async update(
+  update(
     id: string,
     input: UpdateConnectionRequest,
-  ): Promise<ConnectionSummary> {
-    this.#record(id);
-    if (
-      input.displayName !== undefined &&
-      (typeof input.displayName !== "string" ||
-        !input.displayName.trim() ||
-        input.displayName.length > 100)
-    )
-      throw new ConnectionError("Name the connection");
-    if (input.enabled !== undefined && typeof input.enabled !== "boolean")
-      throw new ConnectionError("Invalid connection switch");
-    await this.#mutate((next) => {
-      const record = next.connections[id]!;
-      if (input.displayName !== undefined)
-        record.displayName = input.displayName.trim();
-      if (input.enabled !== undefined) record.enabled = input.enabled;
+  ): Effect.Effect<ConnectionSummary> {
+    return Effect.suspend(() => {
+      this.#record(id);
+      if (
+        input.displayName !== undefined &&
+        (typeof input.displayName !== "string" ||
+          !input.displayName.trim() ||
+          input.displayName.length > 100)
+      )
+        throw new ConnectionError("Name the connection");
+      if (input.enabled !== undefined && typeof input.enabled !== "boolean")
+        throw new ConnectionError("Invalid connection switch");
+      return Effect.gen({ self: this }, function* () {
+        yield* this.#mutate((next) => {
+          const record = next.connections[id]!;
+          if (input.displayName !== undefined)
+            record.displayName = input.displayName.trim();
+          if (input.enabled !== undefined) record.enabled = input.enabled;
+        });
+        return this.read(id);
+      });
     });
-    return this.read(id);
   }
 
-  async remove(id: string): Promise<void> {
-    await this.#exclusive(() => this.#remove(id));
+  remove(id: string): Effect.Effect<void> {
+    return this.#changes.withPermits(1)(this.#remove(id));
   }
 
-  async #remove(id: string): Promise<void> {
-    const record = this.#record(id);
-    await this.#mutate((next) => {
-      delete next.connections[id];
+  #remove(id: string): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
+      const record = this.#record(id);
+      yield* this.#mutate((next) => {
+        delete next.connections[id];
+      });
+      yield* Effect.promise(() => this.configuration.remove(ownerOf(record).id));
     });
-    await this.configuration.remove(ownerOf(record).id);
   }
 
   /** The template with credentials masked as `${config.*}` references, for editing. */
@@ -220,35 +242,41 @@ export class ConnectionService {
     };
   }
 
-  async setDefinition(
+  setDefinition(
     id: string,
     definition: McpServerDefinition,
-  ): Promise<ConnectionSummary> {
-    const record = this.#record(id);
-    if (!isMcpServerDefinition(definition))
-      throw new ConnectionError("Invalid MCP server definition");
-    const owner = ownerOf(record);
-    const fields = this.configuration.fields(owner);
-    const values: PluginConfigurationValues = {};
-    // Literal credentials still in the current template keep their generated fields.
-    protectDefinitions({ [SERVER]: this.#template(record) }, fields, values);
-    const { disabled, ...template } = structuredClone(definition);
-    const protectedDefinition = protectDefinitions(
-      { [SERVER]: template },
-      fields,
-      values,
-    )[SERVER]!;
-    await this.configuration.setOverride({
-      plugin: owner,
-      serverId: SERVER,
-      definition: protectedDefinition,
-      fields,
-      values,
-      definitions: { [SERVER]: protectedDefinition },
+  ): Effect.Effect<ConnectionSummary> {
+    return Effect.suspend(() => {
+      const record = this.#record(id);
+      if (!isMcpServerDefinition(definition))
+        throw new ConnectionError("Invalid MCP server definition");
+      return Effect.gen({ self: this }, function* () {
+        const owner = ownerOf(record);
+        const fields = this.configuration.fields(owner);
+        const values: PluginConfigurationValues = {};
+        // Literal credentials still in the current template keep their generated fields.
+        protectDefinitions({ [SERVER]: this.#template(record) }, fields, values);
+        const { disabled, ...template } = structuredClone(definition);
+        const protectedDefinition = protectDefinitions(
+          { [SERVER]: template },
+          fields,
+          values,
+        )[SERVER]!;
+        yield* Effect.promise(() =>
+          this.configuration.setOverride({
+            plugin: owner,
+            serverId: SERVER,
+            definition: protectedDefinition,
+            fields,
+            values,
+            definitions: { [SERVER]: protectedDefinition },
+          }),
+        );
+        if (typeof disabled === "boolean")
+          yield* this.update(id, { enabled: !disabled });
+        return this.read(id);
+      });
     });
-    if (typeof disabled === "boolean")
-      await this.update(id, { enabled: !disabled });
-    return this.read(id);
   }
 
   /** Text with the connection's configured secrets taken out, for error messages. */
@@ -263,51 +291,67 @@ export class ConnectionService {
     return this.configuration.view(ownerOf(this.#record(id)));
   }
 
-  async saveConfiguration(
+  saveConfiguration(
     id: string,
     values: PluginConfigurationValues,
-  ): Promise<PluginConfigurationView> {
-    return this.configuration.update(ownerOf(this.#record(id)), values);
+  ): Effect.Effect<PluginConfigurationView> {
+    return Effect.suspend(() =>
+      Effect.promise(() =>
+        this.configuration.update(ownerOf(this.#record(id)), values),
+      ),
+    );
   }
 
-  async test(
+  test(
     id: string,
     action: "test" | "auth-start" | "auth-complete" = "test",
     input?: string,
-  ): Promise<PluginMcpResult> {
-    const record = this.#record(id);
-    const owner = ownerOf(record);
-    const definition = this.#resolve(record);
-    const literals: PluginConfigurationValues = {};
-    protectDefinitions({ [SERVER]: this.#template(record) }, {}, literals);
-    // Taken now: a secret replaced while the probe runs must still be masked in what it returns.
-    const values = this.configuration.resolved(owner);
-    const secrets = [
-      ...Object.values(literals),
-      ...Object.entries(this.configuration.fields(owner))
-        .filter(([, field]) => field.type === "secret")
-        .map(([key]) => values[key]),
-    ].filter(
-      (value): value is string => typeof value === "string" && value.length > 0,
-    );
-    const redact = (text: string) =>
-      this.configuration.redact(owner, text, secrets);
-    try {
-      const result = await this.host.probe(
-        owner.id,
-        runtimeName(record),
-        definition,
-        this.agentDirectory,
-        action,
-        input,
+  ): Effect.Effect<PluginMcpResult> {
+    return Effect.suspend(() => {
+      const record = this.#record(id);
+      const owner = ownerOf(record);
+      const definition = this.#resolve(record);
+      const literals: PluginConfigurationValues = {};
+      protectDefinitions({ [SERVER]: this.#template(record) }, {}, literals);
+      // Taken now: a secret replaced while the probe runs must still be masked in what it returns.
+      const values = this.configuration.resolved(owner);
+      const secrets = [
+        ...Object.values(literals),
+        ...Object.entries(this.configuration.fields(owner))
+          .filter(([, field]) => field.type === "secret")
+          .map(([key]) => values[key]),
+      ].filter(
+        (value): value is string => typeof value === "string" && value.length > 0,
       );
-      if (result.message) result.message = redact(result.message);
-      return result;
-    } catch (cause) {
-      throw new Error(
-        redact(cause instanceof Error ? cause.message : String(cause)),
-      );
-    }
+      const redact = (text: string) =>
+        this.configuration.redact(owner, text, secrets);
+      return Effect.gen({ self: this }, function* () {
+        const exit = yield* Effect.exit(
+          Effect.promise(() =>
+            this.host.probe(
+              owner.id,
+              runtimeName(record),
+              definition,
+              this.agentDirectory,
+              action,
+              input,
+            ),
+          ),
+        );
+        if (Exit.isFailure(exit))
+          throw new Error(
+            redact(
+              (() => {
+                const cause = Cause.squash(exit.cause);
+                return cause instanceof Error ? cause.message : String(cause);
+              })(),
+            ),
+          );
+        const result = exit.value;
+        if (result.message) result.message = redact(result.message);
+        return result;
+      });
+    });
   }
 
   #summary(record: ConnectionRecord): ConnectionSummary {
@@ -398,31 +442,32 @@ export class ConnectionService {
     return id;
   }
 
-  #exclusive<T>(operation: () => Promise<T>): Promise<T> {
-    const result = this.#changes.then(operation);
-    this.#changes = result.catch(() => {});
-    return result;
-  }
-
-  #mutate(operation: (next: ConnectionsFile) => void): Promise<void> {
-    const result = this.#writes.then(async () => {
-      const next = structuredClone(this.#state);
-      operation(next);
-      await mkdir(this.dataDirectory, { recursive: true });
-      const temp = `${this.#filePath}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temp, JSON.stringify(next, null, 2), {
-          mode: 0o600,
-          flag: "wx",
-        });
-        await rename(temp, this.#filePath);
+  #mutate(operation: (next: ConnectionsFile) => void): Effect.Effect<void> {
+    return this.#writes.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        const next = structuredClone(this.#state);
+        operation(next);
+        yield* Effect.promise(() => mkdir(this.dataDirectory, { recursive: true }));
+        const temp = `${this.#filePath}.${randomUUID()}.tmp`;
+        // The temporary file is removed whether the write or the rename fails,
+        // without masking the original failure.
+        yield* Effect.scoped(
+          Effect.gen({ self: this }, function* () {
+            yield* Effect.acquireRelease(
+              Effect.promise(() =>
+                writeFile(temp, JSON.stringify(next, null, 2), {
+                  mode: 0o600,
+                  flag: "wx",
+                }),
+              ),
+              () => Effect.promise(() => rm(temp, { force: true })),
+            );
+            yield* Effect.promise(() => rename(temp, this.#filePath));
+          }),
+        );
         this.#state = next;
-      } finally {
-        await rm(temp, { force: true });
-      }
-    });
-    this.#writes = result.catch(() => {});
-    return result;
+      }),
+    );
   }
 }
 

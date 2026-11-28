@@ -3129,7 +3129,7 @@ export function createApp(options: AppOptions = {}) {
         (err) =>
           app.log.warn({ err }, "Could not load the plugin market's sources"),
       ),
-      connections.load(),
+      Effect.runPromise(connections.load()),
       preinstalledPlugins.load(),
       webSearchSettings.load(),
       openAIEndpoint.load(),
