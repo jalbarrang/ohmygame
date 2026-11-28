@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -36,7 +37,8 @@ const LEGACY_FILES: Record<DoubaoService, string> = {
 /** One Doubao Speech connection: one key for speech synthesis and Seed Audio, which share a console and key. */
 export class DoubaoVoiceSettingsStore {
   #settings: Settings = { version: 1, services: {} };
-  #mutations = Promise.resolve();
+  /** Settings writes run one at a time. */
+  readonly #mutations = Semaphore.makeUnsafe(1);
   #unreadable = false;
   readonly #directory: string;
   readonly #file: string;
@@ -45,9 +47,10 @@ export class DoubaoVoiceSettingsStore {
     this.#file = path.join(directory, "doubao-voice.json");
   }
 
-  async load(): Promise<void> {
+  load(): Effect.Effect<void> {
+    return Effect.gen({ self: this }, function* () {
     this.#unreadable = true;
-    const current = await readSettings(this.#file);
+    const current = yield* Effect.promise(() => readSettings(this.#file));
     if (current) {
       if (
         current.version !== 1 ||
@@ -66,10 +69,11 @@ export class DoubaoVoiceSettingsStore {
         throw new Error("Invalid Doubao Voice settings");
       this.#settings = current as unknown as Settings;
     }
-    const tts = await readLegacySettings(this.#legacy("volcengine-tts"), true);
-    const seed = await readLegacySettings(
-      this.#legacy("volcengine-seed-audio"),
-      false,
+    const tts = yield* Effect.promise(() =>
+      readLegacySettings(this.#legacy("volcengine-tts"), true),
+    );
+    const seed = yield* Effect.promise(() =>
+      readLegacySettings(this.#legacy("volcengine-seed-audio"), false),
     );
     this.#unreadable = false;
     if (!tts && !seed) return;
@@ -89,14 +93,17 @@ export class DoubaoVoiceSettingsStore {
               ...(seedKey ? { "volcengine-seed-audio": seedKey } : {}),
             },
           };
-    await this.#mutate(() =>
+    yield* this.#mutate(() =>
       defaultVoiceId ? { ...migrated, defaultVoiceId } : migrated,
     );
-    await Promise.all(
-      (Object.keys(LEGACY_FILES) as DoubaoService[]).map((service) =>
-        rm(this.#legacy(service), { force: true }),
+    yield* Effect.promise(() =>
+      Promise.all(
+        (Object.keys(LEGACY_FILES) as DoubaoService[]).map((service) =>
+          rm(this.#legacy(service), { force: true }),
+        ),
       ),
     );
+    });
   }
 
   key(service: DoubaoService): string | undefined {
@@ -119,61 +126,75 @@ export class DoubaoVoiceSettingsStore {
   }
 
   /** Connects both services with one key, replacing per-service keys. */
-  async update(key: string): Promise<void> {
-    const apiKey = validateKey(key);
-    await this.#mutate(() => ({ ...this.#settings, apiKey, services: {} }));
+  update(key: string): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      const apiKey = validateKey(key);
+      return this.#mutate(() => ({ ...this.#settings, apiKey, services: {} }));
+    });
   }
   /** Disconnects both services; the default voice stays for when a key is saved again. */
-  async clear(): Promise<void> {
-    await this.#mutate(() => {
+  clear(): Effect.Effect<void> {
+    return this.#mutate(() => {
       const { apiKey: _, ...settings } = this.#settings;
       return { ...settings, services: {} };
     });
   }
-  async setDefaultVoice(voiceId: string | null): Promise<void> {
-    const value = voiceId?.trim() || undefined;
-    if (
-      voiceId !== null &&
-      (!value ||
-        value.length > AUDIO_VOICE_ID_MAX_LENGTH ||
-        !new RegExp(AUDIO_VOICE_ID_PATTERN).test(value))
-    )
-      throw new Error("Doubao Speaker ID is invalid");
-    if (value && !this.key("volcengine-tts"))
-      throw new Error(
-        "Connect Doubao speech synthesis before choosing a voice",
-      );
-    await this.#mutate(() => {
-      const { defaultVoiceId: _, ...settings } = this.#settings;
-      return value ? { ...settings, defaultVoiceId: value } : settings;
+  setDefaultVoice(voiceId: string | null): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      const value = voiceId?.trim() || undefined;
+      if (
+        voiceId !== null &&
+        (!value ||
+          value.length > AUDIO_VOICE_ID_MAX_LENGTH ||
+          !new RegExp(AUDIO_VOICE_ID_PATTERN).test(value))
+      )
+        throw new Error("Doubao Speaker ID is invalid");
+      if (value && !this.key("volcengine-tts"))
+        throw new Error(
+          "Connect Doubao speech synthesis before choosing a voice",
+        );
+      return this.#mutate(() => {
+        const { defaultVoiceId: _, ...settings } = this.#settings;
+        return value ? { ...settings, defaultVoiceId: value } : settings;
+      });
     });
   }
 
   #legacy(service: DoubaoService): string {
     return path.join(this.#directory, LEGACY_FILES[service]);
   }
-  async #mutate(next: () => Settings): Promise<void> {
-    const pending = this.#mutations.then(async () => {
-      if (this.#unreadable)
-        throw new Error(
-          "Doubao Voice settings cannot be overwritten after an unreadable load",
+  #mutate(next: () => Settings): Effect.Effect<void> {
+    return this.#mutations.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        if (this.#unreadable)
+          throw new Error(
+            "Doubao Voice settings cannot be overwritten after an unreadable load",
+          );
+        const settings = next();
+        yield* Effect.promise(() =>
+          mkdir(path.dirname(this.#file), { recursive: true }),
         );
-      const settings = next();
-      await mkdir(path.dirname(this.#file), { recursive: true });
-      const temporary = `${this.#file}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(temporary, `${JSON.stringify(settings)}\n`, {
-          encoding: "utf8",
-          mode: 0o600,
-        });
-        await rename(temporary, this.#file);
-      } finally {
-        await rm(temporary, { force: true });
-      }
-      this.#settings = settings;
-    });
-    this.#mutations = pending.catch(() => {});
-    await pending;
+        const temporary = `${this.#file}.${randomUUID()}.tmp`;
+        // The temporary file is removed whether the write or the rename fails,
+        // without masking the original failure.
+        yield* Effect.scoped(
+          Effect.gen({ self: this }, function* () {
+            yield* Effect.acquireRelease(
+              Effect.promise(() =>
+                writeFile(temporary, `${JSON.stringify(settings)}\n`, {
+                  encoding: "utf8",
+                  mode: 0o600,
+                  flag: "wx",
+                }),
+              ),
+              () => Effect.promise(() => rm(temporary, { force: true })),
+            );
+            yield* Effect.promise(() => rename(temporary, this.#file));
+          }),
+        );
+        this.#settings = settings;
+      }),
+    );
   }
 }
 

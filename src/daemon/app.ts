@@ -3143,12 +3143,12 @@ export function createApp(options: AppOptions = {}) {
       loadOpenAIImages(),
       ...native3DProviders
         .filter(([id]) => !retiredNative3D.includes(id))
-        .map(([, , store]) => store.load()),
+        .map(([, , store]) => Effect.runPromise(store.load())),
       Effect.runPromise(seedanceSettings.load()),
       Effect.runPromise(minimaxSettings.load()),
       ...(mediaMigrations.doubao
         ? []
-        : [doubaoVoiceSettings.load()]),
+        : [Effect.runPromise(doubaoVoiceSettings.load())]),
       ...(mediaMigrations.elevenlabs
         ? []
         : [Effect.runPromise(elevenLabsSettings.load())]),

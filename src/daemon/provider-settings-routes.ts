@@ -401,14 +401,13 @@ export function registerProviderSettingsRoutes(
                 yield* openAIEndpoint.update(
                   openAIEndpoint.defaultBaseUrl,
                 );
-              if (native)
-                yield* Effect.promise(() => native[2].clear());
+              if (native) yield* native[2].clear();
               else if (seedance)
                 yield* seedanceSettings.clear(providerId);
               else if (minimax)
                 yield* minimaxSettings.clear(providerId);
               else if (doubaoSpeech)
-                yield* Effect.promise(() => doubaoVoiceSettings.clear());
+                yield* doubaoVoiceSettings.clear();
               else yield* Effect.promise(() => runtime.logout(providerId));
               yield* Effect.promise(() => syncOpenAIEndpoint(runtime));
               if (providerId === "openai")
@@ -458,7 +457,7 @@ export function registerProviderSettingsRoutes(
       { schema: apiKeySettingsSchema },
       async (request, reply) => {
         try {
-          return await settings.update(request.body.apiKey);
+          return await Effect.runPromise(settings.update(request.body.apiKey));
         } catch (cause) {
           return reply
             .code(400)
@@ -574,10 +573,12 @@ export function registerProviderSettingsRoutes(
     async (request, reply) => {
       try {
         if (request.body.apiKey !== undefined)
-          await doubaoVoiceSettings.update(request.body.apiKey);
+          await Effect.runPromise(
+            doubaoVoiceSettings.update(request.body.apiKey),
+          );
         if (request.body.defaultVoiceId !== undefined)
-          await doubaoVoiceSettings.setDefaultVoice(
-            request.body.defaultVoiceId,
+          await Effect.runPromise(
+            doubaoVoiceSettings.setDefaultVoice(request.body.defaultVoiceId),
           );
         return doubaoVoiceSettings.get();
       } catch (cause) {

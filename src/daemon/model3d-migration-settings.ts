@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { Effect } from "effect";
 import type { Model3DDefinition } from "../shared/contracts.js";
 import {
   model3DPreset,
@@ -144,11 +145,11 @@ export async function proposeModel3DSettings(
     // Reuse each store's current parser on this exact snapshot, not a second read of live data.
     stage = "plugin-settings-unreadable";
     const configuration = new PluginValues(path.join(directory, files[1]));
-    await configuration.load();
+    await Effect.runPromise(configuration.load());
     if (configuration.readOnly) throw new Error("Invalid plugin settings");
     stage = "model-preferences-unreadable";
     const preferences = new ProviderModelSettingsStore(directory, directory);
-    await preferences.load();
+    await Effect.runPromise(preferences.load());
     stage = "plugin-models-unreadable";
     const choices = new PluginMediaModelChoices(directory);
     const choice = await choices.get(target, "3d");
@@ -328,9 +329,9 @@ export async function proposeModel3DSettings(
         });
         await writeFile(path.join(directory, file), bytes, { mode: 0o600 });
       }
-    await configuration.load();
+    await Effect.runPromise(configuration.load());
     if (configuration.readOnly) throw new Error("Invalid target configuration");
-    await preferences.load();
+    await Effect.runPromise(preferences.load());
     await new PluginMediaModelChoices(directory).get(target, "3d");
     return {
       report,
