@@ -42,6 +42,10 @@ when changing a contract.
 
 ## Architecture and feature guides
 
+[Effect-TS in the daemon](effect-ts.md) covers where the daemon uses the
+`effect` library — serialization lanes, atomic writes, polling, and process
+boot — and the patterns to follow when changing those modules.
+
 The main sidebar opens **Plugins** for the plugin library, plugin details, and
 Plugin Builder. Earlier Settings → Plugins links still open the same plugin
 on this page.
