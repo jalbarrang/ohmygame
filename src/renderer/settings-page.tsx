@@ -12,36 +12,83 @@ import { WindowDragRegion } from "./window-drag-region.js";
 import { installingText, useDesktopUpdate } from "./use-desktop-update.js";
 import { SETTINGS_NAV as NAV } from "./settings-sections.js";
 import {
-  pluginThemeValues, readAppearance, readChatFont, readPalette, readPluginTheme, setAppearance as persistAppearance, setChatFont, setPalette, setPluginTheme,
-  type Appearance, type ChatFont, type Palette,
+  pluginThemeValues,
+  readAppearance,
+  readChatFont,
+  readPalette,
+  readPluginTheme,
+  setAppearance as persistAppearance,
+  setChatFont,
+  setPalette,
+  setPluginTheme,
+  type Appearance,
+  type ChatFont,
+  type Palette,
 } from "./appearance.js";
 import type { PluginTheme } from "../shared/plugins.js";
 import { ConnectionsSettings } from "./connections-settings.js";
 import { WebSearchSettingsPanel } from "./web-search-settings.js";
 import { NetworkSettingsPanel } from "./network-settings.js";
 import { ExternalAgentsSettings } from "./external-agents-settings.js";
-import { readNotificationSettings, setNotificationSettings, useNotificationPermission, type NotificationSettings as NotificationPreferences } from "./agent-notifications.js";
-import { readLanguagePreference, setLanguagePreference, t, type LanguagePreference } from "./i18n.js";
+import {
+  readNotificationSettings,
+  setNotificationSettings,
+  useNotificationPermission,
+  type NotificationSettings as NotificationPreferences,
+} from "./agent-notifications.js";
+import {
+  readLanguagePreference,
+  setLanguagePreference,
+  t,
+  type LanguagePreference,
+} from "./i18n.js";
 import { ChangelogPanel } from "./changelog-panel.js";
-import { exportDiagnostics, getProjectLocation, listPluginThemes, setProjectLocation } from "./api.js";
-import { readGeneralPreferences, setGeneralPreference, type GeneralPreferences } from "./general-preferences.js";
-import { Badge, Button, Disclosure, Progress, SegmentedControl, Select, Spinner, Switch, Tooltip } from "./ui/index.js";
+import {
+  exportDiagnostics,
+  getProjectLocation,
+  listPluginThemes,
+  setProjectLocation,
+} from "./api.js";
+import {
+  readGeneralPreferences,
+  setGeneralPreference,
+  type GeneralPreferences,
+} from "./general-preferences.js";
+import {
+  Badge,
+  Button,
+  Disclosure,
+  Progress,
+  SegmentedControl,
+  Select,
+  Spinner,
+  Switch,
+  Tooltip,
+} from "./ui/index.js";
 import { SettingsGroup, SettingsNote, SettingsRow } from "./settings-parts.js";
 import { FileHistoryAutoClear } from "./project-file-history.js";
 import { ExternalLinkFallback, useExternalLink } from "./external-link.js";
 import { AccountUsage } from "./usage-stats.js";
 import "./settings.css";
-import { readUsageDataEnabled, setUsageDataEnabled } from "./analytics.js";
 
 const BILLING_DASHBOARD_URL = "https://account.ohmygame.ai/account/billing";
-const LANGUAGE_OPTIONS: readonly { value: LanguagePreference; label: string }[] = [
+const LANGUAGE_OPTIONS: readonly {
+  value: LanguagePreference;
+  label: string;
+}[] = [
   { value: "system", label: t("settings.appearance.system") },
   // Language names stay in their own language so people can find theirs.
   { value: "en", label: "English" },
   { value: "zh-CN", label: "简体中文" },
 ];
 
-export function SettingsPage({ section, agent, onSectionChange, onNavigate, onOpenOnboarding }: {
+export function SettingsPage({
+  section,
+  agent,
+  onSectionChange,
+  onNavigate,
+  onOpenOnboarding,
+}: {
   section: SettingsSection;
   /** An agent's own page under Agents (`#/settings/agents/<id>`). */
   agent?: string;
@@ -49,7 +96,9 @@ export function SettingsPage({ section, agent, onSectionChange, onNavigate, onOp
   onNavigate: (page: AppNavigationTarget) => void;
   onOpenOnboarding?: () => void;
 }) {
-  const [modelsView, setModelsView] = useState<ModelsView>({ page: "providers" });
+  const [modelsView, setModelsView] = useState<ModelsView>({
+    page: "providers",
+  });
 
   function chooseSection(next: SettingsSection): void {
     if (next === "providers") setModelsView({ page: "providers" });
@@ -57,39 +106,58 @@ export function SettingsPage({ section, agent, onSectionChange, onNavigate, onOp
   }
 
   // Billing is hidden from the list but still answers its link.
-  const current = NAV.flatMap((group) => group.items).find((item) => item.section === section)
-    ?? (section === "billing" ? { label: t("settings.nav.billing") } : undefined);
+  const current =
+    NAV.flatMap((group) => group.items).find(
+      (item) => item.section === section,
+    ) ??
+    (section === "billing" ? { label: t("settings.nav.billing") } : undefined);
   // An agent's own page draws its own head.
   const inDetail = section === "agents" && Boolean(agent);
   return (
-    <PageFrame active="settings" onNavigate={onNavigate} aside={
-      <nav className="settings-nav" aria-label={t("settings.nav.label")}>
-        <div className="settings-nav-title">{t("common.settings")}</div>
-        {NAV.map((group, index) => (
-          <div className="settings-nav-group" key={index}>
-            {group.heading ? <div className="settings-nav-heading">{group.heading}</div> : null}
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.section;
-              return (
-                <button className={`settings-nav-item${active ? " is-current" : ""}`} type="button" aria-current={active ? "page" : undefined} onClick={() => chooseSection(item.section)} key={item.section}>
-                  <Icon size={16} />
-                  <span>{item.label}</span>
-                  {item.section === "mcp-server" ? <Badge>{t("settings.nav.mcpServerLegacy")}</Badge> : null}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-    }>
+    <PageFrame
+      active="settings"
+      onNavigate={onNavigate}
+      aside={
+        <nav className="settings-nav" aria-label={t("settings.nav.label")}>
+          <div className="settings-nav-title">{t("common.settings")}</div>
+          {NAV.map((group, index) => (
+            <div className="settings-nav-group" key={index}>
+              {group.heading ? (
+                <div className="settings-nav-heading">{group.heading}</div>
+              ) : null}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = section === item.section;
+                return (
+                  <button
+                    className={`settings-nav-item${active ? " is-current" : ""}`}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => chooseSection(item.section)}
+                    key={item.section}
+                  >
+                    <Icon size={16} />
+                    <span>{item.label}</span>
+                    {item.section === "mcp-server" ? (
+                      <Badge>{t("settings.nav.mcpServerLegacy")}</Badge>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      }
+    >
       <main className="settings-scroll">
         <WindowDragRegion />
         <div className="settings-body">
           {!inDetail && current ? (
             <header className="settings-head">
               <h1>{current.label}</h1>
-              {section === "mcp-server" ? <Badge>{t("settings.nav.mcpServerLegacy")}</Badge> : null}
+              {section === "mcp-server" ? (
+                <Badge>{t("settings.nav.mcpServerLegacy")}</Badge>
+              ) : null}
             </header>
           ) : null}
           {section === "general" ? <GeneralSettings /> : null}
@@ -97,13 +165,31 @@ export function SettingsPage({ section, agent, onSectionChange, onNavigate, onOp
           {section === "account" ? <AccountSettings /> : null}
           {section === "billing" ? <BillingSettings /> : null}
           {section === "notifications" ? <NotificationSettings /> : null}
-          {section === "providers" ? <ModelsSettings view={modelsView} onViewChange={setModelsView} onOpenAgents={() => chooseSection("agents")} /> : null}
-          {section === "agents" ? <AgentsSettings agent={agent} onOpen={(id) => onSectionChange("agents", id)} onBack={() => onSectionChange("agents")} onOpenSection={chooseSection} /> : null}
+          {section === "providers" ? (
+            <ModelsSettings
+              view={modelsView}
+              onViewChange={setModelsView}
+              onOpenAgents={() => chooseSection("agents")}
+            />
+          ) : null}
+          {section === "agents" ? (
+            <AgentsSettings
+              agent={agent}
+              onOpen={(id) => onSectionChange("agents", id)}
+              onBack={() => onSectionChange("agents")}
+              onOpenSection={chooseSection}
+            />
+          ) : null}
           {section === "web-search" ? <WebSearchSettingsPanel /> : null}
           {section === "network" ? <NetworkSettingsPanel /> : null}
           {section === "connections" ? <ConnectionsSettings /> : null}
           {section === "mcp-server" ? <ExternalAgentsSettings /> : null}
-          {section === "about" ? <AboutSettings onOpenNetwork={() => chooseSection("network")} onOpenOnboarding={onOpenOnboarding} /> : null}
+          {section === "about" ? (
+            <AboutSettings
+              onOpenNetwork={() => chooseSection("network")}
+              onOpenOnboarding={onOpenOnboarding}
+            />
+          ) : null}
         </div>
       </main>
     </PageFrame>
@@ -113,11 +199,22 @@ export function SettingsPage({ section, agent, onSectionChange, onNavigate, onOp
 // ---------- general ----------
 
 function GeneralSettings() {
-  const [language, updateLanguage] = useState<LanguagePreference>(readLanguagePreference);
-  const [preferences, updatePreferences] = useState<GeneralPreferences>(readGeneralPreferences);
+  const [language, updateLanguage] = useState<LanguagePreference>(
+    readLanguagePreference,
+  );
+  const [preferences, updatePreferences] = useState<GeneralPreferences>(
+    readGeneralPreferences,
+  );
   const desktop = Boolean(window.ohMyGameDesktop);
-  const mod = window.ohMyGameDesktop?.platform === "darwin" || navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl";
-  function change<K extends keyof GeneralPreferences>(key: K, value: GeneralPreferences[K]): void {
+  const mod =
+    window.ohMyGameDesktop?.platform === "darwin" ||
+    navigator.platform.toLowerCase().includes("mac")
+      ? "⌘"
+      : "Ctrl";
+  function change<K extends keyof GeneralPreferences>(
+    key: K,
+    value: GeneralPreferences[K],
+  ): void {
     setGeneralPreference(key, value);
     updatePreferences((current) => ({ ...current, [key]: value }));
   }
@@ -125,48 +222,105 @@ function GeneralSettings() {
     <>
       <SettingsGroup>
         <SettingsRow title={t("settings.general.openTo")}>
-          <Select size="sm" label={t("settings.general.openTo")} value={preferences.openTo} onChange={(value) => change("openTo", value)} options={[
-            { value: "home", label: t("settings.general.openToHome") },
-            { value: "last", label: t("settings.general.openToLast") },
-          ]} />
+          <Select
+            size="sm"
+            label={t("settings.general.openTo")}
+            value={preferences.openTo}
+            onChange={(value) => change("openTo", value)}
+            options={[
+              { value: "home", label: t("settings.general.openToHome") },
+              { value: "last", label: t("settings.general.openToLast") },
+            ]}
+          />
         </SettingsRow>
-        <SettingsRow title={t("settings.appearance.language")} description={t("settings.general.languageHint")}>
-          <Select size="sm" label={t("settings.appearance.languageLabel")} options={LANGUAGE_OPTIONS} value={language} onChange={(next) => {
-            updateLanguage(next);
-            setLanguagePreference(next);
-          }} />
+        <SettingsRow
+          title={t("settings.appearance.language")}
+          description={t("settings.general.languageHint")}
+        >
+          <Select
+            size="sm"
+            label={t("settings.appearance.languageLabel")}
+            options={LANGUAGE_OPTIONS}
+            value={language}
+            onChange={(next) => {
+              updateLanguage(next);
+              setLanguagePreference(next);
+            }}
+          />
         </SettingsRow>
         <ProjectLocationRow />
       </SettingsGroup>
       <SettingsGroup title={t("settings.general.conversation")}>
-        <SettingsRow title={t("settings.general.sendKey")} description={preferences.sendKey === "enter" ? t("settings.general.sendEnterHint") : t("settings.general.sendModEnterHint", { mod })}>
-          <SegmentedControl size="sm" label={t("settings.general.sendKey")} value={preferences.sendKey} onChange={(value) => change("sendKey", value)} options={[
-            { value: "enter", label: "Enter" },
-            { value: "mod-enter", label: `${mod} Enter` },
-          ]} />
+        <SettingsRow
+          title={t("settings.general.sendKey")}
+          description={
+            preferences.sendKey === "enter"
+              ? t("settings.general.sendEnterHint")
+              : t("settings.general.sendModEnterHint", { mod })
+          }
+        >
+          <SegmentedControl
+            size="sm"
+            label={t("settings.general.sendKey")}
+            value={preferences.sendKey}
+            onChange={(value) => change("sendKey", value)}
+            options={[
+              { value: "enter", label: "Enter" },
+              { value: "mod-enter", label: `${mod} Enter` },
+            ]}
+          />
         </SettingsRow>
       </SettingsGroup>
       <SettingsGroup title={t("projectFileHistory.title")}>
         <FileHistoryAutoClear />
       </SettingsGroup>
       <SettingsGroup title={t("settings.general.notifications")}>
-        {!window.ohMyGameDesktop?.notifications ? <SettingsRow title={t("settings.general.runNotifications")} description={t("settings.general.runNotificationsHint")}>
-          <Switch label={t("settings.general.runNotifications")} checked={preferences.runNotifications} onChange={(value) => change("runNotifications", value)} />
-        </SettingsRow> : null}
+        {!window.ohMyGameDesktop?.notifications ? (
+          <SettingsRow
+            title={t("settings.general.runNotifications")}
+            description={t("settings.general.runNotificationsHint")}
+          >
+            <Switch
+              label={t("settings.general.runNotifications")}
+              checked={preferences.runNotifications}
+              onChange={(value) => change("runNotifications", value)}
+            />
+          </SettingsRow>
+        ) : null}
         <SettingsRow title={t("settings.general.runSound")}>
-          <Switch label={t("settings.general.runSound")} checked={preferences.runSound} onChange={(value) => change("runSound", value)} />
+          <Switch
+            label={t("settings.general.runSound")}
+            checked={preferences.runSound}
+            onChange={(value) => change("runSound", value)}
+          />
         </SettingsRow>
       </SettingsGroup>
       {desktop ? (
         <SettingsGroup title={t("settings.general.system")}>
-          {window.ohMyGameDesktop?.backgroundRunning ? <BackgroundRunningRow /> : null}
+          {window.ohMyGameDesktop?.backgroundRunning ? (
+            <BackgroundRunningRow />
+          ) : null}
           {window.ohMyGameDesktop?.gpuFallback ? <GpuFallbackRow /> : null}
-          <SettingsRow title={t("settings.general.keepAwake")} description={t("settings.general.keepAwakeHint")}>
-            <Switch label={t("settings.general.keepAwake")} checked={preferences.keepAwake} onChange={(value) => change("keepAwake", value)} />
+          <SettingsRow
+            title={t("settings.general.keepAwake")}
+            description={t("settings.general.keepAwakeHint")}
+          >
+            <Switch
+              label={t("settings.general.keepAwake")}
+              checked={preferences.keepAwake}
+              onChange={(value) => change("keepAwake", value)}
+            />
           </SettingsRow>
           {window.ohMyGameDesktop?.updates?.setAutomatic ? (
-            <SettingsRow title={t("settings.general.autoUpdate")} description={t("settings.general.autoUpdateHint")}>
-              <Switch label={t("settings.general.autoUpdate")} checked={preferences.autoUpdate} onChange={(value) => change("autoUpdate", value)} />
+            <SettingsRow
+              title={t("settings.general.autoUpdate")}
+              description={t("settings.general.autoUpdateHint")}
+            >
+              <Switch
+                label={t("settings.general.autoUpdate")}
+                checked={preferences.autoUpdate}
+                onChange={(value) => change("autoUpdate", value)}
+              />
             </SettingsRow>
           ) : null}
         </SettingsGroup>
@@ -184,24 +338,54 @@ function BackgroundRunningRow() {
   const [error, setError] = useState<string>();
   useEffect(() => {
     let active = true;
-    void bridge.get().then((value) => {
-      if (active) { setEnabled(value); setLoaded(true); }
-    }, (cause: unknown) => { if (active) setError(String(cause)); });
-    return () => { active = false; };
+    void bridge.get().then(
+      (value) => {
+        if (active) {
+          setEnabled(value);
+          setLoaded(true);
+        }
+      },
+      (cause: unknown) => {
+        if (active) setError(String(cause));
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [bridge]);
   async function change(value: boolean) {
     setBusy(true);
     setError(undefined);
-    try { setEnabled(await bridge.set(value)); }
-    catch (cause) { setError(String(cause)); }
-    finally { setBusy(false); }
+    try {
+      setEnabled(await bridge.set(value));
+    } catch (cause) {
+      setError(String(cause));
+    } finally {
+      setBusy(false);
+    }
   }
-  return <>
-    <SettingsRow title={t("settings.general.backgroundRunning")} description={t(window.ohMyGameDesktop?.platform === "win32" ? "settings.general.backgroundRunningWindowsHint" : "settings.general.backgroundRunningMacHint")}>
-      <Switch label={t("settings.general.backgroundRunning")} checked={enabled} disabled={!loaded || busy} onChange={(value) => { void change(value); }} />
-    </SettingsRow>
-    {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
-  </>;
+  return (
+    <>
+      <SettingsRow
+        title={t("settings.general.backgroundRunning")}
+        description={t(
+          window.ohMyGameDesktop?.platform === "win32"
+            ? "settings.general.backgroundRunningWindowsHint"
+            : "settings.general.backgroundRunningMacHint",
+        )}
+      >
+        <Switch
+          label={t("settings.general.backgroundRunning")}
+          checked={enabled}
+          disabled={!loaded || busy}
+          onChange={(value) => {
+            void change(value);
+          }}
+        />
+      </SettingsRow>
+      {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
+    </>
+  );
 }
 
 /** Hardware acceleration, which the desktop turns off itself when the GPU process keeps crashing. */
@@ -212,28 +396,63 @@ function GpuFallbackRow() {
   const [error, setError] = useState<string>();
   useEffect(() => {
     let active = true;
-    void bridge.get().then((value) => { if (active) setDisabled(value.disabled); }, (cause: unknown) => { if (active) setError(String(cause)); });
-    return () => { active = false; };
+    void bridge.get().then(
+      (value) => {
+        if (active) setDisabled(value.disabled);
+      },
+      (cause: unknown) => {
+        if (active) setError(String(cause));
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [bridge]);
   async function change(disabled: boolean) {
     setError(undefined);
-    try { setDisabled((await bridge.set(disabled)).disabled); setTurnedOn(true); }
-    catch (cause) { setError(String(cause)); }
+    try {
+      setDisabled((await bridge.set(disabled)).disabled);
+      setTurnedOn(true);
+    } catch (cause) {
+      setError(String(cause));
+    }
   }
   if (disabled === undefined && error === undefined) return null;
-  return <>
-    {disabled ? (
-      <SettingsRow title={t("settings.general.hardwareAcceleration")} description={t("settings.general.hardwareAccelerationOffHint")}>
-        <Button size="sm" onClick={() => { void change(false); }}>{t("settings.general.hardwareAccelerationTurnOn")}</Button>
-      </SettingsRow>
-    ) : null}
-    {turnedOn && disabled === false ? (
-      <SettingsRow title={t("settings.general.hardwareAcceleration")} description={t("settings.general.hardwareAccelerationRestartHint")}>
-        <Button size="sm" onClick={() => { void window.ohMyGameDesktop?.restartApp?.(); }}>{t("settings.general.hardwareRestartNow")}</Button>
-      </SettingsRow>
-    ) : null}
-    {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
-  </>;
+  return (
+    <>
+      {disabled ? (
+        <SettingsRow
+          title={t("settings.general.hardwareAcceleration")}
+          description={t("settings.general.hardwareAccelerationOffHint")}
+        >
+          <Button
+            size="sm"
+            onClick={() => {
+              void change(false);
+            }}
+          >
+            {t("settings.general.hardwareAccelerationTurnOn")}
+          </Button>
+        </SettingsRow>
+      ) : null}
+      {turnedOn && disabled === false ? (
+        <SettingsRow
+          title={t("settings.general.hardwareAcceleration")}
+          description={t("settings.general.hardwareAccelerationRestartHint")}
+        >
+          <Button
+            size="sm"
+            onClick={() => {
+              void window.ohMyGameDesktop?.restartApp?.();
+            }}
+          >
+            {t("settings.general.hardwareRestartNow")}
+          </Button>
+        </SettingsRow>
+      ) : null}
+      {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
+    </>
+  );
 }
 
 /** Where new projects go when no folder is chosen for them. */
@@ -247,9 +466,19 @@ function ProjectLocationRow() {
   useEffect(() => {
     let active = true;
     void getProjectLocation()
-      .then((value) => { if (active) { setLocation(value.location); setStorage(value.storage); setLoaded(true); } })
-      .catch((cause) => { if (active) setError(errorMessage(cause)); });
-    return () => { active = false; };
+      .then((value) => {
+        if (active) {
+          setLocation(value.location);
+          setStorage(value.storage);
+          setLoaded(true);
+        }
+      })
+      .catch((cause) => {
+        if (active) setError(errorMessage(cause));
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   async function save(next: string | undefined): Promise<void> {
     setBusy(true);
@@ -270,12 +499,47 @@ function ProjectLocationRow() {
   }
   return (
     <>
-      <SettingsRow title={t("settings.general.projectLocation")} description={t("settings.general.projectLocationHint")}>
-        {loaded ? <span className="settings-mono settings-muted settings-location" title={location ?? storage}><bdi>{location ?? storage ?? t("settings.general.projectLocationDefault")}</bdi></span> : null}
-        {location ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(undefined)}>{t("settings.general.projectLocationReset")}</Button> : null}
-        {choose ? <Button size="sm" disabled={busy || !loaded} onClick={() => void pick()}>{t("settings.general.projectLocationChange")}</Button> : null}
+      <SettingsRow
+        title={t("settings.general.projectLocation")}
+        description={t("settings.general.projectLocationHint")}
+      >
+        {loaded ? (
+          <span
+            className="settings-mono settings-muted settings-location"
+            title={location ?? storage}
+          >
+            <bdi>
+              {location ??
+                storage ??
+                t("settings.general.projectLocationDefault")}
+            </bdi>
+          </span>
+        ) : null}
+        {location ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => void save(undefined)}
+          >
+            {t("settings.general.projectLocationReset")}
+          </Button>
+        ) : null}
+        {choose ? (
+          <Button
+            size="sm"
+            disabled={busy || !loaded}
+            onClick={() => void pick()}
+          >
+            {t("settings.general.projectLocationChange")}
+          </Button>
+        ) : null}
       </SettingsRow>
-      {error ? <div className="settings-pad"><SettingsNote tone="danger">{error}</SettingsNote></div> : null}
+      {error ? (
+        <div className="settings-pad">
+          <SettingsNote tone="danger">{error}</SettingsNote>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -283,7 +547,8 @@ function ProjectLocationRow() {
 // ---------- notifications ----------
 
 function NotificationSettings() {
-  const [notifications, updateNotifications] = useState<NotificationPreferences>(readNotificationSettings);
+  const [notifications, updateNotifications] =
+    useState<NotificationPreferences>(readNotificationSettings);
   const [permission, setPermission] = useNotificationPermission();
   const desktop = window.ohMyGameDesktop?.notifications;
 
@@ -292,20 +557,34 @@ function NotificationSettings() {
     updateNotifications(next);
     setNotificationSettings(next);
     // Turning them on is the moment to ask macOS, while it has not asked yet.
-    if (enabled && permission === "not-determined" && desktop) void desktop.requestPermission().then(setPermission, () => undefined);
+    if (enabled && permission === "not-determined" && desktop)
+      void desktop.requestPermission().then(setPermission, () => undefined);
   }
 
   return (
     <>
       <SettingsGroup>
-        <SettingsRow title={t("settings.notifications.enabled")} description={t("settings.notifications.enabledDescription")}>
-          <Switch label={t("settings.notifications.enabled")} checked={notifications.enabled} onChange={changeEnabled} />
+        <SettingsRow
+          title={t("settings.notifications.enabled")}
+          description={t("settings.notifications.enabledDescription")}
+        >
+          <Switch
+            label={t("settings.notifications.enabled")}
+            checked={notifications.enabled}
+            onChange={changeEnabled}
+          />
         </SettingsRow>
       </SettingsGroup>
       {notifications.enabled && permission === "denied" ? (
         <SettingsNote role="status">
           {t("settings.notifications.blocked")}{" "}
-          <Button size="sm" variant="ghost" onClick={() => void desktop?.openSettings()}>{t("settings.notifications.openSystemSettings")}</Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void desktop?.openSettings()}
+          >
+            {t("settings.notifications.openSystemSettings")}
+          </Button>
         </SettingsNote>
       ) : null}
     </>
@@ -315,17 +594,49 @@ function NotificationSettings() {
 // ---------- appearance ----------
 
 /** A small drawing of the app in one theme: sidebar, sheet, a line of text. A plugin's theme brings its own values. */
-function ThemePreview({ appearance, palette, theme }: { appearance: "light" | "dark"; palette: Palette; theme?: PluginTheme }) {
-  const style = theme ? Object.fromEntries(pluginThemeValues(theme, appearance)) as CSSProperties : undefined;
+function ThemePreview({
+  appearance,
+  palette,
+  theme,
+}: {
+  appearance: "light" | "dark";
+  palette: Palette;
+  theme?: PluginTheme;
+}) {
+  const style = theme
+    ? (Object.fromEntries(
+        pluginThemeValues(theme, appearance),
+      ) as CSSProperties)
+    : undefined;
   return (
-    <span className="theme-preview" data-appearance={appearance} data-palette={palette} style={style} aria-hidden="true">
-      <span className="theme-preview-rail"><i /><i /><i /></span>
-      <span className="theme-preview-sheet"><i /><i /><b /></span>
+    <span
+      className="theme-preview"
+      data-appearance={appearance}
+      data-palette={palette}
+      style={style}
+      aria-hidden="true"
+    >
+      <span className="theme-preview-rail">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="theme-preview-sheet">
+        <i />
+        <i />
+        <b />
+      </span>
     </span>
   );
 }
 
-function ThemeTile({ selected, label, description, onSelect, children }: {
+function ThemeTile({
+  selected,
+  label,
+  description,
+  onSelect,
+  children,
+}: {
   selected: boolean;
   label: string;
   description?: string;
@@ -333,9 +644,18 @@ function ThemeTile({ selected, label, description, onSelect, children }: {
   children: ReactNode;
 }) {
   return (
-    <button type="button" role="radio" aria-checked={selected} className={`theme-tile${selected ? " is-selected" : ""}`} onClick={onSelect}>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      className={`theme-tile${selected ? " is-selected" : ""}`}
+      onClick={onSelect}
+    >
       {children}
-      <span>{label}{description ? <small>{description}</small> : null}</span>
+      <span>
+        {label}
+        {description ? <small>{description}</small> : null}
+      </span>
     </button>
   );
 }
@@ -343,66 +663,144 @@ function ThemeTile({ selected, label, description, onSelect, children }: {
 function AppearanceSettings() {
   const [appearance, updateAppearance] = useState<Appearance>(readAppearance);
   const [palette, updatePalette] = useState<Palette>(readPalette);
-  const [pluginTheme, updatePluginTheme] = useState<PluginTheme | undefined>(readPluginTheme);
+  const [pluginTheme, updatePluginTheme] = useState<PluginTheme | undefined>(
+    readPluginTheme,
+  );
   const [pluginThemes, setPluginThemes] = useState<PluginTheme[]>([]);
   const [chatFont, updateChatFont] = useState<ChatFont>(readChatFont);
   useEffect(() => {
     let current = true;
-    void listPluginThemes().then((themes) => { if (current) setPluginThemes(themes); }, () => undefined);
-    return () => { current = false; };
+    void listPluginThemes().then(
+      (themes) => {
+        if (current) setPluginThemes(themes);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
   }, []);
-  const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const system = window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
   const shown = appearance === "system" ? system : appearance;
   const themes: Appearance[] = ["system", "light", "dark"];
   const palettes: Palette[] = ["neutral", "warm", "contrast"];
   return (
     <>
       <SettingsGroup title={t("settings.appearance.theme")} bare>
-        <div className="theme-tiles" role="radiogroup" aria-label={t("settings.appearance.theme")}>
+        <div
+          className="theme-tiles"
+          role="radiogroup"
+          aria-label={t("settings.appearance.theme")}
+        >
           {themes.map((value) => (
-            <ThemeTile key={value} selected={appearance === value} label={t(`settings.appearance.${value}`)} onSelect={() => {
-              updateAppearance(value);
-              persistAppearance(value);
-            }}>
+            <ThemeTile
+              key={value}
+              selected={appearance === value}
+              label={t(`settings.appearance.${value}`)}
+              onSelect={() => {
+                updateAppearance(value);
+                persistAppearance(value);
+              }}
+            >
               {value === "system" ? (
-                <span className="theme-preview-split"><ThemePreview appearance="light" palette={palette} theme={pluginTheme} /><ThemePreview appearance="dark" palette={palette} theme={pluginTheme} /></span>
-              ) : <ThemePreview appearance={value} palette={palette} theme={pluginTheme} />}
+                <span className="theme-preview-split">
+                  <ThemePreview
+                    appearance="light"
+                    palette={palette}
+                    theme={pluginTheme}
+                  />
+                  <ThemePreview
+                    appearance="dark"
+                    palette={palette}
+                    theme={pluginTheme}
+                  />
+                </span>
+              ) : (
+                <ThemePreview
+                  appearance={value}
+                  palette={palette}
+                  theme={pluginTheme}
+                />
+              )}
             </ThemeTile>
           ))}
         </div>
       </SettingsGroup>
-      <SettingsGroup title={t("settings.appearance.palette")} description={t("settings.appearance.paletteHint")} bare>
-        <div className="theme-tiles" role="radiogroup" aria-label={t("settings.appearance.palette")}>
+      <SettingsGroup
+        title={t("settings.appearance.palette")}
+        description={t("settings.appearance.paletteHint")}
+        bare
+      >
+        <div
+          className="theme-tiles"
+          role="radiogroup"
+          aria-label={t("settings.appearance.palette")}
+        >
           {palettes.map((value) => (
-            <ThemeTile key={value} selected={!pluginTheme && palette === value} label={t(`settings.appearance.palettes.${value}`)} description={t(`settings.appearance.palettes.${value}Hint`)} onSelect={() => {
-              updatePalette(value);
-              updatePluginTheme(undefined);
-              setPalette(value);
-            }}>
+            <ThemeTile
+              key={value}
+              selected={!pluginTheme && palette === value}
+              label={t(`settings.appearance.palettes.${value}`)}
+              description={t(`settings.appearance.palettes.${value}Hint`)}
+              onSelect={() => {
+                updatePalette(value);
+                updatePluginTheme(undefined);
+                setPalette(value);
+              }}
+            >
               <ThemePreview appearance={shown} palette={value} />
             </ThemeTile>
           ))}
           {/* Plugins' themes, over the neutral greys. */}
           {pluginThemes.map((theme) => (
-            <ThemeTile key={theme.id} selected={pluginTheme?.id === theme.id} label={theme.title} description={t("settings.appearance.pluginTheme", { plugin: theme.plugin })} onSelect={() => {
-              updatePalette("neutral");
-              updatePluginTheme(theme);
-              setPluginTheme(theme);
-            }}>
-              <ThemePreview appearance={shown} palette="neutral" theme={theme} />
+            <ThemeTile
+              key={theme.id}
+              selected={pluginTheme?.id === theme.id}
+              label={theme.title}
+              description={t("settings.appearance.pluginTheme", {
+                plugin: theme.plugin,
+              })}
+              onSelect={() => {
+                updatePalette("neutral");
+                updatePluginTheme(theme);
+                setPluginTheme(theme);
+              }}
+            >
+              <ThemePreview
+                appearance={shown}
+                palette="neutral"
+                theme={theme}
+              />
             </ThemeTile>
           ))}
         </div>
       </SettingsGroup>
       <SettingsGroup title={t("settings.appearance.text")}>
-        <SettingsRow title={t("settings.appearance.chatFont")} description={<span className={`font-sample${chatFont === "serif" ? " is-serif" : ""}`}>{t("settings.appearance.chatFontSample")}</span>}>
-          <SegmentedControl size="sm" label={t("settings.appearance.chatFont")} value={chatFont} onChange={(next) => {
-            updateChatFont(next);
-            setChatFont(next);
-          }} options={[
-            { value: "sans", label: t("settings.appearance.fontDefault") },
-            { value: "serif", label: t("settings.appearance.fontSerif") },
-          ]} />
+        <SettingsRow
+          title={t("settings.appearance.chatFont")}
+          description={
+            <span
+              className={`font-sample${chatFont === "serif" ? " is-serif" : ""}`}
+            >
+              {t("settings.appearance.chatFontSample")}
+            </span>
+          }
+        >
+          <SegmentedControl
+            size="sm"
+            label={t("settings.appearance.chatFont")}
+            value={chatFont}
+            onChange={(next) => {
+              updateChatFont(next);
+              setChatFont(next);
+            }}
+            options={[
+              { value: "sans", label: t("settings.appearance.fontDefault") },
+              { value: "serif", label: t("settings.appearance.fontSerif") },
+            ]}
+          />
         </SettingsRow>
       </SettingsGroup>
     </>
@@ -429,8 +827,21 @@ function AccountIdentity() {
     const loading = auth.state.status === "loading";
     return (
       <SettingsGroup>
-        <SettingsRow title={loading ? t("settings.account.loading") : t("settings.account.signedOut")} description={t("settings.account.signedOutHint")}>
-          <Button variant="primary" disabled={loading} onClick={auth.openSignIn}>{t("common.signIn")}</Button>
+        <SettingsRow
+          title={
+            loading
+              ? t("settings.account.loading")
+              : t("settings.account.signedOut")
+          }
+          description={t("settings.account.signedOutHint")}
+        >
+          <Button
+            variant="primary"
+            disabled={loading}
+            onClick={auth.openSignIn}
+          >
+            {t("common.signIn")}
+          </Button>
         </SettingsRow>
       </SettingsGroup>
     );
@@ -440,12 +851,28 @@ function AccountIdentity() {
     <>
       <SettingsGroup>
         <div className="settings-identity">
-          <UserAvatar className="settings-avatar" name={user.name} avatarUrl={user.avatarUrl} />
+          <UserAvatar
+            className="settings-avatar"
+            name={user.name}
+            avatarUrl={user.avatarUrl}
+          />
           <div className="settings-identity-text">
             <strong>{user.name}</strong>
-            <span>{user.email ? t("settings.account.signedInWith", { email: user.email }) : t("settings.account.signedInAs")}</span>
+            <span>
+              {user.email
+                ? t("settings.account.signedInWith", { email: user.email })
+                : t("settings.account.signedInAs")}
+            </span>
           </div>
-          <Button onClick={() => void auth.signOut().catch((cause) => setError(errorMessage(cause)))}>{t("common.signOut")}</Button>
+          <Button
+            onClick={() =>
+              void auth
+                .signOut()
+                .catch((cause) => setError(errorMessage(cause)))
+            }
+          >
+            {t("common.signOut")}
+          </Button>
         </div>
       </SettingsGroup>
       {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
@@ -457,8 +884,16 @@ function BillingSettings() {
   const link = useExternalLink();
   return (
     <SettingsGroup>
-      <SettingsRow title={t("settings.billing.title")} description={t("settings.billing.description")}>
-        <Button icon={<ExternalLink size="sm" />} onClick={() => void link.open(BILLING_DASHBOARD_URL)}>{t("settings.billing.open")}</Button>
+      <SettingsRow
+        title={t("settings.billing.title")}
+        description={t("settings.billing.description")}
+      >
+        <Button
+          icon={<ExternalLink size="sm" />}
+          onClick={() => void link.open(BILLING_DASHBOARD_URL)}
+        >
+          {t("settings.billing.open")}
+        </Button>
       </SettingsRow>
       <ExternalLinkFallback url={link.failedUrl} />
     </SettingsGroup>
@@ -468,18 +903,50 @@ function BillingSettings() {
 // ---------- about ----------
 
 const PROJECT_LINKS = [
-  { href: "https://github.com/WhiteTowerAI/ohmygame", title: () => "GitHub", icon: <span className="settings-about-github" aria-hidden="true" style={{ maskImage: `url("${githubMark}")` }} /> },
-  { href: "https://ohmygame.ai", title: () => t("settings.about.website"), icon: <Globe2 size="md" aria-hidden="true" /> },
-  { href: "https://github.com/WhiteTowerAI/ohmygame/issues", title: () => t("settings.about.reportIssue"), icon: <MessageCircle size="md" aria-hidden="true" /> },
+  {
+    href: "https://github.com/WhiteTowerAI/ohmygame",
+    title: () => "GitHub",
+    icon: (
+      <span
+        className="settings-about-github"
+        aria-hidden="true"
+        style={{ maskImage: `url("${githubMark}")` }}
+      />
+    ),
+  },
+  {
+    href: "https://ohmygame.ai",
+    title: () => t("settings.about.website"),
+    icon: <Globe2 size="md" aria-hidden="true" />,
+  },
+  {
+    href: "https://github.com/WhiteTowerAI/ohmygame/issues",
+    title: () => t("settings.about.reportIssue"),
+    icon: <MessageCircle size="md" aria-hidden="true" />,
+  },
 ];
 
 /** Artwork the app ships under a licence; Solar's CC BY 4.0 requires this credit. */
 const CREDITS = [
-  { href: "https://github.com/480-Design/Solar-Icon-Set", title: () => t("settings.about.solarIcons"), licence: "CC BY 4.0" },
-  { href: "https://github.com/Nieobie/game-icon-pack", title: () => t("settings.about.gameIcons"), licence: "CC0 1.0" },
+  {
+    href: "https://github.com/480-Design/Solar-Icon-Set",
+    title: () => t("settings.about.solarIcons"),
+    licence: "CC BY 4.0",
+  },
+  {
+    href: "https://github.com/Nieobie/game-icon-pack",
+    title: () => t("settings.about.gameIcons"),
+    licence: "CC0 1.0",
+  },
 ];
 
-function AboutSettings({ onOpenNetwork, onOpenOnboarding }: { onOpenNetwork: () => void; onOpenOnboarding?: () => void }) {
+function AboutSettings({
+  onOpenNetwork,
+  onOpenOnboarding,
+}: {
+  onOpenNetwork: () => void;
+  onOpenOnboarding?: () => void;
+}) {
   const update = useDesktopUpdate();
   const [copied, setCopied] = useState(false);
   const updates = window.ohMyGameDesktop?.updates;
@@ -493,11 +960,13 @@ function AboutSettings({ onOpenNetwork, onOpenOnboarding }: { onOpenNetwork: () 
   };
   const copyDetails = async () => {
     if (status?.type !== "error") return;
-    await navigator.clipboard.writeText([
-      `OhMyGame ${version}`,
-      `Update ${status.phase}/${status.code}`,
-      status.detail,
-    ].join("\n"));
+    await navigator.clipboard.writeText(
+      [
+        `OhMyGame ${version}`,
+        `Update ${status.phase}/${status.code}`,
+        status.detail,
+      ].join("\n"),
+    );
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2_000);
   };
@@ -505,17 +974,33 @@ function AboutSettings({ onOpenNetwork, onOpenOnboarding }: { onOpenNetwork: () 
     <>
       <SettingsGroup label={t("settings.nav.about")}>
         <div className="settings-identity">
-          <span className="settings-about-logo"><BrandLogo size={44} /></span>
+          <span className="settings-about-logo">
+            <BrandLogo size={44} />
+          </span>
           <div className="settings-identity-text">
             <strong>OhMyGame</strong>
             <span className="settings-mono">v{version}</span>
           </div>
-          <nav className="settings-about-links" aria-label={t("settings.about.projectLinks")}>
+          <nav
+            className="settings-about-links"
+            aria-label={t("settings.about.projectLinks")}
+          >
             {PROJECT_LINKS.map((link) => (
               // The card clips what overflows it, so the tooltip floats above the page.
-              <Tooltip key={link.href} content={link.title()} placement="bottom">
-                <a className="ui-icon-button ui-icon-button-md" href={link.href} target="_blank" rel="noreferrer"
-                  aria-label={link.title()}>{link.icon}</a>
+              <Tooltip
+                key={link.href}
+                content={link.title()}
+                placement="bottom"
+              >
+                <a
+                  className="ui-icon-button ui-icon-button-md"
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={link.title()}
+                >
+                  {link.icon}
+                </a>
               </Tooltip>
             ))}
           </nav>
@@ -525,14 +1010,26 @@ function AboutSettings({ onOpenNetwork, onOpenOnboarding }: { onOpenNetwork: () 
           <div className="settings-pad settings-form" role="alert">
             <div>
               <p>{updateErrorText(status).message}</p>
-              {status.dataSafe ? <p className="settings-muted">{t("settings.about.dataSafe")}</p> : null}
+              {status.dataSafe ? (
+                <p className="settings-muted">{t("settings.about.dataSafe")}</p>
+              ) : null}
             </div>
             <Disclosure summary={t("common.technicalDetails")}>
               <code>{status.detail}</code>
             </Disclosure>
             <div className="settings-actions is-start">
-              {status.code === "network" ? <Button size="sm" onClick={onOpenNetwork}>{t("settings.about.networkSettings")}</Button> : null}
-              <Button size="sm" variant="ghost" onClick={() => void copyDetails()}>{copied ? t("common.copied") : t("common.copyDetails")}</Button>
+              {status.code === "network" ? (
+                <Button size="sm" onClick={onOpenNetwork}>
+                  {t("settings.about.networkSettings")}
+                </Button>
+              ) : null}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void copyDetails()}
+              >
+                {copied ? t("common.copied") : t("common.copyDetails")}
+              </Button>
             </div>
           </div>
         ) : null}
@@ -540,19 +1037,39 @@ function AboutSettings({ onOpenNetwork, onOpenOnboarding }: { onOpenNetwork: () 
       {onOpenOnboarding ? (
         <SettingsGroup label={t("settings.about.gettingStarted")}>
           <SettingsRow title={t("settings.about.gettingStarted")}>
-            <Button size="sm" variant="ghost" onClick={onOpenOnboarding}>{t("onboarding.reopen")}</Button>
+            <Button size="sm" variant="ghost" onClick={onOpenOnboarding}>
+              {t("onboarding.reopen")}
+            </Button>
           </SettingsRow>
         </SettingsGroup>
       ) : null}
-      <ChangelogPanel currentVersion={version} availableRelease={update?.availableRelease} />
+      <ChangelogPanel
+        currentVersion={version}
+        availableRelease={update?.availableRelease}
+      />
       <DiagnosticsSettings />
-      <UsageDataSettings />
       <SettingsGroup title={t("settings.about.acknowledgements")}>
         {CREDITS.map((credit) => (
-          <SettingsRow key={credit.href} title={credit.title()} description={credit.licence}>
-            <Tooltip content={credit.href.replace("https://", "")} placement="top">
-              <a className="ui-icon-button ui-icon-button-md" href={credit.href} target="_blank" rel="noreferrer"
-                aria-label={t("settings.about.openCredit", { name: credit.title() })}><ExternalLink size="md" aria-hidden="true" /></a>
+          <SettingsRow
+            key={credit.href}
+            title={credit.title()}
+            description={credit.licence}
+          >
+            <Tooltip
+              content={credit.href.replace("https://", "")}
+              placement="top"
+            >
+              <a
+                className="ui-icon-button ui-icon-button-md"
+                href={credit.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t("settings.about.openCredit", {
+                  name: credit.title(),
+                })}
+              >
+                <ExternalLink size="md" aria-hidden="true" />
+              </a>
             </Tooltip>
           </SettingsRow>
         ))}
@@ -562,45 +1079,104 @@ function AboutSettings({ onOpenNetwork, onOpenOnboarding }: { onOpenNetwork: () 
 }
 
 // The update, in whatever state the sidebar shows it.
-function UpdateControl({ status, onRetry }: { status?: NonNullable<ReturnType<typeof useDesktopUpdate>>["status"]; onRetry: () => void }) {
+function UpdateControl({
+  status,
+  onRetry,
+}: {
+  status?: NonNullable<ReturnType<typeof useDesktopUpdate>>["status"];
+  onRetry: () => void;
+}) {
   const updates = window.ohMyGameDesktop?.updates;
   if (!updates) return null;
   switch (status?.type) {
     case "available":
-      return <div className="settings-actions">
-        <Badge tone="ink">{t("settings.about.available", { version: status.version })}</Badge>
-        <span className="settings-about-actions"><Button variant="primary" onClick={() => void updates.download()}>{t("settings.about.download")}</Button></span>
-      </div>;
+      return (
+        <div className="settings-actions">
+          <Badge tone="ink">
+            {t("settings.about.available", { version: status.version })}
+          </Badge>
+          <span className="settings-about-actions">
+            <Button variant="primary" onClick={() => void updates.download()}>
+              {t("settings.about.download")}
+            </Button>
+          </span>
+        </div>
+      );
     case "downloading":
-      return <div className="settings-progress" role="status">
-        <Progress value={status.percent / 100} label={t("settings.about.downloading", { percent: status.percent })} />
-        <span>{t("settings.about.downloading", { percent: status.percent })}</span>
-      </div>;
+      return (
+        <div className="settings-progress" role="status">
+          <Progress
+            value={status.percent / 100}
+            label={t("settings.about.downloading", { percent: status.percent })}
+          />
+          <span>
+            {t("settings.about.downloading", { percent: status.percent })}
+          </span>
+        </div>
+      );
     case "ready":
-      return <div className="settings-actions">
-        <Badge tone="success">{t("settings.about.ready", { version: status.version })}</Badge>
-        <span className="settings-about-actions"><Button variant="primary" onClick={() => void updates.install()}>{t("settings.about.restart")}</Button></span>
-      </div>;
+      return (
+        <div className="settings-actions">
+          <Badge tone="success">
+            {t("settings.about.ready", { version: status.version })}
+          </Badge>
+          <span className="settings-about-actions">
+            <Button variant="primary" onClick={() => void updates.install()}>
+              {t("settings.about.restart")}
+            </Button>
+          </span>
+        </div>
+      );
     case "installing":
-      return <span className="settings-muted" role="status">{installingText()}</span>;
+      return (
+        <span className="settings-muted" role="status">
+          {installingText()}
+        </span>
+      );
     case "error":
-      return <div className="settings-actions">
-        <Badge tone="danger">{updateErrorText(status).title}</Badge>
-        <span className="settings-about-actions"><Button onClick={onRetry}>{t("common.tryAgain")}</Button></span>
-      </div>;
+      return (
+        <div className="settings-actions">
+          <Badge tone="danger">{updateErrorText(status).title}</Badge>
+          <span className="settings-about-actions">
+            <Button onClick={onRetry}>{t("common.tryAgain")}</Button>
+          </span>
+        </div>
+      );
     default:
-      return <div className="settings-actions">
-        {status?.type === "up-to-date" ? <Badge tone="success">{t("settings.about.upToDate")}</Badge> : null}
-        {status?.type === "checking" ? <Spinner label={t("settings.about.checking")} /> : null}
-        <span className="settings-about-actions"><Button icon={<Cloud size="sm" />} disabled={status?.type === "checking"} onClick={() => void updates.check()}>{t("settings.about.check")}</Button></span>
-      </div>;
+      return (
+        <div className="settings-actions">
+          {status?.type === "up-to-date" ? (
+            <Badge tone="success">{t("settings.about.upToDate")}</Badge>
+          ) : null}
+          {status?.type === "checking" ? (
+            <Spinner label={t("settings.about.checking")} />
+          ) : null}
+          <span className="settings-about-actions">
+            <Button
+              icon={<Cloud size="sm" />}
+              disabled={status?.type === "checking"}
+              onClick={() => void updates.check()}
+            >
+              {t("settings.about.check")}
+            </Button>
+          </span>
+        </div>
+      );
   }
 }
 
 /** The daemon words most update errors; the ones the renderer can explain better it words itself. */
-function updateErrorText(status: Extract<NonNullable<NonNullable<ReturnType<typeof useDesktopUpdate>>["status"]>, { type: "error" }>): { title: string; message: string } {
+function updateErrorText(
+  status: Extract<
+    NonNullable<NonNullable<ReturnType<typeof useDesktopUpdate>>["status"]>,
+    { type: "error" }
+  >,
+): { title: string; message: string } {
   return status.code === "location"
-    ? { title: t("settings.about.locationTitle"), message: t("settings.about.locationMessage") }
+    ? {
+        title: t("settings.about.locationTitle"),
+        message: t("settings.about.locationMessage"),
+      }
     : { title: status.title, message: status.message };
 }
 
@@ -613,7 +1189,11 @@ function DiagnosticsSettings() {
     try {
       await openLogsDirectory?.();
     } catch (cause) {
-      setError(t("settings.diagnostics.openLogsFailed", { message: errorMessage(cause) }));
+      setError(
+        t("settings.diagnostics.openLogsFailed", {
+          message: errorMessage(cause),
+        }),
+      );
     }
   };
   const download = async () => {
@@ -628,54 +1208,39 @@ function DiagnosticsSettings() {
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 0);
     } catch (cause) {
-      setError(t("settings.diagnostics.exportFailed", { message: errorMessage(cause) }));
+      setError(
+        t("settings.diagnostics.exportFailed", {
+          message: errorMessage(cause),
+        }),
+      );
     } finally {
       setExporting(false);
     }
   };
   return (
-    <SettingsGroup title={t("settings.diagnostics.title")} description={t("settings.diagnostics.description")}>
+    <SettingsGroup
+      title={t("settings.diagnostics.title")}
+      description={t("settings.diagnostics.description")}
+    >
       <SettingsRow title={t("settings.diagnostics.exportTitle")}>
         <Button disabled={exporting} onClick={() => void download()}>
-          {exporting ? t("settings.diagnostics.exporting") : t("settings.diagnostics.export")}
+          {exporting
+            ? t("settings.diagnostics.exporting")
+            : t("settings.diagnostics.export")}
         </Button>
       </SettingsRow>
       {openLogsDirectory ? (
         <SettingsRow title={t("settings.diagnostics.logsTitle")}>
-          <Button onClick={() => void openLogs()}>{t("settings.diagnostics.openLogs")}</Button>
+          <Button onClick={() => void openLogs()}>
+            {t("settings.diagnostics.openLogs")}
+          </Button>
         </SettingsRow>
       ) : null}
-      {error ? <div className="settings-pad"><SettingsNote tone="danger">{error}</SettingsNote></div> : null}
-    </SettingsGroup>
-  );
-}
-
-function UsageDataSettings() {
-  const [enabled, setEnabled] = useState(readUsageDataEnabled);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const desktop = Boolean(window.ohMyGameDesktop?.updateUsageData);
-  const label = t(desktop ? "settings.usageData.desktopToggle" : "settings.usageData.toggle");
-
-  async function change(value: boolean): Promise<void> {
-    setSaving(true);
-    setFailed(false);
-    try {
-      await setUsageDataEnabled(value);
-      setEnabled(readUsageDataEnabled());
-    } catch {
-      setFailed(true);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <SettingsGroup title={t("settings.usageData.title")}>
-      <SettingsRow title={label} description={t("settings.usageData.description")}>
-        <Switch label={label} checked={enabled} disabled={saving} onChange={(value) => void change(value)} />
-      </SettingsRow>
-      {failed ? <div className="settings-pad"><SettingsNote tone="danger">{t("settings.usageData.saveFailed")}</SettingsNote></div> : null}
+      {error ? (
+        <div className="settings-pad">
+          <SettingsNote tone="danger">{error}</SettingsNote>
+        </div>
+      ) : null}
     </SettingsGroup>
   );
 }

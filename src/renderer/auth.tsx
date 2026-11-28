@@ -1,13 +1,25 @@
 import { isAuthRetryableFetchError, type User } from "@supabase/supabase-js";
 import { createSupabaseClient } from "./auth-client.js";
 export { createSupabaseClient } from "./auth-client.js";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { SignInDialog, type SignInProvider } from "./sign-in-dialog.js";
 import { syncCloudSession } from "./api.js";
 import { useReadyRuntimeGeneration } from "./runtime-connection.js";
-import { isLocalDebugEnabled, isLoopbackHostname, LOCAL_DEBUG_ACCESS_TOKEN, LOCAL_DEBUG_USER } from "../shared/local-debug.js";
+import {
+  isLocalDebugEnabled,
+  isLoopbackHostname,
+  LOCAL_DEBUG_ACCESS_TOKEN,
+  LOCAL_DEBUG_USER,
+} from "../shared/local-debug.js";
 import { t } from "./i18n.js";
-import { setAnalyticsAccount } from "./analytics.js";
 
 export type AuthState =
   | { status: "loading" }
@@ -33,14 +45,25 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const supabase = createSupabaseClient();
 export const localDebug = isLocalDebugEnabled(
-  import.meta.env.DEV && typeof window !== "undefined" && isLoopbackHostname(window.location.hostname),
+  import.meta.env.DEV &&
+    typeof window !== "undefined" &&
+    isLoopbackHostname(window.location.hostname),
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 );
 const LOCAL_SESSION_KEY = "ohmygame-local-debug-session";
 
 interface AuthClient {
-  auth: Pick<NonNullable<ReturnType<typeof createSupabaseClient>>["auth"], "exchangeCodeForSession" | "getSession" | "onAuthStateChange" | "signInWithOAuth" | "signInWithOtp" | "signOut" | "verifyOtp">;
+  auth: Pick<
+    NonNullable<ReturnType<typeof createSupabaseClient>>["auth"],
+    | "exchangeCodeForSession"
+    | "getSession"
+    | "onAuthStateChange"
+    | "signInWithOAuth"
+    | "signInWithOtp"
+    | "signOut"
+    | "verifyOtp"
+  >;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -48,55 +71,102 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(() => {
     if (supabase) return { status: "loading" };
     try {
-      if (localDebug && localStorage.getItem(LOCAL_SESSION_KEY) === "signed-in") {
+      if (
+        localDebug &&
+        localStorage.getItem(LOCAL_SESSION_KEY) === "signed-in"
+      ) {
         return { status: "signed-in", user: LOCAL_DEBUG_USER };
       }
-    } catch { /* Storage may be unavailable in the browser. */ }
+    } catch {
+      /* Storage may be unavailable in the browser. */
+    }
     return { status: "signed-out" };
   });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [pendingProvider, setPendingProvider] = useState<SignInProvider>();
   const [oauthBrowserOpen, setOAuthBrowserOpen] = useState(false);
-  const pendingAccessToken = useRef<((token: string | undefined) => void) | undefined>(undefined);
+  const pendingAccessToken = useRef<
+    ((token: string | undefined) => void) | undefined
+  >(undefined);
   const cloudSync = useRef(Promise.resolve());
   const cloudSyncRevision = useRef(0);
-  function synchronizeCloud(session: { access_token: string; user: User } | null): void {
+  function synchronizeCloud(
+    session: { access_token: string; user: User } | null,
+  ): void {
     const revision = ++cloudSyncRevision.current;
-    cloudSync.current = cloudSync.current.catch(() => {}).then(async () => {
-      if (revision !== cloudSyncRevision.current) return;
-      await syncCloudSession(session ? { accessToken: session.access_token, userId: session.user.id } : null);
-    }).catch(() => { /* Login remains available if the local daemon is restarting. */ });
+    cloudSync.current = cloudSync.current
+      .catch(() => {})
+      .then(async () => {
+        if (revision !== cloudSyncRevision.current) return;
+        await syncCloudSession(
+          session
+            ? { accessToken: session.access_token, userId: session.user.id }
+            : null,
+        );
+      })
+      .catch(() => {
+        /* Login remains available if the local daemon is restarting. */
+      });
   }
 
-  useEffect(() => {
-    if (state.status !== "loading") setAnalyticsAccount(state.status === "signed-in" ? state.user.id : null);
-  }, [state]);
+  useEffect(() => {}, [state]);
 
   useEffect(() => {
-    if (!supabase) { synchronizeCloud(null); return; }
+    if (!supabase) {
+      synchronizeCloud(null);
+      return;
+    }
     const client = supabase;
     let active = true;
     let authRevision = 0;
     const restoreRevision = authRevision;
     const restoreCloudRevision = cloudSyncRevision.current;
-    void client.auth.getSession().then(({ data }) => {
-      if (!active || restoreRevision !== authRevision || restoreCloudRevision !== cloudSyncRevision.current) return;
-      setState(authState(data.session?.user));
-      synchronizeCloud(data.session);
-    }).catch(() => { if (active && restoreRevision === authRevision && restoreCloudRevision === cloudSyncRevision.current) { setState({ status: "signed-out" }); synchronizeCloud(null); } });
+    void client.auth
+      .getSession()
+      .then(({ data }) => {
+        if (
+          !active ||
+          restoreRevision !== authRevision ||
+          restoreCloudRevision !== cloudSyncRevision.current
+        )
+          return;
+        setState(authState(data.session?.user));
+        synchronizeCloud(data.session);
+      })
+      .catch(() => {
+        if (
+          active &&
+          restoreRevision === authRevision &&
+          restoreCloudRevision === cloudSyncRevision.current
+        ) {
+          setState({ status: "signed-out" });
+          synchronizeCloud(null);
+        }
+      });
     const { data } = client.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
       authRevision++;
       setState(authState(session?.user));
       // Defer API work outside Supabase's auth callback lock.
-      queueMicrotask(() => { if (active) synchronizeCloud(session); });
+      queueMicrotask(() => {
+        if (active) synchronizeCloud(session);
+      });
     });
     const timer = setInterval(() => {
-      const revision = authRevision, cloudRevision = cloudSyncRevision.current;
-      void client.auth.getSession().then(({ data }) => {
-        if (active && revision === authRevision && cloudRevision === cloudSyncRevision.current) synchronizeCloud(data.session);
-      }).catch(() => {});
+      const revision = authRevision,
+        cloudRevision = cloudSyncRevision.current;
+      void client.auth
+        .getSession()
+        .then(({ data }) => {
+          if (
+            active &&
+            revision === authRevision &&
+            cloudRevision === cloudSyncRevision.current
+          )
+            synchronizeCloud(data.session);
+        })
+        .catch(() => {});
     }, 60_000);
     return () => {
       active = false;
@@ -139,33 +209,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo<AuthContextValue>(() => ({
-    state,
-    openSignIn: () => {
-      if (localDebug) {
-        signInLocally();
-        return;
-      }
-      setError(undefined);
-      setDialogOpen(true);
-    },
-    requestAccessToken,
-    currentAccessToken: async () => {
-      if (localDebug) return state.status === "signed-in" ? LOCAL_DEBUG_ACCESS_TOKEN : undefined;
-      return supabase ? getAccessToken(supabase).catch(() => undefined) : undefined;
-    },
-    signOut: async () => {
-      settleAccessTokenRequest(undefined);
-      synchronizeCloud(null);
-      if (localDebug) {
-        try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch { /* Keep sign-out available without storage. */ }
-        setState({ status: "signed-out" });
-        return;
-      }
-      if (!supabase) return;
-      await signOut(supabase);
-    },
-  }), [state]);
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      state,
+      openSignIn: () => {
+        if (localDebug) {
+          signInLocally();
+          return;
+        }
+        setError(undefined);
+        setDialogOpen(true);
+      },
+      requestAccessToken,
+      currentAccessToken: async () => {
+        if (localDebug)
+          return state.status === "signed-in"
+            ? LOCAL_DEBUG_ACCESS_TOKEN
+            : undefined;
+        return supabase
+          ? getAccessToken(supabase).catch(() => undefined)
+          : undefined;
+      },
+      signOut: async () => {
+        settleAccessTokenRequest(undefined);
+        synchronizeCloud(null);
+        if (localDebug) {
+          try {
+            localStorage.removeItem(LOCAL_SESSION_KEY);
+          } catch {
+            /* Keep sign-out available without storage. */
+          }
+          setState({ status: "signed-out" });
+          return;
+        }
+        if (!supabase) return;
+        await signOut(supabase);
+      },
+    }),
+    [state],
+  );
 
   async function requestAccessToken(): Promise<string | undefined> {
     if (localDebug) {
@@ -202,7 +284,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function signInLocally(): void {
-    try { localStorage.setItem(LOCAL_SESSION_KEY, "signed-in"); } catch { /* A session still works without storage. */ }
+    try {
+      localStorage.setItem(LOCAL_SESSION_KEY, "signed-in");
+    } catch {
+      /* A session still works without storage. */
+    }
     setState({ status: "signed-in", user: LOCAL_DEBUG_USER });
     settleAccessTokenRequest(LOCAL_DEBUG_ACCESS_TOKEN);
     setDialogOpen(false);
@@ -220,11 +306,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const desktopAuth = window.ohMyGameDesktop?.auth;
       if (desktopAuth) {
-        const authorizationUrl = await createOAuthAuthorizationUrl(supabase, provider, await desktopAuth.callbackUrl());
+        const authorizationUrl = await createOAuthAuthorizationUrl(
+          supabase,
+          provider,
+          await desktopAuth.callbackUrl(),
+        );
         await desktopAuth.openUrl(authorizationUrl);
         setOAuthBrowserOpen(true);
       } else {
-        await startOAuth(supabase, provider, `${window.location.origin}${window.location.pathname}${window.location.hash}`);
+        await startOAuth(
+          supabase,
+          provider,
+          `${window.location.origin}${window.location.pathname}${window.location.hash}`,
+        );
       }
     } catch (signInError) {
       await window.ohMyGameDesktop?.auth.cancel().catch(() => undefined);
@@ -249,7 +343,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function verifyEmailSignInCode(email: string, code: string): Promise<void> {
+  async function verifyEmailSignInCode(
+    email: string,
+    code: string,
+  ): Promise<void> {
     if (!supabase) {
       setError("Supabase Auth is not configured.");
       return;
@@ -305,13 +402,18 @@ export function useAuth(): AuthContextValue {
 
 export function authUser(user: User): AuthUser {
   const metadata = user.user_metadata;
-  const name = stringValue(metadata.full_name) ?? stringValue(metadata.name)
-    ?? stringValue(metadata.user_name) ?? user.email ?? t("auth.creator");
+  const name =
+    stringValue(metadata.full_name) ??
+    stringValue(metadata.name) ??
+    stringValue(metadata.user_name) ??
+    user.email ??
+    t("auth.creator");
   return {
     id: user.id,
     name,
     email: user.email,
-    avatarUrl: stringValue(metadata.avatar_url) ?? stringValue(metadata.picture),
+    avatarUrl:
+      stringValue(metadata.avatar_url) ?? stringValue(metadata.picture),
   };
 }
 
@@ -324,14 +426,23 @@ export async function restoreAuthState(client: AuthClient): Promise<AuthState> {
   }
 }
 
-export async function getAccessToken(client: AuthClient): Promise<string | undefined> {
+export async function getAccessToken(
+  client: AuthClient,
+): Promise<string | undefined> {
   const { data, error } = await client.auth.getSession();
   if (error) throw error;
   return data.session?.access_token;
 }
 
-export async function startOAuth(client: AuthClient, provider: SignInProvider, redirectTo: string): Promise<void> {
-  const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo } });
+export async function startOAuth(
+  client: AuthClient,
+  provider: SignInProvider,
+  redirectTo: string,
+): Promise<void> {
+  const { error } = await client.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo },
+  });
   if (error) throw error;
 }
 
@@ -345,31 +456,55 @@ export async function createOAuthAuthorizationUrl(
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error) throw error;
-  if (!data.url) throw new Error("Supabase did not return an OAuth authorization URL");
+  if (!data.url)
+    throw new Error("Supabase did not return an OAuth authorization URL");
   return data.url;
 }
 
 /** Emails a one-time sign-in code; the first code for an address creates its account. */
-export async function sendEmailCode(client: AuthClient, email: string): Promise<void> {
-  const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+export async function sendEmailCode(
+  client: AuthClient,
+  email: string,
+): Promise<void> {
+  const { error } = await client.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true },
+  });
   if (error) throw error;
 }
 
-export async function verifyEmailCode(client: AuthClient, email: string, code: string): Promise<void> {
-  const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "email" });
+export async function verifyEmailCode(
+  client: AuthClient,
+  email: string,
+  code: string,
+): Promise<void> {
+  const { data, error } = await client.auth.verifyOtp({
+    email,
+    token: code,
+    type: "email",
+  });
   if (error) throw error;
   if (!data.session) throw new Error("Sign-in did not create a session");
 }
 
-export async function exchangeDesktopCallback(client: AuthClient, callback: string): Promise<void> {
+export async function exchangeDesktopCallback(
+  client: AuthClient,
+  callback: string,
+): Promise<void> {
   const url = new URL(callback);
-  if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.pathname.startsWith("/auth/callback/")) {
+  if (
+    url.protocol !== "http:" ||
+    url.hostname !== "127.0.0.1" ||
+    !url.pathname.startsWith("/auth/callback/")
+  ) {
     throw new Error("Invalid OAuth callback");
   }
-  const providerError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
+  const providerError =
+    url.searchParams.get("error_description") ?? url.searchParams.get("error");
   if (providerError) throw new Error(providerError);
   const code = url.searchParams.get("code");
-  if (!code) throw new Error("OAuth callback did not include an authorization code");
+  if (!code)
+    throw new Error("OAuth callback did not include an authorization code");
   const { error } = await client.auth.exchangeCodeForSession(code);
   if (error) throw error;
 }
@@ -380,9 +515,10 @@ export async function signOut(client: AuthClient): Promise<void> {
 }
 
 function authState(user: User | undefined): AuthState {
-  return user ? { status: "signed-in", user: authUser(user) } : { status: "signed-out" };
+  return user
+    ? { status: "signed-in", user: authUser(user) }
+    : { status: "signed-out" };
 }
-
 
 function stringValue(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -394,5 +530,7 @@ function errorMessage(error: unknown): string {
 
 /** Supabase reports a request that never reached the server with the browser's bare message. */
 export function signInErrorMessage(error: unknown): string {
-  return isAuthRetryableFetchError(error) ? t("auth.network") : errorMessage(error);
+  return isAuthRetryableFetchError(error)
+    ? t("auth.network")
+    : errorMessage(error);
 }

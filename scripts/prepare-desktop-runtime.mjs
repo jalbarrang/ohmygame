@@ -1,6 +1,13 @@
 import { createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -20,7 +27,8 @@ const runtimes = {
 };
 const target = process.argv[2] ?? `${process.platform}-${process.arch}`;
 const runtime = runtimes[target];
-if (!runtime) throw new Error(`Desktop packaging is not supported on ${target}`);
+if (!runtime)
+  throw new Error(`Desktop packaging is not supported on ${target}`);
 const { archiveName, extractedName, sha256: expectedSha256 } = runtime;
 const runtimeLayout = `${version}-${target}-minimal-1`;
 const runtimeRoot = path.resolve(".runtime");
@@ -43,11 +51,14 @@ const extracted = path.join(runtimeRoot, extractedName);
 await rm(destination, { recursive: true, force: true });
 await rm(extracted, { recursive: true, force: true });
 
-if (!(await exists(archive)) || await sha256(archive) !== expectedSha256) {
+if (!(await exists(archive)) || (await sha256(archive)) !== expectedSha256) {
   await rm(archive, { force: true });
   console.log(`Downloading Node.js ${version} for ${target}`);
-  const response = await fetch(`https://nodejs.org/dist/v${version}/${archiveName}`);
-  if (!response.ok || !response.body) throw new Error(`Could not download Node.js runtime (${response.status})`);
+  const response = await fetch(
+    `https://nodejs.org/dist/v${version}/${archiveName}`,
+  );
+  if (!response.ok || !response.body)
+    throw new Error(`Could not download Node.js runtime (${response.status})`);
   await pipeline(response.body, createWriteStream(archive));
 }
 
@@ -57,7 +68,12 @@ if (actualSha256 !== expectedSha256) {
   throw new Error(`Node.js runtime checksum mismatch: ${actualSha256}`);
 }
 
-await run("tar", [archiveName.endsWith(".zip") ? "-xf" : "-xzf", archive, "-C", runtimeRoot]);
+await run("tar", [
+  archiveName.endsWith(".zip") ? "-xf" : "-xzf",
+  archive,
+  "-C",
+  runtimeRoot,
+]);
 await rename(extracted, destination);
 await Promise.all([
   rm(path.join(destination, "include"), { recursive: true, force: true }),
@@ -75,35 +91,48 @@ async function prepareDesktopConfig() {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const cloudApiUrl = (process.env.CLOUD_API_URL ?? process.env.PUBLISH_API_URL)?.trim();
+  const cloudApiUrl = (
+    process.env.CLOUD_API_URL ?? process.env.PUBLISH_API_URL
+  )?.trim();
   // The game service published games use for rooms, cloud saves and leaderboards.
-  const gameServiceUrl = (process.env.OHMYGAME_GAME_SERVICE_URL ?? process.env.MULTIPLAYER_PUBLISH_SERVER_URL)?.trim();
-  const sentryDsn = process.env.SENTRY_DSN?.trim();
+  const gameServiceUrl = (
+    process.env.OHMYGAME_GAME_SERVICE_URL ??
+    process.env.MULTIPLAYER_PUBLISH_SERVER_URL
+  )?.trim();
   if (cloudApiUrl) {
     const parsed = new URL(cloudApiUrl);
-    if (!/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) {
-      throw new Error("CLOUD_API_URL must be an HTTP(S) URL without credentials");
+    if (
+      !/^https?:$/.test(parsed.protocol) ||
+      parsed.username ||
+      parsed.password
+    ) {
+      throw new Error(
+        "CLOUD_API_URL must be an HTTP(S) URL without credentials",
+      );
     }
   }
   if (gameServiceUrl) {
     const parsed = new URL(gameServiceUrl);
-    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search) {
+    if (
+      parsed.protocol !== "https:" ||
+      parsed.username ||
+      parsed.password ||
+      parsed.pathname !== "/" ||
+      parsed.search
+    ) {
       throw new Error("OHMYGAME_GAME_SERVICE_URL must be an HTTPS origin");
-    }
-  }
-  if (sentryDsn) {
-    const parsed = new URL(sentryDsn);
-    if (parsed.protocol !== "https:" || !parsed.hostname || !parsed.username) {
-      throw new Error("SENTRY_DSN must be a valid HTTPS Sentry DSN");
     }
   }
   await writeFile(
     path.join(runtimeRoot, "desktop-config.json"),
-    `${JSON.stringify({
-      ...(cloudApiUrl ? { cloudApiUrl } : {}),
-      ...(gameServiceUrl ? { gameServiceUrl } : {}),
-      ...(sentryDsn ? { sentryDsn } : {}),
-    }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        ...(cloudApiUrl ? { cloudApiUrl } : {}),
+        ...(gameServiceUrl ? { gameServiceUrl } : {}),
+      },
+      null,
+      2,
+    )}\n`,
     "utf8",
   );
 }
@@ -127,6 +156,10 @@ async function run(command, args) {
   const child = spawn(command, args, { stdio: "inherit" });
   await new Promise((resolve, reject) => {
     child.once("error", reject);
-    child.once("exit", (code) => code === 0 ? resolve() : reject(new Error(`${command} exited with ${code}`)));
+    child.once("exit", (code) =>
+      code === 0
+        ? resolve()
+        : reject(new Error(`${command} exited with ${code}`)),
+    );
   });
 }

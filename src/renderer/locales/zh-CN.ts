@@ -3,12 +3,14 @@ import type en from "./en.js";
 const zhCN: typeof en = {
   pluginAccess: {
     title: "已记住的访问授权",
-    detail: "适用于此插件已启用的项目。撤销会阻止后续调用，不会撤回已执行的操作。",
+    detail:
+      "适用于此插件已启用的项目。撤销会阻止后续调用，不会撤回已执行的操作。",
     empty: "暂无已记住的授权。",
     revoke: "撤销",
     revokeLabel: "撤销对 {{label}} 的访问授权",
     approveTitle: "允许访问 {{label}}？",
-    approveDetail: "记住后 {{plugin}} 不会再问，重启后仍有效。可在插件设置中撤销。",
+    approveDetail:
+      "记住后 {{plugin}} 不会再问，重启后仍有效。可在插件设置中撤销。",
     allowRemember: "允许并记住",
     allowOnce: "仅允许这次",
   },
@@ -26,41 +28,42 @@ const zhCN: typeof en = {
     stopSample: "停止试听",
     loadingSample: "正在加载试听…点击取消",
     sampleFailed: "试听加载失败，点击重试",
-    "options": "音频设置",
-    "incompatibleOutput": "请选择此模型支持的格式和采样率。",
-    "clonedStyle": "复刻音色不能使用语音指令，请清空风格字段。",
-    "cloned": "已有复刻音色",
-    "voiceModel": "复刻音色模型",
-    "speed": "语速",
-    "pitch": "音调",
-    "volume": "音量",
-    "style": "演绎风格",
-    "language": "语言",
-    "autoLanguage": "自动识别语言",
-    "dialect": "方言",
-    "pronunciation": "发音修正",
-    "silence": "结尾静音（毫秒）",
-    "format": "输出格式",
-    "sampleRate": "采样率",
-    "bitRate": "比特率",
-    "targetDuration": "目标时长（秒）",
-    "promptLimit": "合并后的提示词最多 {{count}} 个字符。",
-    "needVoice": "请先选择音色或配置默认音色。",
-    "sectionId": "语义连续分组",
-    "dialects": {
-      "beijing": "北京话",
-      "dongbei": "东北话",
-      "henan": "河南话",
-      "shaanxi": "陕西话",
-      "shanghai": "上海话",
-      "sichuan": "四川话",
-      "tianjin": "天津话",
-      "yue": "粤语"
-    }
+    options: "音频设置",
+    incompatibleOutput: "请选择此模型支持的格式和采样率。",
+    clonedStyle: "复刻音色不能使用语音指令，请清空风格字段。",
+    cloned: "已有复刻音色",
+    voiceModel: "复刻音色模型",
+    speed: "语速",
+    pitch: "音调",
+    volume: "音量",
+    style: "演绎风格",
+    language: "语言",
+    autoLanguage: "自动识别语言",
+    dialect: "方言",
+    pronunciation: "发音修正",
+    silence: "结尾静音（毫秒）",
+    format: "输出格式",
+    sampleRate: "采样率",
+    bitRate: "比特率",
+    targetDuration: "目标时长（秒）",
+    promptLimit: "合并后的提示词最多 {{count}} 个字符。",
+    needVoice: "请先选择音色或配置默认音色。",
+    sectionId: "语义连续分组",
+    dialects: {
+      beijing: "北京话",
+      dongbei: "东北话",
+      henan: "河南话",
+      shaanxi: "陕西话",
+      shanghai: "上海话",
+      sichuan: "四川话",
+      tianjin: "天津话",
+      yue: "粤语",
+    },
   },
   codexImages: {
     description: "本地 Codex CLI · 图片生成",
-    managedOptions: "图片模型和输出尺寸由 Codex 管理。请在提示词中描述所需构图，支持多张参考图。",
+    managedOptions:
+      "图片模型和输出尺寸由 Codex 管理。请在提示词中描述所需构图，支持多张参考图。",
     enable: "启用 Codex CLI 图片生成",
     ready: "Codex 图片生成已连接",
     unavailable: "Codex 图片生成需要处理",
@@ -285,7 +288,8 @@ const zhCN: typeof en = {
     },
     notifications: {
       enabled: "Agent 动态通知",
-      enabledDescription: "Agent 需要你批准或回答时提醒你；OhMyGame 在后台时，agent 完成也会提醒。",
+      enabledDescription:
+        "Agent 需要你批准或回答时提醒你；OhMyGame 在后台时，agent 完成也会提醒。",
       blocked: "已被 macOS 阻止。",
       openSystemSettings: "打开系统设置",
     },
@@ -303,9 +307,11 @@ const zhCN: typeof en = {
       downloading: "正在下载更新（{{percent}}%）",
       ready: "可以重启更新：{{version}}",
       installing: "正在准备安全重启…",
-      installingMac: "正在安装更新。OhMyGame 会自动关闭，大约一分钟后自动重新打开，期间请不要手动打开。",
+      installingMac:
+        "正在安装更新。OhMyGame 会自动关闭，大约一分钟后自动重新打开，期间请不要手动打开。",
       locationTitle: "将 OhMyGame 移到“应用程序”后再更新",
-      locationMessage: "macOS 正在从只读副本运行 OhMyGame，更新无法替换它。请退出 OhMyGame，在访达中把它拖到“应用程序”文件夹，从那里打开后再更新。",
+      locationMessage:
+        "macOS 正在从只读副本运行 OhMyGame，更新无法替换它。请退出 OhMyGame，在访达中把它拖到“应用程序”文件夹，从那里打开后再更新。",
       dataSafe: "你的项目和对话没有被删除。",
       download: "下载更新",
       restart: "重启以更新",
@@ -326,7 +332,8 @@ const zhCN: typeof en = {
     },
     diagnostics: {
       title: "诊断信息",
-      description: "导出近期日志和系统信息，用于反馈问题。不含密钥、令牌、用户目录路径、对话和项目文件。",
+      description:
+        "导出近期日志和系统信息，用于反馈问题。不含密钥、令牌、用户目录路径、对话和项目文件。",
       export: "导出诊断信息",
       exporting: "正在导出...",
       exportFailed: "无法导出诊断信息：{{message}}",
@@ -355,14 +362,17 @@ const zhCN: typeof en = {
       runSound: "提示音",
       system: "系统",
       backgroundRunning: "关闭窗口后继续在后台运行",
-      backgroundRunningWindowsHint: "从系统托盘重新打开或退出。电脑休眠时连接暂停。",
-      backgroundRunningMacHint: "从 Dock 重新打开，选择“退出 OhMyGame”停止运行。电脑休眠时连接暂停。",
+      backgroundRunningWindowsHint:
+        "从系统托盘重新打开或退出。电脑休眠时连接暂停。",
+      backgroundRunningMacHint:
+        "从 Dock 重新打开，选择“退出 OhMyGame”停止运行。电脑休眠时连接暂停。",
       keepAwake: "运行时保持唤醒",
       keepAwakeHint: "有 agent 在运行时不让电脑休眠。",
       autoUpdate: "自动更新",
       autoUpdateHint: "在后台下载新版本，下次退出 OhMyGame 时安装。",
       hardwareAcceleration: "硬件加速",
-      hardwareAccelerationOffHint: "因 GPU 进程反复崩溃已自动关闭，OhMyGame 正在使用软件渲染。",
+      hardwareAccelerationOffHint:
+        "因 GPU 进程反复崩溃已自动关闭，OhMyGame 正在使用软件渲染。",
       hardwareAccelerationTurnOn: "重新开启",
       hardwareAccelerationRestartHint: "重启 OhMyGame 后硬件加速将会恢复。",
       hardwareRestartNow: "立即重启",
@@ -383,14 +393,18 @@ const zhCN: typeof en = {
         rowHint: "所有项目共用的指令",
         description: "OhMyGame 给 agent 的内置指令，以及你自己的指令。",
         mine: "我的指令",
-        mineHint: "适用于所有项目，OhMyGame 的 agent 和编程 agent 都会收到。修改从下一条消息起生效。",
-        placeholder: "例如：用中文回复。文件名和代码用英文。加新的库之前先问我。",
+        mineHint:
+          "适用于所有项目，OhMyGame 的 agent 和编程 agent 都会收到。修改从下一条消息起生效。",
+        placeholder:
+          "例如：用中文回复。文件名和代码用英文。加新的库之前先问我。",
         count: "{{count}} / {{max}} 字符",
         saved: "已保存",
-        unreadable: "你保存的指令无法使用：{{problem}} 修复或删除这个文件后才能修改。",
+        unreadable:
+          "你保存的指令无法使用：{{problem}} 修复或删除这个文件后才能修改。",
         builtIn: "OhMyGame 的指令",
         builtInHint: "按项目类型显示，以新项目的默认设置为准。",
-        fullHint: "要看某个对话实际收到的指令，请在对话菜单中选「本对话的指令」。",
+        fullHint:
+          "要看某个对话实际收到的指令，请在对话菜单中选「本对话的指令」。",
         pluginBuilder: "插件构建器",
       },
       codingHint: "用它们自己的账户和额度。",
@@ -409,13 +423,6 @@ const zhCN: typeof en = {
       mode: "网络代理模式",
       currentSource: "当前来源",
       status: "网络状态",
-    },
-    usageData: {
-      title: "使用数据",
-      description: "帮助我们了解哪些功能好用，更快修复报错。登录后，这些数据会关联到你的 OhMyGame 账号。",
-      toggle: "发送使用数据",
-      desktopToggle: "发送使用数据和崩溃报告",
-      saveFailed: "无法保存使用数据设置。",
     },
   },
   capability: {
@@ -495,7 +502,8 @@ const zhCN: typeof en = {
     previewAction: "生成试听",
     previewSampleText: "欢迎来到雾港。今晚的月亮，似乎比往常更近。",
     previewHint: "用当前所选音色生成一段短音频并播放，会消耗火山引擎额度。",
-    doubaoDistinctKeys: "语音合成和 Seed Audio 仍在使用之前分别保存的两个 Key。在这里保存的 Key 会同时用于两者。",
+    doubaoDistinctKeys:
+      "语音合成和 Seed Audio 仍在使用之前分别保存的两个 Key。在这里保存的 Key 会同时用于两者。",
     voiceNone: "不设默认音色",
     seedPreviewPromptLabel: "音效描述",
     seedPreviewSamplePrompt: "安静的石厅里，一扇厚重的木门吱呀打开",
@@ -534,8 +542,10 @@ const zhCN: typeof en = {
       title: "连接",
       description: "选择 OhMyGame 连接这个服务商的方式。",
       oauthHint: "在浏览器中用你的账户登录",
-      oauthHintOpenAI: "使用你的 ChatGPT 订阅 · 仅支持语言模型，生成图片需要 API key",
-      oauthHintAnthropic: "使用你的 Claude 付费订阅 · 需在 Claude 中开启用量额度（usage credits），Anthropic 可能从中扣费",
+      oauthHintOpenAI:
+        "使用你的 ChatGPT 订阅 · 仅支持语言模型，生成图片需要 API key",
+      oauthHintAnthropic:
+        "使用你的 Claude 付费订阅 · 需在 Claude 中开启用量额度（usage credits），Anthropic 可能从中扣费",
       apiKeyHint: "粘贴服务商控制台里的密钥",
     },
     notice: {
@@ -922,14 +932,20 @@ const zhCN: typeof en = {
     removeFailed: "无法移除：{{names}}",
     removeManyTitle_one: "要从 OhMyGame 移除 {{count}} 个项目吗？",
     removeManyTitle_other: "要从 OhMyGame 移除 {{count}} 个项目吗？",
-    removeManyToTrash_one: "{{count}} 个项目的文件会移到废纸篓，需要时还能从那里恢复。",
-    removeManyToTrash_other: "{{count}} 个项目的文件会移到废纸篓，需要时还能从那里恢复。",
-    removeManyToRecycleBin_one: "{{count}} 个项目的文件会移到回收站，需要时还能从那里恢复。",
-    removeManyToRecycleBin_other: "{{count}} 个项目的文件会移到回收站，需要时还能从那里恢复。",
+    removeManyToTrash_one:
+      "{{count}} 个项目的文件会移到废纸篓，需要时还能从那里恢复。",
+    removeManyToTrash_other:
+      "{{count}} 个项目的文件会移到废纸篓，需要时还能从那里恢复。",
+    removeManyToRecycleBin_one:
+      "{{count}} 个项目的文件会移到回收站，需要时还能从那里恢复。",
+    removeManyToRecycleBin_other:
+      "{{count}} 个项目的文件会移到回收站，需要时还能从那里恢复。",
     removeManyDeletes_one: "{{count}} 个项目的文件会被永久删除，无法恢复。",
     removeManyDeletes_other: "{{count}} 个项目的文件会被永久删除，无法恢复。",
-    removeManyKeepsFolders_one: "{{count}} 个项目使用你选择的文件夹，文件会保留在磁盘上。",
-    removeManyKeepsFolders_other: "{{count}} 个项目使用你选择的文件夹，文件会保留在磁盘上。",
+    removeManyKeepsFolders_one:
+      "{{count}} 个项目使用你选择的文件夹，文件会保留在磁盘上。",
+    removeManyKeepsFolders_other:
+      "{{count}} 个项目使用你选择的文件夹，文件会保留在磁盘上。",
   },
   home: {
     placeholder: "描述你想做的游戏…",
@@ -1008,7 +1024,8 @@ const zhCN: typeof en = {
   conversationInstructions: {
     title: "本对话的指令",
     description: "Agent 在本对话中收到的提示词和工具。复制时只含提示词文本。",
-    codingAgent: "编程 agent 还有自己的系统提示词，这里只显示 OhMyGame 附加的指令。",
+    codingAgent:
+      "编程 agent 还有自己的系统提示词，这里只显示 OhMyGame 附加的指令。",
     notStarted: "发出第一条消息后，可以在这里查看本对话里 agent 收到的指令。",
     copyAll: "复制提示词文本",
     characters: "{{count}} 字符",
@@ -1147,7 +1164,8 @@ const zhCN: typeof en = {
   },
   auth: {
     expired: "登录已过期，请重新登录。",
-    network: "无法连接登录服务。如果网络需要代理，请在“设置 → 网络”中选择“自动”，然后重启 OhMyGame。",
+    network:
+      "无法连接登录服务。如果网络需要代理，请在“设置 → 网络”中选择“自动”，然后重启 OhMyGame。",
     creator: "OhMyGame 创作者",
   },
   quota: {
@@ -1259,7 +1277,8 @@ const zhCN: typeof en = {
     files_one: "{{count}} 个文件",
     files_other: "{{count}} 个文件",
     failed: "执行出错停止：{{error}}",
-    unrecorded: "已经执行，但还没记录下来，所以暂时不能撤销。请确认磁盘还有空间，也没有其他程序占用项目文件，然后重新打开这个列表。",
+    unrecorded:
+      "已经执行，但还没记录下来，所以暂时不能撤销。请确认磁盘还有空间，也没有其他程序占用项目文件，然后重新打开这个列表。",
     late: "这条是事后记录的，可能包含这期间的其他改动。",
     undo: "撤销",
     undone: "已撤销",
@@ -1287,17 +1306,21 @@ const zhCN: typeof en = {
     unusedVersion: "没有项目在用",
     removeUnused_one: "移除 {{count}} 个未使用的版本",
     removeUnused_other: "移除 {{count}} 个未使用的版本",
-    localUpdateHint: "从本机添加的插件不会自动更新。要更新，请重新添加新的文件夹或文件。",
+    localUpdateHint:
+      "从本机添加的插件不会自动更新。要更新，请重新添加新的文件夹或文件。",
     addAgain: "重新添加",
     blockedBadge: "已封禁",
     blocked: "OhMyGame 已封禁版本 {{version}}：{{reason}}。建议卸载。",
     npmPackage: "npm 包",
-    npmNoUpdates: "这个插件来自 npm，已无法更新。卸载后从“发现”或它的 GitHub 仓库重新添加，即可继续更新。",
+    npmNoUpdates:
+      "这个插件来自 npm，已无法更新。卸载后从“发现”或它的 GitHub 仓库重新添加，即可继续更新。",
     export: "导出为可发布的包",
     exportTitle: "把 {{name}} 导出为包",
-    exportDescription: "复制到一个新文件夹，可以用你自己的发布者名在 GitHub 上发布。当前插件不受影响。",
+    exportDescription:
+      "复制到一个新文件夹，可以用你自己的发布者名在 GitHub 上发布。当前插件不受影响。",
     exportPublisher: "发布者",
-    exportPublisherHint: "你的 GitHub 用户名或组织名，全部小写。插件会变成 {{id}}。",
+    exportPublisherHint:
+      "你的 GitHub 用户名或组织名，全部小写。插件会变成 {{id}}。",
     exportFolder: "导出到",
     exportFolderHint: "会在里面新建一个名为 {{name}} 的文件夹。",
     exportAction: "导出",
@@ -1307,12 +1330,14 @@ const zhCN: typeof en = {
     developmentError: "文件夹最近的改动没能添加",
     homepage: "主页",
     doesNotSuitProject: "这个插件不能用于那个项目。",
-    sessionScopeHint: "在所有项目开启后，它会在后台运行，可以访问所有项目的对话，单个项目的开关限制不了它。",
+    sessionScopeHint:
+      "在所有项目开启后，它会在后台运行，可以访问所有项目的对话，单个项目的开关限制不了它。",
     backgroundTitle: "保持后台运行",
     backgroundHint: "关闭窗口后仍可接收消息；退出应用或电脑休眠会中断连接。",
     backgroundEnable: "开启",
     backgroundLater: "暂不开启",
-    scopeHint: "可以在所有项目开启，也可以在项目的插件面板里或用 @ 提及它，单独为某个项目开关。",
+    scopeHint:
+      "可以在所有项目开启，也可以在项目的插件面板里或用 @ 提及它，单独为某个项目开关。",
     asksFor: "请求的权限",
     adds: "提供的内容",
     addsType: "项目类型",
@@ -1338,8 +1363,10 @@ const zhCN: typeof en = {
     uninstallData: "它的数据文件夹（{{size}}）",
     uninstallKeepData: "保留它的设置和数据",
     uninstallKeepDataHint: "以后重新安装时会继续使用。",
-    uninstallProjects_one: "卸载后这个项目会停用该插件，直到你重新安装或切换到其他版本。",
-    uninstallProjects_other: "卸载后这些项目会停用该插件，直到你重新安装或切换到其他版本。",
+    uninstallProjects_one:
+      "卸载后这个项目会停用该插件，直到你重新安装或切换到其他版本。",
+    uninstallProjects_other:
+      "卸载后这些项目会停用该插件，直到你重新安装或切换到其他版本。",
     uninstallProjectFiles: "它可能在项目里留下的文件不会被删除。",
     uninstallProjectsTitle_one: "{{count}} 个项目在用",
     uninstallProjectsTitle_other: "{{count}} 个项目在用",
@@ -1395,7 +1422,8 @@ const zhCN: typeof en = {
     noneInstalled: "还没有安装项目插件",
     noneInstalledHint: "安装后，按项目开启的插件会出现在这里。",
     nativeWarning: "它会在这台电脑上运行自己的代码",
-    nativeWarningHint: "这些代码和你一样能访问文件、网络和其他应用，OhMyGame 无法限制它。只有信任作者时才允许。",
+    nativeWarningHint:
+      "这些代码和你一样能访问文件、网络和其他应用，OhMyGame 无法限制它。只有信任作者时才允许。",
     status: {
       "not-installed": "未安装",
       "version-not-installed": "未安装这个项目使用的版本",
@@ -1452,15 +1480,23 @@ const zhCN: typeof en = {
     quickReskinPlaceholder: "可补充服装细节或修改要求",
     "pixel-art": {
       title: "像素风游戏素材",
-      categories: { characters: "角色类", creatures: "生物类", environments: "场景类", items: "物品类" },
-      guide: "顶部可替换角色参考图。角色类包含角色素材参考、横版角色、RPG 角色和头像；生物类、场景类、物品类各有独立生成节点。所有模板统一使用像素风要求，地形与瓦片分别生成。",
+      categories: {
+        characters: "角色类",
+        creatures: "生物类",
+        environments: "场景类",
+        items: "物品类",
+      },
+      guide:
+        "顶部可替换角色参考图。角色类包含角色素材参考、横版角色、RPG 角色和头像；生物类、场景类、物品类各有独立生成节点。所有模板统一使用像素风要求，地形与瓦片分别生成。",
       samples: {
         "side-view-character": "完整的横版侧视角色，轮廓清晰，适合游戏精灵。",
         "rpg-character": "俯视角 RPG 角色，呈现全身和装备。",
         "multi-angle": "同一对象的 3 × 3 九视角图，包含斜四角和头顶俯视。",
         portrait: "突出面部、表情和服饰的角色头像。",
-        monster: "同一怪物的参考与战斗图集，包含四个视角、四个移动姿势、四个战斗姿势及四个受伤或倒地姿势。",
-        animal: "同一动物的参考与动作图集，包含四个视角、四个行走姿势、四个奔跑姿势及四种符合物种的自然行为。",
+        monster:
+          "同一怪物的参考与战斗图集，包含四个视角、四个移动姿势、四个战斗姿势及四个受伤或倒地姿势。",
+        animal:
+          "同一动物的参考与动作图集，包含四个视角、四个行走姿势、四个奔跑姿势及四种符合物种的自然行为。",
         scene: "带有前景、背景和光照层次的游戏场景。",
         terrain: "完整连贯的地形区域，不包含瓦片图集网格。",
         tileset: "由基础块、边缘、转角和过渡块组成的方形地形瓦片图集。",
@@ -1471,36 +1507,46 @@ const zhCN: typeof en = {
     },
     "character-sheet": {
       title: "角色素材参考",
-      guide: "角色参考 → 主肖像 → 三视图 / 表情 / 装备细节。先在提示词最上方填写角色描述，可添加参考图，生成角色设计一致、像素块清晰的低分辨率像素参考图。",
-      output: "一张 16:9 像素角色参考图：左侧为占画面 45–50% 的大幅半身肖像，右侧为完整的正面、侧面、背面三视图，辅以三种不同表情及实用的服饰装备细节。",
+      guide:
+        "角色参考 → 主肖像 → 三视图 / 表情 / 装备细节。先在提示词最上方填写角色描述，可添加参考图，生成角色设计一致、像素块清晰的低分辨率像素参考图。",
+      output:
+        "一张 16:9 像素角色参考图：左侧为占画面 45–50% 的大幅半身肖像，右侧为完整的正面、侧面、背面三视图，辅以三种不同表情及实用的服饰装备细节。",
     },
     "quick-reskin": {
       title: "角色换装与皮肤",
-      guide: "确认或替换人物图，再上传衣物图。节点已预填换装要求，两张参考图就绪后即可生成。",
-      output: "将衣物图中的服装转移到人物图中的角色身上，并保持人物姿势与构图。",
+      guide:
+        "确认或替换人物图，再上传衣物图。节点已预填换装要求，两张参考图就绪后即可生成。",
+      output:
+        "将衣物图中的服装转移到人物图中的角色身上，并保持人物姿势与构图。",
     },
     "free-sequence": {
       title: "角色序列",
-      guide: "可使用或替换角色参考图。先在原有提示词开头填写指定动作或九格场景，再分别生成图集。",
+      guide:
+        "可使用或替换角色参考图。先在原有提示词开头填写指定动作或九格场景，再分别生成图集。",
       catalog: "序列类型效果预览",
       promptLabel: "动作或场景描述",
       actionLabel: "指定动作",
-      actionHint: "请先在此描述要生成的动作；同一角色固定站位，连续展示 12 帧。",
+      actionHint:
+        "请先在此描述要生成的动作；同一角色固定站位，连续展示 12 帧。",
       instructions: "生成要求",
       "continuous-sequence": {
         short: "12 帧连续动作",
         placeholder: "例如：角色从站立到挥剑，动作连贯，镜头固定",
-        output: "生成 1 张 4 列 × 3 行、共 12 帧的连续动作图集；用于后续切帧，不直接生成动图。",
+        output:
+          "生成 1 张 4 列 × 3 行、共 12 帧的连续动作图集；用于后续切帧，不直接生成动图。",
       },
       "consistent-sequence": {
         short: "9 格一致性画面",
-        placeholder: "按顺序描述各格场景，例如：进入森林、发现遗迹、点燃火把……保持同一角色",
-        output: "生成 1 张 3 列 × 3 行、共 9 格的像素游戏场景图；各格保持主体身份、服装、比例、配色和像素尺寸一致。",
+        placeholder:
+          "按顺序描述各格场景，例如：进入森林、发现遗迹、点燃火把……保持同一角色",
+        output:
+          "生成 1 张 3 列 × 3 行、共 9 格的像素游戏场景图；各格保持主体身份、服装、比例、配色和像素尺寸一致。",
       },
     },
     "action-set": {
       title: "帧动画",
-      guide: "请先上传角色参考图或从素材库选择角色，再在各动作节点修改描述，按需生成对应动作图集。",
+      guide:
+        "请先上传角色参考图或从素材库选择角色，再在各动作节点修改描述，按需生成对应动作图集。",
       output: "每个动作生成 1 张 12 帧静态图集；六个动作共享同一张角色参考图。",
     },
     actions: {
@@ -1517,16 +1563,22 @@ const zhCN: typeof en = {
     title: "特效",
     effectSheet: "特效序列图",
     cardDescription: "打击、爆炸、刀光和拖尾",
-    canvasGuide: "下方示例展示一个完成的特效：序列图（Sprite Sheet）、逐帧画面和 GIF。选中序列图示例，可以看到生成它的提示词。要做自己的特效，请用「我的特效」里的生成节点。",
+    canvasGuide:
+      "下方示例展示一个完成的特效：序列图（Sprite Sheet）、逐帧画面和 GIF。选中序列图示例，可以看到生成它的提示词。要做自己的特效，请用「我的特效」里的生成节点。",
     step1Title: "第一步：生成",
-    step1Body: "每个特效都从一张序列图（Sprite Sheet）开始，通常是 4 列 × 3 行，共 12 帧。在生成节点里描述特效后生成；已有的序列图也可以通过画布底部的「＋」上传。\n\n推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。需要透明背景时，请选择 GPT Image；Nano Banana 和 Codex 内置图像模型暂时不能保证透明底。",
-    step1PresetBody: "每个特效都从一张序列图（Sprite Sheet）开始，通常是 4 列 × 3 行，共 12 帧。在「特效序列图」节点里描述特效后生成，默认是火焰打击，改提示词即可；已有的序列图也可以通过画布底部的「＋」上传。\n\n推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。需要透明背景时，请选择 GPT Image；Nano Banana 和 Codex 内置图像模型暂时不能保证透明底。",
+    step1Body:
+      "每个特效都从一张序列图（Sprite Sheet）开始，通常是 4 列 × 3 行，共 12 帧。在生成节点里描述特效后生成；已有的序列图也可以通过画布底部的「＋」上传。\n\n推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。需要透明背景时，请选择 GPT Image；Nano Banana 和 Codex 内置图像模型暂时不能保证透明底。",
+    step1PresetBody:
+      "每个特效都从一张序列图（Sprite Sheet）开始，通常是 4 列 × 3 行，共 12 帧。在「特效序列图」节点里描述特效后生成，默认是火焰打击，改提示词即可；已有的序列图也可以通过画布底部的「＋」上传。\n\n推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。需要透明背景时，请选择 GPT Image；Nano Banana 和 Codex 内置图像模型暂时不能保证透明底。",
     step2Title: "第二步：宫格切分",
-    step2Body: "1. 选中序列图，点击上方工具栏的「宫格切分」。\n2. 选择「其他」，按图的实际排列填写列数和行数，通常是 4 × 3。\n3. 逐帧检查：特效没有被切掉，也没有跨到相邻格子。有问题的帧，打开后手动裁剪。\n\n4、9、16、25 宫格预设只在和原图排列一致时使用。",
+    step2Body:
+      "1. 选中序列图，点击上方工具栏的「宫格切分」。\n2. 选择「其他」，按图的实际排列填写列数和行数，通常是 4 × 3。\n3. 逐帧检查：特效没有被切掉，也没有跨到相邻格子。有问题的帧，打开后手动裁剪。\n\n4、9、16、25 宫格预设只在和原图排列一致时使用。",
     step3Title: "第三步：合并 GIF",
-    step3Body: "1. 按从左到右、从上到下的顺序，选中切出的全部帧。\n2. 打开「帧动画」，点击「合并 GIF」。\n3. 播放检查：特效的出现、最强和消散是否连贯。顺序不对时，取消选择后按顺序重新选。",
+    step3Body:
+      "1. 按从左到右、从上到下的顺序，选中切出的全部帧。\n2. 打开「帧动画」，点击「合并 GIF」。\n3. 播放检查：特效的出现、最强和消散是否连贯。顺序不对时，取消选择后按顺序重新选。",
     step4Title: "第四步：检查与保存",
-    step4Body: "保存前确认：\n• 背景是透明的，没有黑底、绿底或棋盘格\n• 每一帧都在自己的格子里\n• 最强的那一帧没有跳变，结尾没有突然消失\n\n确认后，把序列图和 GIF 一起保存到素材库。",
+    step4Body:
+      "保存前确认：\n• 背景是透明的，没有黑底、绿底或棋盘格\n• 每一帧都在自己的格子里\n• 最强的那一帧没有跳变，结尾没有突然消失\n\n确认后，把序列图和 GIF 一起保存到素材库。",
     framePlan: "帧规划",
     howToTitle: "特效模板使用说明",
     templateExample: "示例",
@@ -1658,12 +1710,16 @@ const zhCN: typeof en = {
     noMediaHint: "生成或导入的图片、音频和模型会出现在这里。",
     webPreviewOff: "网页预览已关闭",
     playInEngine: "在引擎中运行",
-    playInEngineHint: "这个游戏在引擎里运行，请在引擎中启动。如有网页版本，可在项目设置中开启网页预览。",
+    playInEngineHint:
+      "这个游戏在引擎里运行，请在引擎中启动。如有网页版本，可在项目设置中开启网页预览。",
     allowPlugin: "允许 {{name}}",
-    allowEngineHint: "{{name}} 识别出了这个项目。允许后，可直接从这里在引擎中启动游戏。",
+    allowEngineHint:
+      "{{name}} 识别出了这个项目。允许后，可直接从这里在引擎中启动游戏。",
     noWebProject: "这个文件夹里没有网页游戏",
-    noWebProjectHint: "这里只能试玩网页游戏。引擎项目可以在项目设置里关闭网页预览，或让 agent 加一个网页版本。",
-    webPreviewOffHint: "在项目设置中开启后，可以在这里试玩网页版本。引擎项目不需要开启。",
+    noWebProjectHint:
+      "这里只能试玩网页游戏。引擎项目可以在项目设置里关闭网页预览，或让 agent 加一个网页版本。",
+    webPreviewOffHint:
+      "在项目设置中开启后，可以在这里试玩网页版本。引擎项目不需要开启。",
     openProjectSettings: "打开项目设置",
     processStopped: "预览进程已停止。",
     phase: {
@@ -1811,7 +1867,8 @@ const zhCN: typeof en = {
     unavailableShort: "无法读取",
     freeUp: "释放空间…",
     dialogTitle: "清理较早的文件历史？",
-    dialogDescription: "你的文件和对话不会改变。所选时间之前的回合将无法再查看或撤销文件改动，清理后无法恢复。",
+    dialogDescription:
+      "你的文件和对话不会改变。所选时间之前的回合将无法再查看或撤销文件改动，清理后无法恢复。",
     period: "清理多久以前的历史",
     period7: "7 天",
     period30: "30 天",
@@ -1831,10 +1888,12 @@ const zhCN: typeof en = {
     clearSize: "清理 {{size}}",
     clearing: "正在清理…",
     autoClear: "自动清理旧历史",
-    autoClearHint: "所有项目中超过这个时间的文件历史会被自动清理，对应回合将无法撤销。最近 24 小时的内容总会保留。",
+    autoClearHint:
+      "所有项目中超过这个时间的文件历史会被自动清理，对应回合将无法撤销。最近 24 小时的内容总会保留。",
     autoClearOff: "关闭",
     autoClearConfirmTitle: "自动清理 {{period}}以前的文件历史？",
-    autoClearConfirmDescription: "你的文件和对话不会改变。从现在起，所有项目中早于这个时间的回合将无法再查看或撤销文件改动，清理后无法恢复。",
+    autoClearConfirmDescription:
+      "你的文件和对话不会改变。从现在起，所有项目中早于这个时间的回合将无法再查看或撤销文件改动，清理后无法恢复。",
     autoClearConfirm: "开启",
   },
   projectSettings: {
@@ -1914,7 +1973,8 @@ const zhCN: typeof en = {
     loading: "正在加载素材",
     noMatch: "没有符合筛选条件的素材",
     none: "还没有媒体素材",
-    noneDescription: "在这里上传素材，或在项目里把文件存到素材库。项目生成的素材留在项目里。",
+    noneDescription:
+      "在这里上传素材，或在项目里把文件存到素材库。项目生成的素材留在项目里。",
     upload: "上传",
     uploading: "正在上传…",
     uploadType: "这种文件不能加入素材库。",
@@ -2093,7 +2153,8 @@ const zhCN: typeof en = {
     copy: "复制日志",
     copied: "已复制",
     empty: "OhMyGame 启动以来没有记录。",
-    redacted: "已保存的密钥，以及看起来像密钥或令牌的内容，都会替换为 [redacted]。分享前仍请检查一遍。",
+    redacted:
+      "已保存的密钥，以及看起来像密钥或令牌的内容，都会替换为 [redacted]。分享前仍请检查一遍。",
     quarantined: "多次崩溃后已停用",
     quarantinedHint: "它多次崩溃，已暂时关闭。重新开启或重启 OhMyGame 后恢复。",
     turnOnAgain: "重新开启",
@@ -2108,7 +2169,8 @@ const zhCN: typeof en = {
   },
   pluginFrame: {
     notRespondingTitle: "{{name}} 没有响应",
-    notRespondingHint: "它的面板停止响应了。可以继续等待、重新加载，或关闭这个插件。",
+    notRespondingHint:
+      "它的面板停止响应了。可以继续等待、重新加载，或关闭这个插件。",
     wait: "等待",
     reload: "重新加载面板",
     turnOff: "关闭插件",
@@ -2133,7 +2195,8 @@ const zhCN: typeof en = {
   later: {
     label: "定时消息",
     command: "稍后发送：30m、2h、1d 或 02:30",
-    invalid: "请在 /later 后写明时间，例如 30m、2h、1d 或 02:30。只写数字时按小时算。",
+    invalid:
+      "请在 /later 后写明时间，例如 30m、2h、1d 或 02:30。只写数字时按小时算。",
     textOnly: "/later 只能发送文字。请先移除附件、引用和插件。",
     planning: "规划模式下不能使用 /later。",
     missed: "已错过 {{time}}",
@@ -2185,7 +2248,8 @@ const zhCN: typeof en = {
     offline: "离线",
     title: "MCP 服务",
     loading: "正在读取 MCP 设置…",
-    description: "让 Claude Code、Codex 等外部 agent 使用 OhMyGame 的项目、画布和素材。",
+    description:
+      "让 Claude Code、Codex 等外部 agent 使用 OhMyGame 的项目、画布和素材。",
     desktopOnly: "请在 OhMyGame 桌面版中连接 Agent。",
     otherClients: "DeepSeek Harness 和其他 MCP 客户端",
     otherClientsCommand: "命令",
@@ -2231,8 +2295,10 @@ const zhCN: typeof en = {
     profileSystem: "系统默认",
     profileDefault: "新聊天的默认账号",
     profileDelete: "删除 {{name}} 账号",
-    profileDeleteManaged: '删除“{{name}}”？将删除其托管配置目录、登录文件和原生历史记录。使用该账号的对话将切换到系统默认。',
-    profileDeleteImported: '从 OhMyGame 移除“{{name}}”？会保留已有 CLI 目录和文件。使用该账号的对话将切换到系统默认。',
+    profileDeleteManaged:
+      "删除“{{name}}”？将删除其托管配置目录、登录文件和原生历史记录。使用该账号的对话将切换到系统默认。",
+    profileDeleteImported:
+      "从 OhMyGame 移除“{{name}}”？会保留已有 CLI 目录和文件。使用该账号的对话将切换到系统默认。",
     profileName: "账号名称",
     profileDirectory: "配置目录",
     profileAdd: "添加账号",
@@ -2244,7 +2310,8 @@ const zhCN: typeof en = {
     profileMoveDown: "下移",
     profileOpenDirectory: "打开配置目录",
     profileCopyDirectory: "复制目录路径",
-    profileDirectoryHint: "对话仍使用此账号。如果新目录里没有对应的 CLI 会话，对话会根据历史记录继续。",
+    profileDirectoryHint:
+      "对话仍使用此账号。如果新目录里没有对应的 CLI 会话，对话会根据历史记录继续。",
     chatProfile: "{{name}} 账号",
 
     title: "这台电脑上的编程 agent",
@@ -2278,7 +2345,8 @@ const zhCN: typeof en = {
     pluginHint: "{{name}} 由插件添加。关闭或移除该插件后，{{name}} 也会移除。",
     launch: "启动命令",
     turnOnTitle: "打开 {{name}}？",
-    turnOnDescription: "{{plugin}} 会在本机运行下面的命令，现在一次，之后每次对话都会。它能做你账号能做的任何事，请只在信任该插件时开启。",
+    turnOnDescription:
+      "{{plugin}} 会在本机运行下面的命令，现在一次，之后每次对话都会。它能做你账号能做的任何事，请只在信任该插件时开启。",
     turnOn: "打开",
     more: "更多编程 agent",
     moreHint: "插件可以加入其他支持 ACP 的 agent。",
@@ -2289,7 +2357,8 @@ const zhCN: typeof en = {
     autoContinue: "用量上限重置后自动继续",
     autoContinueHint: "上限重置后发一条消息让它接着做，需要 OhMyGame 开着。",
     identifyAsOhMyGame: "将客户端报告为 OhMyGame",
-    identifyAsOhMyGameHint: "Claude Code 为其他应用运行的对话，5 小时额度消耗约快一倍。开启后会报告为 OhMyGame（Anthropic 未确认此规则），已打开的对话从下一条消息起生效。",
+    identifyAsOhMyGameHint:
+      "Claude Code 为其他应用运行的对话，5 小时额度消耗约快一倍。开启后会报告为 OhMyGame（Anthropic 未确认此规则），已打开的对话从下一条消息起生效。",
     permissionModesHint: "{{name}} 的询问会显示在对话中。规划始终只读。",
     permissionMode: {
       claudeDefault: "手动",
@@ -2304,18 +2373,29 @@ const zhCN: typeof en = {
       pluginAllow: "全部允许",
     },
     permissionModeHint: {
-      claudeDefault: "Claude Code 在修改文件或运行命令前会询问，你在 Claude Code 中允许过的除外。",
-      claudeAcceptEdits: "Claude Code 直接修改项目文件，其他操作按你的规则询问。",
-      claudeAuto: "Claude Code 的分类器放行安全的操作，有风险的才询问。不支持自动模式的模型会先询问。",
-      claudeBypass: "Claude Code 不经询问地运行命令并读写任何文件，和 OhMyGame 内置的 agent 一样。",
-      codexWorkspace: "Codex 在项目内读写文件和运行命令，修改项目外文件或访问网络前会询问。",
-      codexFullAccess: "Codex 不经询问地修改项目外文件和访问网络，和 OhMyGame 内置的 agent 一样。",
-      openCodeRules: "OpenCode 遵循你的 OpenCode 权限规则，规则要求询问时会在这里问你。",
-      openCodeAllow: "OpenCode 不经询问地允许所有操作，和 OhMyGame 内置的 agent 一样。",
-      pluginRules: "{{name}} 遵循它自己的权限规则，规则要求询问时会在这里问你。",
-      pluginAllow: "{{name}} 询问的操作全部允许，和 OhMyGame 内置的 agent 一样。",
+      claudeDefault:
+        "Claude Code 在修改文件或运行命令前会询问，你在 Claude Code 中允许过的除外。",
+      claudeAcceptEdits:
+        "Claude Code 直接修改项目文件，其他操作按你的规则询问。",
+      claudeAuto:
+        "Claude Code 的分类器放行安全的操作，有风险的才询问。不支持自动模式的模型会先询问。",
+      claudeBypass:
+        "Claude Code 不经询问地运行命令并读写任何文件，和 OhMyGame 内置的 agent 一样。",
+      codexWorkspace:
+        "Codex 在项目内读写文件和运行命令，修改项目外文件或访问网络前会询问。",
+      codexFullAccess:
+        "Codex 不经询问地修改项目外文件和访问网络，和 OhMyGame 内置的 agent 一样。",
+      openCodeRules:
+        "OpenCode 遵循你的 OpenCode 权限规则，规则要求询问时会在这里问你。",
+      openCodeAllow:
+        "OpenCode 不经询问地允许所有操作，和 OhMyGame 内置的 agent 一样。",
+      pluginRules:
+        "{{name}} 遵循它自己的权限规则，规则要求询问时会在这里问你。",
+      pluginAllow:
+        "{{name}} 询问的操作全部允许，和 OhMyGame 内置的 agent 一样。",
     },
-    cliConfigHint: "{{name}} 沿用你已有的 CLI 配置，OhMyGame 再加上自己的工具和项目指令。",
+    cliConfigHint:
+      "{{name}} 沿用你已有的 CLI 配置，OhMyGame 再加上自己的工具和项目指令。",
     executable: "可执行文件",
     executablePlaceholder: "自动查找",
     executableHint: "留空会自动查找，也可以填绝对路径。",
@@ -2328,10 +2408,13 @@ const zhCN: typeof en = {
       "chatgpt-app": "ChatGPT 桌面版内置",
     },
     diagnostic: {
-      notInstalled: "OhMyGame 未找到 {{name}} CLI。如果已经安装，请指定可执行文件路径或重新检查。",
-      invalidExecutable: "指定的可执行文件不存在或无法执行。请修正路径，或清空并保存以恢复自动检测。",
+      notInstalled:
+        "OhMyGame 未找到 {{name}} CLI。如果已经安装，请指定可执行文件路径或重新检查。",
+      invalidExecutable:
+        "指定的可执行文件不存在或无法执行。请修正路径，或清空并保存以恢复自动检测。",
       runtimeIncompatible: "{{name}} 不支持所需的 CLI 能力，请更新后重新检查。",
-      capabilityMissing: "{{name}} 缺少所需的能力：{{capability}}。请更新后重新检查。",
+      capabilityMissing:
+        "{{name}} 缺少所需的能力：{{capability}}。请更新后重新检查。",
       signedOut: "{{name}} 尚未登录。",
       modelsUnavailable: "{{name}} 没有返回模型列表。",
       probeFailed: "检查时 {{name}} 没有响应。",
@@ -2387,11 +2470,13 @@ const zhCN: typeof en = {
   agentError: {
     runtime_probe_failed: {
       title: "本地 CLI 检查失败",
-      message: "无法检查或启动本地编程 agent。请查看下方 CLI 详情，并在设置中重新检查。",
+      message:
+        "无法检查或启动本地编程 agent。请查看下方 CLI 详情，并在设置中重新检查。",
     },
     runtime_incompatible: {
       title: "本地 CLI 不兼容",
-      message: "本地编程 agent 无法启用所需的能力。请查看下方 CLI 详情，更新 CLI 或在设置中检查其配置。",
+      message:
+        "本地编程 agent 无法启用所需的能力。请查看下方 CLI 详情，更新 CLI 或在设置中检查其配置。",
     },
     model_not_configured: {
       title: "需要设置模型",
@@ -2805,8 +2890,7 @@ const zhCN: typeof en = {
     renewed: "期间又有文件被更改，因此没有覆盖任何文件。",
     blockedIntro: "这些文件无法恢复，因为它们的位置上有其他文件：",
     conflictsIntro: "这些文件在本回合之后又被更改过：",
-    blockedHint:
-      "继续处理其余文件，保留这些文件及其后续编辑。",
+    blockedHint: "继续处理其余文件，保留这些文件及其后续编辑。",
     conflictsHint:
       "保留它们，只恢复其他文件；或者覆盖它们，之后所做的更改会丢失。",
     keep: "保留",
@@ -2838,15 +2922,24 @@ const zhCN: typeof en = {
     },
   },
   api: {
-    model3DRetiredProvider: "此 3D 服务已迁移到插件。请选择插件模型，旧内置服务已停用。",
-    seedanceRetiredProvider: "Seedream 和 Seedance 已迁移到插件。请选择插件模型，旧内置服务已停用。",
-    doubaoRetiredProvider: "豆包语音已改为通过插件提供。请选择豆包插件模型；旧内置服务已不再可用。",
-    doubaoRetiredRetry: "无法恢复这项旧内置豆包音频任务。请先在火山引擎确认结果和计费，再决定是否使用插件重新生成。",
-    elevenlabsRetiredProvider: "ElevenLabs 已改为通过插件提供。请选择 ElevenLabs 插件模型；旧内置服务已不再可用。",
-    elevenlabsRetiredRetry: "无法恢复这项旧内置 ElevenLabs 任务。请先在 ElevenLabs 确认结果和计费，再决定是否使用插件重新生成。",
-    seedanceRetiredRetry: "无法恢复这项旧内置 Seedream 或 Seedance 任务。请先在火山方舟或 BytePlus 确认结果和计费，再决定是否使用插件重新生成。",
-    minimaxRetiredProvider: "MiniMax 已迁移到插件。请选择 MiniMax 插件模型，旧内置服务已停用。",
-    minimaxRetiredRetry: "无法恢复这项旧内置 MiniMax 任务。请先在 MiniMax 确认任务状态，再决定是否使用 MiniMax 插件重新生成。",
+    model3DRetiredProvider:
+      "此 3D 服务已迁移到插件。请选择插件模型，旧内置服务已停用。",
+    seedanceRetiredProvider:
+      "Seedream 和 Seedance 已迁移到插件。请选择插件模型，旧内置服务已停用。",
+    doubaoRetiredProvider:
+      "豆包语音已改为通过插件提供。请选择豆包插件模型；旧内置服务已不再可用。",
+    doubaoRetiredRetry:
+      "无法恢复这项旧内置豆包音频任务。请先在火山引擎确认结果和计费，再决定是否使用插件重新生成。",
+    elevenlabsRetiredProvider:
+      "ElevenLabs 已改为通过插件提供。请选择 ElevenLabs 插件模型；旧内置服务已不再可用。",
+    elevenlabsRetiredRetry:
+      "无法恢复这项旧内置 ElevenLabs 任务。请先在 ElevenLabs 确认结果和计费，再决定是否使用插件重新生成。",
+    seedanceRetiredRetry:
+      "无法恢复这项旧内置 Seedream 或 Seedance 任务。请先在火山方舟或 BytePlus 确认结果和计费，再决定是否使用插件重新生成。",
+    minimaxRetiredProvider:
+      "MiniMax 已迁移到插件。请选择 MiniMax 插件模型，旧内置服务已停用。",
+    minimaxRetiredRetry:
+      "无法恢复这项旧内置 MiniMax 任务。请先在 MiniMax 确认任务状态，再决定是否使用 MiniMax 插件重新生成。",
     runtimeUnreachable: "连不上后台服务",
     requestFailed: "请求失败（{{status}}）",
     serviceUnavailable: "后台服务不可用",
@@ -2885,8 +2978,10 @@ const zhCN: typeof en = {
     contentsSize_other: "{{size}}，{{count, number}} 个文件",
     contentsFromBuild: "来自上次构建。发布时会重新构建。",
     contentsPending: "发布时会先构建游戏，届时才知道大小。",
-    contentsOverLimit: "社区游戏上限为 {{limit}}。图片、音频和视频压缩不了多少，请优先缩减它们。",
-    contentsOptimized: "发布时会无损压缩 PNG 图片，并清除照片的相机信息，不影响你的原文件。",
+    contentsOverLimit:
+      "社区游戏上限为 {{limit}}。图片、音频和视频压缩不了多少，请优先缩减它们。",
+    contentsOptimized:
+      "发布时会无损压缩 PNG 图片，并清除照片的相机信息，不影响你的原文件。",
     contentsFolders: "按文件夹",
     contentsLargest: "最大的文件",
     gameCover: "游戏封面",
@@ -2905,7 +3000,8 @@ const zhCN: typeof en = {
     nameCheckFailed: "无法检查这个名称。",
     nameTaken: "已有其他游戏使用这个名称。",
     nameReserved: "这个名称已被保留。",
-    nameRules: "请使用 3 到 32 个小写字母、数字或连字符，并以字母或数字开头和结尾。",
+    nameRules:
+      "请使用 3 到 32 个小写字母、数字或连字符，并以字母或数字开头和结尾。",
     viewInCommunity: "在社区中查看",
     localDebug:
       "本地调试发布。这个链接只能在本机使用，本地运行时停止或重启后失效。",
@@ -2942,7 +3038,8 @@ const zhCN: typeof en = {
     reading: "正在读取插件包…",
     menu: "添加插件",
     title: "添加插件",
-    description: "可以从 GitHub 仓库或这台电脑上的插件包添加。“发现”里的插件请在它自己的页面添加。",
+    description:
+      "可以从 GitHub 仓库或这台电脑上的插件包添加。“发现”里的插件请在它自己的页面添加。",
     source: "来源",
     local: "这台电脑",
     repository: "仓库",
@@ -2952,7 +3049,8 @@ const zhCN: typeof en = {
     chooseFile: "选择文件",
     noFile: "未选择文件",
     noFolder: "未选择文件夹",
-    officialPublisher: "这是 OhMyGame 的官方插件，只能从插件市场安装。要从文件夹加载它，请勾选「开发模式」后再点继续。",
+    officialPublisher:
+      "这是 OhMyGame 的官方插件，只能从插件市场安装。要从文件夹加载它，请勾选「开发模式」后再点继续。",
     tooLarge: "请选择不超过 50 MB 的文件",
     continue: "继续",
     back: "返回",
@@ -2962,14 +3060,18 @@ const zhCN: typeof en = {
     updateTitle: "将「{{name}}」更新到 {{version}}？",
     plugin: "插件",
     from: "来源",
-    appliesByItself: "它只添加 Skills，添加后会在所有适用的项目中开启；可以在它的卡片上关掉。",
-    turnedOnEverywhere: "添加即允许它请求的权限，并在所有适用的项目中开启（之前关掉过的仍保持关闭）。可以在它的页面关掉。",
+    appliesByItself:
+      "它只添加 Skills，添加后会在所有适用的项目中开启；可以在它的卡片上关掉。",
+    turnedOnEverywhere:
+      "添加即允许它请求的权限，并在所有适用的项目中开启（之前关掉过的仍保持关闭）。可以在它的页面关掉。",
     settingsAfterAdding: "添加后可以在插件页面填写它的设置。",
     alreadyInstalled: "已安装版本 {{version}}，内容完全相同。",
     replacesVersions: "添加后会替换版本 {{versions}}。",
     keepsVersions: "版本 {{versions}} 会保留给正在使用它的项目。",
-    unreviewed: "OhMyGame 不会审核通过这种方式添加的插件，请只添加你信任的内容。",
-    checkedOnly: "“发现”里的插件只经过自动检查，没有人工审核。请只添加你信任的内容。",
+    unreviewed:
+      "OhMyGame 不会审核通过这种方式添加的插件，请只添加你信任的内容。",
+    checkedOnly:
+      "“发现”里的插件只经过自动检查，没有人工审核。请只添加你信任的内容。",
     folder: "文件夹",
     folderHint: "它在这台电脑上的完整路径。",
     develop: "开发模式",
@@ -3047,7 +3149,12 @@ const zhCN: typeof en = {
       other: "其他",
     },
     sortLabel: "排序",
-    sort: { recommended: "推荐", new: "最新上架", updated: "最近更新", name: "名称" },
+    sort: {
+      recommended: "推荐",
+      new: "最新上架",
+      updated: "最近更新",
+      name: "名称",
+    },
     results_one: "{{count}} 个插件",
     results_other: "{{count}} 个插件",
     updates: "待更新",
@@ -3105,7 +3212,12 @@ const zhCN: typeof en = {
     official: "官方",
     addsFilter: "包含",
     allContributions: "全部内容",
-    contributions: { projectType: "项目类型", skills: "技能", mcp: "MCP", service: "服务连接" },
+    contributions: {
+      projectType: "项目类型",
+      skills: "技能",
+      mcp: "MCP",
+      service: "服务连接",
+    },
     scopeEveryProject: "所有项目开启",
     scopeEveryProjectShort: "所有项目",
     scopeSomeProjects: "按项目开启",
@@ -3160,7 +3272,7 @@ const zhCN: typeof en = {
     name: "名称",
     pasteHint: "mcpServers 下的每个服务器会各成为一个连接，以它的键命名。",
     noServers: "至少添加一个 MCP 服务器",
-    argsHint: "参数是一个字符串的 JSON 列表，例如 [\"server.js\"]",
+    argsHint: '参数是一个字符串的 JSON 列表，例如 ["server.js"]',
     ready: "就绪",
   },
   pluginControls: {
@@ -3217,8 +3329,7 @@ const zhCN: typeof en = {
     source: "可选图标",
     upload: "上传图片",
     imageInput: "插件图标图片",
-    fileHelp:
-      "PNG、WebP 或静态 SVG，最大 1 MB，不超过 2048 × 2048。",
+    fileHelp: "PNG、WebP 或静态 SVG，最大 1 MB，不超过 2048 × 2048。",
     useDefault: "恢复默认",
     save: "保存图标",
     readFailed: "无法读取图片",
@@ -3236,7 +3347,8 @@ const zhCN: typeof en = {
     draftHint: "用 AI 制作的草稿。",
     edited: "{{date}} 编辑",
     openEarlier: "打开 {{date}} 的工作区",
-    deleteKeepsPlugin: "它的对话和草稿文件会被永久删除。已安装的插件会保留，用 AI 编辑时会新建一个工作区。",
+    deleteKeepsPlugin:
+      "它的对话和草稿文件会被永久删除。已安装的插件会保留，用 AI 编辑时会新建一个工作区。",
   },
   pluginBuilder: {
     mode: { create: "创建", edit: "编辑" },
@@ -3247,11 +3359,17 @@ const zhCN: typeof en = {
     startTitle: "你的插件要做什么？",
     starter: {
       skill: { label: "技能", prompt: "做一个技能，让 Agent 学会" },
-      panel: { label: "面板", prompt: "做一个放在项目工作区里的面板，用来显示" },
+      panel: {
+        label: "面板",
+        prompt: "做一个放在项目工作区里的面板，用来显示",
+      },
       tool: { label: "工具", prompt: "做一个 Agent 能调用的工具，用来" },
       mcp: { label: "MCP", prompt: "接入这个 MCP 服务：" },
       hook: { label: "钩子", prompt: "做一个钩子，每当" },
-      projectType: { label: "项目类型", prompt: "做一种新的项目类型，新建时从这个模板开始：" },
+      projectType: {
+        label: "项目类型",
+        prompt: "做一种新的项目类型，新建时从这个模板开始：",
+      },
       theme: { label: "主题", prompt: "做一个应用主题，配色是" },
     },
     checks: "检查结果",
@@ -3269,7 +3387,8 @@ const zhCN: typeof en = {
     previewPanel: "预览：{{title}}",
     tryCode: "试运行代码",
     tryCodeHint: "安装前在 playground 文件夹里试运行，它做的改动可以撤销。",
-    allowRunHint: "它的代码会以你的权限在这台电脑上运行。允许后才能在这里试运行；请求的权限变多时会再问你。",
+    allowRunHint:
+      "它的代码会以你的权限在这台电脑上运行。允许后才能在这里试运行；请求的权限变多时会再问你。",
     allowRun: "允许在这里运行它的代码",
     runKind: { tool: "工具", command: "命令", hook: "钩子" },
     run: "运行",
@@ -3287,7 +3406,8 @@ const zhCN: typeof en = {
     installedErrors_other: "已安装的版本记录了 {{count}} 条错误。",
     thisUpdate: "这次更新",
     version: "版本",
-    sameVersion: "版本号和已安装的一样。请让 agent 提高版本号，这样能看出插件变了。",
+    sameVersion:
+      "版本号和已安装的一样。请让 agent 提高版本号，这样能看出插件变了。",
     asksMore_one: "比已安装的版本多请求了 {{count}} 项权限：",
     asksMore_other: "比已安装的版本多请求了 {{count}} 项权限：",
     asksLess_one: "不再请求已安装版本的 {{count}} 项权限。",
@@ -3298,14 +3418,17 @@ const zhCN: typeof en = {
     fileChanged: "修改",
     fileRemoved: "删除",
     updateAsksMoreTitle: "允许更新请求的权限吗？",
-    updateAsksMoreDescription: "更新后，插件在所有开启它的项目里都会获得这些权限。",
+    updateAsksMoreDescription:
+      "更新后，插件在所有开启它的项目里都会获得这些权限。",
     refresh: "刷新插件预览",
     open: "打开插件",
     deleteDraft: "删除插件草稿",
     deleteWorkspace: "删除工作区",
     deleteTitle: "要删除“{{title}}”吗？",
-    noDraftHint: "在左边说说这个插件要做什么，agent 会写好草稿、检查一遍，再显示在这里。",
-    deleteDescription: "草稿文件和对话会被永久删除，已安装的插件和它的设置会保留。",
+    noDraftHint:
+      "在左边说说这个插件要做什么，agent 会写好草稿、检查一遍，再显示在这里。",
+    deleteDescription:
+      "草稿文件和对话会被永久删除，已安装的插件和它的设置会保留。",
     update: "更新插件",
     install: "安装插件",
     publish: {
@@ -3324,7 +3447,8 @@ const zhCN: typeof en = {
       publish: "发布",
       publishing: "正在发布…",
       published: "{{name}} {{version}} 已发布",
-      publishedHint: "几小时内会出现在插件市场。届时安装 {{id}}，再卸载本地版本即可。",
+      publishedHint:
+        "几小时内会出现在插件市场。届时安装 {{id}}，再卸载本地版本即可。",
       openRelease: "在 GitHub 查看",
     },
     installed: "已安装",
@@ -3543,19 +3667,25 @@ const zhCN: typeof en = {
     pixelPresets: {
       referenceImage: "参考图",
       introductionTitle: "{{category}} · 使用说明",
-      introduction: "然后在下方选择一个节点生成。以下是每种结果在游戏里的用途。",
+      introduction:
+        "然后在下方选择一个节点生成。以下是每种结果在游戏里的用途。",
       useLine: "{{label}}：{{use}}",
-      modelRecommendation: "推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。",
+      modelRecommendation:
+        "推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。",
       levels: { coarse: "粗像素", classic: "经典像素", detailed: "精细像素" },
       animationStep1Title: "第一步：生成",
-      animationStep1Body: "在下方「参考图」放一张角色图，再在右侧「动作序列图」节点点生成，得到一张 4 列 × 3 行的序列图。默认是行走，要做别的动作，改提示词里的动作即可。\n\n也可以不放参考图，直接在提示词里描述角色。推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。",
-      animationStep3ExampleBody: "1. 按顺序选中全部 12 帧。\n2. 点击上方工具栏的「帧动画」，再点「合并 GIF」。\n\n下方是这样做出来的 GIF 示例。",
+      animationStep1Body:
+        "在下方「参考图」放一张角色图，再在右侧「动作序列图」节点点生成，得到一张 4 列 × 3 行的序列图。默认是行走，要做别的动作，改提示词里的动作即可。\n\n也可以不放参考图，直接在提示词里描述角色。推荐使用 GPT Image 或 Nano Banana（Gemini 图像）系列模型。",
+      animationStep3ExampleBody:
+        "1. 按顺序选中全部 12 帧。\n2. 点击上方工具栏的「帧动画」，再点「合并 GIF」。\n\n下方是这样做出来的 GIF 示例。",
       animationSheet: "动作序列图",
       animationGifExample: "GIF 示例",
       animationStep2Title: "第二步：宫格切分",
       animationStep3Title: "第三步：合并 GIF",
-      animationStep2Body: "每个动作都是一张序列图（Sprite Sheet）：4 列 × 3 行，共 12 帧。\n1. 选中序列图，点击上方工具栏的「宫格切分」。\n2. 选择「其他」，再选 4 × 3。\n\n不要选 4、9、16、25 宫格预设，它们和动作序列图对不上。切分后会得到 12 张单独的帧。",
-      animationStep3Body: "1. 按顺序选中全部 12 帧。\n2. 点击上方工具栏的「帧动画」，再点「合并 GIF」。\n\n下方是各像素密度的效果示例。",
+      animationStep2Body:
+        "每个动作都是一张序列图（Sprite Sheet）：4 列 × 3 行，共 12 帧。\n1. 选中序列图，点击上方工具栏的「宫格切分」。\n2. 选择「其他」，再选 4 × 3。\n\n不要选 4、9、16、25 宫格预设，它们和动作序列图对不上。切分后会得到 12 张单独的帧。",
+      animationStep3Body:
+        "1. 按顺序选中全部 12 帧。\n2. 点击上方工具栏的「帧动画」，再点「合并 GIF」。\n\n下方是各像素密度的效果示例。",
       gifPreviewTitle: "{{level}} · 效果示例",
       levelDescriptions: {
         coarse: "像素大、五官简单，最多 8 色。",
@@ -3582,19 +3712,24 @@ const zhCN: typeof en = {
         skins: "给角色换装",
       },
       templateDescriptions: {
-        characters: "在「参考图」节点放一张角色图，或直接描述角色。下面的节点都会参考它。",
-        creatures: "在「参考图」节点放一张怪物或动物图，或直接描述它。下面的节点都会参考它。",
-        animation: "在「参考图」节点放一张角色图，或直接描述角色。下面每个动作都会参考它。",
+        characters:
+          "在「参考图」节点放一张角色图，或直接描述角色。下面的节点都会参考它。",
+        creatures:
+          "在「参考图」节点放一张怪物或动物图，或直接描述它。下面的节点都会参考它。",
+        animation:
+          "在「参考图」节点放一张角色图，或直接描述角色。下面每个动作都会参考它。",
         scenes: "在「参考图」节点放一张图，或直接描述想要的场景。",
         terrain: "在「参考图」节点放一张图，或直接描述地图的样子。",
         objects: "在「参考图」节点放一张物品图，或直接描述物品。",
-        skins: "放入一张人物图和一张衣物图，「角色换装」节点会给人物换上这套衣服。",
+        skins:
+          "放入一张人物图和一张衣物图，「角色换装」节点会给人物换上这套衣服。",
       },
       descriptions: {
         "character-sheet": "角色设定图：头像、正侧背视角、表情和装备。",
         "side-view-character": "从侧面看的全身角色，适合横版游戏。",
         "rpg-character": "比例和装备清晰的俯视角 RPG 角色。",
-        "multi-angle": "3 × 3 网格的九个视角：前、后、左、右、四个斜角和正上方。",
+        "multi-angle":
+          "3 × 3 网格的九个视角：前、后、左、右、四个斜角和正上方。",
         portrait: "突出面部和服饰的角色近景立绘。",
         monster: "怪物设定：同一风格下的多个视角和姿势。",
         animal: "动物设定，姿势符合物种特点。",
@@ -3618,22 +3753,59 @@ const zhCN: typeof en = {
         effects: "可切分成动画帧的像素特效序列图。",
       },
       effectPresets: {
-        "fire-hit": { label: "火焰", description: "火焰爆发并化为余烬，12 帧。" },
-        "ice-impact": { label: "冰霜", description: "冰晶爆发、碎片飞散并消退，12 帧。" },
-        "wave-impact": { label: "浪花", description: "海浪卷起、拍击并回落，12 帧。" },
-        "water-splash": { label: "水花", description: "水滴落下、溅起并形成涟漪，12 帧。" },
-        "electric-orb-burst": { label: "雷球", description: "雷球蓄能、爆发并分解为电弧，12 帧。" },
-        "lightning-strike": { label: "雷点", description: "雷电下落、落点爆发并消散，10 帧。" },
-        "ice-claw-slash": { label: "寒冰爪痕", description: "三道寒冰爪痕斩击并碎裂，12 帧。" },
-        "electric-trail": { label: "电光拖尾", description: "电能冲刺形成拖尾并分解，12 帧。" },
-        "blue-white-crescent-slash": { label: "蓝白弧斩", description: "蓝白能量弧沿曲线挥斩，12 帧。" },
-        "smoke-dispersal": { label: "烟团", description: "烟团聚集、膨胀并消散，12 帧。" },
-        "green-energy-wave": { label: "绿色聚能波", description: "绿色能量汇聚成波并扩散，12 帧。" },
-        "water-orb-magic": { label: "水球魔法", description: "水球凝聚、发射并散开，12 帧。" },
+        "fire-hit": {
+          label: "火焰",
+          description: "火焰爆发并化为余烬，12 帧。",
+        },
+        "ice-impact": {
+          label: "冰霜",
+          description: "冰晶爆发、碎片飞散并消退，12 帧。",
+        },
+        "wave-impact": {
+          label: "浪花",
+          description: "海浪卷起、拍击并回落，12 帧。",
+        },
+        "water-splash": {
+          label: "水花",
+          description: "水滴落下、溅起并形成涟漪，12 帧。",
+        },
+        "electric-orb-burst": {
+          label: "雷球",
+          description: "雷球蓄能、爆发并分解为电弧，12 帧。",
+        },
+        "lightning-strike": {
+          label: "雷点",
+          description: "雷电下落、落点爆发并消散，10 帧。",
+        },
+        "ice-claw-slash": {
+          label: "寒冰爪痕",
+          description: "三道寒冰爪痕斩击并碎裂，12 帧。",
+        },
+        "electric-trail": {
+          label: "电光拖尾",
+          description: "电能冲刺形成拖尾并分解，12 帧。",
+        },
+        "blue-white-crescent-slash": {
+          label: "蓝白弧斩",
+          description: "蓝白能量弧沿曲线挥斩，12 帧。",
+        },
+        "smoke-dispersal": {
+          label: "烟团",
+          description: "烟团聚集、膨胀并消散，12 帧。",
+        },
+        "green-energy-wave": {
+          label: "绿色聚能波",
+          description: "绿色能量汇聚成波并扩散，12 帧。",
+        },
+        "water-orb-magic": {
+          label: "水球魔法",
+          description: "水球凝聚、发射并散开，12 帧。",
+        },
       },
       uses: {
         "character-sheet": "角色的基础设定，后续的角色、换装和动画都以它为准。",
-        "side-view-character": "横版平台和横向卷轴游戏的角色，也可作为动作序列图的参考。",
+        "side-view-character":
+          "横版平台和横向卷轴游戏的角色，也可作为动作序列图的参考。",
         "rpg-character": "俯视角 RPG 中在地图上行走的角色。",
         "multi-angle": "从各个方向检查设计，或作为俯视角移动的参考。",
         portrait: "剧情对话头像、角色资料、队伍列表和选角界面。",
@@ -3648,14 +3820,16 @@ const zhCN: typeof en = {
           down: "倒地、战败或死亡。播放一次，或停在最后一帧。",
         },
         "continuous-sequence": "挥剑、施法等自定义动作。",
-        "consistent-sequence": "剧情分镜和过场。九格是九个场景，不是连续动作帧。",
+        "consistent-sequence":
+          "剧情分镜和过场。九格是九个场景，不是连续动作帧。",
         scene: "关卡背景、剧情场景和过场画面。",
         terrain: "规划地图地面。需要可重复拼接的地块时，请用瓦片图集。",
         tileset: "在瓦片地图编辑器里铺地面、边缘和转角。",
         building: "城镇建筑、关卡地标和场景摆件。",
         prop: "场景里或物品界面中的武器、装备和道具。",
         icon: "背包、技能栏、装备槽、商店和按钮。",
-        "quick-reskin": "给角色试穿服装和皮肤。只生成一张图，不生成整套动作动画。",
+        "quick-reskin":
+          "给角色试穿服装和皮肤。只生成一张图，不生成整套动作动画。",
       },
       nodeCount: "{{count}} 个节点",
     },
@@ -3663,22 +3837,25 @@ const zhCN: typeof en = {
       characterPlaceholder: "描述角色外观、服饰、配色和画风",
     },
     mediaTools: {
-      "cropConfirm": "确认裁剪",
-      "cropOriginal": "原图比例",
-      "cropFree": "自由裁剪",
-      "cropAspect": "裁剪比例",
-      "cropHint": "拖动选框或边角，在原图上选择需要保留的区域。",
-      "gridCustom": "其他",
-      "gridPreset": "{{count}} 宫格（{{columns}} × {{rows}}）",
-      "aiImageCutoutHint": "创建图片生成节点，引用当前图片并自动生成去除背景的结果。",
-      "fixPixelArtHint": "识别生成的像素画里的像素网格，按每格一种颜色重新绘制并去除半透明边缘，生成新的 PNG 副本（不会修改原图）。",
-      "checkPixelArtHint": "按像素画规则检查选中的图片：透明度、颜色数、孤立像素、描边和脚底线。",
+      cropConfirm: "确认裁剪",
+      cropOriginal: "原图比例",
+      cropFree: "自由裁剪",
+      cropAspect: "裁剪比例",
+      cropHint: "拖动选框或边角，在原图上选择需要保留的区域。",
+      gridCustom: "其他",
+      gridPreset: "{{count}} 宫格（{{columns}} × {{rows}}）",
+      aiImageCutoutHint:
+        "创建图片生成节点，引用当前图片并自动生成去除背景的结果。",
+      fixPixelArtHint:
+        "识别生成的像素画里的像素网格，按每格一种颜色重新绘制并去除半透明边缘，生成新的 PNG 副本（不会修改原图）。",
+      checkPixelArtHint:
+        "按像素画规则检查选中的图片：透明度、颜色数、孤立像素、描边和脚底线。",
       "remove-image-background": "去除背景",
       "ai-image-cutout": "AI 生图抠图",
       "image-processing": "图像处理",
       "gif-frames": "帧动画",
-      "moveEarlier": "向前移动",
-      "moveLater": "向后移动",
+      moveEarlier: "向前移动",
+      moveLater: "向后移动",
       frameOrder: "帧顺序",
 
       toolbar: "媒体工具",
@@ -3744,7 +3921,8 @@ const zhCN: typeof en = {
       animationPreview: "动画预览",
       previousPage: "上一组帧",
       nextPage: "下一组帧",
-      videoPreviewUnavailable: "此视频无法在这里预览，仍可导出所选时间范围的全部帧。",
+      videoPreviewUnavailable:
+        "此视频无法在这里预览，仍可导出所选时间范围的全部帧。",
       range: "提取范围",
       rangeAll: "整个视频",
       rangeCustom: "自定义范围",
@@ -3788,10 +3966,12 @@ const zhCN: typeof en = {
       plugins: "插件",
     },
     stale: "需要更新",
-    staleHint: "它读取的内容在上次运行后变了。点击后可选择是否重新运行它和后面的节点。",
+    staleHint:
+      "它读取的内容在上次运行后变了。点击后可选择是否重新运行它和后面的节点。",
     regenerateFrom: "从这里重新生成",
     regenerateTitle: "重新运行这个节点和后面的节点？",
-    regenerateDescription: "最多运行 {{count}} 次生成，每次都可能产生费用。后面的节点读取的内容没变时会保留现有结果。",
+    regenerateDescription:
+      "最多运行 {{count}} 次生成，每次都可能产生费用。后面的节点读取的内容没变时会保留现有结果。",
     regenerateAction: "运行",
     batchRun: "用多张图片运行",
     batchTitle: "选 2 到 10 张图片来运行这条链",
@@ -3833,7 +4013,8 @@ const zhCN: typeof en = {
     folderImportTitle_other: "导入这些文件夹？",
     folderImportOneFile: "{{name}} 包含 1 个文件（{{size}}）。",
     folderImportFiles: "{{name}} 包含 {{count}} 个文件（{{size}}）。",
-    folderImportMany: "{{folders}} 个文件夹共包含 {{count}} 个文件（{{size}}）。",
+    folderImportMany:
+      "{{folders}} 个文件夹共包含 {{count}} 个文件（{{size}}）。",
     folderImportHint:
       "作为文件夹导入会保留目录结构复制到项目里，并在画布上添加一个文件夹节点。分别导入文件会为每个文件添加一个节点。",
     importFilesSeparately: "分别导入文件",
@@ -4024,7 +4205,8 @@ const zhCN: typeof en = {
         generating: "正在生成图片…",
         prompt: "图片提示词",
         placeholder: "描述你想生成的图片",
-        referenceOptionalPlaceholder: "可选：描述需要调整的内容，或直接根据参考图生成",
+        referenceOptionalPlaceholder:
+          "可选：描述需要调整的内容，或直接根据参考图生成",
       },
       video: {
         label: "视频",
@@ -4203,7 +4385,8 @@ const zhCN: typeof en = {
     scopes: "选择范围",
     libraryTab: "素材库",
     projectTab: "本项目",
-    libraryEmpty: "素材库里还没有素材。可以在素材库页面上传，或把项目里的素材保存到素材库。",
+    libraryEmpty:
+      "素材库里还没有素材。可以在素材库页面上传，或把项目里的素材保存到素材库。",
     projectCount: "{{count}} 个项目",
     pickedCount: "已选 {{count}} / {{max}}",
     uploadTypes: "请上传 PNG、JPEG、WebP、MP4、MOV、WebM、MP3 或 WAV 文件。",
@@ -4267,7 +4450,8 @@ const zhCN: typeof en = {
   windowMenu: {
     cancel: "取消",
     closeNativeEditor: "请在编辑器中保存更改并关闭编辑器，然后重试。",
-    editorCheckFailed: "后台服务未响应。强行停止服务可能丢失编辑器中未保存的更改。",
+    editorCheckFailed:
+      "后台服务未响应。强行停止服务可能丢失编辑器中未保存的更改。",
     stopService: "停止服务",
     openApp: "打开 OhMyGame",
     file: "文件",

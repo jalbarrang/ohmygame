@@ -2,12 +2,14 @@
 const en = {
   pluginAccess: {
     title: "Remembered access",
-    detail: "Applies wherever this plugin is enabled. Revoking stops future calls; it does not undo an action already dispatched.",
+    detail:
+      "Applies wherever this plugin is enabled. Revoking stops future calls; it does not undo an action already dispatched.",
     empty: "No remembered access.",
     revoke: "Revoke",
     revokeLabel: "Revoke access to {{label}}",
     approveTitle: "Allow access to {{label}}?",
-    approveDetail: "Once remembered, {{plugin}} won't ask again, even after a restart. Revoke it in the plugin's settings.",
+    approveDetail:
+      "Once remembered, {{plugin}} won't ask again, even after a restart. Revoke it in the plugin's settings.",
     allowRemember: "Allow and remember",
     allowOnce: "Allow once",
   },
@@ -18,48 +20,52 @@ const en = {
     expressiveVoice: "Expressive",
     pronunciationExample: "word/replacement",
     clearUnsupported: "Clear unsupported options",
-    ttsOnly: "These saved options require a TTS model. Clear them or select TTS.",
+    ttsOnly:
+      "These saved options require a TTS model. Clear them or select TTS.",
     ssmlDictionary: "Use SSML or pronunciation correction separately.",
     voiceUnsupported: "The selected voice does not support {{option}}.",
     playSample: "Play official sample",
     stopSample: "Stop sample",
     loadingSample: "Loading sample… Press to cancel",
     sampleFailed: "Couldn't load the sample. Press to try again",
-    "options": "Audio settings",
-    "incompatibleOutput": "Choose a format and sample rate supported by this model.",
-    "clonedStyle": "Cloned voices cannot use voice instructions. Clear the style field.",
-    "cloned": "Existing cloned voice",
-    "voiceModel": "Cloned voice model",
-    "speed": "Speed",
-    "pitch": "Pitch",
-    "volume": "Volume",
-    "style": "Delivery",
-    "language": "Language",
-    "autoLanguage": "Recognize language automatically",
-    "dialect": "Dialect",
-    "pronunciation": "Pronunciation",
-    "silence": "Trailing silence (ms)",
-    "format": "Output format",
-    "sampleRate": "Sample rate",
-    "bitRate": "Bit rate",
-    "targetDuration": "Target duration (seconds)",
-    "promptLimit": "The combined prompt is limited to {{count}} characters.",
-    "needVoice": "Choose a voice or configure a default voice before generating.",
-    "sectionId": "Voice continuity group",
-    "dialects": {
-      "beijing": "Beijing",
-      "dongbei": "Northeastern",
-      "henan": "Henan",
-      "shaanxi": "Shaanxi",
-      "shanghai": "Shanghai",
-      "sichuan": "Sichuan",
-      "tianjin": "Tianjin",
-      "yue": "Cantonese"
-    }
+    options: "Audio settings",
+    incompatibleOutput:
+      "Choose a format and sample rate supported by this model.",
+    clonedStyle:
+      "Cloned voices cannot use voice instructions. Clear the style field.",
+    cloned: "Existing cloned voice",
+    voiceModel: "Cloned voice model",
+    speed: "Speed",
+    pitch: "Pitch",
+    volume: "Volume",
+    style: "Delivery",
+    language: "Language",
+    autoLanguage: "Recognize language automatically",
+    dialect: "Dialect",
+    pronunciation: "Pronunciation",
+    silence: "Trailing silence (ms)",
+    format: "Output format",
+    sampleRate: "Sample rate",
+    bitRate: "Bit rate",
+    targetDuration: "Target duration (seconds)",
+    promptLimit: "The combined prompt is limited to {{count}} characters.",
+    needVoice: "Choose a voice or configure a default voice before generating.",
+    sectionId: "Voice continuity group",
+    dialects: {
+      beijing: "Beijing",
+      dongbei: "Northeastern",
+      henan: "Henan",
+      shaanxi: "Shaanxi",
+      shanghai: "Shanghai",
+      sichuan: "Sichuan",
+      tianjin: "Tianjin",
+      yue: "Cantonese",
+    },
   },
   codexImages: {
     description: "Local Codex CLI · image generation",
-    managedOptions: "Codex manages the image model and output dimensions. Describe the desired framing in your prompt. Multiple reference images are supported.",
+    managedOptions:
+      "Codex manages the image model and output dimensions. Describe the desired framing in your prompt. Multiple reference images are supported.",
     enable: "Enable Codex CLI image generation",
     ready: "Codex image generation is connected",
     unavailable: "Codex image generation needs attention",
@@ -87,7 +93,8 @@ const en = {
     copied: "Copied",
     copyDetails: "Copy details",
     copyLink: "Copy link",
-    openLinkFailed: "Couldn’t open your browser. Copy this link and open it in a browser.",
+    openLinkFailed:
+      "Couldn’t open your browser. Copy this link and open it in a browser.",
     technicalDetails: "Technical details",
     signIn: "Sign in",
     signOut: "Sign out",
@@ -151,14 +158,17 @@ const en = {
   gameTuning: {
     title: "Tune the game",
     close: "Close",
-    intro: "Change values while the game runs. Nothing is saved until you save.",
+    intro:
+      "Change values while the game runs. Nothing is saved until you save.",
     connected: "Connected to the running game",
     notRunning: "Start the game to see changes as you make them",
     notConnectedTitle: "The game isn't listening yet",
-    notConnected: "The game hasn't connected. It may not support tuning yet, or its security policy blocks it.",
+    notConnected:
+      "The game hasn't connected. It may not support tuning yet, or its security policy blocks it.",
     connect: "Ask the AI to connect it",
     emptyTitle: "Nothing to tune yet",
-    empty: "Ask the AI to gather the values that shape how the game feels, then tune them here with sliders.",
+    empty:
+      "Ask the AI to gather the values that shape how the game feels, then tune them here with sliders.",
     setUp: "Ask the AI to set this up",
     invalidTitle: "{{file}} can't be used",
     fix: "Ask the AI to fix it",
@@ -285,7 +295,8 @@ const en = {
     },
     notifications: {
       enabled: "Notify me about agent work",
-      enabledDescription: "When an agent needs your approval or an answer, or finishes while OhMyGame is in the background.",
+      enabledDescription:
+        "When an agent needs your approval or an answer, or finishes while OhMyGame is in the background.",
       blocked: "Blocked by macOS.",
       openSystemSettings: "Open System Settings",
     },
@@ -303,9 +314,11 @@ const en = {
       downloading: "Downloading update ({{percent}}%)",
       ready: "Ready to restart: {{version}}",
       installing: "Preparing a safe restart...",
-      installingMac: "Installing the update. OhMyGame closes and reopens by itself in about a minute; don't open it in the meantime.",
+      installingMac:
+        "Installing the update. OhMyGame closes and reopens by itself in about a minute; don't open it in the meantime.",
       locationTitle: "Move OhMyGame to Applications to update",
-      locationMessage: "macOS is running OhMyGame from a read-only copy, so the update can't replace it. Quit OhMyGame, drag it into Applications in Finder, open it from there and update again.",
+      locationMessage:
+        "macOS is running OhMyGame from a read-only copy, so the update can't replace it. Quit OhMyGame, drag it into Applications in Finder, open it from there and update again.",
       dataSafe: "Your projects and conversations were not deleted.",
       download: "Download update",
       restart: "Restart to update",
@@ -326,7 +339,8 @@ const en = {
     },
     diagnostics: {
       title: "Diagnostics",
-      description: "Export recent logs and system information for a bug report. Keys, tokens, your home folder path, conversations and project files are left out.",
+      description:
+        "Export recent logs and system information for a bug report. Keys, tokens, your home folder path, conversations and project files are left out.",
       export: "Export diagnostics",
       exporting: "Exporting...",
       exportFailed: "Could not export diagnostics: {{message}}",
@@ -355,16 +369,22 @@ const en = {
       runSound: "Sound",
       system: "System",
       backgroundRunning: "Keep running after closing the window",
-      backgroundRunningWindowsHint: "Reopen or quit from the system tray. Connections pause while the computer sleeps.",
-      backgroundRunningMacHint: "Reopen from the Dock; use Quit OhMyGame to stop. Connections pause while the computer sleeps.",
+      backgroundRunningWindowsHint:
+        "Reopen or quit from the system tray. Connections pause while the computer sleeps.",
+      backgroundRunningMacHint:
+        "Reopen from the Dock; use Quit OhMyGame to stop. Connections pause while the computer sleeps.",
       keepAwake: "Keep the computer awake",
-      keepAwakeHint: "While an agent is working, the computer does not go to sleep.",
+      keepAwakeHint:
+        "While an agent is working, the computer does not go to sleep.",
       autoUpdate: "Automatic updates",
-      autoUpdateHint: "Download new versions in the background and install them the next time OhMyGame quits.",
+      autoUpdateHint:
+        "Download new versions in the background and install them the next time OhMyGame quits.",
       hardwareAcceleration: "Hardware acceleration",
-      hardwareAccelerationOffHint: "Turned off automatically because the GPU process kept crashing; OhMyGame is running with software rendering.",
+      hardwareAccelerationOffHint:
+        "Turned off automatically because the GPU process kept crashing; OhMyGame is running with software rendering.",
       hardwareAccelerationTurnOn: "Turn back on",
-      hardwareAccelerationRestartHint: "Hardware acceleration returns after OhMyGame restarts.",
+      hardwareAccelerationRestartHint:
+        "Hardware acceleration returns after OhMyGame restarts.",
       hardwareRestartNow: "Restart now",
     },
     agents: {
@@ -381,16 +401,21 @@ const en = {
         group: "Instructions",
         title: "Agent instructions",
         rowHint: "Instructions for every project",
-        description: "What OhMyGame tells the agent, plus your own instructions.",
+        description:
+          "What OhMyGame tells the agent, plus your own instructions.",
         mine: "My instructions",
-        mineHint: "Applies to every project, for OhMyGame's agent and coding agents. Changes apply from the next message.",
-        placeholder: "For example: Reply in Chinese. Name files and code in English. Ask before adding a new library.",
+        mineHint:
+          "Applies to every project, for OhMyGame's agent and coding agents. Changes apply from the next message.",
+        placeholder:
+          "For example: Reply in Chinese. Name files and code in English. Ask before adding a new library.",
         count: "{{count}} / {{max}} characters",
         saved: "Saved",
-        unreadable: "Your saved instructions can't be used: {{problem}} Fix or remove the file to change them.",
+        unreadable:
+          "Your saved instructions can't be used: {{problem}} Fix or remove the file to change them.",
         builtIn: "OhMyGame's instructions",
         builtInHint: "By project type, as a new project gets them.",
-        fullHint: "To see what a conversation actually received, choose This conversation's instructions in its menu.",
+        fullHint:
+          "To see what a conversation actually received, choose This conversation's instructions in its menu.",
         pluginBuilder: "Plugin Builder",
       },
       codingHint: "They use their own accounts and limits.",
@@ -409,13 +434,6 @@ const en = {
       mode: "Proxy mode",
       currentSource: "Current source",
       status: "Connection",
-    },
-    usageData: {
-      title: "Usage data",
-      description: "Helps us see which features work and fix errors faster. When you're signed in, it is linked to your OhMyGame account.",
-      toggle: "Send usage data",
-      desktopToggle: "Send usage data and crash reports",
-      saveFailed: "Could not save the usage data preference.",
     },
   },
   capability: {
@@ -480,8 +498,10 @@ const en = {
       load: "Load models",
       loadTitle: "List the models {{name}} offers",
       hint: "Models that are on appear in model menus. Load {{name}}'s models to turn on more.",
-      skipped_one: "{{count}} model was left out because the plugin described it incompletely.",
-      skipped_other: "{{count}} models were left out because the plugin described them incompletely.",
+      skipped_one:
+        "{{count}} model was left out because the plugin described it incompletely.",
+      skipped_other:
+        "{{count}} models were left out because the plugin described them incompletely.",
     },
     model3DModels: "3D models",
     noImageModels: "No image models are available.",
@@ -495,14 +515,19 @@ const en = {
     previewTitle: "Preview voice",
     previewTextLabel: "Preview text",
     previewAction: "Generate preview",
-    previewSampleText: "Welcome to the harbor. Tonight the moon feels closer than ever.",
-    previewHint: "Generates a short clip with the selected voice and plays it back. Uses your Volcengine quota.",
-    doubaoDistinctKeys: "Speech synthesis and Seed Audio still use the two keys saved earlier. Saving a key here uses it for both.",
+    previewSampleText:
+      "Welcome to the harbor. Tonight the moon feels closer than ever.",
+    previewHint:
+      "Generates a short clip with the selected voice and plays it back. Uses your Volcengine quota.",
+    doubaoDistinctKeys:
+      "Speech synthesis and Seed Audio still use the two keys saved earlier. Saving a key here uses it for both.",
     voiceNone: "No default voice",
     seedPreviewPromptLabel: "Sound prompt",
-    seedPreviewSamplePrompt: "A heavy wooden door creaks open in a quiet stone hall",
+    seedPreviewSamplePrompt:
+      "A heavy wooden door creaks open in a quiet stone hall",
     seedPreviewTitle: "Preview Seed Audio",
-    seedPreviewHint: "Generates and plays a 2-second sound. Uses your Volcengine quota.",
+    seedPreviewHint:
+      "Generates and plays a 2-second sound. Uses your Volcengine quota.",
     breadcrumb: "Provider navigation",
     remove: {
       title: "Remove provider",
@@ -536,8 +561,10 @@ const en = {
       title: "Connect",
       description: "Choose how OhMyGame should connect to this provider.",
       oauthHint: "Sign in with your account in the browser",
-      oauthHintOpenAI: "Uses your ChatGPT plan · Language models only; image generation needs an API key",
-      oauthHintAnthropic: "Uses your paid Claude plan · Turn on usage credits in Claude; Anthropic may bill this use to them",
+      oauthHintOpenAI:
+        "Uses your ChatGPT plan · Language models only; image generation needs an API key",
+      oauthHintAnthropic:
+        "Uses your paid Claude plan · Turn on usage credits in Claude; Anthropic may bill this use to them",
       apiKeyHint: "Paste a key from your provider dashboard",
     },
     notice: {
@@ -579,7 +606,8 @@ const en = {
     plugin: {
       title: "Model providers",
       open: "Open plugin",
-      unavailable: "This provider couldn't be added. Check the plugin's settings, or update the plugin.",
+      unavailable:
+        "This provider couldn't be added. Check the plugin's settings, or update the plugin.",
     },
     status: {
       connected: "Connected",
@@ -660,7 +688,8 @@ const en = {
     default: "Default",
     hiddenCount: "Hidden models ({{count}})",
     refresh: "Refresh models",
-    refreshFailed: "Could not refresh models. Your existing models are still available.",
+    refreshFailed:
+      "Could not refresh models. Your existing models are still available.",
     reloadTitle: "Reload the bundled official presets and account catalog",
     reloadLabel: "Reload model catalog",
     add: "Add model",
@@ -835,8 +864,7 @@ const en = {
     customMcp: "Custom MCP",
     customDescription: "Use a compatible MCP server",
     fallback: "Use fallback provider",
-    fallbackDescription:
-      "Retries with another provider when a search fails.",
+    fallbackDescription: "Retries with another provider when a search fails.",
     apiKeys: "API keys",
     exaKey: "Exa API key",
     parallelKey: "Parallel API key",
@@ -865,7 +893,8 @@ const en = {
     manual: "Manual",
     direct: "Direct",
     hints: {
-      direct: "Connect without an app proxy. System VPN and TUN routing still apply.",
+      direct:
+        "Connect without an app proxy. System VPN and TUN routing still apply.",
       manual: "Use an HTTP or HTTPS proxy for app requests.",
       auto: "Use environment proxy settings first, then the system proxy, otherwise connect directly.",
     },
@@ -912,8 +941,10 @@ const en = {
     rename: "Rename project",
     removeTitle: "Remove “{{name}}” from OhMyGame?",
     removeKeepsFolder: "The files in “{{path}}” stay on disk.",
-    removeToTrash: "Its files go to the Trash, where you can still restore them.",
-    removeToRecycleBin: "Its files go to the Recycle Bin, where you can still restore them.",
+    removeToTrash:
+      "Its files go to the Trash, where you can still restore them.",
+    removeToRecycleBin:
+      "Its files go to the Recycle Bin, where you can still restore them.",
     removeDeletes: "Its files will be deleted permanently.",
     importHint: "Or drag a ZIP onto this page",
     importDropHint: "Drop a project ZIP here to import",
@@ -937,14 +968,22 @@ const en = {
     removeFailed: "Couldn't remove: {{names}}",
     removeManyTitle_one: "Remove {{count}} project from OhMyGame?",
     removeManyTitle_other: "Remove {{count}} projects from OhMyGame?",
-    removeManyToTrash_one: "{{count}} project's files go to the Trash, where you can still restore them.",
-    removeManyToTrash_other: "{{count}} projects' files go to the Trash, where you can still restore them.",
-    removeManyToRecycleBin_one: "{{count}} project's files go to the Recycle Bin, where you can still restore them.",
-    removeManyToRecycleBin_other: "{{count}} projects' files go to the Recycle Bin, where you can still restore them.",
-    removeManyDeletes_one: "{{count}} project's files will be deleted permanently.",
-    removeManyDeletes_other: "{{count}} projects' files will be deleted permanently.",
-    removeManyKeepsFolders_one: "{{count}} project uses a folder you chose; its files stay on disk.",
-    removeManyKeepsFolders_other: "{{count}} projects use folders you chose; their files stay on disk.",
+    removeManyToTrash_one:
+      "{{count}} project's files go to the Trash, where you can still restore them.",
+    removeManyToTrash_other:
+      "{{count}} projects' files go to the Trash, where you can still restore them.",
+    removeManyToRecycleBin_one:
+      "{{count}} project's files go to the Recycle Bin, where you can still restore them.",
+    removeManyToRecycleBin_other:
+      "{{count}} projects' files go to the Recycle Bin, where you can still restore them.",
+    removeManyDeletes_one:
+      "{{count}} project's files will be deleted permanently.",
+    removeManyDeletes_other:
+      "{{count}} projects' files will be deleted permanently.",
+    removeManyKeepsFolders_one:
+      "{{count}} project uses a folder you chose; its files stay on disk.",
+    removeManyKeepsFolders_other:
+      "{{count}} projects use folders you chose; their files stay on disk.",
   },
   home: {
     placeholder: "Describe the game you want to create...",
@@ -974,7 +1013,8 @@ const en = {
         cards: "Make a card battle game against an AI opponent",
       },
       godot: {
-        thirdPerson: "Make a third-person 3D scene in Godot you can walk around",
+        thirdPerson:
+          "Make a third-person 3D scene in Godot you can walk around",
         shooter: "Make a top-down shooter",
         physics: "Make a puzzle level with physics",
       },
@@ -990,14 +1030,17 @@ const en = {
     },
   },
   newGame: {
-    unavailableType: "This project type is no longer available. Choose another type.",
+    unavailableType:
+      "This project type is no longer available. Choose another type.",
     types: "Project type",
     connectModel: "Connect a model first to start making games.",
     connectModelAction: "Connect model",
     placeholder: {
-      "web-game": "Describe your web game: how it plays, how it looks, the controls…",
+      "web-game":
+        "Describe your web game: how it plays, how it looks, the controls…",
       "godot-game": "Describe your Godot game: 2D or 3D, how it plays…",
-      general: "Describe the game you have in mind, and the agent will suggest how to make it…",
+      general:
+        "Describe the game you have in mind, and the agent will suggest how to make it…",
       "asset-canvas": "Describe the images, video or 3D assets you want…",
     },
   },
@@ -1022,9 +1065,12 @@ const en = {
   },
   conversationInstructions: {
     title: "This conversation's instructions",
-    description: "The prompt and tools the agent received in this conversation. Copy includes the prompt text only.",
-    codingAgent: "A coding agent has its own system prompt; this shows only the instructions OhMyGame adds.",
-    notStarted: "Send the first message to see what the agent is told in this conversation.",
+    description:
+      "The prompt and tools the agent received in this conversation. Copy includes the prompt text only.",
+    codingAgent:
+      "A coding agent has its own system prompt; this shows only the instructions OhMyGame adds.",
+    notStarted:
+      "Send the first message to see what the agent is told in this conversation.",
     copyAll: "Copy prompt text",
     characters: "{{count}} characters",
     tools: "Tools",
@@ -1127,8 +1173,10 @@ const en = {
     projectType: "Project type",
   },
   createDialog: {
-    incompatiblePlugins: "The referenced plugins need different project types. Choose compatible plugins.",
-    pluginsFailed: "Couldn't load plugins, so the project type can't be chosen yet.",
+    incompatiblePlugins:
+      "The referenced plugins need different project types. Choose compatible plugins.",
+    pluginsFailed:
+      "Couldn't load plugins, so the project type can't be chosen yet.",
     restartForFolders:
       "Restart the OhMyGame desktop app to enable folder selection.",
     newProject: "New project",
@@ -1232,7 +1280,8 @@ const en = {
     title: "Responses connection",
     preferWebSocket: "Prefer WebSocket",
     hint: "Automatic prefers WebSocket for official OpenAI and HTTP / SSE for relays. Temporary connection failures fall back to HTTP / SSE for five minutes. Interrupted replies retry with Reconnecting when automatic retry is enabled.",
-    shortHint: "Automatic picks WebSocket or HTTP / SSE and falls back when a connection fails.",
+    shortHint:
+      "Automatic picks WebSocket or HTTP / SSE and falls back when a connection fails.",
   },
   model3dForm: {
     edit: "Edit 3D model",
@@ -1278,11 +1327,13 @@ const en = {
     files_one: "{{count}} file",
     files_other: "{{count}} files",
     failed: "It stopped with an error: {{error}}",
-    unrecorded: "Ran, but not recorded yet, so it can't be undone yet. Check that the disk has free space and that no other program has the project's files locked, then open this list again.",
+    unrecorded:
+      "Ran, but not recorded yet, so it can't be undone yet. Check that the disk has free space and that no other program has the project's files locked, then open this list again.",
     late: "Recorded late, so it may include other changes made by then.",
     undo: "Undo",
     undone: "Undone",
-    cleared: "The file history from this time was cleared, so this change can no longer be undone.",
+    cleared:
+      "The file history from this time was cleared, so this change can no longer be undone.",
   },
   pluginLibrary: {
     added: "Added {{name}} to the Library",
@@ -1306,32 +1357,41 @@ const en = {
     unusedVersion: "No project uses it",
     removeUnused_one: "Remove {{count}} unused version",
     removeUnused_other: "Remove {{count}} unused versions",
-    localUpdateHint: "Added from this computer, so it can't update itself. Add the new folder or file again to update it.",
+    localUpdateHint:
+      "Added from this computer, so it can't update itself. Add the new folder or file again to update it.",
     addAgain: "Add again",
     blockedBadge: "Blocked",
-    blocked: "OhMyGame blocked version {{version}}: {{reason}}. Consider uninstalling it.",
+    blocked:
+      "OhMyGame blocked version {{version}}: {{reason}}. Consider uninstalling it.",
     npmPackage: "npm package",
-    npmNoUpdates: "Installed from npm, so it no longer gets updates. Uninstall it and add it again from Discover or its GitHub repository to get them.",
+    npmNoUpdates:
+      "Installed from npm, so it no longer gets updates. Uninstall it and add it again from Discover or its GitHub repository to get them.",
     export: "Export as a package",
     exportTitle: "Export {{name}} as a package",
-    exportDescription: "Copies it into a new folder you can release on GitHub under your own publisher name. This plugin stays as it is.",
+    exportDescription:
+      "Copies it into a new folder you can release on GitHub under your own publisher name. This plugin stays as it is.",
     exportPublisher: "Publisher",
-    exportPublisherHint: "Your GitHub user or organization name, lowercased. The plugin becomes {{id}}.",
+    exportPublisherHint:
+      "Your GitHub user or organization name, lowercased. The plugin becomes {{id}}.",
     exportFolder: "Into",
     exportFolderHint: "A folder named {{name}} is made inside it.",
     exportAction: "Export",
-    exported: "Exported to {{folder}}. Its README covers developing and publishing it.",
+    exported:
+      "Exported to {{folder}}. Its README covers developing and publishing it.",
     developmentFolder: "Folder",
     developmentHint: "Added again whenever the folder changes.",
     developmentError: "The folder's latest changes couldn't be added",
     homepage: "Homepage",
     doesNotSuitProject: "This plugin doesn't work in that project.",
-    sessionScopeHint: "Once on for every project, it runs in the background with access to conversations in all projects. A project's own switch doesn't limit that.",
+    sessionScopeHint:
+      "Once on for every project, it runs in the background with access to conversations in all projects. A project's own switch doesn't limit that.",
     backgroundTitle: "Keep running in background",
-    backgroundHint: "Receive messages after closing the window. Quit or sleep interrupts the connection.",
+    backgroundHint:
+      "Receive messages after closing the window. Quit or sleep interrupts the connection.",
     backgroundEnable: "Enable",
     backgroundLater: "Not now",
-    scopeHint: "Turn it on for every project, or switch it for one project from that project's Plugins sheet or by mentioning it with @.",
+    scopeHint:
+      "Turn it on for every project, or switch it for one project from that project's Plugins sheet or by mentioning it with @.",
     asksFor: "Asks for",
     adds: "Adds",
     addsType: "Project type",
@@ -1357,16 +1417,20 @@ const en = {
     uninstallData: "Its data folder ({{size}})",
     uninstallKeepData: "Keep its settings and data",
     uninstallKeepDataHint: "Installing it again later picks them up.",
-    uninstallProjects_one: "It stops running the plugin until you install it again or move it to another version.",
-    uninstallProjects_other: "They stop running the plugin until you install it again or move them to another version.",
-    uninstallProjectFiles: "Files it may have left in projects stay where they are.",
+    uninstallProjects_one:
+      "It stops running the plugin until you install it again or move it to another version.",
+    uninstallProjects_other:
+      "They stop running the plugin until you install it again or move them to another version.",
+    uninstallProjectFiles:
+      "Files it may have left in projects stay where they are.",
     uninstallProjectsTitle_one: "{{count}} project uses it",
     uninstallProjectsTitle_other: "{{count}} projects use it",
     uninstallProjectFilesTitle: "Kept in projects",
     notInstalled: "This plugin isn't installed.",
   },
   pluginCapabilities: {
-    sessions: "Read conversations across projects, send messages and stop agents in the background",
+    sessions:
+      "Read conversations across projects, send messages and stop agents in the background",
     native: "Run its own code on this computer",
     processes: "Run these programs",
     network: "Connect to these sites",
@@ -1395,26 +1459,32 @@ const en = {
     removeHere: "Remove from project",
     title: "Project plugins",
     busy: "Plugins change after the agent finishes.",
-    intro: "Switch plugins on or off for this project. Plugins on in every project start on here.",
+    intro:
+      "Switch plugins on or off for this project. Plugins on in every project start on here.",
     everyProject: "Every project",
     detected: "Found in folder",
     copy: "Project copy",
     copyHint: "This project uses its own copy instead of the installed plugin.",
     actions: "Actions for {{name}}",
     copyToProject: "Copy to project",
-    copyToProjectHint: "Change it for this project only. Other projects keep the installed plugin.",
+    copyToProjectHint:
+      "Change it for this project only. Other projects keep the installed plugin.",
     replaceCopy: "Replace with installed version",
-    replaceCopyHint: "Overwrites this project's changes to it. Change history can undo this.",
+    replaceCopyHint:
+      "Overwrites this project's changes to it. Change history can undo this.",
     deleteCopy: "Delete project copy",
-    deleteCopyHint: "Goes back to the installed plugin. Change history can undo this.",
+    deleteCopyHint:
+      "Goes back to the installed plugin. Change history can undo this.",
     onCount_one: "{{count}} on",
     onCount_other: "{{count}} on",
     manageAll: "Manage all plugins",
     providesType: "Project type",
     noneInstalled: "No project plugins installed",
-    noneInstalledHint: "Plugins that a project turns on itself appear here once installed.",
+    noneInstalledHint:
+      "Plugins that a project turns on itself appear here once installed.",
     nativeWarning: "It runs its own code on this computer",
-    nativeWarningHint: "That code has the same access you have to your files, the network and other apps, and OhMyGame can't limit it. Allow it only if you trust whoever made it.",
+    nativeWarningHint:
+      "That code has the same access you have to your files, the network and other apps, and OhMyGame can't limit it. Allow it only if you trust whoever made it.",
     status: {
       "not-installed": "Not installed",
       "version-not-installed": "The version this project uses is not installed",
@@ -1471,18 +1541,32 @@ const en = {
     quickReskinPlaceholder: "Add clothing details or other changes (optional)",
     "pixel-art": {
       title: "Pixel game assets",
-      categories: { characters: "Characters", creatures: "Creatures", environments: "Environments", items: "Items" },
-      guide: "Replace the character reference at the top. Characters includes a character reference sheet, side-view sprite, RPG sprite, and portrait. Creatures, Environments, and Items have separate generators. All templates share pixel art requirements; terrain and tilesets remain separate.",
+      categories: {
+        characters: "Characters",
+        creatures: "Creatures",
+        environments: "Environments",
+        items: "Items",
+      },
+      guide:
+        "Replace the character reference at the top. Characters includes a character reference sheet, side-view sprite, RPG sprite, and portrait. Creatures, Environments, and Items have separate generators. All templates share pixel art requirements; terrain and tilesets remain separate.",
       samples: {
-        "side-view-character": "A complete side-view game character with a readable silhouette.",
-        "rpg-character": "A top-down RPG character showing the full body and equipment.",
-        "multi-angle": "Nine views of one subject in a 3 × 3 grid, including diagonals and top-down.",
-        portrait: "A character portrait emphasizing face, expression, and costume.",
-        monster: "One consistent monster sheet with four views, four movement poses, four combat poses, and four damage or defeat poses.",
-        animal: "One consistent animal sheet with four views, four walking poses, four running poses, and four species-appropriate behaviors.",
-        scene: "A game environment with foreground, background, and lighting depth.",
+        "side-view-character":
+          "A complete side-view game character with a readable silhouette.",
+        "rpg-character":
+          "A top-down RPG character showing the full body and equipment.",
+        "multi-angle":
+          "Nine views of one subject in a 3 × 3 grid, including diagonals and top-down.",
+        portrait:
+          "A character portrait emphasizing face, expression, and costume.",
+        monster:
+          "One consistent monster sheet with four views, four movement poses, four combat poses, and four damage or defeat poses.",
+        animal:
+          "One consistent animal sheet with four views, four walking poses, four running poses, and four species-appropriate behaviors.",
+        scene:
+          "A game environment with foreground, background, and lighting depth.",
         terrain: "One continuous terrain area without an atlas grid.",
-        tileset: "A square terrain tile atlas with base tiles, edges, corners, and transitions.",
+        tileset:
+          "A square terrain tile atlas with base tiles, edges, corners, and transitions.",
         building: "A complete building asset with consistent perspective.",
         prop: "One item or equipment reference sheet with four views, four detail close-ups, and four functional states or useful structural views.",
         icon: "One UI icon in a square frame, without text.",
@@ -1490,37 +1574,49 @@ const en = {
     },
     "character-sheet": {
       title: "Character reference sheet",
-      guide: "Character reference → main portrait → turnaround / expressions / equipment details. Fill in the character description at the top of the prompt and optionally add a reference image to create a consistent character sheet in chunky, low-resolution pixel art.",
-      output: "One 16:9 pixel art reference sheet: a large upper-body portrait covering 45–50% on the left, three complete front/side/back views on the right, three distinct expressions, and useful costume or equipment details.",
+      guide:
+        "Character reference → main portrait → turnaround / expressions / equipment details. Fill in the character description at the top of the prompt and optionally add a reference image to create a consistent character sheet in chunky, low-resolution pixel art.",
+      output:
+        "One 16:9 pixel art reference sheet: a large upper-body portrait covering 45–50% on the left, three complete front/side/back views on the right, three distinct expressions, and useful costume or equipment details.",
     },
     "quick-reskin": {
       title: "Character outfits & skins",
-      guide: "Confirm or replace the person image, then upload a clothing image. The prompt is filled in for you; generate after both references are ready.",
-      output: "Transfer the clothing from the clothing image onto the person in the person image while preserving their pose and composition.",
+      guide:
+        "Confirm or replace the person image, then upload a clothing image. The prompt is filled in for you; generate after both references are ready.",
+      output:
+        "Transfer the clothing from the clothing image onto the person in the person image while preserving their pose and composition.",
     },
     "free-sequence": {
       title: "Character sequences",
-      guide: "Use or replace the character reference. Fill in the requested action or nine scenes at the top of the existing prompt. Generate the grids separately.",
+      guide:
+        "Use or replace the character reference. Fill in the requested action or nine scenes at the top of the existing prompt. Generate the grids separately.",
       catalog: "Sequence type previews",
       promptLabel: "Action or scene description",
       actionLabel: "Requested action",
-      actionHint: "Describe the action here before generating. The same character stays in place across 12 frames.",
+      actionHint:
+        "Describe the action here before generating. The same character stays in place across 12 frames.",
       instructions: "Generation instructions",
       "continuous-sequence": {
         short: "12 continuous action frames",
-        placeholder: "For example: the character moves from standing to swinging a sword, with smooth motion and a fixed camera",
-        output: "Generates one 4-column by 3-row sheet of 12 continuous frames for later splitting. It does not generate an animated image.",
+        placeholder:
+          "For example: the character moves from standing to swinging a sword, with smooth motion and a fixed camera",
+        output:
+          "Generates one 4-column by 3-row sheet of 12 continuous frames for later splitting. It does not generate an animated image.",
       },
       "consistent-sequence": {
         short: "9 consistent scene panels",
-        placeholder: "Describe scenes in order: entering a forest, finding ruins, lighting a torch… Keep the same character",
-        output: "Generates one 3-column by 3-row image of 9 pixel art game scenes with consistent subject identity, outfit, proportions, colors, and pixel scale.",
+        placeholder:
+          "Describe scenes in order: entering a forest, finding ruins, lighting a torch… Keep the same character",
+        output:
+          "Generates one 3-column by 3-row image of 9 pixel art game scenes with consistent subject identity, outfit, proportions, colors, and pixel scale.",
       },
     },
     "action-set": {
       title: "Frame animation",
-      guide: "Upload a character reference or choose one from Library. Edit each action in its generator and generate the sheets you need.",
-      output: "Each action generates one static sheet of 12 frames. All six actions share the same character reference.",
+      guide:
+        "Upload a character reference or choose one from Library. Edit each action in its generator and generate the sheets you need.",
+      output:
+        "Each action generates one static sheet of 12 frames. All six actions share the same character reference.",
     },
     actions: {
       idle: "Idle",
@@ -1536,16 +1632,22 @@ const en = {
     title: "Effects",
     effectSheet: "Effect sheet",
     cardDescription: "Hits, bursts, slashes, and trails",
-    canvasGuide: "The examples below show a finished effect: the sprite sheet, its frames, and the GIF. Select a sprite sheet example to see the prompt that made it. To make your own, use the generator in My effects.",
+    canvasGuide:
+      "The examples below show a finished effect: the sprite sheet, its frames, and the GIF. Select a sprite sheet example to see the prompt that made it. To make your own, use the generator in My effects.",
     step1Title: "Step 1: Generate",
-    step1Body: "Every effect starts as one sprite sheet, usually 12 frames in 4 columns × 3 rows. Describe the effect in the generator and generate, or upload a sheet you already have with the + button on the canvas.\n\nWe recommend a GPT Image or Nano Banana (Gemini image) model. For a transparent background, choose GPT Image; Nano Banana and the built-in Codex image model can't guarantee one yet.",
-    step1PresetBody: "Every effect starts as one sprite sheet, usually 12 frames in 4 columns × 3 rows. Describe the effect in Effect sheet and generate; it starts as a fire hit, so change the prompt for yours. Or upload a sheet you already have with the + button on the canvas.\n\nWe recommend a GPT Image or Nano Banana (Gemini image) model. For a transparent background, choose GPT Image; Nano Banana and the built-in Codex image model can't guarantee one yet.",
+    step1Body:
+      "Every effect starts as one sprite sheet, usually 12 frames in 4 columns × 3 rows. Describe the effect in the generator and generate, or upload a sheet you already have with the + button on the canvas.\n\nWe recommend a GPT Image or Nano Banana (Gemini image) model. For a transparent background, choose GPT Image; Nano Banana and the built-in Codex image model can't guarantee one yet.",
+    step1PresetBody:
+      "Every effect starts as one sprite sheet, usually 12 frames in 4 columns × 3 rows. Describe the effect in Effect sheet and generate; it starts as a fire hit, so change the prompt for yours. Or upload a sheet you already have with the + button on the canvas.\n\nWe recommend a GPT Image or Nano Banana (Gemini image) model. For a transparent background, choose GPT Image; Nano Banana and the built-in Codex image model can't guarantee one yet.",
     step2Title: "Step 2: Split the grid",
-    step2Body: "1. Select the sprite sheet and open Grid split in the toolbar above it.\n2. Choose Other and enter the sheet's real columns and rows, usually 4 × 3.\n3. Check each frame: nothing cut off, nothing crossing into the next cell. Crop any frame that is off.\n\nThe 4, 9, 16, and 25-cell presets only work when they match the sheet.",
+    step2Body:
+      "1. Select the sprite sheet and open Grid split in the toolbar above it.\n2. Choose Other and enter the sheet's real columns and rows, usually 4 × 3.\n3. Check each frame: nothing cut off, nothing crossing into the next cell. Crop any frame that is off.\n\nThe 4, 9, 16, and 25-cell presets only work when they match the sheet.",
     step3Title: "Step 3: Make a GIF",
-    step3Body: "1. Select all the frames in order: left to right, top to bottom.\n2. Open Frame Animation and choose Compose GIF.\n3. Play it and check that the effect builds, peaks, and fades smoothly. If the order is wrong, clear the selection and select the frames again.",
+    step3Body:
+      "1. Select all the frames in order: left to right, top to bottom.\n2. Open Frame Animation and choose Compose GIF.\n3. Play it and check that the effect builds, peaks, and fades smoothly. If the order is wrong, clear the selection and select the frames again.",
     step4Title: "Step 4: Check and save",
-    step4Body: "Before saving, check that:\n• the background is transparent, not black, green, or checkered\n• every frame stays inside its cell\n• the effect doesn't jump at its peak or vanish suddenly at the end\n\nThen save the sprite sheet and GIF to the Library.",
+    step4Body:
+      "Before saving, check that:\n• the background is transparent, not black, green, or checkered\n• every frame stays inside its cell\n• the effect doesn't jump at its peak or vanish suddenly at the end\n\nThen save the sprite sheet and GIF to the Library.",
     framePlan: "Frame plan",
     howToTitle: "How to use the Effects template",
     templateExample: "Example",
@@ -1555,7 +1657,8 @@ const en = {
     gifPreviewHint: "Reference preview",
     myEffects: "My effects",
     examplePrompt: "Example prompt",
-    examplePromptHint: "Shows how to describe the grid, the frame count, and what changes in each frame.",
+    examplePromptHint:
+      "Shows how to describe the grid, the frame count, and what changes in each frame.",
     nodeHint: "Click this card, choose an image model, then generate below",
   },
   workspace: {
@@ -1580,7 +1683,8 @@ const en = {
     playInWindow: "Play in a new window",
     pickElement: "Pick an element in the game",
     stopPicking: "Stop picking",
-    pickHint: "Click an element in the game to add it to the chat · Esc to cancel",
+    pickHint:
+      "Click an element in the game to add it to the chat · Esc to cancel",
     agentPlaytest: "AI playtest",
     moreActions: "More",
     openInBrowser: "Open in browser",
@@ -1607,7 +1711,8 @@ const en = {
     stoppedManual: "Preview was stopped. Start it when you are ready.",
     stoppedIdle: "Preview stopped because it was not in use.",
     autoDisabled: "Automatic preview is disabled.",
-    fromElsewhere: "This project came from elsewhere, so it doesn't start by itself. Start it when you're ready.",
+    fromElsewhere:
+      "This project came from elsewhere, so it doesn't start by itself. Start it when you're ready.",
     retryPreview: "Retry preview",
     previewFailed: "The preview didn't start",
     viewLogs: "View logs",
@@ -1677,12 +1782,16 @@ const en = {
     noMediaHint: "Images, audio and models you make or import show up here.",
     webPreviewOff: "Web preview is off",
     playInEngine: "Play it in its engine",
-    playInEngineHint: "This game runs in its engine; start it there. If it has a web build, turn on web preview in Project settings.",
+    playInEngineHint:
+      "This game runs in its engine; start it there. If it has a web build, turn on web preview in Project settings.",
     allowPlugin: "Allow {{name}}",
-    allowEngineHint: "{{name}} recognizes this project. Allow it to start the game in its engine from here.",
+    allowEngineHint:
+      "{{name}} recognizes this project. Allow it to start the game in its engine from here.",
     noWebProject: "No web game in this folder",
-    noWebProjectHint: "The Game panel plays web builds only. For an engine project, turn off web preview in Project settings, or ask the agent to add a web build.",
-    webPreviewOffHint: "Turn it on in Project settings to play the web build here. Engine projects can leave it off.",
+    noWebProjectHint:
+      "The Game panel plays web builds only. For an engine project, turn off web preview in Project settings, or ask the agent to add a web build.",
+    webPreviewOffHint:
+      "Turn it on in Project settings to play the web build here. Engine projects can leave it off.",
     openProjectSettings: "Open Project settings",
     processStopped: "The preview process stopped.",
     phase: {
@@ -1780,7 +1889,8 @@ const en = {
   projectAppearance: {
     title: "Appearance",
     icon: "Icon",
-    iconHint: "Shown in the sidebar. Upload a square image or pick one of the default icons.",
+    iconHint:
+      "Shown in the sidebar. Upload a square image or pick one of the default icons.",
     upload: "Upload",
     reset: "Reset",
     library: "Default icons",
@@ -1826,12 +1936,14 @@ const en = {
   projectFileHistory: {
     title: "File history",
     hint: "Lets you undo each turn's file changes.",
-    hintAuto: "Lets you undo each turn's file changes. History older than {{period}} is cleared automatically.",
+    hintAuto:
+      "Lets you undo each turn's file changes. History older than {{period}} is cleared automatically.",
     size: "{{size}} used",
     unavailableShort: "Unavailable",
     freeUp: "Free up space…",
     dialogTitle: "Clear older file history?",
-    dialogDescription: "Your files and conversations stay as they are. Turns from before the chosen time can no longer show or undo their file changes, and this can't be reversed.",
+    dialogDescription:
+      "Your files and conversations stay as they are. Turns from before the chosen time can no longer show or undo their file changes, and this can't be reversed.",
     period: "Clear history older than",
     period7: "7 days",
     period30: "30 days",
@@ -1851,10 +1963,13 @@ const en = {
     clearSize: "Clear {{size}}",
     clearing: "Clearing…",
     autoClear: "Clear old history automatically",
-    autoClearHint: "File history older than this is cleared in every project, and those turns can no longer be undone. The last 24 hours are always kept.",
+    autoClearHint:
+      "File history older than this is cleared in every project, and those turns can no longer be undone. The last 24 hours are always kept.",
     autoClearOff: "Off",
-    autoClearConfirmTitle: "Clear file history older than {{period}} automatically?",
-    autoClearConfirmDescription: "Your files and conversations stay as they are. In every project, turns older than this can no longer show or undo their file changes, starting now, and this can't be reversed.",
+    autoClearConfirmTitle:
+      "Clear file history older than {{period}} automatically?",
+    autoClearConfirmDescription:
+      "Your files and conversations stay as they are. In every project, turns older than this can no longer show or undo their file changes, starting now, and this can't be reversed.",
     autoClearConfirm: "Turn on",
   },
   projectSettings: {
@@ -1934,7 +2049,8 @@ const en = {
     loading: "Loading assets",
     noMatch: "No assets match these filters",
     none: "No media assets yet",
-    noneDescription: "Upload media here, or save a file from a project to the Library. What projects generate stays in the project.",
+    noneDescription:
+      "Upload media here, or save a file from a project to the Library. What projects generate stays in the project.",
     upload: "Upload",
     uploading: "Uploading...",
     uploadType: "This file type can't be added to the Library.",
@@ -1944,7 +2060,8 @@ const en = {
     removeTitle: "Remove “{{name}}” from Library?",
     removeKeptInProject: "The project that uses it keeps it.",
     removeKeptInProjects: "The {{count}} projects that use it keep it.",
-    removeDeletes: "No project uses it, so its file is deleted. This cannot be undone.",
+    removeDeletes:
+      "No project uses it, so its file is deleted. This cannot be undone.",
     removingEllipsis: "Removing...",
     rename: "Rename asset",
     searchPlaceholder: "Search assets or prompts",
@@ -2017,8 +2134,10 @@ const en = {
     views_other: "{{count, number}} views",
     viewCountUnavailable: "View count unavailable",
     likeGame: "Like {{title}}",
-    likeRateLimited: "You’re liking games too quickly. Please try again in a minute.",
-    likeUnavailable: "Likes are temporarily unavailable. Please try again later.",
+    likeRateLimited:
+      "You’re liking games too quickly. Please try again in a minute.",
+    likeUnavailable:
+      "Likes are temporarily unavailable. Please try again later.",
     unlikeGame: "Unlike {{title}}",
     likes_one: "{{count, number}} like",
     likes_other: "{{count, number}} likes",
@@ -2058,8 +2177,10 @@ const en = {
     noComments: "No comments yet. Be the first.",
     moreComments: "Show older comments",
     deleteComment: "Delete comment",
-    commentsUnavailable: "Comments can't be loaded right now. Please try again in a minute.",
-    commentRateLimited: "You're commenting too quickly. Please try again in a minute.",
+    commentsUnavailable:
+      "Comments can't be loaded right now. Please try again in a minute.",
+    commentRateLimited:
+      "You're commenting too quickly. Please try again in a minute.",
     commentsClosed: "This game no longer takes comments.",
     copyFailed: "Could not copy automatically. Select the link and copy it.",
     shareUnavailable: "Sharing is unavailable. Copy the game link instead.",
@@ -2075,16 +2196,21 @@ const en = {
   },
   projectShell: {
     settings: "Project settings",
-    promptReturned: "Your first message hasn't been sent yet, so it's back in the message box.",
-    promptReturnedBecause: "Your first message hasn't been sent yet, so it's back in the message box. {{reason}}",
+    promptReturned:
+      "Your first message hasn't been sent yet, so it's back in the message box.",
+    promptReturnedBecause:
+      "Your first message hasn't been sent yet, so it's back in the message box. {{reason}}",
     folderMissing: "The selected workspace folder is no longer available.",
     runtimeUnreachable: "Couldn't reach the background service.",
     newConversation: "New conversation",
     start: {
       title: "What should we make?",
-      "web-game": "Say what web game you want; play it on the right once it's made.",
-      "godot-game": "Say what you want; the agent edits the Godot project's scenes and scripts.",
-      general: "Say what game you want; the agent suggests what to build it with.",
+      "web-game":
+        "Say what web game you want; play it on the right once it's made.",
+      "godot-game":
+        "Say what you want; the agent edits the Godot project's scenes and scripts.",
+      general:
+        "Say what game you want; the agent suggests what to build it with.",
       "asset-canvas": "Say what assets you need; they land on the canvas.",
       other: "Say what you want; the agent works in this project.",
     },
@@ -2115,9 +2241,11 @@ const en = {
     copy: "Copy log",
     copied: "Copied",
     empty: "Nothing logged since OhMyGame started.",
-    redacted: "Saved secrets and what looks like a key or token are replaced with [redacted]. Check before sharing it anyway.",
+    redacted:
+      "Saved secrets and what looks like a key or token are replaced with [redacted]. Check before sharing it anyway.",
     quarantined: "Stopped after it kept crashing",
-    quarantinedHint: "It crashed too often, so it stays off until you turn it on again or restart OhMyGame.",
+    quarantinedHint:
+      "It crashed too often, so it stays off until you turn it on again or restart OhMyGame.",
     turnOnAgain: "Turn on again",
     stoppedBadge: "Stopped",
     commandFailed: "{{plugin}}: {{error}}",
@@ -2130,7 +2258,8 @@ const en = {
   },
   pluginFrame: {
     notRespondingTitle: "{{name}} isn't responding",
-    notRespondingHint: "Its panel stopped answering. Wait, reload it, or turn the plugin off.",
+    notRespondingHint:
+      "Its panel stopped answering. Wait, reload it, or turn the plugin off.",
     wait: "Wait",
     reload: "Reload panel",
     turnOff: "Turn off plugin",
@@ -2155,8 +2284,10 @@ const en = {
   later: {
     label: "Scheduled messages",
     command: "Send later: 30m, 2h, 1d or 02:30",
-    invalid: "Add a time after /later, such as 30m, 2h, 1d or 02:30. A plain number is hours.",
-    textOnly: "/later sends text only. Remove attachments, references and plugins first.",
+    invalid:
+      "Add a time after /later, such as 30m, 2h, 1d or 02:30. A plain number is hours.",
+    textOnly:
+      "/later sends text only. Remove attachments, references and plugins first.",
     planning: "/later isn't available in plan mode.",
     missed: "Missed {{time}}",
     edit: "Edit scheduled message",
@@ -2207,7 +2338,8 @@ const en = {
     offline: "Offline",
     title: "MCP Server",
     loading: "Loading MCP settings…",
-    description: "Lets external agents such as Claude Code and Codex use OhMyGame's projects, canvases and assets.",
+    description:
+      "Lets external agents such as Claude Code and Codex use OhMyGame's projects, canvases and assets.",
     desktopOnly: "Connect agents from the OhMyGame desktop app.",
     otherClients: "DeepSeek Harness and other MCP clients",
     otherClientsCommand: "Command",
@@ -2223,7 +2355,8 @@ const en = {
     speedHintTurn: "Average speed for this turn, waits included",
     cache: "Cache hit {{percent}}%",
     cacheHint: "How much of the latest prompt the provider's cache served",
-    cacheHintTurn: "Share of this turn's prompts served from the provider's cache",
+    cacheHintTurn:
+      "Share of this turn's prompts served from the provider's cache",
     contextUsed: "Context used {{percent}}%",
     lastResponse: "The latest response wrote {{tokens}} tokens.",
   },
@@ -2246,15 +2379,18 @@ const en = {
     accountList: "Accounts",
     accountManage: "Manage accounts",
     updateAvailable: "Update available",
-    updateAvailableHint: "Older than {{version}}, the version OhMyGame was tested with.",
+    updateAvailableHint:
+      "Older than {{version}}, the version OhMyGame was tested with.",
     profileImport: "Use an existing directory",
     profileUseDefault: "Use {{name}} for new chats",
     profiles: "Accounts",
     profileSystem: "System default",
     profileDefault: "Default for new chats",
     profileDelete: "Delete {{name}} account",
-    profileDeleteManaged: 'Delete “{{name}}”? Its managed configuration directory, sign-in files and native history will be removed. Chats using it will switch to System default.',
-    profileDeleteImported: 'Remove “{{name}}” from OhMyGame? Its existing CLI directory and files will be kept. Chats using it will switch to System default.',
+    profileDeleteManaged:
+      "Delete “{{name}}”? Its managed configuration directory, sign-in files and native history will be removed. Chats using it will switch to System default.",
+    profileDeleteImported:
+      "Remove “{{name}}” from OhMyGame? Its existing CLI directory and files will be kept. Chats using it will switch to System default.",
     profileName: "Account name",
     profileDirectory: "Configuration directory",
     profileAdd: "Add account",
@@ -2266,7 +2402,8 @@ const en = {
     profileMoveDown: "Move down",
     profileOpenDirectory: "Open configuration directory",
     profileCopyDirectory: "Copy directory path",
-    profileDirectoryHint: "Chats stay on this account. Any whose CLI session is not in the new directory continue from their history.",
+    profileDirectoryHint:
+      "Chats stay on this account. Any whose CLI session is not in the new directory continue from their history.",
     chatProfile: "{{name}} account",
 
     title: "Coding agents on this computer",
@@ -2290,17 +2427,20 @@ const en = {
     accountUnknown: "Unknown",
     openCodeAccounts: "Uses the providers signed in to OpenCode",
     switchAccount: "Sign in again",
-    loginOpened: "The sign-in page opened in your browser. Finish there, then check again.",
+    loginOpened:
+      "The sign-in page opened in your browser. Finish there, then check again.",
     openAgain: "Open it again",
     loginCommand: "Sign in from a terminal:",
     copyCommand: "Copy command",
     copied: "Copied",
     installGuide: "Installation guide",
     plugin: "Plugin",
-    pluginHint: "A plugin adds {{name}}. Turning the plugin off or removing it removes {{name}}.",
+    pluginHint:
+      "A plugin adds {{name}}. Turning the plugin off or removing it removes {{name}}.",
     launch: "Command",
     turnOnTitle: "Turn on {{name}}?",
-    turnOnDescription: "{{plugin}} starts this command on your computer, now and for each conversation. It can do anything your account can, so turn it on only if you trust the plugin.",
+    turnOnDescription:
+      "{{plugin}} starts this command on your computer, now and for each conversation. It can do anything your account can, so turn it on only if you trust the plugin.",
     turnOn: "Turn on",
     more: "More coding agents",
     moreHint: "Plugins can add other ACP agents.",
@@ -2309,10 +2449,13 @@ const en = {
     configuration: "Configuration",
     permissions: "Permissions",
     autoContinue: "Continue after a usage limit resets",
-    autoContinueHint: "Sends a message to carry on once the limit resets. OhMyGame must stay open.",
+    autoContinueHint:
+      "Sends a message to carry on once the limit resets. OhMyGame must stay open.",
     identifyAsOhMyGame: "Report OhMyGame as the client",
-    identifyAsOhMyGameHint: "Claude Code uses up its 5-hour limit about twice as fast for conversations it runs for other apps. With this on, it reports OhMyGame instead (Anthropic hasn't confirmed this). Open conversations pick it up from their next message.",
-    permissionModesHint: "What {{name}} asks appears in the conversation. Planning is always read-only.",
+    identifyAsOhMyGameHint:
+      "Claude Code uses up its 5-hour limit about twice as fast for conversations it runs for other apps. With this on, it reports OhMyGame instead (Anthropic hasn't confirmed this). Open conversations pick it up from their next message.",
+    permissionModesHint:
+      "What {{name}} asks appears in the conversation. Planning is always read-only.",
     permissionMode: {
       claudeDefault: "Manual",
       claudeAcceptEdits: "Accept edits",
@@ -2326,21 +2469,33 @@ const en = {
       pluginAllow: "Allow all",
     },
     permissionModeHint: {
-      claudeDefault: "Claude Code asks before editing files or running commands, except what your Claude Code rules allow.",
-      claudeAcceptEdits: "Claude Code edits project files without asking and asks about other actions as your rules say.",
-      claudeAuto: "Claude Code’s classifier allows safe actions and asks about risky ones. A model without auto mode asks first.",
-      claudeBypass: "Claude Code runs commands and reads and writes files anywhere without asking, as OhMyGame’s own agent does.",
-      codexWorkspace: "Codex reads, edits and runs commands in the project, and asks before editing outside it or using the internet.",
-      codexFullAccess: "Codex edits files outside the project and uses the internet without asking, as OhMyGame’s own agent does.",
-      openCodeRules: "OpenCode follows your OpenCode permission rules and asks here whenever they say to ask.",
-      openCodeAllow: "OpenCode allows every action without asking, as OhMyGame’s own agent does.",
-      pluginRules: "{{name}} follows its own permission rules and asks here whenever they say to ask.",
-      pluginAllow: "{{name}} is allowed every action it asks about, as OhMyGame’s own agent is.",
+      claudeDefault:
+        "Claude Code asks before editing files or running commands, except what your Claude Code rules allow.",
+      claudeAcceptEdits:
+        "Claude Code edits project files without asking and asks about other actions as your rules say.",
+      claudeAuto:
+        "Claude Code’s classifier allows safe actions and asks about risky ones. A model without auto mode asks first.",
+      claudeBypass:
+        "Claude Code runs commands and reads and writes files anywhere without asking, as OhMyGame’s own agent does.",
+      codexWorkspace:
+        "Codex reads, edits and runs commands in the project, and asks before editing outside it or using the internet.",
+      codexFullAccess:
+        "Codex edits files outside the project and uses the internet without asking, as OhMyGame’s own agent does.",
+      openCodeRules:
+        "OpenCode follows your OpenCode permission rules and asks here whenever they say to ask.",
+      openCodeAllow:
+        "OpenCode allows every action without asking, as OhMyGame’s own agent does.",
+      pluginRules:
+        "{{name}} follows its own permission rules and asks here whenever they say to ask.",
+      pluginAllow:
+        "{{name}} is allowed every action it asks about, as OhMyGame’s own agent is.",
     },
-    cliConfigHint: "{{name}} keeps your CLI configuration; OhMyGame adds its tools and project instructions.",
+    cliConfigHint:
+      "{{name}} keeps your CLI configuration; OhMyGame adds its tools and project instructions.",
     executable: "Executable",
     executablePlaceholder: "Found automatically",
-    executableHint: "Leave empty to find it automatically, or enter an absolute path.",
+    executableHint:
+      "Leave empty to find it automatically, or enter an absolute path.",
     binarySource: {
       manual: "Selected executable",
       path: "Found on PATH",
@@ -2350,10 +2505,14 @@ const en = {
       "chatgpt-app": "Bundled with ChatGPT",
     },
     diagnostic: {
-      notInstalled: "OhMyGame could not find the {{name}} CLI. If it is installed, specify its executable path or check again.",
-      invalidExecutable: "The selected executable is missing or cannot be executed. Correct the path, or clear it and save to restore automatic detection.",
-      runtimeIncompatible: "{{name}} does not support a required CLI capability. Update it and check again.",
-      capabilityMissing: "{{name}} is missing a required capability: {{capability}}. Update it and check again.",
+      notInstalled:
+        "OhMyGame could not find the {{name}} CLI. If it is installed, specify its executable path or check again.",
+      invalidExecutable:
+        "The selected executable is missing or cannot be executed. Correct the path, or clear it and save to restore automatic detection.",
+      runtimeIncompatible:
+        "{{name}} does not support a required CLI capability. Update it and check again.",
+      capabilityMissing:
+        "{{name}} is missing a required capability: {{capability}}. Update it and check again.",
       signedOut: "{{name}} is not signed in.",
       modelsUnavailable: "{{name}} did not list its models.",
       probeFailed: "{{name}} did not answer when checked.",
@@ -2367,7 +2526,8 @@ const en = {
     toolTitle: "{{agent}} wants to use {{tool}}",
     otherTitle: "{{agent}} asks for permission",
     libraryAddTitle: "Add {{name}} from {{source}}?",
-    libraryAddDetail: "It is downloaded from {{source}} into your Library and copied into this project.",
+    libraryAddDetail:
+      "It is downloaded from {{source}} into your Library and copied into this project.",
     libraryAddAuthor: "By {{author}}",
     libraryAddLicense: "License: {{license}}",
     waiting_one: "{{count}} more waiting",
@@ -2409,11 +2569,13 @@ const en = {
   agentError: {
     runtime_probe_failed: {
       title: "Local CLI check failed",
-      message: "The local coding agent could not be checked or started. Review the CLI details below and try checking it again in Settings.",
+      message:
+        "The local coding agent could not be checked or started. Review the CLI details below and try checking it again in Settings.",
     },
     runtime_incompatible: {
       title: "Local CLI incompatible",
-      message: "The local coding agent could not enable a required capability. Review the CLI details below, then update it or check its configuration in Settings.",
+      message:
+        "The local coding agent could not enable a required capability. Review the CLI details below, then update it or check its configuration in Settings.",
     },
     model_not_configured: {
       title: "Model setup required",
@@ -2663,7 +2825,8 @@ const en = {
       commandFailed: "Command failed without output.",
       result: "Result",
       diff: "Diff",
-      diffTruncated: "Only part of this change is shown. Line counts include all changes.",
+      diffTruncated:
+        "Only part of this change is shown. Line counts include all changes.",
       resultTruncated: "Result truncated",
       operationFailed: "Operation failed without output.",
       file: "File",
@@ -2833,7 +2996,8 @@ const en = {
     partlyUndone: "Partly undone",
     loadingChanges: "Loading changes...",
     noChanges: "No changed files to show.",
-    cleared: "The file history of this turn was cleared, so it can no longer be undone.",
+    cleared:
+      "The file history of this turn was cleared, so it can no longer be undone.",
     loadingFile: "Loading file...",
     undoChanges: "Undo changes",
     andMore: "and {{count}} more",
@@ -2883,15 +3047,24 @@ const en = {
     },
   },
   api: {
-    model3DRetiredProvider: "This 3D provider now runs through its plugin. Choose a plugin model; the built-in provider is no longer available.",
-    seedanceRetiredProvider: "Seedream and Seedance now run through their plugin. Choose a Seedream or Seedance plugin model; the built-in provider is no longer available.",
-    doubaoRetiredProvider: "Doubao audio now runs through its plugin. Choose a Doubao plugin model; the built-in provider is no longer available.",
-    doubaoRetiredRetry: "This built-in Doubao audio task cannot be resumed. Check its result and billing in Volcengine before starting a new generation with the plugin.",
-    elevenlabsRetiredProvider: "ElevenLabs now runs through its plugin. Choose an ElevenLabs plugin model; the built-in provider is no longer available.",
-    elevenlabsRetiredRetry: "This built-in ElevenLabs task cannot be resumed. Check its result and billing in ElevenLabs before starting a new generation with the plugin.",
-    seedanceRetiredRetry: "This built-in Seedream or Seedance task cannot be resumed. Check its result and billing in Ark or BytePlus before starting a new generation with the plugin.",
-    minimaxRetiredProvider: "MiniMax now runs through its plugin. Choose a MiniMax plugin model; the built-in provider is no longer available.",
-    minimaxRetiredRetry: "This built-in MiniMax task cannot be resumed. Check its status in MiniMax before starting a new generation with the MiniMax plugin.",
+    model3DRetiredProvider:
+      "This 3D provider now runs through its plugin. Choose a plugin model; the built-in provider is no longer available.",
+    seedanceRetiredProvider:
+      "Seedream and Seedance now run through their plugin. Choose a Seedream or Seedance plugin model; the built-in provider is no longer available.",
+    doubaoRetiredProvider:
+      "Doubao audio now runs through its plugin. Choose a Doubao plugin model; the built-in provider is no longer available.",
+    doubaoRetiredRetry:
+      "This built-in Doubao audio task cannot be resumed. Check its result and billing in Volcengine before starting a new generation with the plugin.",
+    elevenlabsRetiredProvider:
+      "ElevenLabs now runs through its plugin. Choose an ElevenLabs plugin model; the built-in provider is no longer available.",
+    elevenlabsRetiredRetry:
+      "This built-in ElevenLabs task cannot be resumed. Check its result and billing in ElevenLabs before starting a new generation with the plugin.",
+    seedanceRetiredRetry:
+      "This built-in Seedream or Seedance task cannot be resumed. Check its result and billing in Ark or BytePlus before starting a new generation with the plugin.",
+    minimaxRetiredProvider:
+      "MiniMax now runs through its plugin. Choose a MiniMax plugin model; the built-in provider is no longer available.",
+    minimaxRetiredRetry:
+      "This built-in MiniMax task cannot be resumed. Check its status in MiniMax before starting a new generation with the MiniMax plugin.",
     runtimeUnreachable: "Couldn't reach the background service",
     requestFailed: "Request failed with {{status}}",
     serviceUnavailable: "Background service unavailable",
@@ -2931,9 +3104,12 @@ const en = {
     contentsSize_one: "{{size}} in {{count, number}} file",
     contentsSize_other: "{{size}} in {{count, number}} files",
     contentsFromBuild: "From the last build. Publishing builds the game again.",
-    contentsPending: "Publishing builds the game first, so its size is known then.",
-    contentsOverLimit: "The Community limit is {{limit}}. Images, audio and video barely compress, so trim those first.",
-    contentsOptimized: "Publishing losslessly recompresses PNG images and strips camera data from photos. Your files don't change.",
+    contentsPending:
+      "Publishing builds the game first, so its size is known then.",
+    contentsOverLimit:
+      "The Community limit is {{limit}}. Images, audio and video barely compress, so trim those first.",
+    contentsOptimized:
+      "Publishing losslessly recompresses PNG images and strips camera data from photos. Your files don't change.",
     contentsFolders: "By folder",
     contentsLargest: "Largest files",
     gameCover: "Game cover",
@@ -2952,7 +3128,8 @@ const en = {
     nameCheckFailed: "Could not check this name.",
     nameTaken: "Another game has this name.",
     nameReserved: "This name is reserved.",
-    nameRules: "Use 3 to 32 lowercase letters, numbers and hyphens, starting and ending with a letter or number.",
+    nameRules:
+      "Use 3 to 32 lowercase letters, numbers and hyphens, starting and ending with a letter or number.",
     viewInCommunity: "View in Community",
     localDebug:
       "Local debug publish. This link only works on this computer until the local runtime stops or restarts.",
@@ -2966,9 +3143,11 @@ const en = {
     buildStarted: "A project is packed for export or publishing",
     buildCompleted: "A project's package is ready, or failed",
     filesChanged: "Files in a project change",
-    toolBeforeCall: "Before a tool runs. It can allow, deny or ask for approval.",
+    toolBeforeCall:
+      "Before a tool runs. It can allow, deny or ask for approval.",
     toolAfterCall: "After a tool runs. It can read the outcome.",
-    imageBeforeGenerate: "An image is about to be generated. It can change the image's prompt and settings.",
+    imageBeforeGenerate:
+      "An image is about to be generated. It can change the image's prompt and settings.",
     changedBy: "Changed by plugins",
     changedFields: "{{plugin}} {{version}}: {{fields}}",
     fieldSeparator: ", ",
@@ -2984,22 +3163,27 @@ const en = {
   },
   pluginAdd: {
     updateApp: "Update OhMyGame",
-    needsAppUpdate: "This plugin needs a newer version of OhMyGame. Update OhMyGame to use it.",
-    needsPluginUpdate: "This plugin was made for an older version of OhMyGame. Its author needs to update it.",
+    needsAppUpdate:
+      "This plugin needs a newer version of OhMyGame. Update OhMyGame to use it.",
+    needsPluginUpdate:
+      "This plugin was made for an older version of OhMyGame. Its author needs to update it.",
     reading: "Reading the package…",
     menu: "Add plugin",
     title: "Add a plugin",
-    description: "From a GitHub repository, or a package on this computer. Plugins in Discover are added from their own page.",
+    description:
+      "From a GitHub repository, or a package on this computer. Plugins in Discover are added from their own page.",
     source: "Where it comes from",
     local: "This computer",
     repository: "Repository",
-    repositoryHint: "Pinned to the repository's current commit. Add it again to update.",
+    repositoryHint:
+      "Pinned to the repository's current commit. Add it again to update.",
     chooseFolder: "Choose a folder",
     packageFile: "Package file (.tgz)",
     chooseFile: "Choose a file",
     noFile: "No file chosen",
     noFolder: "No folder chosen",
-    officialPublisher: "This is one of OhMyGame's own plugins, which install from the plugin market. To load it from a folder, turn on Development and continue.",
+    officialPublisher:
+      "This is one of OhMyGame's own plugins, which install from the plugin market. To load it from a folder, turn on Development and continue.",
     tooLarge: "Choose a file up to 50 MB",
     continue: "Continue",
     back: "Back",
@@ -3009,19 +3193,27 @@ const en = {
     updateTitle: "Update {{name}} to {{version}}?",
     plugin: "Plugin",
     from: "From",
-    appliesByItself: "It only adds Skills, so it is on in every project it suits once you add it. Its card can switch that off.",
-    turnedOnEverywhere: "Adding it allows what it asks for and turns it on in every project it suits, unless you switched it off before. Its page can switch that off.",
-    settingsAfterAdding: "It has settings to fill in on its page once it's added.",
-    alreadyInstalled: "Version {{version}} is already installed, with these same contents.",
+    appliesByItself:
+      "It only adds Skills, so it is on in every project it suits once you add it. Its card can switch that off.",
+    turnedOnEverywhere:
+      "Adding it allows what it asks for and turns it on in every project it suits, unless you switched it off before. Its page can switch that off.",
+    settingsAfterAdding:
+      "It has settings to fill in on its page once it's added.",
+    alreadyInstalled:
+      "Version {{version}} is already installed, with these same contents.",
     replacesVersions: "This replaces version {{versions}}.",
     keepsVersions: "Version {{versions}} stays for the projects that use it.",
-    unreviewed: "OhMyGame doesn't review plugins added this way. Add only what you trust.",
-    checkedOnly: "Plugins in Discover pass automated checks, not a review by people. Add only what you trust.",
+    unreviewed:
+      "OhMyGame doesn't review plugins added this way. Add only what you trust.",
+    checkedOnly:
+      "Plugins in Discover pass automated checks, not a review by people. Add only what you trust.",
     folder: "Folder",
     folderHint: "Its full path on this computer.",
     develop: "Develop",
-    developHint: "Adds the folder again whenever a file in it changes, with the same files a release would include.",
-    developsFolder: "It reloads whenever a file in the folder changes. Anything new it asks for still waits for you.",
+    developHint:
+      "Adds the folder again whenever a file in it changes, with the same files a release would include.",
+    developsFolder:
+      "It reloads whenever a file in the folder changes. Anything new it asks for still waits for you.",
     newAsk: "New",
     asksAgain: "You'll be asked to allow only what's new.",
     asksNothingNew: "It asks for nothing you haven't allowed already.",
@@ -3029,7 +3221,8 @@ const en = {
   pluginMarketSettings: {
     open: "Plugin sources",
     title: "Plugin sources",
-    updates: "The list updates a few times a day, so a new plugin can take some hours to appear.",
+    updates:
+      "The list updates a few times a day, so a new plugin can take some hours to appear.",
     main: "Main index",
     mainHint: "OhMyGame's own index by default.",
     useDefault: "Use default",
@@ -3094,7 +3287,12 @@ const en = {
       other: "Other",
     },
     sortLabel: "Sort",
-    sort: { recommended: "Recommended", new: "Newest", updated: "Recently updated", name: "Name" },
+    sort: {
+      recommended: "Recommended",
+      new: "Newest",
+      updated: "Recently updated",
+      name: "Name",
+    },
     results_one: "{{count}} plugin",
     results_other: "{{count}} plugins",
     updates: "Updates",
@@ -3118,7 +3316,8 @@ const en = {
   },
   plugins: {
     marketFeatured: "Featured",
-    marketUnavailable: "Couldn't load the plugin list. Showing what's installed.",
+    marketUnavailable:
+      "Couldn't load the plugin list. Showing what's installed.",
     marketStale: "Couldn't refresh the plugin list, so it may be out of date.",
     sourceVerified: "Source verified",
     sourceUnverified: "Source not verified",
@@ -3145,14 +3344,20 @@ const en = {
     updatedAll_one: "Updated {{count}} plugin.",
     updatedAll_other: "Updated {{count}} plugins.",
     updatesToReview_one: "{{count}} asks for something new; open it to review.",
-    updatesToReview_other: "{{count}} ask for something new; open each to review.",
+    updatesToReview_other:
+      "{{count}} ask for something new; open each to review.",
     updatesFailed_one: "{{count}} couldn't be updated.",
     updatesFailed_other: "{{count}} couldn't be updated.",
     installed: "Installed",
     official: "Official",
     addsFilter: "Contains",
     allContributions: "Anything",
-    contributions: { projectType: "Project type", skills: "Skills", mcp: "MCP", service: "Service connection" },
+    contributions: {
+      projectType: "Project type",
+      skills: "Skills",
+      mcp: "MCP",
+      service: "Service connection",
+    },
     scopeEveryProject: "On in every project",
     scopeEveryProjectShort: "Every project",
     scopeSomeProjects: "On in chosen projects",
@@ -3205,9 +3410,10 @@ const en = {
     delete: "Delete",
     confirmDelete: "Delete {{name}}? Its saved credentials are deleted too.",
     name: "Name",
-    pasteHint: "Each server under mcpServers becomes a connection named after its key.",
+    pasteHint:
+      "Each server under mcpServers becomes a connection named after its key.",
     noServers: "Add at least one MCP server",
-    argsHint: "Arguments are a JSON list of strings, such as [\"server.js\"]",
+    argsHint: 'Arguments are a JSON list of strings, such as ["server.js"]',
     ready: "Ready",
   },
   pluginControls: {
@@ -3218,7 +3424,8 @@ const en = {
     connection: "Connection",
     enableConnection: "Turn this plugin on for every project to connect.",
     status: "Status",
-    enableStatus: "Turn this plugin on in a project and allow what it asks for to check its status.",
+    enableStatus:
+      "Turn this plugin on in a project and allow what it asks for to check its status.",
     testConnection: "Test connection",
     testing: "Testing…",
     mcpDocs: "Documentation",
@@ -3266,8 +3473,7 @@ const en = {
     source: "Icons to choose from",
     upload: "Upload image",
     imageInput: "Plugin icon image",
-    fileHelp:
-      "PNG, WebP or static SVG, up to 1 MB and 2048 × 2048.",
+    fileHelp: "PNG, WebP or static SVG, up to 1 MB and 2048 × 2048.",
     useDefault: "Use default",
     save: "Save icon",
     readFailed: "The image could not be read",
@@ -3285,7 +3491,8 @@ const en = {
     draftHint: "A draft made with AI.",
     edited: "Edited {{date}}",
     openEarlier: "Open the workspace from {{date}}",
-    deleteKeepsPlugin: "Its conversations and draft files are deleted for good. The installed plugin stays, and Edit with AI starts a new workspace.",
+    deleteKeepsPlugin:
+      "Its conversations and draft files are deleted for good. The installed plugin stays, and Edit with AI starts a new workspace.",
   },
   pluginBuilder: {
     mode: { create: "Create", edit: "Edit" },
@@ -3295,12 +3502,21 @@ const en = {
     workspaceActions: "Actions for {{title}}",
     startTitle: "What should your plugin do?",
     starter: {
-      skill: { label: "Skill", prompt: "Make a Skill that teaches the agent to " },
-      panel: { label: "Panel", prompt: "Make a panel in the project workspace that shows " },
+      skill: {
+        label: "Skill",
+        prompt: "Make a Skill that teaches the agent to ",
+      },
+      panel: {
+        label: "Panel",
+        prompt: "Make a panel in the project workspace that shows ",
+      },
       tool: { label: "Tool", prompt: "Make a tool the agent can call to " },
       mcp: { label: "MCP", prompt: "Connect this MCP server: " },
       hook: { label: "Hook", prompt: "Make a hook that, whenever " },
-      projectType: { label: "Project type", prompt: "Make a new kind of project that starts from " },
+      projectType: {
+        label: "Project type",
+        prompt: "Make a new kind of project that starts from ",
+      },
       theme: { label: "Theme", prompt: "Make an app theme with " },
     },
     checks: "Checks",
@@ -3308,8 +3524,10 @@ const en = {
     servicesNotTested: "Services not tested",
     uninstalledChanges: "Changes not installed",
     writingDraft: "The assistant is writing the draft…",
-    scopeAppWide: "It only adds Skills, so it starts on in every project it suits.",
-    scopePerProject: "It starts off. Turning it on asks you to approve what it asks for.",
+    scopeAppWide:
+      "It only adds Skills, so it starts on in every project it suits.",
+    scopePerProject:
+      "It starts off. Turning it on asks you to approve what it asks for.",
     asksFor: "Asks for",
     settingsAfterInstall: "Install it, then fill in its settings here.",
     newPlugin: "New plugin",
@@ -3317,13 +3535,16 @@ const en = {
     placeholder: "Describe what your plugin should do…",
     previewPanel: "Preview: {{title}}",
     tryCode: "Try its code",
-    tryCodeHint: "Try it on the playground folder before you install it. You can undo what it changes.",
-    allowRunHint: "Its code runs on this computer with your access. Allow it to try the code here; it will ask again if it wants more.",
+    tryCodeHint:
+      "Try it on the playground folder before you install it. You can undo what it changes.",
+    allowRunHint:
+      "Its code runs on this computer with your access. Allow it to try the code here; it will ask again if it wants more.",
     allowRun: "Allow its code to run here",
     runKind: { tool: "Tool", command: "Command", hook: "Hook" },
     run: "Run",
     runNamed: "Run {{name}}",
-    runDescription: "Runs the draft's code as it is now, with the playground folder as its project.",
+    runDescription:
+      "Runs the draft's code as it is now, with the playground folder as its project.",
     input: "Input (JSON)",
     hookEvent: "Event (JSON)",
     inputNotJson: "The input isn't valid JSON.",
@@ -3336,32 +3557,41 @@ const en = {
     installedErrors_other: "The installed version logged {{count}} errors.",
     thisUpdate: "This update",
     version: "Version",
-    sameVersion: "The version is the same as the installed one. Ask the agent to raise it, so it's clear the plugin changed.",
-    asksMore_one: "It asks for {{count}} more thing than the installed version:",
-    asksMore_other: "It asks for {{count}} more things than the installed version:",
-    asksLess_one: "It no longer asks for {{count}} thing the installed version asked for.",
-    asksLess_other: "It no longer asks for {{count}} things the installed version asked for.",
+    sameVersion:
+      "The version is the same as the installed one. Ask the agent to raise it, so it's clear the plugin changed.",
+    asksMore_one:
+      "It asks for {{count}} more thing than the installed version:",
+    asksMore_other:
+      "It asks for {{count}} more things than the installed version:",
+    asksLess_one:
+      "It no longer asks for {{count}} thing the installed version asked for.",
+    asksLess_other:
+      "It no longer asks for {{count}} things the installed version asked for.",
     changedFiles_one: "{{count}} file changed",
     changedFiles_other: "{{count}} files changed",
     fileAdded: "Added",
     fileChanged: "Changed",
     fileRemoved: "Removed",
     updateAsksMoreTitle: "Allow what the update asks for?",
-    updateAsksMoreDescription: "Updating allows these, in every project the plugin is on in.",
+    updateAsksMoreDescription:
+      "Updating allows these, in every project the plugin is on in.",
     refresh: "Refresh plugin preview",
     open: "Open plugin",
     deleteDraft: "Delete plugin draft",
     deleteWorkspace: "Delete workspace",
     deleteTitle: "Delete “{{title}}”?",
-    noDraftHint: "Describe the plugin on the left. The agent writes a draft, checks it, and shows it here.",
-    deleteDescription: "Its draft files and conversation are deleted for good. An installed plugin and its settings stay.",
+    noDraftHint:
+      "Describe the plugin on the left. The agent writes a draft, checks it, and shows it here.",
+    deleteDescription:
+      "Its draft files and conversation are deleted for good. An installed plugin and its settings stay.",
     update: "Update plugin",
     install: "Install plugin",
     publish: {
       action: "Publish to GitHub",
       title: "Publish to GitHub",
       signInHint: "Sign in with GitHub to publish.",
-      signInNote: "Only public repository access. Your sign-in stays on this computer.",
+      signInNote:
+        "Only public repository access. Your sign-in stays on this computer.",
       signIn: "Sign in with GitHub",
       enterCode: "Enter this code on GitHub",
       openGitHub: "Copy code and open GitHub",
@@ -3373,7 +3603,8 @@ const en = {
       publish: "Publish",
       publishing: "Publishing…",
       published: "{{name}} {{version}} published",
-      publishedHint: "It appears in the market within a few hours. Then install {{id}} and uninstall your local copy.",
+      publishedHint:
+        "It appears in the market within a few hours. Then install {{id}} and uninstall your local copy.",
       openRelease: "View on GitHub",
     },
     installed: "Installed",
@@ -3501,7 +3732,8 @@ const en = {
     reference: "Reference in chat",
     addToChat: "Add to chat",
     empty: "No design document yet",
-    emptyDetail: "The agent reads the main design document as the game's design.",
+    emptyDetail:
+      "The agent reads the main design document as the game's design.",
     askAgent: "Ask the agent to write one",
     loading: "Loading documents",
   },
@@ -3608,19 +3840,29 @@ const en = {
     pixelPresets: {
       referenceImage: "Reference image",
       introductionTitle: "{{category}} · How to use",
-      introduction: "Then choose a generator below and generate. Here's where each result fits in a game.",
+      introduction:
+        "Then choose a generator below and generate. Here's where each result fits in a game.",
       useLine: "{{label}}: {{use}}",
-      modelRecommendation: "We recommend a GPT Image or Nano Banana (Gemini image) model.",
-      levels: { coarse: "Coarse Pixels", classic: "Classic Pixels", detailed: "Fine Pixels" },
+      modelRecommendation:
+        "We recommend a GPT Image or Nano Banana (Gemini image) model.",
+      levels: {
+        coarse: "Coarse Pixels",
+        classic: "Classic Pixels",
+        detailed: "Fine Pixels",
+      },
       animationStep1Title: "Step 1: Generate",
-      animationStep1Body: "Put a character picture in Reference below, then generate Action sheet to the right. It makes one sprite sheet of 4 columns × 3 rows. It makes a walk by default; for another action, change the action in the prompt.\n\nYou can also leave out the picture and describe the character in the prompt. We recommend a GPT Image or Nano Banana (Gemini image) model.",
-      animationStep3ExampleBody: "1. Select all 12 frames in order.\n2. Open Frame Animation in the toolbar above them and choose Compose GIF.\n\nBelow is an example GIF made this way.",
+      animationStep1Body:
+        "Put a character picture in Reference below, then generate Action sheet to the right. It makes one sprite sheet of 4 columns × 3 rows. It makes a walk by default; for another action, change the action in the prompt.\n\nYou can also leave out the picture and describe the character in the prompt. We recommend a GPT Image or Nano Banana (Gemini image) model.",
+      animationStep3ExampleBody:
+        "1. Select all 12 frames in order.\n2. Open Frame Animation in the toolbar above them and choose Compose GIF.\n\nBelow is an example GIF made this way.",
       animationSheet: "Action sheet",
       animationGifExample: "Example GIF",
       animationStep2Title: "Step 2: Split the grid",
       animationStep3Title: "Step 3: Make a GIF",
-      animationStep2Body: "Each action is a sprite sheet: 12 frames in 4 columns × 3 rows.\n1. Select the sprite sheet and open Grid split in the toolbar above it.\n2. Choose Other and pick 4 × 3.\n\nDon't use the 4, 9, 16, or 25-cell presets; they don't match action sheets. Splitting gives you 12 separate frames.",
-      animationStep3Body: "1. Select all 12 frames in order.\n2. Open Frame Animation in the toolbar above them and choose Compose GIF.\n\nThe examples below show each pixel density.",
+      animationStep2Body:
+        "Each action is a sprite sheet: 12 frames in 4 columns × 3 rows.\n1. Select the sprite sheet and open Grid split in the toolbar above it.\n2. Choose Other and pick 4 × 3.\n\nDon't use the 4, 9, 16, or 25-cell presets; they don't match action sheets. Splitting gives you 12 separate frames.",
+      animationStep3Body:
+        "1. Select all 12 frames in order.\n2. Open Frame Animation in the toolbar above them and choose Compose GIF.\n\nThe examples below show each pixel density.",
       gifPreviewTitle: "{{level}} · Example",
       levelDescriptions: {
         coarse: "Big, chunky pixels and simple faces. Up to 8 colors.",
@@ -3647,21 +3889,33 @@ const en = {
         skins: "Swap outfits on a character",
       },
       templateDescriptions: {
-        characters: "Put a character image in the Reference image node, or describe the character. Every generator below uses it.",
-        creatures: "Put a monster or animal image in the Reference image node, or describe it. Every generator below uses it.",
-        animation: "Put a character image in the Reference image node, or describe the character. Every action below uses it.",
-        scenes: "Put an image in the Reference image node, or describe the place you want.",
-        terrain: "Put an image in the Reference image node, or describe how the map should look.",
-        objects: "Put an item image in the Reference image node, or describe the item.",
-        skins: "Add a person image and a clothing image. The Character outfits node dresses the person in those clothes.",
+        characters:
+          "Put a character image in the Reference image node, or describe the character. Every generator below uses it.",
+        creatures:
+          "Put a monster or animal image in the Reference image node, or describe it. Every generator below uses it.",
+        animation:
+          "Put a character image in the Reference image node, or describe the character. Every action below uses it.",
+        scenes:
+          "Put an image in the Reference image node, or describe the place you want.",
+        terrain:
+          "Put an image in the Reference image node, or describe how the map should look.",
+        objects:
+          "Put an item image in the Reference image node, or describe the item.",
+        skins:
+          "Add a person image and a clothing image. The Character outfits node dresses the person in those clothes.",
       },
       descriptions: {
-        "character-sheet": "A character reference: portrait, front, side, and back views, expressions, and equipment.",
-        "side-view-character": "A full-body character seen from the side, for side-scrolling games.",
-        "rpg-character": "A top-down RPG character with clear proportions and equipment.",
-        "multi-angle": "Nine views in a 3 × 3 grid: front, back, left, right, four diagonals, and from above.",
+        "character-sheet":
+          "A character reference: portrait, front, side, and back views, expressions, and equipment.",
+        "side-view-character":
+          "A full-body character seen from the side, for side-scrolling games.",
+        "rpg-character":
+          "A top-down RPG character with clear proportions and equipment.",
+        "multi-angle":
+          "Nine views in a 3 × 3 grid: front, back, left, right, four diagonals, and from above.",
         portrait: "A close-up portrait focused on the face and outfit.",
-        monster: "A monster sheet with several views and poses in one consistent style.",
+        monster:
+          "A monster sheet with several views and poses in one consistent style.",
         animal: "An animal sheet with poses that suit the species.",
         actions: {
           idle: "A 12-frame idle sprite sheet.",
@@ -3671,79 +3925,135 @@ const en = {
           hurt: "A 12-frame sprite sheet of getting hit.",
           down: "A 12-frame sprite sheet of falling down.",
         },
-        "continuous-sequence": "A 12-frame sprite sheet of any action you describe.",
-        "consistent-sequence": "Nine scenes in order, all with the same character.",
+        "continuous-sequence":
+          "A 12-frame sprite sheet of any action you describe.",
+        "consistent-sequence":
+          "Nine scenes in order, all with the same character.",
         scene: "A complete game scene with clear depth.",
-        terrain: "A stretch of map ground: layout, materials, paths, water, and edges.",
-        tileset: "A tileset whose edges, corners, and transitions fit together.",
+        terrain:
+          "A stretch of map ground: layout, materials, paths, water, and edges.",
+        tileset:
+          "A tileset whose edges, corners, and transitions fit together.",
         building: "A complete building for your game.",
         prop: "A prop or equipment sheet with useful views and details.",
         icon: "One square UI icon with no text.",
-        "quick-reskin": "Dresses the person in the clothing while keeping their pose.",
-        effects: "A pixel-art effect sprite sheet you can split into animation frames.",
+        "quick-reskin":
+          "Dresses the person in the clothing while keeping their pose.",
+        effects:
+          "A pixel-art effect sprite sheet you can split into animation frames.",
       },
       effectPresets: {
-        "fire-hit": { label: "Fire", description: "A 12-frame fire burst that dissipates into embers." },
-        "ice-impact": { label: "Frost", description: "A 12-frame ice-crystal impact and fade." },
-        "wave-impact": { label: "Wave", description: "A 12-frame ocean wave crash and retreat." },
-        "water-splash": { label: "Water Splash", description: "A 12-frame water-drop impact and ripple." },
-        "electric-orb-burst": { label: "Lightning Orb", description: "A 12-frame charged orb that bursts into arcs." },
-        "lightning-strike": { label: "Lightning Strike", description: "A 10-frame bolt strike and impact burst." },
-        "ice-claw-slash": { label: "Ice Claw Marks", description: "A 12-frame three-claw frozen slash." },
-        "electric-trail": { label: "Electric Trail", description: "A 12-frame electric dash and fading trail." },
-        "blue-white-crescent-slash": { label: "Blue-White Arc Slash", description: "A 12-frame curved energy slash." },
-        "smoke-dispersal": { label: "Smoke Puff", description: "A 12-frame smoke puff dispersal." },
-        "green-energy-wave": { label: "Green Energy Wave", description: "A 12-frame green energy charge and expansion." },
-        "water-orb-magic": { label: "Water Orb Magic", description: "A 12-frame water-orb launch and dispersal." },
+        "fire-hit": {
+          label: "Fire",
+          description: "A 12-frame fire burst that dissipates into embers.",
+        },
+        "ice-impact": {
+          label: "Frost",
+          description: "A 12-frame ice-crystal impact and fade.",
+        },
+        "wave-impact": {
+          label: "Wave",
+          description: "A 12-frame ocean wave crash and retreat.",
+        },
+        "water-splash": {
+          label: "Water Splash",
+          description: "A 12-frame water-drop impact and ripple.",
+        },
+        "electric-orb-burst": {
+          label: "Lightning Orb",
+          description: "A 12-frame charged orb that bursts into arcs.",
+        },
+        "lightning-strike": {
+          label: "Lightning Strike",
+          description: "A 10-frame bolt strike and impact burst.",
+        },
+        "ice-claw-slash": {
+          label: "Ice Claw Marks",
+          description: "A 12-frame three-claw frozen slash.",
+        },
+        "electric-trail": {
+          label: "Electric Trail",
+          description: "A 12-frame electric dash and fading trail.",
+        },
+        "blue-white-crescent-slash": {
+          label: "Blue-White Arc Slash",
+          description: "A 12-frame curved energy slash.",
+        },
+        "smoke-dispersal": {
+          label: "Smoke Puff",
+          description: "A 12-frame smoke puff dispersal.",
+        },
+        "green-energy-wave": {
+          label: "Green Energy Wave",
+          description: "A 12-frame green energy charge and expansion.",
+        },
+        "water-orb-magic": {
+          label: "Water Orb Magic",
+          description: "A 12-frame water-orb launch and dispersal.",
+        },
       },
       uses: {
-        "character-sheet": "The base design. Later characters, outfits, and animations stay consistent with it.",
-        "side-view-character": "Platformers and side-scrollers. Also a good reference for action sheets.",
+        "character-sheet":
+          "The base design. Later characters, outfits, and animations stay consistent with it.",
+        "side-view-character":
+          "Platformers and side-scrollers. Also a good reference for action sheets.",
         "rpg-character": "Top-down RPGs: the character walking around the map.",
-        "multi-angle": "Checking the design from every side, or a reference for top-down movement.",
-        portrait: "Dialogue, character profiles, party lists, and character select.",
-        monster: "Enemy designs and bestiary art. These are pose references, not a playable animation.",
+        "multi-angle":
+          "Checking the design from every side, or a reference for top-down movement.",
+        portrait:
+          "Dialogue, character profiles, party lists, and character select.",
+        monster:
+          "Enemy designs and bestiary art. These are pose references, not a playable animation.",
         animal: "Pets, wildlife, and companions.",
         actions: {
           idle: "A looping animation while the character stands still.",
           walk: "A looping animation while the character walks.",
           run: "A looping animation while the character runs or dashes.",
-          attack: "The attack animation. Time damage and effects to the hit frame.",
+          attack:
+            "The attack animation. Time damage and effects to the hit frame.",
           hurt: "Feedback when the character takes damage.",
           down: "Falling, defeat, or death. Play it once or hold the last frame.",
         },
         "continuous-sequence": "Custom moves such as sword swings or spells.",
-        "consistent-sequence": "Storyboards and cutscenes. The nine panels are scenes, not animation frames.",
+        "consistent-sequence":
+          "Storyboards and cutscenes. The nine panels are scenes, not animation frames.",
         scene: "Level backgrounds, story locations, and cutscene art.",
-        terrain: "Planning a map's ground. For tiles that repeat, use the tileset.",
+        terrain:
+          "Planning a map's ground. For tiles that repeat, use the tileset.",
         tileset: "Ground, edges, and corners in a tile-map editor.",
         building: "Town buildings, landmarks, and scenery.",
         prop: "Weapons, equipment, and items in scenes or inventory screens.",
         icon: "Inventories, skill bars, equipment slots, shops, and buttons.",
-        "quick-reskin": "Trying outfits and skins on a character. It makes one image, not an animation set.",
+        "quick-reskin":
+          "Trying outfits and skins on a character. It makes one image, not an animation set.",
       },
       nodeCount: "{{count}} nodes",
     },
     characterTools: {
-      characterPlaceholder: "Describe the character, outfit, colors, and art style",
+      characterPlaceholder:
+        "Describe the character, outfit, colors, and art style",
     },
     mediaTools: {
-      "cropConfirm": "Apply crop",
-      "cropOriginal": "Original ratio",
-      "cropFree": "Freeform",
-      "cropAspect": "Aspect ratio",
-      "cropHint": "Drag the crop area or its handles to select part of the original image.",
-      "gridCustom": "Other",
-      "gridPreset": "{{count}} cells ({{columns}} × {{rows}})",
-      "aiImageCutoutHint": "Create an image generation node that uses the selected image as a reference and generates a background-free result.",
-      "fixPixelArtHint": "Find the pixel grid in generated pixel art and redraw it with one color per pixel, without semi-transparent fringes, in a new PNG copy.",
-      "checkPixelArtHint": "Measure the selected images against pixel-art rules: transparency, colors, lone pixels, outline, and feet line.",
+      cropConfirm: "Apply crop",
+      cropOriginal: "Original ratio",
+      cropFree: "Freeform",
+      cropAspect: "Aspect ratio",
+      cropHint:
+        "Drag the crop area or its handles to select part of the original image.",
+      gridCustom: "Other",
+      gridPreset: "{{count}} cells ({{columns}} × {{rows}})",
+      aiImageCutoutHint:
+        "Create an image generation node that uses the selected image as a reference and generates a background-free result.",
+      fixPixelArtHint:
+        "Find the pixel grid in generated pixel art and redraw it with one color per pixel, without semi-transparent fringes, in a new PNG copy.",
+      checkPixelArtHint:
+        "Measure the selected images against pixel-art rules: transparency, colors, lone pixels, outline, and feet line.",
       "remove-image-background": "Remove background",
       "ai-image-cutout": "AI image cutout",
       "image-processing": "Image tools",
       "gif-frames": "Frame Animation",
-      "moveEarlier": "Move earlier",
-      "moveLater": "Move later",
+      moveEarlier: "Move earlier",
+      moveLater: "Move later",
       frameOrder: "Frame order",
 
       toolbar: "Media tools",
@@ -3809,7 +4119,8 @@ const en = {
       animationPreview: "Animation preview",
       previousPage: "Previous frames",
       nextPage: "Next frames",
-      videoPreviewUnavailable: "This video cannot be previewed here. The full range can still be extracted.",
+      videoPreviewUnavailable:
+        "This video cannot be previewed here. The full range can still be extracted.",
       range: "Extraction range",
       rangeAll: "Full video",
       rangeCustom: "Custom range",
@@ -3820,7 +4131,8 @@ const en = {
       frameModeSelected: "Selected frames",
       frameModeAllHint: "Export every frame in the range",
       frameModeSelectedHint: "Export only manually selected frames",
-      restartService: "The media service is out of date. Restart the app and try again.",
+      restartService:
+        "The media service is out of date. Restart the app and try again.",
       fps: "Frames per second",
       start: "Start time (s)",
       duration: "Duration (s)",
@@ -3853,10 +4165,12 @@ const en = {
       plugins: "Plugins",
     },
     stale: "Out of date",
-    staleHint: "What this node reads has changed since it ran. Click to choose whether to run it and the nodes after it again.",
+    staleHint:
+      "What this node reads has changed since it ran. Click to choose whether to run it and the nodes after it again.",
     regenerateFrom: "Regenerate from here",
     regenerateTitle: "Run this node and the ones after it?",
-    regenerateDescription: "Generations to run: up to {{count}}. Each one may cost money or credits. Nodes after this one keep their output when nothing they read changed.",
+    regenerateDescription:
+      "Generations to run: up to {{count}}. Each one may cost money or credits. Nodes after this one keep their output when nothing they read changed.",
     regenerateAction: "Run",
     batchRun: "Run with several images",
     batchTitle: "Pick 2 to 10 images to run this chain with",
@@ -3939,19 +4253,24 @@ const en = {
     importing: "Importing files",
     loading: "Loading canvas...",
     emptyTitle: "The canvas is empty",
-    emptyHint: "Double-click to add something, or drop in images, audio or models.",
+    emptyHint:
+      "Double-click to add something, or drop in images, audio or models.",
     loadFailed: "Could not load canvas. {{error}}",
     reload: "Reload canvas",
     saveFailed: "Could not save canvas. Your draft is kept.",
     transferFailed: "Could not import or paste some items.",
     nodeDetails: "Node details",
-    groupTooLarge: "The selected nodes exceed the maximum group size (4096 × 4096). Move them closer together.",
+    groupTooLarge:
+      "The selected nodes exceed the maximum group size (4096 × 4096). Move them closer together.",
     groupName: "Group",
     createGroup: "Group",
     executeGroup: "Run group",
-    groupDependencyCycle: "This group contains circular generation references. Remove the cycle before running the group.",
-    groupDependencyFailed: "Skipped because a dependency failed or was cancelled.",
-    groupNodeUnavailable: "The node is missing or busy. Run the group again when it is ready.",
+    groupDependencyCycle:
+      "This group contains circular generation references. Remove the cycle before running the group.",
+    groupDependencyFailed:
+      "Skipped because a dependency failed or was cancelled.",
+    groupNodeUnavailable:
+      "The node is missing or busy. Run the group again when it is ready.",
     groupGenerationFailed: "Generation failed or was cancelled.",
     ungroup: "Ungroup",
     automaticName: "Automatic name",
@@ -3959,7 +4278,8 @@ const en = {
     textPlaceholder: "Generated or manually written text",
     imageModel: "Image model",
     imageReferencesRequired_one: "This model needs {{count}} reference image.",
-    imageReferencesRequired_other: "This model needs {{count}} reference images.",
+    imageReferencesRequired_other:
+      "This model needs {{count}} reference images.",
     unavailableModel: "Unavailable model",
     selectModel: "Select model",
     backgroundRemovalHint: "Choose one image and a background removal model.",
@@ -3985,7 +4305,8 @@ const en = {
     instrumental: "Instrumental",
     loop: "Loop",
     audioPrompt: "Audio description",
-    audioPromptPlaceholder: "Describe the audio: voices, sounds, music, mood and length",
+    audioPromptPlaceholder:
+      "Describe the audio: voices, sounds, music, mood and length",
     audioScript: "Lines to speak",
     audioScriptPlaceholder: "Type the lines to speak, word for word",
     audioModelKind: {
@@ -4092,7 +4413,8 @@ const en = {
         generating: "Generating image...",
         prompt: "Image prompt",
         placeholder: "Describe the image you want to create",
-        referenceOptionalPlaceholder: "Optional: describe changes, or generate from the reference image",
+        referenceOptionalPlaceholder:
+          "Optional: describe changes, or generate from the reference image",
       },
       video: {
         label: "Video",
@@ -4167,10 +4489,12 @@ const en = {
     copyNode: "Copy",
     copyImageName: "Copy {{name}}",
     copyFailed: "Could not copy: {{error}}",
-    copyImageFailed: "Copied the node, but not its image, so other apps get nothing to paste.",
+    copyImageFailed:
+      "Copied the node, but not its image, so other apps get nothing to paste.",
     viewNumber: "View {{number}}",
     missingImage: "Missing image",
-    exampleUnavailable: "Could not load the example image. Check your network connection and try again.",
+    exampleUnavailable:
+      "Could not load the example image. Check your network connection and try again.",
     connectedImage: "Connected image",
     missingImageNode: "Missing image node",
     missingModel: "Missing model",
@@ -4271,7 +4595,8 @@ const en = {
     scopes: "Where to pick from",
     libraryTab: "Library",
     projectTab: "This project",
-    libraryEmpty: "Nothing is saved to the Library yet. Upload files on the Library page, or save a project's media to it.",
+    libraryEmpty:
+      "Nothing is saved to the Library yet. Upload files on the Library page, or save a project's media to it.",
     projectCount: "{{count}} projects",
     pickedCount: "{{count}} of {{max}} picked",
     uploadTypes: "Upload a PNG, JPEG, WebP, MP4, MOV, WebM, MP3, or WAV file.",
@@ -4336,8 +4661,10 @@ const en = {
   // item roles; a role that is worded differently on macOS has its own key.
   windowMenu: {
     cancel: "Cancel",
-    closeNativeEditor: "Save your changes in the editor and close it, then try again.",
-    editorCheckFailed: "The background service did not respond. Stopping it may discard unsaved editor changes.",
+    closeNativeEditor:
+      "Save your changes in the editor and close it, then try again.",
+    editorCheckFailed:
+      "The background service did not respond. Stopping it may discard unsaved editor changes.",
     stopService: "Stop service",
     openApp: "Open OhMyGame",
     file: "File",
@@ -4391,7 +4718,8 @@ const en = {
     title: "Token usage",
     loading: "Adding up usage",
     error: "Could not load usage: {{message}}",
-    empty: "No usage yet. It appears here after an agent replies in a conversation.",
+    empty:
+      "No usage yet. It appears here after an agent replies in a conversation.",
     emptyRange: "No usage in this period.",
     range: {
       label: "Period",
@@ -4425,8 +4753,10 @@ const en = {
       mono: "Mono",
     },
     pastYear: "Past year",
-    heatmapLabel_one: "Daily usage over the past year, {{count}} active day in this period",
-    heatmapLabel_other: "Daily usage over the past year, {{count}} active days in this period",
+    heatmapLabel_one:
+      "Daily usage over the past year, {{count}} active day in this period",
+    heatmapLabel_other:
+      "Daily usage over the past year, {{count}} active days in this period",
     currentStreak_one: "Current streak {{count}} day",
     currentStreak_other: "Current streak {{count}} days",
     longestStreak_one: "Longest streak {{count}} day",
@@ -4441,7 +4771,8 @@ const en = {
     share: {
       open: "Share",
       title: "Share usage",
-      description: "An image of your usage with the OhMyGame logo. Project names stay out of it.",
+      description:
+        "An image of your usage with the OhMyGame logo. Project names stay out of it.",
       layout: "Layout",
       layouts: {
         landscape: "Landscape",
