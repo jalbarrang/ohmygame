@@ -13,6 +13,7 @@ import {
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import path from "node:path";
+import { Effect, Semaphore } from "effect";
 import {
   promptContextLabels,
   splitPromptContext,
@@ -890,6 +891,8 @@ export class AgentManager {
   readonly #pendingPrompts = new Map<string, QueuedPrompt[]>();
   readonly #steeringPrompts = new Map<string, QueuedPrompt[]>();
   readonly #queueMutations = new Map<string, Promise<void>>();
+  /** One mutation lane per conversation; entries leave with their settle. */
+  readonly #lanes = new Map<string, Semaphore.Semaphore>();
   readonly #revisions = new Set<string>();
   /** Conversations whose session file is being archived. Nothing loads, prompts or changes them meanwhile. */
   readonly #archiving = new Set<string>();
@@ -2039,16 +2042,21 @@ export class AgentManager {
   }
 
   #withQueueMutation<T>(key: string, mutate: () => Promise<T>): Promise<T> {
-    const previous = this.#queueMutations.get(key) ?? Promise.resolve();
-    const result = previous.then(mutate, mutate);
+    const lane =
+      this.#lanes.get(key) ?? Semaphore.makeUnsafe(1);
+    if (!this.#lanes.has(key)) this.#lanes.set(key, lane);
+    const mutation: Effect.Effect<T> = Effect.promise(mutate);
+    const result = Effect.runPromise(lane.withPermits(1)(mutation));
     const settled = result.then(
       () => undefined,
       () => undefined,
     );
     this.#queueMutations.set(key, settled);
     void settled.then(() => {
-      if (this.#queueMutations.get(key) === settled)
+      if (this.#queueMutations.get(key) === settled) {
         this.#queueMutations.delete(key);
+        this.#lanes.delete(key);
+      }
     });
     return result;
   }
