@@ -1,13 +1,22 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { Data, Effect, Semaphore } from "effect";
+
+/** Changing the questionnaire settings failed; the message is the route's 409 body. */
+export class QuestionnaireSettingsError extends Data.TaggedError(
+  "QuestionnaireSettingsError",
+)<{
+  readonly message: string;
+}> {}
 
 /** Seconds before accepting explicit recommendations; zero means manual answers. */
 export class QuestionnaireSettingsStore {
   #seconds = 0;
   #problem?: string;
   #loaded?: Promise<void>;
-  #queue = Promise.resolve();
+  /** Settings writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
   readonly #file: string;
 
   constructor(directory: string) {
@@ -18,40 +27,56 @@ export class QuestionnaireSettingsStore {
     return this.#seconds;
   }
 
-  async get(): Promise<{ delaySeconds: number; problem?: string }> {
-    await (this.#loaded ??= this.#load());
-    return {
-      delaySeconds: this.#seconds,
-      ...(this.#problem ? { problem: this.#problem } : {}),
-    };
+  get(): Effect.Effect<{ delaySeconds: number; problem?: string }> {
+    return Effect.flatMap(
+      Effect.promise(() => (this.#loaded ??= this.#load())),
+      () =>
+        Effect.sync(() => ({
+          delaySeconds: this.#seconds,
+          ...(this.#problem ? { problem: this.#problem } : {}),
+        })),
+    );
   }
 
-  set(delaySeconds: number): Promise<{ delaySeconds: number }> {
-    const run = this.#queue.then(async () => {
-      await this.get();
-      if (this.#problem) throw new Error(this.#problem);
-      if (![0, 60, 180, 300].includes(delaySeconds))
-        throw new Error("Invalid question timeout");
-      await mkdir(path.dirname(this.#file), { recursive: true });
-      const temporary = `${this.#file}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(
-          temporary,
-          JSON.stringify({ version: 1, delaySeconds }) + "\n",
-          { mode: 0o600 },
+  set(
+    delaySeconds: number,
+  ): Effect.Effect<{ delaySeconds: number }, QuestionnaireSettingsError> {
+    return this.#writes.withPermits(1)(
+      Effect.gen({ self: this }, function* () {
+        yield* this.get();
+        if (this.#problem)
+          return yield* Effect.fail(
+            new QuestionnaireSettingsError({ message: this.#problem }),
+          );
+        if (![0, 60, 180, 300].includes(delaySeconds))
+          return yield* Effect.fail(
+            new QuestionnaireSettingsError({ message: "Invalid question timeout" }),
+          );
+        yield* Effect.promise(() =>
+          mkdir(path.dirname(this.#file), { recursive: true }),
         );
-        await rename(temporary, this.#file);
-      } finally {
-        await rm(temporary, { force: true });
-      }
-      this.#seconds = delaySeconds;
-      return { delaySeconds };
-    });
-    this.#queue = run.then(
-      () => {},
-      () => {},
+        const temporary = `${this.#file}.${randomUUID()}.tmp`;
+        // The temporary file is removed whether the write or the rename fails,
+        // without masking the original failure.
+        yield* Effect.scoped(
+          Effect.gen({ self: this }, function* () {
+            yield* Effect.acquireRelease(
+              Effect.promise(() =>
+                writeFile(
+                  temporary,
+                  JSON.stringify({ version: 1, delaySeconds }) + "\n",
+                  { mode: 0o600, flag: "wx" },
+                ),
+              ),
+              () => Effect.promise(() => rm(temporary, { force: true })),
+            );
+            yield* Effect.promise(() => rename(temporary, this.#file));
+          }),
+        );
+        this.#seconds = delaySeconds;
+        return { delaySeconds };
+      }),
     );
-    return run;
   }
 
   async #load(): Promise<void> {

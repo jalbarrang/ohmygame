@@ -1,4 +1,4 @@
-import { Effect, Exit } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { isBrowserUrl } from "../shared/browser.js";
 import { QuestionnaireSettingsStore } from "./questionnaire-settings.js";
 import {
@@ -3099,7 +3099,7 @@ export function createApp(options: AppOptions = {}) {
         app.log.warn({ err }, "Could not load OpenAI image settings"),
       );
   app.addHook("onReady", async () => {
-    await questionnaireSettings.get();
+    await Effect.runPromise(questionnaireSettings.get());
     await Effect.runPromise(networkSettings.load());
     // Runs before any model lookup so saved Azure sign-ins resolve under Pi's current provider ID.
     await migrateAzureProviderId(piAgentDirectory, dataDirectory).catch((err) =>
@@ -3131,7 +3131,7 @@ export function createApp(options: AppOptions = {}) {
       ),
       Effect.runPromise(connections.load()),
       preinstalledPlugins.load(),
-      webSearchSettings.load(),
+      Effect.runPromise(webSearchSettings.load()),
       openAIEndpoint.load(),
       loadOpenAIImages(),
       ...native3DProviders
@@ -6873,7 +6873,9 @@ export function createApp(options: AppOptions = {}) {
     },
   );
 
-  app.get("/settings/questions", () => questionnaireSettings.get());
+  app.get("/settings/questions", async () =>
+    Effect.runPromise(questionnaireSettings.get()),
+  );
   app.put<{ Body: { delaySeconds: number } }>(
     "/settings/questions",
     {
@@ -6889,19 +6891,23 @@ export function createApp(options: AppOptions = {}) {
       },
     },
     async (request, reply) => {
-      try {
-        const result = await questionnaireSettings.set(
-          request.body.delaySeconds,
-        );
-        if (!result.delaySeconds) agents.holdQuestionnaires();
-        return result;
-      } catch (cause) {
-        return reply
-          .code(409)
-          .send({
-            error: cause instanceof Error ? cause.message : String(cause),
-          });
-      }
+      const exit = await Effect.runPromiseExit(
+        questionnaireSettings.set(request.body.delaySeconds),
+      );
+      return Exit.match(exit, {
+        onSuccess: (result) => {
+          if (!result.delaySeconds) agents.holdQuestionnaires();
+          return result;
+        },
+        onFailure: (cause) => {
+          const error = Cause.squash(cause);
+          return reply
+            .code(409)
+            .send({
+              error: error instanceof Error ? error.message : String(error),
+            });
+        },
+      });
     },
   );
 
@@ -6919,17 +6925,23 @@ export function createApp(options: AppOptions = {}) {
     "/settings/web-search",
     { schema: webSearchSettingsSchema },
     async (request, reply) => {
-      try {
-        const settings = await webSearchSettings.update(request.body);
-        invalidatePluginSessions();
-        return settings;
-      } catch (cause) {
-        return reply
-          .code(400)
-          .send({
-            error: cause instanceof Error ? cause.message : String(cause),
-          });
-      }
+      const exit = await Effect.runPromiseExit(
+        webSearchSettings.update(request.body),
+      );
+      return Exit.match(exit, {
+        onSuccess: (settings) => {
+          invalidatePluginSessions();
+          return settings;
+        },
+        onFailure: (cause) => {
+          const error = Cause.squash(cause);
+          return reply
+            .code(400)
+            .send({
+              error: error instanceof Error ? error.message : String(error),
+            });
+        },
+      });
     },
   );
 
