@@ -22,6 +22,13 @@ enables a CLI.
 agent comes first: it uses the models set up in Providers, and its page
 chooses the one new conversations start on, as **Chat** under Providers'
 **Default models** does (a conversation that switches model moves it too).
+Its **Use my Pi extensions** switch, off by default, also loads the extensions
+of the person's own Pi install in `~/.pi/agent` (`src/daemon/pi-user-extensions.ts`):
+its `extensions/` folder, top-level `extensions` entries and `packages`, with
+`-` exclusions applied. Packages that are not installed there are skipped, never
+installed, and that install's sign-ins, models and settings are not read. The
+extensions run in the daemon with full access, and the choice applies to
+conversations started after it changes.
 The coding agent CLIs follow, under **Coding agent CLIs on this computer**; **Rescan** checks for them again. Each row shows whether the CLI
 was found and its version; its page (`#/settings/agents/<id>`) provides
 account and permission controls. The agent whose model new conversations start with is marked **Default**.

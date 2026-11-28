@@ -4163,6 +4163,22 @@ export async function runPluginCommand(
   });
 }
 
+/** Whether OhMyGame's agent also loads the extensions of the person's own Pi install. */
+export function getPiExtensionSettings(): Promise<{
+  enabled: boolean;
+  directory: string;
+  problem?: string;
+}> {
+  return request("/settings/pi-extensions");
+}
+export function setPiExtensionSettings(
+  enabled: boolean,
+): Promise<{ enabled: boolean }> {
+  return request("/settings/pi-extensions", {
+    method: "PUT",
+    body: JSON.stringify({ enabled }),
+  });
+}
 export function getQuestionSettings(): Promise<{
   delaySeconds: number;
   problem?: string;

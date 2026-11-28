@@ -6,7 +6,9 @@ import {
 } from "./agent-instructions-settings.js";
 import { isAgentRuntimeId } from "../shared/agent-runtimes.js";
 import {
+  getPiExtensionSettings,
   getQuestionSettings,
+  setPiExtensionSettings,
   setQuestionSettings,
   listAgentRuntimes,
   notifyAgentModelsChanged,
@@ -17,7 +19,7 @@ import {
 } from "./coding-agents-settings.js";
 import { useAgentModels } from "./model-selector.js";
 import type { SettingsSection } from "./routes.js";
-import { Badge, Button, IconButton, Select } from "./ui/index.js";
+import { Badge, Button, IconButton, Select, Switch } from "./ui/index.js";
 import {
   SettingsDetailHead,
   SettingsGroup,
@@ -220,7 +222,66 @@ function OhMyGameAgent({
       >
         <ChatModelDefaultRow title={t("settings.agents.chatModel")} />
       </SettingsGroup>
+      <PiExtensionSettings />
     </>
+  );
+}
+
+/** Lets OhMyGame's agent load the extensions of the person's own Pi install. */
+function PiExtensionSettings() {
+  const [settings, setSettings] = useState<{
+    enabled: boolean;
+    directory: string;
+  }>();
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    let disposed = false;
+    void getPiExtensionSettings()
+      .then(({ problem, ...value }) => {
+        if (disposed) return;
+        setSettings(value);
+        setError(problem);
+      })
+      .catch((cause) => {
+        if (!disposed) setError(String(cause));
+      });
+    return () => {
+      disposed = true;
+    };
+  }, []);
+  async function save(enabled: boolean) {
+    setSaving(true);
+    try {
+      const saved = await setPiExtensionSettings(enabled);
+      setSettings((current) => current && { ...current, ...saved });
+      setError(undefined);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <SettingsGroup title={t("settings.agents.piExtensions")}>
+      <SettingsRow
+        title={t("settings.agents.piExtensionsToggle")}
+        description={t("settings.agents.piExtensionsHint", {
+          directory: settings?.directory ?? "~/.pi/agent",
+        })}
+      >
+        <Switch
+          label={t("settings.agents.piExtensionsToggle")}
+          checked={settings?.enabled ?? false}
+          disabled={!settings || saving}
+          onChange={(enabled) => void save(enabled)}
+        />
+      </SettingsRow>
+      <SettingsNote>
+        {t("settings.agents.piExtensionsWarning")}
+      </SettingsNote>
+      {error ? <SettingsNote tone="danger">{error}</SettingsNote> : null}
+    </SettingsGroup>
   );
 }
 

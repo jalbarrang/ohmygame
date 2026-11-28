@@ -387,6 +387,12 @@ const zhCN: typeof en = {
       models: "模型",
       modelsHint: "新对话沿用上次的模型。",
       chatModel: "对话模型",
+      piExtensions: "Pi 扩展",
+      piExtensionsToggle: "使用我的 Pi 扩展",
+      piExtensionsHint:
+        "加载你自己的 Pi 配置（{{directory}}）里的扩展。更改后新开始的对话生效。",
+      piExtensionsWarning:
+        "这些扩展在 OhMyGame 内运行，可以完全访问你的电脑。只为你信任的扩展打开。",
       instructions: {
         group: "指令",
         title: "Agent 指令",

@@ -397,6 +397,12 @@ const en = {
       models: "Models",
       modelsHint: "New conversations start on the last model used.",
       chatModel: "Chat model",
+      piExtensions: "Pi extensions",
+      piExtensionsToggle: "Use my Pi extensions",
+      piExtensionsHint:
+        "Loads the extensions from your own Pi setup in {{directory}}. Applies to conversations started after the change.",
+      piExtensionsWarning:
+        "These extensions run inside OhMyGame with full access to your computer. Turn this on only for extensions you trust.",
       instructions: {
         group: "Instructions",
         title: "Agent instructions",

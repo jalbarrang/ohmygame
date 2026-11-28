@@ -1,6 +1,7 @@
 import { Cause, Effect, Exit, Semaphore } from "effect";
 import { isBrowserUrl } from "../shared/browser.js";
 import { QuestionnaireSettingsStore } from "./questionnaire-settings.js";
+import { PiUserExtensionsStore } from "./pi-user-extensions.js";
 import {
   FILE_HISTORY_AUTO_CLEAR_DAYS,
   FileHistorySettingsStore,
@@ -1190,6 +1191,7 @@ export function createApp(options: AppOptions = {}) {
   const browserSettings = new BrowserSettingsStore(dataDirectory);
   const projectBrowsers = new ProjectBrowserStore();
   const questionnaireSettings = new QuestionnaireSettingsStore(dataDirectory);
+  const piUserExtensions = new PiUserExtensionsStore(dataDirectory);
   const fileHistorySettings = new FileHistorySettingsStore(dataDirectory);
   const agentInstructions = new AgentInstructionsStore(dataDirectory);
   const onboarding = new OnboardingStore(dataDirectory);
@@ -2557,6 +2559,7 @@ export function createApp(options: AppOptions = {}) {
           (provider) => providerModelSettings.responsesTransport(provider),
           () => snapshotWorkspace(project),
           { hooks: toolHooks, mcpTools },
+          await piUserExtensions.extensionPaths(piAgentDirectory),
         );
       }),
     activeToolNames: (project, mode, session) => {
@@ -6890,6 +6893,37 @@ export function createApp(options: AppOptions = {}) {
             .send({
               error: error instanceof Error ? error.message : String(error),
             });
+        },
+      });
+    },
+  );
+
+  app.get("/settings/pi-extensions", async () =>
+    Effect.runPromise(piUserExtensions.get()),
+  );
+  app.put<{ Body: { enabled: boolean } }>(
+    "/settings/pi-extensions",
+    {
+      schema: {
+        body: {
+          type: "object",
+          additionalProperties: false,
+          required: ["enabled"],
+          properties: { enabled: { type: "boolean" } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const exit = await Effect.runPromiseExit(
+        piUserExtensions.set(request.body.enabled),
+      );
+      return Exit.match(exit, {
+        onSuccess: (result) => result,
+        onFailure: (cause) => {
+          const error = Cause.squash(cause);
+          return reply.code(409).send({
+            error: error instanceof Error ? error.message : String(error),
+          });
         },
       });
     },

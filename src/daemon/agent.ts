@@ -4919,6 +4919,8 @@ export async function createPiSession(
   responsesTransport?: (provider: string) => ResponsesTransportMode,
   snapshotBeforeMessage?: () => Promise<string>,
   toolHooks?: { hooks: HostedToolHooks; mcpTools: ReadonlySet<string> },
+  /** Extension files from the person's own Pi install, loaded beside OhMyGame's. */
+  userExtensionPaths: readonly string[] = [],
 ): Promise<CodingSession> {
   let toolController = new AbortController();
   /** This turn's context, which the run starting now hears beside the person's message. */
@@ -5008,6 +5010,7 @@ export async function createPiSession(
       appendSystemPrompt: appendSystemPromptForProject(project),
       mcpFactory: mcp?.factory,
       checkpointFactory: guardedCheckpoints,
+      extensionPaths: userExtensionPaths,
     });
   const images = new SessionImages(
     sessionManager,
@@ -5159,6 +5162,7 @@ async function createPiResourceLoader(
     appendSystemPrompt?: readonly string[];
     mcpFactory?: ExtensionFactory;
     checkpointFactory?: ExtensionFactory;
+    extensionPaths?: readonly string[];
   } = {},
 ): Promise<{
   resourceLoader: DefaultResourceLoader;
@@ -5209,6 +5213,7 @@ async function createPiResourceLoader(
         : []),
     ],
     additionalSkillPaths: pluginSkills.map((skill) => skill.path),
+    additionalExtensionPaths: [...(options.extensionPaths ?? [])],
     appendSystemPrompt: options.appendSystemPrompt
       ? [...options.appendSystemPrompt]
       : [],
