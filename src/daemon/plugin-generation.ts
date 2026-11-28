@@ -6,6 +6,7 @@ import {
   type PluginGenerationRequest,
   type PluginGenerationResult,
 } from "../shared/plugin-generation.js";
+import { Cause, Effect, Exit } from "effect";
 import { PluginLimits } from "./plugin-limits.js";
 import { ToolRunError } from "./tools.js";
 
@@ -69,79 +70,112 @@ export class PluginGeneration {
   }
 
   /** Makes what a request asks for in a project; the Library shows it as added by the plugin. */
-  async generate(
+  generate(
     plugin: string,
     projectId: string,
     request: PluginGenerationRequest,
     signal: AbortSignal,
-  ): Promise<PluginGenerationResult> {
-    const taken = this.#limits.take(plugin);
-    if (!taken.ok)
-      throw new PluginGenerationError(
-        taken.reached === "concurrent"
-          ? `A plugin makes at most ${PLUGIN_GENERATION_LIMITS.concurrent} things at once. Wait for one to finish.`
-          : `A plugin makes at most ${PLUGIN_GENERATION_LIMITS.perMinute} things a minute. Wait a moment.`,
-        429,
-      );
+  ): Effect.Effect<PluginGenerationResult> {
+    return Effect.suspend(() => {
     const toolId =
       request.media === "image" ? "generate-image" : "generate-audio";
     let run: ToolRun | undefined;
-    try {
-      run = await this.options.tools.run(
-        toolId,
-        toolInput(request),
-        signal,
-        projectId,
-        { addedBy: plugin },
-      );
-      const made = run.model
-        ? ` with ${run.model.provider}/${run.model.id}`
-        : "";
-      // An audio run keeps subtitles and metadata beside the sound; the plugin gets the sound.
-      const outputs = run.files.filter(
-        (file) => !file.role || file.role === "audio",
-      );
-      this.options.log(
-        plugin,
-        `Made ${request.media === "audio" ? "audio" : `${outputs.length} image${outputs.length === 1 ? "" : "s"}`}${made}`,
-      );
-      const files = [];
-      for (const output of outputs) {
-        const file = await this.options.tools.file(run.id, output.name);
-        if (!file)
-          throw new PluginGenerationError(
-            "What the model made couldn't be read",
-            502,
-          );
-        files.push({
-          name: output.name,
-          type: file.mediaType,
-          data: file.bytes.toString("base64"),
-          ...(file.assetId ? { assetId: file.assetId } : {}),
-        });
-      }
-      return {
-        ...(run.model
-          ? { model: { provider: run.model.provider, id: run.model.id } }
-          : {}),
-        files,
-      };
-    } catch (cause) {
-      if (!run)
-        this.options.log(
-          plugin,
-          `Making ${request.media === "audio" ? "audio" : "an image"}: ${signal.aborted ? "stopped" : `failed: ${cause instanceof Error ? cause.message : String(cause)}`}`,
+    return Effect.scoped(
+      Effect.gen({ self: this }, function* () {
+        // A rate-limited take fails before anything is spent; a successful one
+        // is released with the run's cleanup however the generation ends.
+        const taken = yield* Effect.acquireRelease(
+          Effect.sync(() => this.#limits.take(plugin)),
+          (taken) =>
+            Effect.sync(() => {
+              if (taken.ok) taken.release();
+            }),
         );
-      if (signal.aborted) throw new PluginGenerationError("Cancelled", 409);
-      if (cause instanceof ToolRunError)
-        throw new PluginGenerationError(cause.message, cause.statusCode);
-      throw cause;
-    } finally {
-      // What it made stays in the Library; the run's own copy isn't needed.
-      if (run)
-        await this.options.tools.removeRun(run.id).catch(() => undefined);
-      taken.release();
-    }
+        if (!taken.ok)
+          throw new PluginGenerationError(
+            taken.reached === "concurrent"
+              ? `A plugin makes at most ${PLUGIN_GENERATION_LIMITS.concurrent} things at once. Wait for one to finish.`
+              : `A plugin makes at most ${PLUGIN_GENERATION_LIMITS.perMinute} things a minute. Wait a moment.`,
+            429,
+          );
+        const exit = yield* Effect.exit(
+          Effect.gen({ self: this }, function* () {
+            run = yield* Effect.promise(() =>
+              this.options.tools.run(
+                toolId,
+                toolInput(request),
+                signal,
+                projectId,
+                { addedBy: plugin },
+              ),
+            );
+            const completed = run;
+            // What it made stays in the Library; the run's own copy isn't needed.
+            yield* Effect.addFinalizer(() =>
+              Effect.promise(() =>
+                this.options.tools
+                  .removeRun(completed.id)
+                  .catch(() => undefined),
+              ),
+            );
+            const made = completed.model
+              ? ` with ${completed.model.provider}/${completed.model.id}`
+              : "";
+            // An audio run keeps subtitles and metadata beside the sound; the plugin gets the sound.
+            const outputs = completed.files.filter(
+              (file) => !file.role || file.role === "audio",
+            );
+            this.options.log(
+              plugin,
+              `Made ${request.media === "audio" ? "audio" : `${outputs.length} image${outputs.length === 1 ? "" : "s"}`}${made}`,
+            );
+            const files = [];
+            for (const output of outputs) {
+              const file = yield* Effect.promise(() =>
+                this.options.tools.file(completed.id, output.name),
+              );
+              if (!file)
+                throw new PluginGenerationError(
+                  "What the model made couldn't be read",
+                  502,
+                );
+              files.push({
+                name: output.name,
+                type: file.mediaType,
+                data: file.bytes.toString("base64"),
+                ...(file.assetId ? { assetId: file.assetId } : {}),
+              });
+            }
+            return {
+              ...(completed.model
+                ? {
+                    model: {
+                      provider: completed.model.provider,
+                      id: completed.model.id,
+                    },
+                  }
+                : {}),
+              files,
+            };
+          }),
+        );
+        if (Exit.isFailure(exit)) {
+          const cause = Cause.squash(exit.cause);
+          if (!run)
+            this.options.log(
+              plugin,
+              `Making ${request.media === "audio" ? "audio" : "an image"}: ${signal.aborted ? "stopped" : `failed: ${cause instanceof Error ? cause.message : String(cause)}`}`,
+            );
+          if (signal.aborted)
+            throw new PluginGenerationError("Cancelled", 409);
+          if (cause instanceof ToolRunError)
+            throw new PluginGenerationError(cause.message, cause.statusCode);
+          throw cause;
+        }
+        return exit.value;
+      }),
+    );
+    });
   }
 }
 

@@ -6059,11 +6059,13 @@ export function createApp(options: AppOptions = {}) {
       });
       if (reply.raw.destroyed || request.raw.destroyed) controller.abort();
       try {
-        return await pluginGeneration.generate(
-          id,
-          project.id,
-          read.request,
-          controller.signal,
+        return await Effect.runPromise(
+          pluginGeneration.generate(
+            id,
+            project.id,
+            read.request,
+            controller.signal,
+          ),
         );
       } catch (cause) {
         if (cause instanceof PluginGenerationError)
