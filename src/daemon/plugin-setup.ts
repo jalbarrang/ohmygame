@@ -156,6 +156,8 @@ export class PluginSetupManager {
     | undefined;
   /** Each workspace's latest run, which the next one waits for. */
   #runs = new Map<string, Promise<unknown>>();
+  /** One draft-run lane per workspace; entries leave with their run. */
+  readonly #runLanes = new Map<string, Semaphore.Semaphore>();
   /** Plugin installs run one at a time. */
   readonly #installs = Semaphore.makeUnsafe(1);
   constructor(
@@ -950,13 +952,21 @@ export class PluginSetupManager {
     input: unknown,
     signal?: AbortSignal,
   ): Promise<PluginDraftRun> {
-    const run = (this.#runs.get(id) ?? Promise.resolve()).then(() =>
-      this.#runDraft(id, target, input, signal),
+    const lane =
+      this.#runLanes.get(id) ?? Semaphore.makeUnsafe(1);
+    if (!this.#runLanes.has(id)) this.#runLanes.set(id, lane);
+    const run = Effect.runPromise(
+      lane.withPermits(1)(
+        Effect.promise(() => this.#runDraft(id, target, input, signal)),
+      ),
     );
     const queued = run.catch(() => {});
     this.#runs.set(id, queued);
     void queued.then(() => {
-      if (this.#runs.get(id) === queued) this.#runs.delete(id);
+      if (this.#runs.get(id) === queued) {
+        this.#runs.delete(id);
+        this.#runLanes.delete(id);
+      }
     });
     return run;
   }

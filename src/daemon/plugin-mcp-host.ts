@@ -4,6 +4,7 @@ import {
   type HostedToolHooks,
 } from "./tool-hooks.js";
 import { createRequire } from "node:module";
+import { Effect, Semaphore } from "effect";
 import { shutDownExtensions } from "./session-shutdown.js";
 import { createHash, randomUUID } from "node:crypto";
 import { createJiti } from "jiti";
@@ -68,6 +69,8 @@ export class PluginMcpHost {
       signature: string;
     }
   >();
+  /** One operation lane per server; entries leave with their settle. */
+  readonly #lanes = new Map<string, Semaphore.Semaphore>();
   #operations = new Map<string, Promise<PluginMcpResult>>();
   #closed = false;
   async extension(
@@ -316,14 +319,24 @@ export class PluginMcpHost {
     input?: string,
   ): Promise<PluginMcpResult> {
     if (this.#closed) throw new Error("MCP host is closed");
-    const operation = (this.#operations.get(key) ?? Promise.resolve())
-      .catch(() => {})
-      .then(() => this.#probe(key, name, definition, agentDir, action, input));
+    const lane =
+      this.#lanes.get(key) ?? Semaphore.makeUnsafe(1);
+    if (!this.#lanes.has(key)) this.#lanes.set(key, lane);
+    const operation = Effect.runPromise(
+      lane.withPermits(1)(
+        Effect.promise(() =>
+          this.#probe(key, name, definition, agentDir, action, input),
+        ),
+      ),
+    );
     this.#operations.set(key, operation);
     try {
       return await operation;
     } finally {
-      if (this.#operations.get(key) === operation) this.#operations.delete(key);
+      if (this.#operations.get(key) === operation) {
+        this.#operations.delete(key);
+        this.#lanes.delete(key);
+      }
     }
   }
   async #probe(

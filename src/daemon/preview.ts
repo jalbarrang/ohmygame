@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { Effect } from "effect";
 import { watch, type FSWatcher } from "node:fs";
 import {
   mkdir,
@@ -1054,36 +1055,52 @@ async function waitUntilReady(
   processError: () => Error | undefined,
   assertCurrent: () => void,
 ): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    assertCurrent();
-    if (processError()) throw processError();
-    if (child.exitCode !== null || child.signalCode !== null)
-      throw new Error(
-        withOutput(
-          `Preview exited before ready (${child.signalCode ?? child.exitCode})`,
-          output(),
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      while (true) {
+        assertCurrent();
+        if (processError()) throw processError();
+        if (child.exitCode !== null || child.signalCode !== null)
+          throw new Error(
+            withOutput(
+              `Preview exited before ready (${child.signalCode ?? child.exitCode})`,
+              output(),
+            ),
+          );
+        // A failed probe only means the server is not ready yet.
+        yield* Effect.exit(
+          Effect.gen(function* () {
+            const response = yield* Effect.tryPromise(() =>
+              fetch(url, { signal: AbortSignal.timeout(1_000) }),
+            );
+            yield* Effect.promise(() =>
+              response.body?.cancel() ?? Promise.resolve(),
+            );
+          }),
+        );
+        // An HTTP error page still proves the server is listening. Content errors
+        // belong to the proxy diagnostic; stopping this server would break HMR.
+        assertCurrent();
+        if (
+          !processError() &&
+          child.exitCode === null &&
+          child.signalCode === null
+        )
+          return;
+        yield* Effect.sleep(100);
+      }
+    }).pipe(
+      Effect.timeout(timeoutMs),
+      Effect.catchTag("TimeoutError", () =>
+        Effect.die(
+          new Error(
+            withOutput(
+              `Preview did not become ready at ${url} within ${timeoutMs}ms`,
+              output(),
+            ),
+          ),
         ),
-      );
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(1_000) });
-      await response.body?.cancel();
-      // An HTTP error page still proves the server is listening. Content errors
-      // belong to the proxy diagnostic; stopping this server would break HMR.
-      assertCurrent();
-      if (
-        !processError() &&
-        child.exitCode === null &&
-        child.signalCode === null
-      )
-        return;
-    } catch {}
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error(
-    withOutput(
-      `Preview did not become ready at ${url} within ${timeoutMs}ms`,
-      output(),
+      ),
     ),
   );
 }
