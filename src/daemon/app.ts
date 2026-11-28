@@ -1821,7 +1821,9 @@ export function createApp(options: AppOptions = {}) {
       !projectWrites.isMutating(project.id);
     if (!idle()) return;
     try {
-      const { autoClearDays } = await fileHistorySettings.get();
+      const { autoClearDays } = await Effect.runPromise(
+        fileHistorySettings.get(),
+      );
       const before = autoClearDays
         ? Date.now() - autoClearDays * 24 * 60 * 60 * 1000
         : undefined;
@@ -3106,9 +3108,9 @@ export function createApp(options: AppOptions = {}) {
       app.log.warn({ err }, "Could not migrate Azure provider settings"),
     );
     // A damaged welcome preference must not prevent projects from opening.
-    await onboarding
-      .load()
-      .catch((err) => app.log.warn({ err }, "Could not load onboarding state"));
+    await Effect.runPromise(onboarding.load()).catch((err) =>
+      app.log.warn({ err }, "Could not load onboarding state"),
+    );
     await Promise.all([
       library.load().then(() =>
         projects.load((projectDirectory, cause) => {
@@ -3161,11 +3163,10 @@ export function createApp(options: AppOptions = {}) {
     await pendingWrites.load();
     void pluginServicesReady.then(() => pendingWrites.start());
     // Projects not run for a while are cleared too, at most once a day each, when the history is cleared automatically.
-    void fileHistorySettings
-      .get()
-      .then(({ autoClearDays }) =>
+    void Effect.runPromise(fileHistorySettings.get()).then(
+      ({ autoClearDays }) =>
         autoClearDays ? pruneAllCheckpoints() : undefined,
-      );
+    );
     await Promise.all(
       projects
         .list()
@@ -6837,7 +6838,9 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/settings/web-search", async () => webSearchSettings.get());
 
-  app.get("/settings/file-history", () => fileHistorySettings.get());
+  app.get("/settings/file-history", async () =>
+    Effect.runPromise(fileHistorySettings.get()),
+  );
   app.put<{ Body: { autoClearDays: number } }>(
     "/settings/file-history",
     {
@@ -6856,20 +6859,24 @@ export function createApp(options: AppOptions = {}) {
       },
     },
     async (request, reply) => {
-      try {
-        const result = await fileHistorySettings.set(
-          request.body.autoClearDays,
-        );
-        // The choice takes effect now for every project, not only at the next prune after a run.
-        if (result.autoClearDays) void pruneAllCheckpoints(0);
-        return result;
-      } catch (cause) {
-        return reply
-          .code(409)
-          .send({
-            error: cause instanceof Error ? cause.message : String(cause),
-          });
-      }
+      const exit = await Effect.runPromiseExit(
+        fileHistorySettings.set(request.body.autoClearDays),
+      );
+      return Exit.match(exit, {
+        onSuccess: (result) => {
+          // The choice takes effect now for every project, not only at the next prune after a run.
+          if (result.autoClearDays) void pruneAllCheckpoints(0);
+          return result;
+        },
+        onFailure: (cause) => {
+          const error = Cause.squash(cause);
+          return reply
+            .code(409)
+            .send({
+              error: error instanceof Error ? error.message : String(error),
+            });
+        },
+      });
     },
   );
 
@@ -8973,10 +8980,12 @@ export function createApp(options: AppOptions = {}) {
             ),
         );
       // Installations from before onboarding have no flag. Preserve their normal startup.
-      await onboarding.initialize(
-        existingSetup
-          ? { status: "completed", step: "connect" }
-          : { status: "pending", step: "welcome" },
+      await Effect.runPromise(
+        onboarding.initialize(
+          existingSetup
+            ? { status: "completed", step: "connect" }
+            : { status: "pending", step: "welcome" },
+        ),
       );
     }
     return onboarding.get();
@@ -9012,7 +9021,7 @@ export function createApp(options: AppOptions = {}) {
               error: "Connect a language model before completing setup.",
             });
       }
-      return onboarding.update(request.body);
+      return Effect.runPromise(onboarding.update(request.body));
     },
   );
   app.put<{ Body: { accessToken: string; userId: string } | null }>(
