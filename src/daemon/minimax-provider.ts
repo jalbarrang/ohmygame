@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { videoReferenceAspectRatios } from "../shared/video-references.js";
 import type { VideoModel } from "../shared/contracts.js";
 import {
+  pollVideoResult,
   VideoGenerationError,
   type GeneratedVideo,
   type VideoGenerationInput,
@@ -114,60 +115,59 @@ export class MinimaxProvider {
     key: string,
     signal?: AbortSignal,
   ): Effect.Effect<GeneratedVideo, VideoGenerationError> {
-    return Effect.gen({ self: this }, function* () {
-      while (true) {
-        signal?.throwIfAborted();
-        const polled = yield* Effect.promise(() =>
-          this.#json(
-            taskUrl,
-            { headers: this.#headers(key), signal },
-            "video status request failed",
-          ),
-        );
-        const task = record(polled.task);
-        const state = string(task.status)?.toLowerCase();
-        if (state === "succeeded") {
-          const videoUrl = httpUrl(record(task.content).url);
-          if (!videoUrl)
-            throw new VideoGenerationError(
-              `${this.definition.name} completed without a video URL`,
-            );
-          const response = yield* Effect.promise(() =>
-            this.request(videoUrl, { signal }),
-          );
-          if (!response.ok)
-            throw new VideoGenerationError(
-              `${this.definition.name} video download failed (${response.status})`,
-              response.status,
-            );
-          return {
-            bytes: Buffer.from(
-              yield* Effect.promise(() => response.arrayBuffer()),
+    return pollVideoResult(
+      {
+        intervalMs: this.pollIntervalMs,
+        maxWaitMs: this.maxWaitMs,
+        timeoutMessage: `${this.definition.name} video generation timed out`,
+        signal,
+      },
+      () =>
+        Effect.gen({ self: this }, function* () {
+          const polled = yield* Effect.promise(() =>
+            this.#json(
+              taskUrl,
+              { headers: this.#headers(key), signal },
+              "video status request failed",
             ),
-            mediaType: "video/mp4" as const,
-            requestId,
-          };
-        }
-        if (state === "failed" || state === "expired" || state === "cancelled") {
-          throw new VideoGenerationError(
-            errorMessage(task.error) ??
-              `${this.definition.name} video generation ${state}`,
-            400,
           );
-        }
-        yield* Effect.sleep(this.pollIntervalMs);
-      }
-    }).pipe(
-      // The whole wait, the successful poll's download included, gives up after maxWaitMs.
-      Effect.timeout(this.maxWaitMs),
-      Effect.catchTag("TimeoutError", () =>
-        Effect.fail(
-          new VideoGenerationError(
-            `${this.definition.name} video generation timed out`,
-            504,
-          ),
-        ),
-      ),
+          const task = record(polled.task);
+          const state = string(task.status)?.toLowerCase();
+          if (state === "succeeded") {
+            const videoUrl = httpUrl(record(task.content).url);
+            if (!videoUrl)
+              throw new VideoGenerationError(
+                `${this.definition.name} completed without a video URL`,
+              );
+            const response = yield* Effect.promise(() =>
+              this.request(videoUrl, { signal }),
+            );
+            if (!response.ok)
+              throw new VideoGenerationError(
+                `${this.definition.name} video download failed (${response.status})`,
+                response.status,
+              );
+            return {
+              bytes: Buffer.from(
+                yield* Effect.promise(() => response.arrayBuffer()),
+              ),
+              mediaType: "video/mp4" as const,
+              requestId,
+            } satisfies GeneratedVideo;
+          }
+          if (
+            state === "failed" ||
+            state === "expired" ||
+            state === "cancelled"
+          ) {
+            throw new VideoGenerationError(
+              errorMessage(task.error) ??
+                `${this.definition.name} video generation ${state}`,
+              400,
+            );
+          }
+          return "pending" as const;
+        }),
     );
   }
 

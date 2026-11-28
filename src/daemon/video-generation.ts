@@ -1,4 +1,5 @@
 import type { MediaTaskJournal } from "./media-task-journal.js";
+import { Effect } from "effect";
 import type {
   VideoAspectRatio,
   VideoGenerationReference,
@@ -55,4 +56,34 @@ export class VideoGenerationError extends Error {
   ) {
     super(message);
   }
+}
+
+/**
+ * Polls `step` until it returns a result, throws, is aborted, or the wait runs
+ * out; `"pending"` from a step keeps the loop going after an interval's sleep.
+ */
+export function pollVideoResult<A>(
+  options: {
+    intervalMs: number;
+    maxWaitMs: number;
+    /** Shown when the whole wait runs out. */
+    timeoutMessage: string;
+    signal?: AbortSignal;
+  },
+  step: () => Effect.Effect<A | "pending">,
+): Effect.Effect<A, VideoGenerationError> {
+  return Effect.gen(function* () {
+    while (true) {
+      options.signal?.throwIfAborted();
+      const result = yield* step();
+      if (result !== "pending") return result;
+      yield* Effect.sleep(options.intervalMs);
+    }
+  }).pipe(
+    // The whole wait, the successful step's download included, gives up after maxWaitMs.
+    Effect.timeout(options.maxWaitMs),
+    Effect.catchTag("TimeoutError", () =>
+      Effect.fail(new VideoGenerationError(options.timeoutMessage, 504)),
+    ),
+  );
 }

@@ -14,6 +14,7 @@ import type {
 import { customVideoModel } from "../shared/custom-models.js";
 import { customMediaSource } from "./custom-media-source.js";
 import {
+  pollVideoResult,
   VideoGenerationError,
   type GeneratedVideo,
   type VideoGenerationInput,
@@ -467,78 +468,73 @@ export class ProviderVideos implements VideoGenerator {
     requestId: string,
     signal?: AbortSignal,
   ): Effect.Effect<GeneratedVideo, VideoGenerationError> {
-    return Effect.gen({ self: this }, function* () {
-      while (true) {
-        signal?.throwIfAborted();
-        const status = yield* Effect.promise(async () =>
-          json(
-            await this.request(pollingUrl, {
-              headers:
-                new URL(pollingUrl).origin === new URL(source.baseUrl).origin
-                  ? openRouterHeaders(source)
-                  : {},
-              signal,
-            }),
-            "OpenRouter video status request failed",
-          ),
-        );
-        const state = string(status.status)?.toLowerCase();
-        if (
-          state === "completed" ||
-          state === "succeeded" ||
-          state === "success"
-        ) {
-          const contentUrl =
-            firstHttpUrl(status.unsigned_urls) ??
-            httpUrl(status.content_url) ??
-            `${source.baseUrl}/videos/${encodeURIComponent(requestId)}/content`;
-          const content = yield* Effect.promise(() =>
-            this.request(contentUrl, {
-              headers:
-                new URL(contentUrl).origin === new URL(source.baseUrl).origin
-                  ? openRouterHeaders(source)
-                  : {},
-              signal,
-            }),
-          );
-          if (!content.ok)
-            throw new VideoGenerationError(
-              `OpenRouter video download failed (${content.status})`,
-              content.status,
-            );
-          return {
-            bytes: Buffer.from(
-              yield* Effect.promise(() => content.arrayBuffer()),
+    return pollVideoResult(
+      {
+        intervalMs: POLL_INTERVAL_MS,
+        maxWaitMs: MAX_WAIT_MS,
+        timeoutMessage: "OpenRouter video generation timed out",
+        signal,
+      },
+      () =>
+        Effect.gen({ self: this }, function* () {
+          const status = yield* Effect.promise(async () =>
+            json(
+              await this.request(pollingUrl, {
+                headers:
+                  new URL(pollingUrl).origin === new URL(source.baseUrl).origin
+                    ? openRouterHeaders(source)
+                    : {},
+                signal,
+              }),
+              "OpenRouter video status request failed",
             ),
-            mediaType: "video/mp4" as const,
-            requestId,
-          };
-        }
-        if (
-          state === "failed" ||
-          state === "failure" ||
-          state === "error" ||
-          state === "expired" ||
-          state === "cancelled"
-        ) {
-          throw new VideoGenerationError(
-            errorMessage(status.error) ??
-              `OpenRouter video generation ${state}`,
           );
-        }
-        yield* Effect.sleep(POLL_INTERVAL_MS);
-      }
-    }).pipe(
-      // The whole wait, the successful poll's download included, gives up after MAX_WAIT_MS.
-      Effect.timeout(MAX_WAIT_MS),
-      Effect.catchTag("TimeoutError", () =>
-        Effect.fail(
-          new VideoGenerationError(
-            "OpenRouter video generation timed out",
-            504,
-          ),
-        ),
-      ),
+          const state = string(status.status)?.toLowerCase();
+          if (
+            state === "completed" ||
+            state === "succeeded" ||
+            state === "success"
+          ) {
+            const contentUrl =
+              firstHttpUrl(status.unsigned_urls) ??
+              httpUrl(status.content_url) ??
+              `${source.baseUrl}/videos/${encodeURIComponent(requestId)}/content`;
+            const content = yield* Effect.promise(() =>
+              this.request(contentUrl, {
+                headers:
+                  new URL(contentUrl).origin === new URL(source.baseUrl).origin
+                    ? openRouterHeaders(source)
+                    : {},
+                signal,
+              }),
+            );
+            if (!content.ok)
+              throw new VideoGenerationError(
+                `OpenRouter video download failed (${content.status})`,
+                content.status,
+              );
+            return {
+              bytes: Buffer.from(
+                yield* Effect.promise(() => content.arrayBuffer()),
+              ),
+              mediaType: "video/mp4" as const,
+              requestId,
+            } satisfies GeneratedVideo;
+          }
+          if (
+            state === "failed" ||
+            state === "failure" ||
+            state === "error" ||
+            state === "expired" ||
+            state === "cancelled"
+          ) {
+            throw new VideoGenerationError(
+              errorMessage(status.error) ??
+                `OpenRouter video generation ${state}`,
+            );
+          }
+          return "pending" as const;
+        }),
     );
   }
 }
