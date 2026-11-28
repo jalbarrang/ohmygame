@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Effect, Semaphore } from "effect";
 import {
   ACCOUNT_RUNTIME_IDS,
   isAccountRuntimeId,
@@ -80,7 +81,8 @@ function storedPermissionMode(
 export class AgentRuntimeSettingsStore {
   readonly #filePath: string;
   #settings = new Map<AgentRuntimeId, AgentRuntimeSettings>();
-  #writes: Promise<unknown> = Promise.resolve();
+  /** Settings writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
   #default?: AgentRuntimeDefault;
   #profiles = new Map<AccountRuntimeId, AgentAccountProfile[]>();
 
@@ -334,22 +336,33 @@ export class AgentRuntimeSettingsStore {
     );
     const defaults = this.#default;
     const accountProfiles = Object.fromEntries(this.#profiles);
-    const write = this.#writes.then(async () => {
-      await mkdir(path.dirname(this.#filePath), { recursive: true });
-      const temporary = `${this.#filePath}.${randomUUID()}.tmp`;
-      try {
-        await writeFile(
-          temporary,
-          `${JSON.stringify({ version: SETTINGS_VERSION, runtimes: snapshot, accountProfiles, ...(defaults ? { defaultModel: defaults } : {}) }, null, 2)}\n`,
-        );
-        await rename(temporary, this.#filePath);
-      } catch (cause) {
-        await rm(temporary, { force: true });
-        throw cause;
-      }
-    });
-    this.#writes = write.catch(() => {});
-    return write;
+    return Effect.runPromise(
+      this.#writes.withPermits(1)(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.promise(() =>
+            mkdir(path.dirname(this.#filePath), { recursive: true }),
+          );
+          const temporary = `${this.#filePath}.${randomUUID()}.tmp`;
+          // The temporary file is removed whether the write or the rename fails,
+          // without masking the original failure.
+          yield* Effect.scoped(
+            Effect.gen({ self: this }, function* () {
+              yield* Effect.acquireRelease(
+                Effect.promise(() =>
+                  writeFile(
+                    temporary,
+                    `${JSON.stringify({ version: SETTINGS_VERSION, runtimes: snapshot, accountProfiles, ...(defaults ? { defaultModel: defaults } : {}) }, null, 2)}\n`,
+                    { mode: 0o600, flag: "wx" },
+                  ),
+                ),
+                () => Effect.promise(() => rm(temporary, { force: true })),
+              );
+              yield* Effect.promise(() => rename(temporary, this.#filePath));
+            }),
+          );
+        }),
+      ),
+    );
   }
 }
 

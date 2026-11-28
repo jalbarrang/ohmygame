@@ -9,6 +9,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { Effect, Semaphore } from "effect";
 import path from "node:path";
 import {
   isPreparedPluginIndex,
@@ -60,7 +61,8 @@ interface PreinstalledPluginState {
 export class PreinstalledPluginManager {
   readonly #statePath: string;
   #ready?: Promise<void>;
-  #writes = Promise.resolve();
+  /** Receipt writes run one at a time. */
+  readonly #writes = Semaphore.makeUnsafe(1);
   #removed = new Set<string>();
   #entries: PreparedPluginRelease[] = [];
   #state: PreinstalledPluginState = { version: 1, plugins: {} };
@@ -328,44 +330,52 @@ export class PreinstalledPluginManager {
     pluginId: string,
     receipt: PreinstalledPluginReceipt,
   ): Promise<void> {
-    const write = this.#writes
-      .catch(() => {})
-      .then(() => this.#writeReceipt(pluginId, receipt));
-    this.#writes = write;
-    return write;
-  }
-
-  async #writeReceipt(
-    pluginId: string,
-    receipt: PreinstalledPluginReceipt,
-  ): Promise<void> {
-    await this.load();
-    const next: PreinstalledPluginState = {
-      ...this.#state,
-      plugins: {
-        ...this.#state.plugins,
-        [pluginId]: {
-          ...this.#receipt(pluginId),
-          ...receipt,
-          removed:
-            receipt.removed ||
-            this.#receipt(pluginId)?.removed === true ||
-            this.#removed.has(pluginId),
-        },
-      },
-    };
-    await mkdir(path.dirname(this.#statePath), { recursive: true });
-    const temporary = `${this.#statePath}.${randomUUID()}.tmp`;
-    try {
-      await writeFile(temporary, `${JSON.stringify(next, null, 2)}\n`, {
-        encoding: "utf8",
-        flag: "wx",
-      });
-      await rename(temporary, this.#statePath);
-      this.#state = next;
-    } finally {
-      await rm(temporary, { force: true }).catch(() => undefined);
-    }
+    return Effect.runPromise(
+      this.#writes.withPermits(1)(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.promise(() => this.load());
+          const next: PreinstalledPluginState = {
+            ...this.#state,
+            plugins: {
+              ...this.#state.plugins,
+              [pluginId]: {
+                ...this.#receipt(pluginId),
+                ...receipt,
+                removed:
+                  receipt.removed ||
+                  this.#receipt(pluginId)?.removed === true ||
+                  this.#removed.has(pluginId),
+              },
+            },
+          };
+          yield* Effect.promise(() =>
+            mkdir(path.dirname(this.#statePath), { recursive: true }),
+          );
+          const temporary = `${this.#statePath}.${randomUUID()}.tmp`;
+          // The temporary file is removed whether the write or the rename fails,
+          // without masking the original failure.
+          yield* Effect.scoped(
+            Effect.gen({ self: this }, function* () {
+              yield* Effect.acquireRelease(
+                Effect.promise(() =>
+                  writeFile(
+                    temporary,
+                    `${JSON.stringify(next, null, 2)}\n`,
+                    { encoding: "utf8", flag: "wx" },
+                  ),
+                ),
+                () =>
+                  Effect.promise(() =>
+                    rm(temporary, { force: true }).catch(() => undefined),
+                  ),
+              );
+              yield* Effect.promise(() => rename(temporary, this.#statePath));
+            }),
+          );
+          this.#state = next;
+        }),
+      ),
+    );
   }
 }
 

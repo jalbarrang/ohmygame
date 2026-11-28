@@ -2,6 +2,7 @@ import { execFile, type ChildProcess } from "node:child_process";
 import { unlinkSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Effect, Semaphore } from "effect";
 import { signalProcessTree } from "../process-lifecycle.js";
 
 interface ProcessRecord {
@@ -13,7 +14,8 @@ interface ProcessRecord {
 }
 
 const pendingIdentities = new Map<number, Promise<string | undefined>>();
-let identityQueue: Promise<unknown> = Promise.resolve();
+/** Identity lookups run one at a time: concurrent cold starts slow each other down. */
+const identityQueue = Semaphore.makeUnsafe(1);
 
 /**
  * Birth time and executable, never command arguments (which may contain credentials).
@@ -26,10 +28,11 @@ export function processIdentity(pid: number): Promise<string | undefined> {
   let identity = pendingIdentities.get(pid);
   if (!identity) {
     // A failed spawn must not reject the queue and disable all later lookups.
-    identity = identityQueue
-      .then(() => lookUpIdentity(pid))
-      .catch(() => undefined);
-    identityQueue = identity;
+    identity = Effect.runPromise(
+      identityQueue.withPermits(1)(
+        Effect.promise(() => lookUpIdentity(pid)),
+      ),
+    ).catch(() => undefined);
     pendingIdentities.set(pid, identity);
     void identity.then(() => pendingIdentities.delete(pid));
   }

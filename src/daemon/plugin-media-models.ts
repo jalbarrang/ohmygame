@@ -1,5 +1,7 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile , rm } from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import {
   PLUGIN_MEDIA_KINDS,
   pluginMediaModelProblem,
@@ -49,7 +51,8 @@ export class PluginMediaModelChoices {
   #loading: Promise<void> | undefined;
   /** Why the file couldn't be read: it is then never written over. */
   #unreadable: string | undefined;
-  #queue: Promise<unknown> = Promise.resolve();
+  /** Choice changes run one at a time. */
+  readonly #queue = Semaphore.makeUnsafe(1);
 
   /** Without a data directory, choices last until the app closes. */
   constructor(dataDirectory?: string) {
@@ -83,50 +86,73 @@ export class PluginMediaModelChoices {
       choice: PluginMediaModelChoice<K>,
     ) => PluginMediaModelChoice<K> | Promise<PluginMediaModelChoice<K>>,
   ): Promise<void> {
-    const run = this.#queue.then(async () => {
-      await this.#load();
-      if (this.#unreadable)
-        throw new PluginMediaModelChoiceError(
-          `${this.#unreadable} Fix or remove the file to change which models are on.`,
-          409,
-        );
-      const next = await change(await this.get(providerId, kind));
-      if (kind !== "3d" && next.definitions !== undefined)
-        throw new PluginMediaModelChoiceError(
-          "Only 3D model definitions can be edited",
-        );
-      const previous = this.#state.providers[providerId];
-      const providers = {
-        ...this.#state.providers,
-        [providerId]: {
-          ...previous,
-          [kind]: {
-            ...previous?.[kind],
-            added: next.added,
-            hidden: next.hidden,
-            ...(next.definitions ? { definitions: next.definitions } : {}),
-          },
-        },
-      };
-      const text = JSON.stringify({ ...this.#state, providers }, null, 2);
-      const parsed = parseStored(text);
-      if (!parsed)
-        throw new PluginMediaModelChoiceError(
-          "The updated model choices are invalid.",
-        );
-      await this.#write(text);
-      this.#state = parsed.state;
-    });
-    this.#queue = run.catch(() => {});
-    return run;
+    return Effect.runPromise(
+      this.#queue.withPermits(1)(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.promise(() => this.#load());
+          if (this.#unreadable)
+            throw new PluginMediaModelChoiceError(
+              `${this.#unreadable} Fix or remove the file to change which models are on.`,
+              409,
+            );
+          const current = yield* Effect.promise(() =>
+            this.get(providerId, kind),
+          );
+          const next = yield* Effect.promise(async () => await change(current));
+          if (kind !== "3d" && next.definitions !== undefined)
+            throw new PluginMediaModelChoiceError(
+              "Only 3D model definitions can be edited",
+            );
+          const previous = this.#state.providers[providerId];
+          const providers = {
+            ...this.#state.providers,
+            [providerId]: {
+              ...previous,
+              [kind]: {
+                ...previous?.[kind],
+                added: next.added,
+                hidden: next.hidden,
+                ...(next.definitions ? { definitions: next.definitions } : {}),
+              },
+            },
+          };
+          const text = JSON.stringify({ ...this.#state, providers }, null, 2);
+          const parsed = parseStored(text);
+          if (!parsed)
+            throw new PluginMediaModelChoiceError(
+              "The updated model choices are invalid.",
+            );
+          yield* this.#write(text);
+          this.#state = parsed.state;
+        }),
+      ),
+    );
   }
 
-  async #write(text: string): Promise<void> {
-    if (!this.#file) return;
-    await mkdir(path.dirname(this.#file), { recursive: true });
-    const temporary = `${this.#file}.${process.pid}.tmp`;
-    await writeFile(temporary, `${text}\n`);
-    await rename(temporary, this.#file);
+  #write(text: string): Effect.Effect<void> {
+    return Effect.suspend(() => {
+      const file = this.#file;
+      if (!file) return Effect.void;
+      return Effect.gen({ self: this }, function* () {
+        yield* Effect.promise(() =>
+          mkdir(path.dirname(file), { recursive: true }),
+        );
+        const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
+        // The temporary file is removed whether the write or the rename fails,
+        // without masking the original failure.
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            yield* Effect.acquireRelease(
+              Effect.promise(() =>
+                writeFile(temporary, `${text}\n`, { mode: 0o600, flag: "wx" }),
+              ),
+              () => Effect.promise(() => rm(temporary, { force: true })),
+            );
+            yield* Effect.promise(() => rename(temporary, file));
+          }),
+        );
+      });
+    });
   }
 
   #load(): Promise<void> {
