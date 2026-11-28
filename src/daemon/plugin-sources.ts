@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import {
   mkdir,
   mkdtemp,
@@ -132,9 +133,9 @@ const DECLINED_VERSION = 1;
 export class PluginSources {
   #origins: Promise<Record<string, PluginOrigin>> | undefined;
   /** Checking a package may join, recording its origin and installing it happen as one step. */
-  #adding: Promise<unknown> = Promise.resolve();
+  readonly #adding = Semaphore.makeUnsafe(1);
   /** Changes to the versions the person removed, one at a time. */
-  #declinedWrites: Promise<unknown> = Promise.resolve();
+  readonly #declinedWrites = Semaphore.makeUnsafe(1);
   /** The commit each GitHub branch or tag was at when last asked, by `repository@ref`. */
   readonly #gitHubChecks = new Map<string, { at: number; commit: string }>();
 
@@ -306,11 +307,18 @@ export class PluginSources {
               entry.version !== update.version
             )
               return Promise.resolve(undefined);
-            const run = this.#adding.then(() =>
-              this.#updateQuietly(fetched.root, entry, origin, async () => {}),
+            return Effect.runPromise(
+              this.#adding.withPermits(1)(
+                Effect.promise(() =>
+                  this.#updateQuietly(
+                    fetched.root,
+                    entry,
+                    origin,
+                    async () => {},
+                  ),
+                ),
+              ),
             );
-            this.#adding = run.catch(() => undefined);
-            return run;
           },
         );
         if (entry) installed.push(entry);
@@ -405,19 +413,37 @@ export class PluginSources {
   #changeDeclined(
     change: (declined: Record<string, string[]>) => void,
   ): Promise<void> {
-    const run = this.#declinedWrites.then(async () => {
-      const declined = await this.#loadDeclined();
-      change(declined);
-      await mkdir(path.dirname(this.#declinedFile), { recursive: true });
-      const temporary = `${this.#declinedFile}.${randomUUID()}.tmp`;
-      await writeFile(
-        temporary,
-        `${JSON.stringify({ version: DECLINED_VERSION, plugins: declined }, null, 2)}\n`,
-      );
-      await rename(temporary, this.#declinedFile);
-    });
-    this.#declinedWrites = run.catch(() => undefined);
-    return run;
+    return Effect.runPromise(
+      this.#declinedWrites.withPermits(1)(
+        Effect.gen({ self: this }, function* () {
+          const declined = yield* Effect.promise(() => this.#loadDeclined());
+          change(declined);
+          yield* Effect.promise(() =>
+            mkdir(path.dirname(this.#declinedFile), { recursive: true }),
+          );
+          const temporary = `${this.#declinedFile}.${randomUUID()}.tmp`;
+          // The temporary file is removed whether the write or the rename fails,
+          // without masking the original failure.
+          yield* Effect.scoped(
+            Effect.gen({ self: this }, function* () {
+              yield* Effect.acquireRelease(
+                Effect.promise(() =>
+                  writeFile(
+                    temporary,
+                    `${JSON.stringify({ version: DECLINED_VERSION, plugins: declined }, null, 2)}\n`,
+                    { mode: 0o600, flag: "wx" },
+                  ),
+                ),
+                () => Effect.promise(() => rm(temporary, { force: true })),
+              );
+              yield* Effect.promise(() =>
+                rename(temporary, this.#declinedFile),
+              );
+            }),
+          );
+        }),
+      ),
+    );
   }
 
   /** Where versions the person removed are kept, beside the origins. */
@@ -439,7 +465,9 @@ export class PluginSources {
     before: () => Promise<void>,
     { mayUpdate = false }: { mayUpdate?: boolean } = {},
   ): Promise<PluginIndexEntry | undefined> {
-    const run = this.#adding.then(async () => {
+    return Effect.runPromise(
+      this.#adding.withPermits(1)(
+        Effect.promise(async () => {
       await this.services.ready();
       const entry = await validPackage(root);
       if (
@@ -507,9 +535,9 @@ export class PluginSources {
           );
         throw cause;
       }
-    });
-    this.#adding = run.catch(() => undefined);
-    return run;
+        }),
+      ),
+    );
   }
 
   /** Whether a version is in the managed store, rather than bundled or in development. */
@@ -675,7 +703,9 @@ export class PluginSources {
       throw new PluginSourceError(
         "This package changed after you reviewed it. Review it again.",
       );
-    const run = this.#adding.then(async () => {
+    return Effect.runPromise(
+      this.#adding.withPermits(1)(
+        Effect.promise(async () => {
       await this.#assertCanJoin(entry, fetched.origin);
       const present = this.services.index.get(entry.id, entry.version);
       if (present?.digest === entry.digest) return present;
@@ -708,9 +738,9 @@ export class PluginSources {
           }
         }).catch(() => undefined);
       return added;
-    });
-    this.#adding = run.catch(() => undefined);
-    return run;
+        }),
+      ),
+    );
   }
 
   /**

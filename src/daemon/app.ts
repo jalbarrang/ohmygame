@@ -1,4 +1,4 @@
-import { Cause, Effect, Exit } from "effect";
+import { Cause, Effect, Exit, Semaphore } from "effect";
 import { isBrowserUrl } from "../shared/browser.js";
 import { QuestionnaireSettingsStore } from "./questionnaire-settings.js";
 import {
@@ -2631,19 +2631,21 @@ export function createApp(options: AppOptions = {}) {
       );
   });
   // Coding agents from installed plugins join Settings → Agents the same way.
-  let pluginAgentsQueue: Promise<void> = Promise.resolve();
+  const pluginAgentsLane = Semaphore.makeUnsafe(1);
   const syncPluginAgents = () =>
     agentRuntimes.pluginAgentsChanging(
-      (pluginAgentsQueue = pluginAgentsQueue
-        .then(async () => {
-          for (const id of setPluginAgentDefinitions(
-            pluginAgentDefinitions(await pluginServices.installed()),
-          ))
-            agentRuntimes.forget(id);
-        })
-        .catch((err: unknown) =>
-          app.log.warn({ err }, "Could not update the plugins' coding agents"),
-        )),
+      Effect.runPromise(
+        pluginAgentsLane.withPermits(1)(
+          Effect.promise(async () => {
+            for (const id of setPluginAgentDefinitions(
+              pluginAgentDefinitions(await pluginServices.installed()),
+            ))
+              agentRuntimes.forget(id);
+          }),
+        ),
+      ).catch((err: unknown) =>
+        app.log.warn({ err }, "Could not update the plugins' coding agents"),
+      ),
     );
   pluginServices.onChange((folder) => {
     if (!folder) void syncPluginAgents();

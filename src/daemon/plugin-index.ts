@@ -1,4 +1,5 @@
 import { isPluginSettingsCommand } from "../shared/plugin-settings.js";
+import { Effect, Semaphore } from "effect";
 import { createHash, randomUUID } from "node:crypto";
 import {
   CANVAS_PRESET_MAX_BYTES,
@@ -608,7 +609,7 @@ const newestFirst = (a: PluginIndexEntry, b: PluginIndexEntry) =>
 export class PluginIndex {
   #entries = new Map<string, PluginIndexEntry>();
   /** Changes and saves run one at a time, in the order they were asked for. */
-  #queue: Promise<unknown> = Promise.resolve();
+  readonly #queue = Semaphore.makeUnsafe(1);
 
   constructor(private readonly file: string) {}
 
@@ -746,9 +747,9 @@ export class PluginIndex {
   }
 
   #serial<T>(task: () => Promise<T>): Promise<T> {
-    const run = this.#queue.then(task, task);
-    this.#queue = run.catch(() => {});
-    return run;
+    return Effect.runPromise(
+      this.#queue.withPermits(1)(Effect.promise(task)),
+    );
   }
 
   async #save(): Promise<void> {

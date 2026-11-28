@@ -8,6 +8,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { Effect, Semaphore } from "effect";
 import { fileURLToPath } from "node:url";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { ProjectState } from "../shared/contracts.js";
@@ -235,7 +236,8 @@ export class ExternalMcpService {
   #enabled = false;
   #token?: string;
   #url?: string;
-  #publishing: Promise<void> = Promise.resolve();
+  /** Publication runs one at a time. */
+  readonly #publishing = Semaphore.makeUnsafe(1);
 
   constructor(options: ExternalMcpOptions) {
     this.#options = options;
@@ -397,9 +399,11 @@ export class ExternalMcpService {
 
   /** Enabling and the daemon starting to listen may overlap; one at a time keeps the file and token in step. */
   #publish(): Promise<void> {
-    const next = this.#publishing.then(() => this.#publishNow());
-    this.#publishing = next.catch(() => {});
-    return next;
+    return Effect.runPromise(
+      this.#publishing.withPermits(1)(
+        Effect.promise(() => this.#publishNow()),
+      ),
+    );
   }
 
   async #publishNow(): Promise<void> {

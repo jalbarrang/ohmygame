@@ -11,6 +11,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { Effect, Semaphore } from "effect";
 import type {
   LibraryAsset,
   LibraryAssetDerivation,
@@ -85,7 +86,8 @@ export class AssetLibrary {
   readonly #filesDirectory: string;
   readonly #metadataFile: string;
   #state: StoredLibrary = emptyLibrary();
-  #mutationChain = Promise.resolve();
+  /** Library mutations run one at a time. */
+  readonly #mutations = Semaphore.makeUnsafe(1);
 
   constructor(dataDirectory: string) {
     const directory = path.join(dataDirectory, "library");
@@ -365,13 +367,10 @@ export class AssetLibrary {
     );
   }
 
-  async #mutate<T>(operation: () => Promise<T>): Promise<T> {
-    const mutation = this.#mutationChain.catch(() => undefined).then(operation);
-    this.#mutationChain = mutation.then(
-      () => undefined,
-      () => undefined,
+  #mutate<T>(operation: () => Promise<T>): Promise<T> {
+    return Effect.runPromise(
+      this.#mutations.withPermits(1)(Effect.promise(operation)),
     );
-    return mutation;
   }
 
   async #write(state: StoredLibrary): Promise<void> {

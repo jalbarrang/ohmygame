@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import {
   lstat,
   mkdir,
@@ -213,21 +214,22 @@ export async function mediaTaskJournal(
   let held = false,
     closing = false,
     operations = 0;
+  /** A file's task writes run one at a time; #pending tracks the last. */
+  const lane = Semaphore.makeUnsafe(1);
   let pending: Promise<unknown> = Promise.resolve();
   const enqueue = <T>(operation: () => Promise<T>): Promise<T> => {
     if (closing || !held)
       return Promise.reject(new Error("Task ownership is required"));
     operations += 1;
-    const work = pending
-      .catch(() => {})
-      .then(operation)
-      .finally(() => {
-        operations -= 1;
-        if (closing && held && operations === 0) {
-          active.delete(file);
-          held = false;
-        }
-      });
+    const work = Effect.runPromise(
+      lane.withPermits(1)(Effect.promise(operation)),
+    ).finally(() => {
+      operations -= 1;
+      if (closing && held && operations === 0) {
+        active.delete(file);
+        held = false;
+      }
+    });
     pending = work;
     return work;
   };

@@ -11,6 +11,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
+import { Effect, Semaphore } from "effect";
 import { Type } from "typebox";
 import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { FastifyInstance } from "fastify";
@@ -155,7 +156,8 @@ export class PluginSetupManager {
     | undefined;
   /** Each workspace's latest run, which the next one waits for. */
   #runs = new Map<string, Promise<unknown>>();
-  #installs: Promise<unknown> = Promise.resolve();
+  /** Plugin installs run one at a time. */
+  readonly #installs = Semaphore.makeUnsafe(1);
   constructor(
     private readonly dataDirectory: string,
     private readonly agentDirectory: string,
@@ -781,9 +783,9 @@ export class PluginSetupManager {
     return this.read(id);
   }
   #oneInstallAtATime<T>(install: () => Promise<T>): Promise<T> {
-    const run = this.#installs.then(install, install);
-    this.#installs = run.catch(() => {});
-    return run;
+    return Effect.runPromise(
+      this.#installs.withPermits(1)(Effect.promise(install)),
+    );
   }
   /**
    * The draft of the workspace a project holds, as it runs there; undefined

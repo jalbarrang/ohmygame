@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import {
   mkdir,
   readFile,
@@ -204,7 +205,8 @@ export class AgentRuntimeService {
   #limits = new Map<string, AgentUsageLimit[]>();
   #changing = new Set<string>();
   #logins = new Map<string, () => Promise<void>>();
-  #limitWrites: Promise<void> = Promise.resolve();
+  /** Limit cache writes run one at a time. */
+  readonly #limitWrites = Semaphore.makeUnsafe(1);
   #pluginAgents: Promise<void> = Promise.resolve();
   readonly #root: string;
 
@@ -255,15 +257,21 @@ export class AgentRuntimeService {
   }
 
   #recordLimitsCache(): void {
-    this.#limitWrites = this.#limitWrites
-      .then(async () => {
-        await mkdir(this.#root, { recursive: true, mode: 0o700 });
-        await writeFile(
-          path.join(this.#root, "limits.json"),
-          `${JSON.stringify({ version: LIMITS_VERSION, limits: Object.fromEntries(this.#limits) })}\n`,
-        );
-      })
-      .catch(() => {});
+    void Effect.runPromise(
+      this.#limitWrites.withPermits(1)(
+        Effect.gen({ self: this }, function* () {
+          yield* Effect.promise(() =>
+            mkdir(this.#root, { recursive: true, mode: 0o700 }),
+          );
+          yield* Effect.promise(() =>
+            writeFile(
+              path.join(this.#root, "limits.json"),
+              `${JSON.stringify({ version: LIMITS_VERSION, limits: Object.fromEntries(this.#limits) })}\n`,
+            ),
+          );
+        }),
+      ),
+    ).catch(() => {});
   }
 
   async statuses(recheck = false): Promise<AgentRuntimeStatus[]> {

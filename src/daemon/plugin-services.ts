@@ -1,4 +1,5 @@
 import type { SettingsWrites } from "./settings-writes.js";
+import { Effect, Semaphore } from "effect";
 import type { PluginConfigurationValues } from "../shared/extension-host-protocol.js";
 import { isPluginSettingsCommand } from "../shared/plugin-settings.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -411,7 +412,8 @@ export class PluginServices {
   readonly logs = new PluginLogs((plugin) => this.values.secrets(plugin));
   /** Where signed releases are unpacked; uninstalling deletes its folders. */
   readonly packagesDirectory: string;
-  #packageChanges: Promise<unknown> = Promise.resolve();
+  /** Package installs and removals run one at a time. */
+  readonly #packageChanges = Semaphore.makeUnsafe(1);
   readonly #bundledOff: ReadonlySet<string>;
   readonly #folderMatches = new Map<string, { at: number; has: boolean }>();
   readonly #projectKind: PluginScope["kind"];
@@ -1918,9 +1920,9 @@ export class PluginServices {
 
   /** Installing and uninstalling share folders, so one can't delete what the other just placed. */
   #onePackageChangeAtATime<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.#packageChanges.then(work);
-    this.#packageChanges = run.catch(() => undefined);
-    return run;
+    return Effect.runPromise(
+      this.#packageChanges.withPermits(1)(Effect.promise(work)),
+    );
   }
 
   async #uninstall(

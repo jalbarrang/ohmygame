@@ -3,6 +3,7 @@ import {
   PLUGIN_BROWSER_WINDOW_MS,
 } from "../shared/browser.js";
 import { createHash } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import type { PluginSessionRequest } from "../shared/plugin-sessions.js";
 import {
   isPluginSettingsCommand,
@@ -141,7 +142,9 @@ export class NativePlugins {
 
   #persistentList: (() => Promise<PluginIndexEntry[]>) | undefined;
   #persistentTimer: ReturnType<typeof setTimeout> | undefined;
-  #reconciling: Promise<void> = Promise.resolve();
+  /** Reconciliations run one at a time; #reconciled tracks the last. */
+  readonly #reconciling = Semaphore.makeUnsafe(1);
+  #reconciled: Promise<void> | undefined;
   #disposed = false;
   readonly #persistent = new Map<
     string,
@@ -715,7 +718,7 @@ export class NativePlugins {
   async stopPersistent(): Promise<void> {
     this.#disposed = true;
     clearTimeout(this.#persistentTimer);
-    await this.#reconciling;
+    await this.#reconciled?.catch(() => undefined);
     for (const item of this.#persistent.values()) item.release();
     this.#persistent.clear();
     await this.#hosts.stop(APP_SCOPE);
@@ -747,9 +750,9 @@ export class NativePlugins {
   }
 
   #reconcile(): Promise<void> {
-    const run = this.#reconciling
-      .catch(() => {})
-      .then(async () => {
+    const run = Effect.runPromise(
+      this.#reconciling.withPermits(1)(
+        Effect.promise(async () => {
         if (!this.#persistentList || this.#disposed) return;
         const desired = (await this.#persistentList()).filter(
           (entry) => entry.manifest.capabilities?.sessions,
@@ -805,8 +808,10 @@ export class NativePlugins {
         for (const id of this.#retries.keys())
           if (!desired.some((entry) => entry.id === id))
             this.#retries.delete(id);
-      });
-    this.#reconciling = run;
+        }),
+      ),
+    );
+    this.#reconciled = run;
     return run;
   }
 

@@ -1,4 +1,5 @@
 import { watch, type FSWatcher } from "node:fs";
+import { Effect, Semaphore } from "effect";
 import type { PluginServices } from "./plugin-services.js";
 import type { PluginSources } from "./plugin-sources.js";
 
@@ -26,7 +27,9 @@ export class PluginDevelopment {
   readonly #watched = new Map<string, Watched>();
   readonly #errors = new Map<string, string>();
   #closed = false;
-  #syncing: Promise<void> = Promise.resolve();
+  /** Syncs run one at a time; #settled tracks the last. */
+  readonly #syncLane = Semaphore.makeUnsafe(1);
+  #settledSync: Promise<void> | undefined;
 
   constructor(
     private readonly services: PluginServices,
@@ -45,7 +48,9 @@ export class PluginDevelopment {
    * app starts, each folder is added again first, for edits made meanwhile.
    */
   sync({ refresh = false }: { refresh?: boolean } = {}): Promise<void> {
-    const run = this.#syncing.then(async () => {
+    const run = Effect.runPromise(
+      this.#syncLane.withPermits(1)(
+        Effect.promise(async () => {
       if (this.#closed) return;
       const folders = await this.sources.developmentFolders();
       for (const [id, watched] of this.#watched)
@@ -56,14 +61,16 @@ export class PluginDevelopment {
         if (!this.#watched.has(id)) this.#watch(id, folder);
         if (refresh) this.#schedule(id, 0);
       }
-    });
-    this.#syncing = run.catch(() => undefined);
+        }),
+      ),
+    );
+    this.#settledSync = run;
     return run;
   }
 
   /** Waits for the refreshes running or waiting now, for tests and closing. */
   async settled(): Promise<void> {
-    await this.#syncing;
+    await this.#settledSync?.catch(() => undefined);
     for (const watched of this.#watched.values()) {
       while (watched.timer || watched.running) {
         if (watched.running) await watched.running;
@@ -75,7 +82,7 @@ export class PluginDevelopment {
   async close(): Promise<void> {
     this.#closed = true;
     for (const id of [...this.#watched.keys()]) this.#stop(id);
-    await this.#syncing;
+    await this.#settledSync?.catch(() => undefined);
   }
 
   #watch(id: string, folder: string): void {

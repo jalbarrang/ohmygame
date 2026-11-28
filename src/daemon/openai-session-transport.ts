@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import {
   getGlobalDispatcher,
   WebSocket as UndiciWebSocket,
@@ -189,7 +190,9 @@ export class OpenAISessionTransport {
   private idleTimer?: ReturnType<typeof setTimeout>;
   private fallbackUntil = 0;
   private filesUnavailableUntil = 0;
-  private invalidations = Promise.resolve();
+  /** File ID invalidations run one at a time; #invalidating tracks the last. */
+  private readonly invalidations = Semaphore.makeUnsafe(1);
+  private invalidating: Promise<void> | undefined;
 
   constructor(
     private readonly images: SessionImages,
@@ -262,7 +265,7 @@ export class OpenAISessionTransport {
         return delegate(request);
       const original: unknown = await request.json();
       if (!object(original)) return localImageError(new ImageBudgetError());
-      await this.invalidations;
+      await this.invalidating?.catch(() => undefined);
       const official = isOfficialOpenAIResponses(url);
       const imageScope = official ? "openai-inline" : "inline";
       const scope = `${url}\n${openAIRequestScope(request.headers)}`;
@@ -654,10 +657,11 @@ export class OpenAISessionTransport {
             return;
           }
           // Invalidate IDs before Pi decides whether to retry the failed model request.
-          this.invalidations = this.invalidations.then(() =>
-            this.files.invalidate(used),
-          );
-          void this.invalidations.catch(() => {});
+          this.invalidating = Effect.runPromise(
+            this.invalidations.withPermits(1)(
+              Effect.promise(() => this.files.invalidate(used)),
+            ),
+          ).catch(() => undefined);
         }
         if (data.type === "error") {
           const error = object(data.error) ? data.error : data;

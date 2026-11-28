@@ -1,4 +1,5 @@
 import type { ProjectPluginPackages } from "./project-plugin-index.js";
+import { Effect, Semaphore } from "effect";
 import { randomUUID } from "node:crypto";
 import {
   mkdir,
@@ -379,7 +380,8 @@ interface GrantsFile {
  */
 export class PluginGrants {
   #data: GrantsFile = { schema: GRANTS_SCHEMA, plugins: {} };
-  #queue: Promise<unknown> = Promise.resolve();
+  /** Grant reads and writes run one at a time. */
+  readonly #queue = Semaphore.makeUnsafe(1);
   readonly #safeMode: boolean;
 
   /** In safe mode every plugin reads as off; what is saved doesn't change. */
@@ -517,9 +519,9 @@ export class PluginGrants {
   }
 
   #serial(task: () => Promise<void>): Promise<void> {
-    const run = this.#queue.then(task);
-    this.#queue = run.catch(() => {});
-    return run;
+    return Effect.runPromise(
+      this.#queue.withPermits(1)(Effect.promise(task)),
+    );
   }
 }
 

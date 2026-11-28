@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { Effect, Semaphore } from "effect";
 import {
   mkdir,
   readFile,
@@ -32,7 +33,8 @@ export function registerModelThumbnailRoutes(
   projects: ProjectManager,
   library: AssetLibrary,
 ) {
-  let writes = Promise.resolve();
+  // Thumbnail saves run one at a time.
+  const writes = Semaphore.makeUnsafe(1);
   async function version(query: Query) {
     let source: string[];
     if (query.asset && !query.project && !query.path) {
@@ -115,7 +117,9 @@ export function registerModelThumbnailRoutes(
         ) {
           return reply.code(400).send({ error: "Expected a PNG thumbnail" });
         }
-        const save = writes.then(async () => {
+        const save = Effect.runPromise(
+          writes.withPermits(1)(
+            Effect.promise(async () => {
           await mkdir(directory, { recursive: true });
           // Versioned destinations keep even a late write from replacing a newer frame.
           const destination = file(query.size);
@@ -145,8 +149,9 @@ export function registerModelThumbnailRoutes(
                 ),
             );
           }
-        });
-        writes = save.catch(() => {});
+            }),
+          ),
+        );
         await save;
         return reply.code(204).send();
       } catch (error) {
