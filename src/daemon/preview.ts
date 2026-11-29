@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 import { watch, type FSWatcher } from "node:fs";
 import {
   mkdir,
@@ -1068,7 +1068,7 @@ async function waitUntilReady(
             ),
           );
         // A failed probe only means the server is not ready yet.
-        yield* Effect.exit(
+        const probe = yield* Effect.exit(
           Effect.gen(function* () {
             const response = yield* Effect.tryPromise(() =>
               fetch(url, { signal: AbortSignal.timeout(1_000) }),
@@ -1082,6 +1082,7 @@ async function waitUntilReady(
         // belong to the proxy diagnostic; stopping this server would break HMR.
         assertCurrent();
         if (
+          Exit.isSuccess(probe) &&
           !processError() &&
           child.exitCode === null &&
           child.signalCode === null

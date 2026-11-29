@@ -2,6 +2,7 @@ import {
   migratedMediaModel,
   type MediaMigrationState,
 } from "./media-model-migration.js";
+import { ensureDefaultGlbMaterial } from "./glb-material.js";
 import { mapConcurrent } from "./map-concurrent.js";
 import {
   PREVIEW_SETTING_KEYS,
@@ -1205,9 +1206,12 @@ export class ProjectManager {
       generatedDirectory,
       `.${fileName}.${randomUUID()}.tmp`,
     );
+    const stored = fileName.toLowerCase().endsWith(".glb")
+      ? ensureDefaultGlbMaterial(contents)
+      : contents;
     // The same asset saved again, as when an image is imported twice, is nothing new to hear about.
     const unchanged = await readFile(destination).then(
-      (existing) => Buffer.from(contents).equals(existing),
+      (existing) => Buffer.from(stored).equals(existing),
       () => false,
     );
     const linkedAssetId =
@@ -1223,7 +1227,7 @@ export class ProjectManager {
           (await this.assetLibrary!.content(linkedAssetId)).absolutePath,
           temporary,
         );
-      else await writeFile(temporary, contents, { flag: "wx" });
+      else await writeFile(temporary, stored, { flag: "wx" });
       await rename(temporary, destination);
     } finally {
       await rm(temporary, { force: true });
