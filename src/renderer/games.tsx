@@ -88,10 +88,10 @@ export function GamesPage({
   onOhMyGame: (gameId: string) => void;
 }) {
   const auth = useAuth();
+  const me = auth.state.status === "signed-in" ? auth.state.user : undefined;
   const serviceGeneration = useReadyRuntimeGeneration();
   const viewer = communityViewer(auth.state);
   const [filters, setFilters] = useState(cachedListFilters);
-  const [openingProfile, setOpeningProfile] = useState(false);
   const loadVersion = useRef(0);
   const loadedAt = useRef<number | undefined>(undefined);
   const pendingStats = useRef<Map<string, CommunityGameStats> | undefined>(
@@ -179,12 +179,6 @@ export function GamesPage({
     };
   }, [serviceGeneration, viewer]);
   const visibleGames = filterCommunityGames(games, filters);
-  useEffect(() => {
-    if (openingProfile && auth.state.status === "signed-in") {
-      setOpeningProfile(false);
-      window.location.hash = communityProfileHash(auth.state.user.id);
-    }
-  }, [openingProfile, auth.state]);
 
   function changeFilters(next: CommunityFilters) {
     keepListFilters(next);
@@ -199,22 +193,17 @@ export function GamesPage({
       actions={
         <>
           <CommunitySearch value={filters} onChange={changeFilters} />
-          <Button
-            icon={<Gamepad2 size="sm" />}
-            disabled={openingProfile || auth.state.status === "loading"}
-            onClick={() => {
-              if (auth.state.status === "signed-in")
-                window.location.hash = communityProfileHash(auth.state.user.id);
-              else {
-                setOpeningProfile(true);
-                void auth.requestAccessToken().then((token) => {
-                  if (!token) setOpeningProfile(false);
-                });
-              }
-            }}
-          >
-            {t("community.myGames")}
-          </Button>
+          {/* My games is an account's own page, so it is only offered to one. */}
+          {me ? (
+            <Button
+              icon={<Gamepad2 size="sm" />}
+              onClick={() => {
+                window.location.hash = communityProfileHash(me.id);
+              }}
+            >
+              {t("community.myGames")}
+            </Button>
+          ) : null}
         </>
       }
     >

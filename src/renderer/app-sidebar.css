@@ -187,8 +187,7 @@
   transform: translateY(-1px);
 }
 
-.sidebar-item,
-.sidebar-account {
+.sidebar-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -205,21 +204,18 @@
   cursor: pointer;
 }
 
-.sidebar-item:hover,
-.sidebar-account:hover {
+.sidebar-item:hover {
   background: var(--color-hover);
   color: var(--color-text);
 }
 
-.sidebar-item.is-active,
-.sidebar-account.is-active {
+.sidebar-item.is-active {
   background: var(--color-selected);
   color: var(--color-text);
   font-weight: var(--weight-medium);
 }
 
 .sidebar-item:focus-visible,
-.sidebar-account:focus-visible,
 .sidebar-brand:focus-visible,
 .sidebar-label-fold:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -269,15 +265,16 @@
   flex: 1;
 }
 
-/* the account, with the update pill at its end while a release needs you */
-.sidebar-account-row {
+/* the Settings row at the foot, with the update pill at its end while a release
+   needs you */
+.sidebar-settings-row {
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
 }
 
-.sidebar-account-row > .sidebar-account {
+.sidebar-settings-row > .sidebar-item {
   flex: 1;
 }
 
@@ -389,37 +386,6 @@
   }
 }
 
-/* the account: your avatar, or an empty one while signed out */
-.sidebar-account {
-  height: 44px;
-}
-
-.sidebar-account strong {
-  color: var(--color-text);
-  font-weight: var(--weight-medium);
-}
-
-.sidebar-avatar,
-.sidebar-guest {
-  display: grid;
-  flex: none;
-  overflow: hidden;
-  place-items: center;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-raised);
-  color: var(--color-text-secondary);
-}
-
-.sidebar-avatar-image {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  object-fit: cover;
-  font-size: 10px;
-  font-weight: var(--weight-semibold);
-}
-
 /* the sidebar's edge, a drag handle across its full height */
 .sidebar-resizer {
   position: relative;
@@ -488,8 +454,7 @@
   gap: var(--space-1);
 }
 
-.is-sidebar-collapsed .sidebar-item,
-.is-sidebar-collapsed .sidebar-account {
+.is-sidebar-collapsed .sidebar-item {
   justify-content: center;
   width: 40px;
   height: 40px;
@@ -497,13 +462,13 @@
   border-radius: 10px;
 }
 
-/* collapsed, the pill sits above the avatar and keeps to its dot */
-.is-sidebar-collapsed .sidebar-account-row {
+/* collapsed, the pill sits above the gear and keeps to its dot */
+.is-sidebar-collapsed .sidebar-settings-row {
   flex-direction: column-reverse;
   gap: var(--space-1);
 }
 
-.is-sidebar-collapsed .sidebar-account-row > .sidebar-account {
+.is-sidebar-collapsed .sidebar-settings-row > .sidebar-item {
   flex: none;
 }
 

@@ -128,11 +128,9 @@ export function CloudQuotaDetails({ quota }: { quota: CloudQuota }) {
 export function CloudQuotaStatus({
   cloud,
   estimatedCredits,
-  onSignIn,
 }: {
   cloud: CloudConnectionState;
   estimatedCredits?: number;
-  onSignIn: () => void;
 }) {
   const quota = cloud.quota;
   return (
@@ -143,11 +141,6 @@ export function CloudQuotaStatus({
           <span className="canvas-cloud-cost">
             {t("quota.perGeneration", { credits: number(estimatedCredits) })}
           </span>
-        ) : null}
-        {cloud.availability === "sign_in_required" ? (
-          <button type="button" className="canvas-chip" onClick={onSignIn}>
-            {t("common.signIn")}
-          </button>
         ) : null}
       </div>
       {cloud.availability === "ready" &&

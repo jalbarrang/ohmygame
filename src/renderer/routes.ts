@@ -14,7 +14,6 @@ export type SidebarPage =
 
 export type SettingsSection =
   | "general"
-  | "account"
   | "billing"
   | "appearance"
   | "notifications"
@@ -102,7 +101,7 @@ export function parseAppRoute(hash: string): AppRoute {
     }
   }
   const settingsMatch =
-    /^#\/settings(?:\/(general|account|billing|appearance|notifications|providers|agents|web-search|network|connections|mcp-server|about))?$/.exec(
+    /^#\/settings(?:\/(general|billing|appearance|notifications|providers|agents|web-search|network|connections|mcp-server|about))?$/.exec(
       hash,
     );
   if (settingsMatch)

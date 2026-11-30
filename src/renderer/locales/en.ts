@@ -246,7 +246,6 @@ const en = {
     nav: {
       providers: "Providers",
       agents: "Agents",
-      account: "Account",
       appearance: "Appearance",
       notifications: "Notifications",
       webSearch: "Web Search",
@@ -259,7 +258,6 @@ const en = {
       general: "General",
       ai: "AI",
       connections: "Connections",
-      accountGroup: "Account",
       billing: "Billing",
     },
     billing: {
@@ -299,13 +297,6 @@ const en = {
         "When an agent needs your approval or an answer, or finishes while OhMyGame is in the background.",
       blocked: "Blocked by macOS.",
       openSystemSettings: "Open System Settings",
-    },
-    account: {
-      signedInAs: "Signed in as",
-      loading: "Loading account",
-      signedOut: "Not signed in",
-      signedOutHint: "Sign in to publish games and use OhMyGame Cloud.",
-      signedInWith: "Signed in as {{email}}",
     },
     about: {
       upToDate: "You're up to date",
@@ -488,7 +479,6 @@ const en = {
     quota: {
       title: "Daily quota",
       refresh: "Refresh quota",
-      signIn: "Sign in for free daily credits.",
       checking: "Checking your daily allowance…",
       exhausted:
         "Your daily quota is used up. More becomes available after the reset.",
@@ -1144,10 +1134,7 @@ const en = {
     expand: "Expand sidebar",
     showRail: "Show projects",
     hideRail: "Hide projects",
-    loadingAccount: "Loading account",
-    signIn: "Sign in",
     account: "Account",
-    about: "About OhMyGame",
     updateTo: "Update to {{version}}",
     update: "Update",
     restart: "Restart",
@@ -2179,7 +2166,6 @@ const en = {
     commentLabel: "Your comment",
     postComment: "Post",
     commentLength: "{{count}} / {{max}}",
-    commentSignIn: "Sign in to comment",
     noComments: "No comments yet. Be the first.",
     moreComments: "Show older comments",
     deleteComment: "Delete comment",

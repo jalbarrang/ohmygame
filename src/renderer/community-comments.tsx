@@ -220,13 +220,7 @@ export function GameComments({
             </div>
           </div>
         </form>
-      ) : (
-        <div>
-          <Button size="sm" onClick={auth.openSignIn}>
-            {t("community.commentSignIn")}
-          </Button>
-        </div>
-      )}
+      ) : null}
       {error ? (
         <p className="community-comments-error" role="alert">
           {error}

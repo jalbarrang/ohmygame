@@ -2687,13 +2687,17 @@ export function ProjectShell({
     }),
     [!!project, plugins.commands, plugins.when, plugins.waiting, projectId],
   );
-  const publishButton = project
-    ? publishAction(project, {
-        publishing,
-        agentBusy,
-        plugins: publishCommands.length,
-      })
-    : undefined;
+  const signedIn = auth.state.status === "signed-in";
+  // Publishing goes through an OhMyGame account, so without one it is not
+  // offered at all.
+  const publishButton =
+    project && signedIn
+      ? publishAction(project, {
+          publishing,
+          agentBusy,
+          plugins: publishCommands.length,
+        })
+      : undefined;
 
   // The code panel opens the file, and comes back if it was closed. A game's
   // workspace brings it forward itself.
@@ -3229,6 +3233,7 @@ export function ProjectShell({
           }
           canPublish={Boolean(
             project &&
+            signedIn &&
             isWebRuntimeProjectType(project.type) &&
             !publishing &&
             !agentBusy,

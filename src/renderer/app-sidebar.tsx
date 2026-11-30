@@ -21,13 +21,10 @@ import {
   DangerCircle,
   FolderWithFiles,
   FolderWithFilesBold,
-  Gamepad2,
   House,
   HouseBold,
-  InfoCircle,
   Layers3,
   Layers3Bold,
-  LogIn,
   MessageCircle,
   PanelToggle,
   Plug,
@@ -37,18 +34,15 @@ import {
   Settings,
   SlidersHorizontal,
   Spinner,
-  UserRound,
   UsersGroupRounded,
   UsersGroupRoundedBold,
   type IconComponent,
 } from "./icons.js";
 import { listConversations, listProjects, waitForRuntime } from "./api.js";
-import { useAuth } from "./auth.js";
 import { BrandLogo } from "./brand-logo.js";
 import { ProjectPlaceholder } from "./project-placeholder.js";
 import { openNewGame } from "./new-game.js";
 import {
-  communityProfileHash,
   conversationHash,
   projectHash,
   settingsHash,
@@ -66,7 +60,6 @@ import {
 } from "./ui/index.js";
 import { installingText, useDesktopUpdate } from "./use-desktop-update.js";
 import { useProjectImagePreview } from "./use-project-image-preview.js";
-import { UserAvatar } from "./user-avatar.js";
 import {
   attentionLabel,
   ProjectAttentionMark,
@@ -83,7 +76,7 @@ import {
 } from "./sidebar-projects.js";
 import type { ConversationSummary, ProjectState } from "../shared/contracts.js";
 import { language, t } from "./i18n.js";
-import { openCommandMenu, shortcut, shortcutKeys } from "./command-menu.js";
+import { openCommandMenu, shortcutKeys } from "./command-menu.js";
 import "./app-sidebar.css";
 
 export type SidebarActive = SidebarPage | "settings";
@@ -671,14 +664,7 @@ export function AppSidebar({
         ) : null}
         <span className="sidebar-spacer" />
         <div className="sidebar-group">
-          <div className="sidebar-account-row">
-            <AccountMenu
-              active={active === "settings"}
-              avatarSize={collapsed ? 28 : 24}
-              onNavigate={onNavigate}
-            />
-            <UpdatePill />
-          </div>
+          <SettingsRow active={active === "settings"} onNavigate={onNavigate} />
         </div>
       </nav>
       {collapsed ? null : <SidebarResizer width={width} />}
@@ -1141,121 +1127,41 @@ export function AppRail({
           label={t("sidebar.search")}
           onClick={openCommandMenu}
         />
-        <div className="sidebar-account-row">
-          <AccountMenu active={false} avatarSize={28} onNavigate={leaveTo} />
-          <UpdatePill />
-        </div>
+        <SettingsRow active={false} onNavigate={leaveTo} />
       </div>
     </nav>
   );
 }
 
-function openSettings(section: "account" | "about"): void {
-  window.location.hash = settingsHash(section);
+function openAbout(): void {
+  window.location.hash = settingsHash("about");
 }
 
-// The account at the foot of the sidebar: your avatar and name, or Sign in
-// while signed out. Its menu holds settings either way.
-function AccountMenu({
+// The foot of the sidebar is Settings, as in Chrome: the account and About are
+// sections inside it. The update pill rides beside it while a release needs you.
+function SettingsRow({
   active,
-  avatarSize,
   onNavigate,
 }: {
   active: boolean;
-  avatarSize: number;
   onNavigate: (page: AppNavigationTarget) => void;
 }) {
-  const auth = useAuth();
-  const signedIn =
-    auth.state.status === "signed-in" ? auth.state.user : undefined;
-  const loading = auth.state.status === "loading";
-  const name =
-    signedIn?.name ??
-    (loading ? t("sidebar.loadingAccount") : t("common.signIn"));
-  const settings: MenuEntry = {
-    label: t("common.settings"),
-    icon: <Settings size="md" />,
-    shortcut: shortcut(","),
-    onSelect: () => onNavigate("settings"),
-  };
-  const about: MenuEntry = {
-    label: t("sidebar.about"),
-    icon: <InfoCircle size="md" />,
-    onSelect: () => openSettings("about"),
-  };
-  const items: MenuEntry[] = signedIn
-    ? [
-        settings,
-        {
-          label: t("sidebar.account"),
-          icon: <UserRound size="md" />,
-          onSelect: () => openSettings("account"),
-        },
-        // The games you published, to edit or unpublish.
-        {
-          label: t("community.myGames"),
-          icon: <Gamepad2 size="md" />,
-          onSelect: () => {
-            window.location.hash = communityProfileHash(signedIn.id);
-          },
-        },
-        "separator",
-        about,
-      ]
-    : [
-        // Signed out, the menu leads with signing in; settings stay one step away.
-        {
-          label: t("sidebar.signIn"),
-          icon: <LogIn size="md" />,
-          disabled: loading,
-          onSelect: auth.openSignIn,
-        },
-        settings,
-        "separator",
-        about,
-      ];
   return (
-    <DropdownMenu
-      placement="top-start"
-      items={items}
-      trigger={(props) => (
-        <button
-          type="button"
-          {...props}
-          className={`sidebar-account${active ? " is-active" : ""}`}
-          title={signedIn?.email ?? name}
-        >
-          {signedIn ? (
-            <span
-              className="sidebar-avatar"
-              style={{ width: avatarSize, height: avatarSize }}
-            >
-              <UserAvatar
-                className="sidebar-avatar-image"
-                name={signedIn.name}
-                avatarUrl={signedIn.avatarUrl}
-              />
-            </span>
-          ) : (
-            <span
-              className="sidebar-guest"
-              style={{ width: avatarSize, height: avatarSize }}
-              aria-hidden="true"
-            >
-              <UserRound size="md" />
-            </span>
-          )}
-          <span className="sidebar-item-label">
-            <strong>{name}</strong>
-          </span>
-        </button>
-      )}
-    />
+    <div className="sidebar-settings-row">
+      <SidebarItem
+        icon={<Settings size="md" />}
+        label={t("common.settings")}
+        shortcut={shortcutKeys(",")}
+        active={active}
+        onClick={() => onNavigate("settings")}
+      />
+      <UpdatePill />
+    </div>
   );
 }
 
 // A desktop update needs you only twice, to start it and to restart, so it is a
-// small pill beside the account: its name opens on hover, it fills while the
+// small pill beside Settings: its name opens on hover, it fills while the
 // release downloads, and it is gone otherwise. A failure leads to About, which says why.
 function UpdatePill() {
   const status = useDesktopUpdate()?.status;
@@ -1300,7 +1206,7 @@ function UpdatePill() {
               icon: <DangerCircle size="sm" />,
               name: t("sidebar.updateIssue"),
               label: t("sidebar.updateFailed"),
-              run: () => openSettings("about"),
+              run: () => openAbout(),
             }
           : undefined;
   if (status.type === "installing") {

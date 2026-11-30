@@ -1374,8 +1374,10 @@ function FreeCloudAccount({
   const userId =
     auth.state.status === "signed-in" ? auth.state.user.id : undefined;
   const cloud = accountCloudState(provider?.cloud, userId);
-  const needsSignIn = !userId || cloud?.availability === "sign_in_required";
   const quota = cloud?.quota;
+  // Free cloud models come with an OhMyGame account, so there is nothing to
+  // show or offer without one.
+  if (!userId) return null;
   return (
     <>
       <div className="settings-provider-connection">
@@ -1385,19 +1387,12 @@ function FreeCloudAccount({
           </span>
           <span
             className="settings-provider-setting-value"
-            title={
-              auth.state.status === "signed-in"
-                ? auth.state.user.email
-                : undefined
-            }
+            title={auth.state.status === "signed-in" ? auth.state.user.email : undefined}
           >
             {auth.state.status === "signed-in"
               ? (auth.state.user.email ?? auth.state.user.name)
               : t("providers.ohMyGameAccount")}
           </span>
-          {needsSignIn ? (
-            <Button onClick={auth.openSignIn}>{t("common.signIn")}</Button>
-          ) : null}
         </div>
       </div>
       <section
@@ -1425,11 +1420,9 @@ function FreeCloudAccount({
           <CloudQuotaDetails quota={quota} />
         ) : (
           <p className="settings-detail-hint" role="status">
-            {needsSignIn
-              ? t("providers.quota.signIn")
-              : refreshing
-                ? t("providers.quota.checking")
-                : cloudQuotaSummary(cloud)}
+            {refreshing
+              ? t("providers.quota.checking")
+              : cloudQuotaSummary(cloud)}
           </p>
         )}
         {quota && cloud?.availability !== "ready" ? (

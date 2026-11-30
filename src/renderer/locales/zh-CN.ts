@@ -240,7 +240,6 @@ const zhCN: typeof en = {
     nav: {
       providers: "服务商",
       agents: "Agent",
-      account: "账户",
       appearance: "外观",
       notifications: "通知",
       webSearch: "联网搜索",
@@ -253,7 +252,6 @@ const zhCN: typeof en = {
       general: "通用",
       ai: "AI",
       connections: "连接",
-      accountGroup: "账户",
       billing: "账单",
     },
     billing: {
@@ -292,13 +290,6 @@ const zhCN: typeof en = {
         "Agent 需要你批准或回答时提醒你；OhMyGame 在后台时，agent 完成也会提醒。",
       blocked: "已被 macOS 阻止。",
       openSystemSettings: "打开系统设置",
-    },
-    account: {
-      signedInAs: "当前登录",
-      loading: "正在载入账户",
-      signedOut: "未登录",
-      signedOutHint: "登录后可以发布游戏、使用 OhMyGame Cloud。",
-      signedInWith: "当前登录：{{email}}",
     },
     about: {
       upToDate: "已是最新版本",
@@ -476,7 +467,6 @@ const zhCN: typeof en = {
     quota: {
       title: "每日额度",
       refresh: "刷新额度",
-      signIn: "登录即可获得每日免费额度。",
       checking: "正在查询你的每日额度…",
       exhausted: "今日额度已用完，重置后会恢复。",
     },
@@ -1100,10 +1090,7 @@ const zhCN: typeof en = {
     expand: "展开侧栏",
     showRail: "显示项目栏",
     hideRail: "隐藏项目栏",
-    loadingAccount: "正在加载账户",
-    signIn: "登录",
     account: "账户",
-    about: "关于 OhMyGame",
     updateTo: "更新到 {{version}}",
     update: "更新",
     restart: "重启",
@@ -2099,7 +2086,6 @@ const zhCN: typeof en = {
     commentLabel: "你的评论",
     postComment: "发表",
     commentLength: "{{count}} / {{max}}",
-    commentSignIn: "登录后评论",
     noComments: "还没有评论，来写第一条吧。",
     moreComments: "查看更早的评论",
     deleteComment: "删除评论",

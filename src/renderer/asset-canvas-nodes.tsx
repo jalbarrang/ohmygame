@@ -1431,6 +1431,10 @@ export function Model3DNode({
     provider?.cloud,
     auth.state.status === "signed-in" ? auth.state.user.id : undefined,
   );
+  // Cloud models need an OhMyGame account, so the quota has nothing to say
+  // without one.
+  const shownCloud =
+    cloud?.availability === "sign_in_required" ? undefined : cloud;
   const operation = data.model3DOperation ?? "image";
   const polycount =
     operation === "remesh"
@@ -1709,11 +1713,12 @@ export function Model3DNode({
         <small>{t("assetCanvas.hyper3dRetexture")}</small>
       ) : null}
       {cloud ? (
-        <CloudQuotaStatus
-          cloud={cloud}
-          estimatedCredits={selectedModel?.estimatedCredits}
-          onSignIn={auth.openSignIn}
-        />
+        shownCloud ? (
+          <CloudQuotaStatus
+            cloud={shownCloud}
+            estimatedCredits={selectedModel?.estimatedCredits}
+          />
+        ) : null
       ) : operation === "image" &&
         selectedModel?.estimatedCredits !== undefined ? (
         <div className="canvas-model-generation-label">

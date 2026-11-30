@@ -1,6 +1,6 @@
 {
   "src/renderer/app-sidebar.css": {
-    "fontSize": 3,
+    "fontSize": 2,
     "radius": 4,
     "zIndex": 1
   },
