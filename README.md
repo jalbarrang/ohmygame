@@ -117,8 +117,8 @@ bun run dev            # web renderer + local daemon
 bun run dev:desktop    # or the Electron app
 ```
 
-Builds from source send no telemetry. For branches, checks, and optional cloud
-setup, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Builds from source send no telemetry. For checks and optional cloud setup, see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Privacy
 
@@ -127,13 +127,6 @@ providers you choose. You only need an account to publish. Release builds send
 usage data and crash reports. Turn both off with **Send usage data and crash
 reports** in **Settings → About**.
 See [logs and diagnostics](docs/diagnostics.md).
-
-## Contributing
-
-Issues and pull requests are welcome. Branch from `dev` and open PRs against
-`dev`; `main` holds releases. Read [CONTRIBUTING.md](CONTRIBUTING.md), pick up a
-[`help wanted`](https://github.com/WhiteTowerAI/ohmygame/labels/help%20wanted)
-issue, and report security problems privately through [SECURITY.md](SECURITY.md).
 
 ## Community
 

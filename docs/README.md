@@ -1,9 +1,9 @@
 # Documentation
 
-Start with [CONTRIBUTING.md](../CONTRIBUTING.md) for your first contribution.
-The [中文快速指引](contributing.zh-CN.md) summarizes the same workflow in Chinese.
-[maintaining.md](maintaining.md) covers triage, review, the `dev`/`main` transition,
-and release preparation.
+Start with [CONTRIBUTING.md](../CONTRIBUTING.md) for local setup and the
+checks to run before committing.
+[maintaining.md](maintaining.md) covers releases and how upstream runs the
+project.
 
 ## Where to change things
 

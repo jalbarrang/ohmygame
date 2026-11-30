@@ -1,56 +1,10 @@
-# Contributing to OhMyGame
+# Working in this copy
 
-OhMyGame is in beta. Bug reports, documentation improvements, small fixes,
-plugins, and feedback from making real games are welcome.
+This is my personal copy of OhMyGame: no issues to triage, no PR workflow, no
+branch conventions. This guide keeps only what is useful here: how to start the
+app, what to run before committing, and how the internals are configured.
 
-This guide covers the path from choosing work to getting a PR reviewed.
-See the [documentation index](docs/README.md) for module guides and the
-[中文快速指引](docs/contributing.zh-CN.md) for a short introduction in Chinese.
-
-## Choose something to work on
-
-- Search [existing issues](https://github.com/WhiteTowerAI/ohmygame/issues)
-  before reporting a bug. Use the bug report form and include reproduction
-  steps, version, platform, and logs with credentials removed.
-- Discuss new features and large changes in an issue before implementation.
-  Small fixes and documentation corrections can go straight to a PR; an issue
-  is useful when the intended behavior needs discussion.
-- Look for [`good first issue`](https://github.com/WhiteTowerAI/ohmygame/labels/good%20first%20issue)
-  or [`help wanted`](https://github.com/WhiteTowerAI/ohmygame/labels/help%20wanted).
-  If none fit, describe the contribution you have in mind in an issue.
-- Ask questions and discuss ideas on [Discord](https://discord.gg/TkrgvGQ2Zc).
-  Keep decisions and reproduction details in the related issue or PR so others
-  can follow them.
-
-Maintainers manage type, area, and progress labels using
-[the label workflow](.github/LABELS.md). Acceptance of a feature request does
-not by itself mean implementation has been scheduled.
-
-## Fork and create a branch
-
-`dev` is the development integration branch. Start contribution branches from
-`dev` and open ordinary PRs against `dev`. `main` is the release branch;
-maintainers merge release PRs from `dev` into `main`.
-
-Fork [the repository](https://github.com/WhiteTowerAI/ohmygame/fork), then
-replace `YOUR_USERNAME` below with your GitHub username:
-
-```bash
-git clone https://github.com/YOUR_USERNAME/ohmygame.git
-cd ohmygame
-git remote add upstream https://github.com/WhiteTowerAI/ohmygame.git
-git fetch upstream
-git switch --no-track -c fix/short-description upstream/dev
-```
-
-Use `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`,
-`chore/<short-name>`, or `refactor/<short-name>` for your branch. The long-lived
-`dev` and `main` branches are maintained separately. Contributors with write
-access can use the same branch conventions in the upstream repository.
-
-Choose the PR's base branch explicitly; GitHub may still suggest `main` during
-this transition. The [maintainer guide](docs/maintaining.md) covers migration
-and releases.
+See the [documentation index](docs/README.md) for module guides.
 
 ## Start local development
 
@@ -115,27 +69,25 @@ for two-player testing, supported game rules, and the separate public publishing
 Browser development stores project data under `.data/`. Desktop development
 uses the app's user-data directory. Set `OHMYGAME_DATA_DIR` and
 `PI_CODING_AGENT_DIR` to separate temporary directories when a manual test needs
-isolated projects and agent settings. Neither directory belongs in a PR.
+isolated projects and agent settings. Neither directory belongs in a commit.
 
 ## Make and check your change
 
-Keep each PR focused on one feature, bug fix, documentation change, chore, or
-refactor. Use the [module map](docs/README.md#where-to-change-things) to find
-related code, documents, and tests. Update public behavior documentation when
-your change affects it. A change to stored data or a public contract follows
-the [compatibility rules](docs/compatibility.md).
+Use the [module map](docs/README.md#where-to-change-things) to find related
+code, documents, and tests. Update public behavior documentation when your
+change affects it. A change to stored data or a public contract follows the
+[compatibility rules](docs/compatibility.md).
 
-Maintainers update [CHANGELOG.md](CHANGELOG.md) during release preparation.
-Ordinary contribution PRs do not need a changelog entry; explain user-visible
-changes in the PR description so they can be summarized for the next release.
+[CHANGELOG.md](CHANGELOG.md) is written during release preparation, so ordinary
+changes do not need an entry.
 
-| Change                                    | Local verification                                                                                                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Documentation only                        | Check local links, examples, and formatting; run `git diff --check`. Application builds and tests are optional locally.                                      |
-| Application behavior, dependencies, or CI | Run the public checks below. Add or update tests for new behavior and bug fixes; use a focused test while developing.                                        |
-| UI or desktop behavior                    | Run the public checks and exercise the affected flow in the browser or Electron as appropriate. Include screenshots or a short recording for visual changes. |
-| Plugin instructions or examples           | Check the relevant package/file contract and try the affected workflow in a project. If host behavior changes, run the public checks too.                    |
-| Cloud publishing integration              | Run the public checks and describe any cloud verification still needed. Maintainers with cloud access complete the remote contract and staging checks.       |
+| Change                                    | Local verification                                                                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documentation only                        | Check local links, examples, and formatting; run `git diff --check`. Application builds and tests are optional locally.                      |
+| Application behavior, dependencies, or CI | Run the public checks below. Add or update tests for new behavior and bug fixes; use a focused test while developing.                        |
+| UI or desktop behavior                    | Run the public checks and exercise the affected flow in the browser or Electron as appropriate.                                             |
+| Plugin instructions or examples           | Check the relevant package/file contract and try the affected workflow in a project. If host behavior changes, run the public checks too.   |
+| Cloud publishing integration              | Run the public checks and note any cloud verification still needed; the remote contract checks need cloud access this copy does not have. |
 
 For changes that need the public checks, run:
 
@@ -164,38 +116,18 @@ numeric `size` instead of `size="xs" | "sm" | "md" | "lg"` from
 [src/renderer/icons.ts](src/renderer/icons.ts), against
 [its baseline](scripts/icon-sizes-baseline.json). Import icons from that file;
 lint rejects `@solar-icons` imports anywhere else.
-The [CI workflow](.github/workflows/ci.yml) runs on PRs and pushes to `dev` and
-`main`, including documentation PRs. It checks the changelog, plugin
-preparation, types, lint, tests, the renderer build, and the Node daemon/player
-build and startup.
 `test:node-runtime` builds the host and player before checking Node startup, so
 this sequence covers the full application build without building them twice.
-These checks run on Ubuntu. Plugin preparation, types, tests and the Node
-startup check also run on macOS and Windows, the platforms the app ships for.
-On all three platforms, two test shards run alongside the build checks. Windows
-distributes test files by descending size, alternating between the two shards.
-Run `bun run test -- --shard=1/2 --config=vitest.windows.config.ts` locally
-to use the same sharding strategy (use `2/2` for the second shard).
-On macOS and Windows, the Node startup and Electron recording checks share
-one host build, and the build job also loads the plugins' panels in Electron.
-Windows jobs reuse `node_modules` for an exact match on the runner architecture,
-setup action, manifest, lockfile, Bun configuration, and dependency patches.
-On a miss they run a frozen install. The Windows build on pushes saves that
-install in four tar files before running checks. On a hit, Windows extracts
-the four files in parallel, each into its own set of top-level package paths.
-If extraction fails, CI removes the partial dependency tree and runs a frozen
-install. Packing or uploading the cache is optional. The `check` status
-requires every build and test shard to pass.
-When a test cannot hold on one platform, skip only the assertion that does not
-apply there, as the file permission checks do on Windows.
-CLI integration cases that execute POSIX script fixtures run on Ubuntu and macOS;
-Windows still runs the in-process adapter and protocol tests.
+[CI](.github/workflows/ci.yml) runs the same checks on Ubuntu, macOS, and
+Windows. Run `bun run test -- --shard=1/2 --config=vitest.windows.config.ts`
+locally (then `2/2`) to use the Windows sharding strategy. When a test cannot
+hold on one platform, skip only the assertion that does not apply there, as the
+file permission checks do on Windows.
 
 Remote publishing contract tests in `test/publish.test.ts` skip when the private
-cloud repository or its dependencies are unavailable. That is expected for
-public-only checkouts; mention the skips in your PR. A passing public suite
-does not verify the hosted service. See [cloud integration](#cloud-integration)
-and the [maintainer guide](docs/maintaining.md#review-and-merge).
+cloud repository or its dependencies are unavailable, which is expected here. A
+passing public suite does not verify the hosted service. See
+[cloud integration](#cloud-integration).
 
 ### Keep tests and documentation focused
 
@@ -207,8 +139,8 @@ and the [maintainer guide](docs/maintaining.md#review-and-merge).
   reports which test groups catch them. Diagnose or quarantine slow and flaky
   tests rather than deleting them or adding retries.
 - Keep each rule in one guide and link to it from indexes and summaries. Put
-  run-specific counts and logs in the PR. Translations and shipped agent
-  instructions have their own readers, even when the wording is similar.
+  run-specific counts and logs in the commit message. Translations and shipped
+  agent instructions have their own readers, even when the wording is similar.
 - AI can propose duplicates and merges; the evidence above and review decide.
 
 ## Formatting
@@ -223,40 +155,8 @@ Use the repository's oxfmt configuration for new supported files:
 bunx --bun --no-install oxfmt --check <new files>
 ```
 
-Keep broad formatting cleanup in a separate PR. CI does not enforce
+Keep broad formatting cleanup in a separate commit. CI does not enforce
 repository-wide formatting.
-
-## Open a pull request
-
-Commit your change and push your contribution branch to your fork:
-
-```bash
-git push --set-upstream origin fix/short-description
-```
-
-Open a PR against **`WhiteTowerAI/ohmygame:dev`**. Use a Conventional Commit
-title, such as `fix(runtime): handle missing tween state` or
-`docs(contributing): clarify local setup`.
-
-Fill in the PR template with what changed, why it changed, and how it was
-checked. Link related issues; use `Closes #123` only when the PR fully resolves
-the issue. Record the commands, results, skipped checks, and any manual
-verification still needed. Include screenshots or a short recording for UI
-changes.
-
-Draft PRs are welcome for early feedback. Mark the PR ready when its intended
-scope is complete. Respond to review comments and push follow-up changes to
-the same branch. If it needs to catch up with development:
-
-```bash
-git fetch upstream
-git merge upstream/dev
-```
-
-Resolve conflicts and rerun the affected checks. If you get stuck, explain the
-blocker in the PR; maintainers can help narrow the remaining work. Maintainers
-review scope, behavior, and verification before merging. See
-[review and merge](docs/maintaining.md#review-and-merge) for that process.
 
 ## Configuration
 
@@ -295,8 +195,8 @@ hour, so set up custom SMTP before real users sign in with email.
 
 The Community website and hosted Publish service are in
 [`ohmygame-cloud`](https://github.com/WhiteTowerAI/ohmygame-cloud), which is
-currently private. Access is optional for contributing to this repository.
-The public client contract is [src/shared/publish-v1.ts](src/shared/publish-v1.ts);
+currently private. This copy does not use it; the public client contract is
+[src/shared/publish-v1.ts](src/shared/publish-v1.ts) and
 [free cloud models](docs/free-cloud-models.md) documents the model/quota boundary.
 
 If you have access, point the client at your local or preview Cloud API:
@@ -309,8 +209,7 @@ Cloud setup and the server contract are in that repository's
 [`docs/publish-v1.md`](https://github.com/WhiteTowerAI/ohmygame-cloud/blob/main/docs/publish-v1.md).
 Remote contract tests use an adjacent `ohmygame-cloud` checkout with its
 dependencies installed, or a checkout selected by `OHMYGAME_CLOUD_ROOT`.
-Contributors without access can describe the required cloud verification in
-their PR so a maintainer can complete it.
+Without one they skip.
 
 ### Projects, proxies, and desktop packaging
 
@@ -322,11 +221,10 @@ their PR so a maintainer can complete it.
   [network proxy](docs/runtime.md#network-proxy).
 - The desktop app manages its own authenticated daemon; the renderer has no
   Node.js access.
-- Signing, hosted update feeds, and release credentials are maintainer tasks.
+- Signing, hosted update feeds, and release credentials come from upstream.
   See [desktop releases](docs/desktop-releases.md).
 
 ## Security and license
 
 Report security issues privately using [SECURITY.md](SECURITY.md).
-By contributing, you agree that your contributions are licensed under the
-[Apache License 2.0](LICENSE).
+Changes to this copy stay under the [Apache License 2.0](LICENSE).

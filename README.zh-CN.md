@@ -86,15 +86,11 @@ bun run dev            # 网页渲染端 + 本地守护进程
 bun run dev:desktop    # 或者 Electron 桌面应用
 ```
 
-从源码构建的版本不发送任何遥测数据。分支、检查和可选的云端配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+从源码构建的版本不发送任何遥测数据。检查与可选的云端配置见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 隐私
 
 你的项目和 API 密钥都留在本机，提示词直接发给你选择的服务商。只有发布游戏时才需要账号。正式版会发送使用数据和崩溃报告。在 **设置 → 关于** 中关闭 **发送使用数据和崩溃报告** 可同时停用两项上报。见[日志与诊断](docs/diagnostics.md)。
-
-## 参与贡献
-
-欢迎提 Issue 和 PR。从 `dev` 拉分支，PR 也提到 `dev`；`main` 只用于发版。先读 [CONTRIBUTING.md](CONTRIBUTING.md)，可以从 [`help wanted`](https://github.com/WhiteTowerAI/ohmygame/labels/help%20wanted) 的 Issue 入手。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 社区
 

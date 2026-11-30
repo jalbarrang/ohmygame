@@ -86,15 +86,11 @@ bun run dev            # Web レンダラー + ローカルデーモン
 bun run dev:desktop    # または Electron アプリ
 ```
 
-ソースからビルドしたものはテレメトリを送信しません。ブランチ、チェック、任意のクラウド設定については [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
+ソースからビルドしたものはテレメトリを送信しません。チェックと任意のクラウド設定については [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
 
 ## プライバシー
 
 プロジェクトと API キーは手元のマシンに残り、プロンプトは選択したプロバイダーへ直接送られます。アカウントが必要なのは公開するときだけです。リリースビルドは利用データとクラッシュレポートを送信します。**Settings → About** の **Send usage data and crash reports** をオフにすると、両方の送信が止まります。[ログと診断](docs/diagnostics.md)を参照してください。
-
-## コントリビュート
-
-Issue とプルリクエストを歓迎します。`dev` からブランチを切り、PR も `dev` に向けてください。`main` はリリース用です。[CONTRIBUTING.md](CONTRIBUTING.md) を読み、[`help wanted`](https://github.com/WhiteTowerAI/ohmygame/labels/help%20wanted) の Issue から始めてみてください。セキュリティ上の問題は [SECURITY.md](SECURITY.md) に従って非公開で報告してください。
 
 ## コミュニティ
 
