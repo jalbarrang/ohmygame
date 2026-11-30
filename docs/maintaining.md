@@ -1,8 +1,8 @@
 # Maintainer workflow
 
-Use [CONTRIBUTING.md](../CONTRIBUTING.md) for contributor-facing rules and
-[the label workflow](../.github/LABELS.md) for issue states. This guide covers
-maintainer decisions and the transition to `dev` as the development branch.
+Use [CONTRIBUTING.md](../CONTRIBUTING.md) for local setup and checks. This
+guide keeps upstream's release and branch process for reference: none of it is
+needed to work in this copy, which commits onto the checked-out branch.
 
 ## Branches
 

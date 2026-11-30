@@ -140,8 +140,6 @@ see [persistence](runtime.md#persistence).
 | [maintaining.md](maintaining.md)                                    | Upstream's triage, reviews, repository settings, and releases, including the SDK's. |
 | [compatibility.md](compatibility.md)                                | What stays compatible across versions, how data migrates, and when that code goes.  |
 | [AGENTS.md](../AGENTS.md)                                           | Repository instructions for coding agents.                                          |
-| [Issue and PR labels](../.github/LABELS.md)                         | Label definitions, progress states, and automation.                                 |
-| [PR template](../.github/PULL_REQUEST_TEMPLATE.md)                  | Change rationale, related issues, verification, and limitations.                    |
 | [SECURITY.md](../SECURITY.md)                                       | Private vulnerability reporting and supported versions.                             |
 | [LICENSE](../LICENSE)                                               | Apache 2.0 contribution and distribution terms.                                     |
 
