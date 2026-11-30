@@ -2941,10 +2941,8 @@ meta-tools; listing them proves neither enabled toolsets nor a working scene
 operation. Other packages use the agent's file/terminal tools and official local
 applications. CLI executables may need absolute paths when absent from PATH.
 
-The [manual acceptance checklist (中文)](plugin-beta-testing.zh-CN.md) gives
-prerequisites, copyable prompts, hands-on checks, pass criteria, and a result
-template for all seven packages. These real engine, account, and device loops
-remain pending manual acceptance. Automated package and switch/scope
+The seven packages still need a hands-on pass in the real engine, account, and
+device before anyone calls them accepted. Automated package and switch/scope
 tests do not claim to verify them. Upload, review, and production publication
 must follow the user's requested destination and scope.
 

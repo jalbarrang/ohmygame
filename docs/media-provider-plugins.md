@@ -1156,9 +1156,8 @@ reported blocker, and 2 for invalid arguments or unreadable source snapshots.
 Only fixed identifiers, reason codes and counts are emitted, never keys, paths,
 custom model names or parser errors. There is no `--apply` option.
 
-The original provider-specific commands remain available. See the
-[Beta acceptance checklist](plugin-beta-testing.zh-CN.md#媒体插件与迁移验收)
-for the real generation and restart checks that this report cannot replace.
+The original provider-specific commands remain available. Real generation and
+restart checks still have to be done by hand; this report is not a substitute.
 
 ### ElevenLabs settings inspection
 

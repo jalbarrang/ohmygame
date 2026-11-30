@@ -111,7 +111,6 @@ the suites are `test/usage-stats.test.ts` and `test/usage-settings-ui.test.tsx`.
 | [external-agents.md](external-agents.md)                             | OhMyGame as an MCP server for Claude Code, Codex, and other external agents: setup, launcher, tools, and contract.             |
 | [plugins.md](plugins.md)                                             | Plugins: manifest, project file, extension hosts, pages, releases, connections, and bundled workflows.                         |
 | [plugin-security.md](plugin-security.md)                             | Plugin security model: panel sandbox, native code trust, approvals, publishers, credentials, and known gaps.                   |
-| [plugin-plan.zh-CN.md](plugin-plan.zh-CN.md)                         | 插件演进计划：项目级插件、fork 到项目、GitHub 发布，以及进度。                                                                 |
 | [custom-models.md](custom-models.md)                                 | Provider protocols, capabilities, visibility, model definitions, and defaults.                                                 |
 | [3d-providers.md](3d-providers.md)                                   | 3D operations, provider compatibility, paid-task recovery, and GLB validation.                                                 |
 | [free-cloud-models.md](free-cloud-models.md)                         | Account models, personal quotas, and the desktop/cloud contract. Cloud deployment sections need access to the private service. |
@@ -137,9 +136,8 @@ see [persistence](runtime.md#persistence).
 | [README.md](../README.md)                                           | Product overview, installation, and first-run instructions.                         |
 | [CHANGELOG.md](../CHANGELOG.md)                                     | User-visible changes collected during release preparation.                          |
 | [packages/game-sdk/CHANGELOG.md](../packages/game-sdk/CHANGELOG.md) | Changes to `@ohmygame/game-sdk`, added when it is released.                         |
-| [CONTRIBUTING.md](../CONTRIBUTING.md)                               | Setup, branches, verification, PRs, and optional integrations.                      |
-| [中文快速指引](contributing.zh-CN.md)                               | A short Chinese entry point; the full contribution rules are in `CONTRIBUTING.md`.  |
-| [maintaining.md](maintaining.md)                                    | Maintainer triage, reviews, repository settings, and releases, including the SDK's. |
+| [CONTRIBUTING.md](../CONTRIBUTING.md)                               | Local setup, the checks to run before committing, and optional integrations.        |
+| [maintaining.md](maintaining.md)                                    | Upstream's triage, reviews, repository settings, and releases, including the SDK's. |
 | [compatibility.md](compatibility.md)                                | What stays compatible across versions, how data migrates, and when that code goes.  |
 | [AGENTS.md](../AGENTS.md)                                           | Repository instructions for coding agents.                                          |
 | [Issue and PR labels](../.github/LABELS.md)                         | Label definitions, progress states, and automation.                                 |
@@ -155,9 +153,9 @@ commands live in `package.json`; environment examples are in `.env.example`.
 These instructions are shipped with the product and guide its game-making
 agent. Editing them changes a plugin workflow; see the plugin verification
 guidance in [CONTRIBUTING.md](../CONTRIBUTING.md#make-and-check-your-change).
-For media migration acceptance and the additional engine, mini-game, and asset-tool
-Beta packages, use the
-[manual acceptance checklist (中文)](plugin-beta-testing.zh-CN.md).
+Beta packages for media migration and the additional engine, mini-game, and
+asset tools need hands-on acceptance in the real app, which that report cannot
+replace.
 
 - [Blender Assets](https://github.com/WhiteTowerAI/ohmygame-plugins/blob/main/plugins/blender/skills/blender-assets/SKILL.md),
   [Godot Game](https://github.com/WhiteTowerAI/ohmygame-plugins/blob/main/plugins/godot/skills/godot-game/SKILL.md),
