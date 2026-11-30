@@ -6,6 +6,10 @@ their code, documentation, and tests.
 
 ## Git
 
+- This checkout is a personal fork. Remote `origin` (`jalbarrang/ohmygame`) is
+  where work is pushed; remote `upstream` (`WhiteTowerAI/ohmygame`) is the
+  upstream project I do not contribute to. Never open PRs against `upstream`
+  and never push to it. Branch, push, and open PRs against `origin`.
 - Keep PRs focused on one feature, bug fix, documentation change, chore, or refactor.
 - Start contribution branches from `dev` and target ordinary PRs at `dev`.
   `main` receives maintainer release PRs from `dev`.
